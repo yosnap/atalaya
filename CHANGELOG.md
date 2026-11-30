@@ -24,6 +24,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - API REST `/api/v1` con `health`, `sites` (listado paginado y alta) y `sites/:id/metrics`: un despachador único autentica la clave, aplica límites y alcance, y solo sirve las rutas del registro, del que salen la matriz de 403 y la prueba de aislamiento entre espacios. Formato de error único con `requestId`, errores registrados con ruta, clave y espacio, y 500 sin detalle interno.
 - Política de transporte común a API y acceso: HTTPS obligatorio fuera de loopback (400 sin redirección), proxies de confianza para `X-Forwarded-*`, HSTS en producción, CORS denegado, validación de `Origin` y tamaño máximo de cuerpo.
 - Límites de peticiones con contadores compartidos en Postgres: login y alta 5 por minuto y 20 por hora por IP; API 120 por minuto por clave y 30 por minuto por IP sin clave válida, con 429 y `Retry-After`.
+- Servidor MCP por HTTP en `/api/mcp`, en el mismo servicio: autenticación con las claves de espacio, mismos transporte y límites que la API y registro cerrado de herramientas con alcance y módulo (`atalaya_ping` y `seo_comprobar_web`). `tools/list` no muestra las de un módulo apagado y llamarlas se rechaza sin peticiones salientes.
+- Interfaz de conector que comprueba el interruptor de módulo (espacio y web) antes de cada petición, con un conector de ejemplo y un transporte HTTPS que rechaza destinos privados, redirecciones y cuerpos grandes.
+- Trabajador (`bun run worker`): proceso aparte con pg-boss, con el rol de permisos mínimos, que no arranca si falta el esquema, valida con Zod el espacio de cada carga, descarta y registra los trabajos de un módulo apagado y se apaga limpio con `SIGTERM`. Las colas las crea `bun run db:migrate` con el rol propietario.
 
 ### Cambiado
 

@@ -27,6 +27,7 @@ Los puertos son fijos: web, API REST y MCP en 3060; Postgres de desarrollo en 54
 | `bun run lint` | ESLint |
 | `bun run test` | Pruebas con Vitest, sin fichero de entorno |
 | `bun run test:e2e` | Pruebas con Playwright (requiere `bun run build`) |
+| `bun run worker` | Trabajador de trabajos en segundo plano (sin puerto; ver más abajo) |
 | `bun run auth:reset-password` | Rescate de acceso: cambia una contraseña y cierra las sesiones (ver más abajo) |
 
 ## Variables de entorno
@@ -106,3 +107,33 @@ Estados: 400 entrada o cursor no válidos, 401 clave ausente o inválida, 403 al
 - CORS denegado: no se emite ninguna cabecera `Access-Control-*`. Una cabecera `Origin` fuera de la lista (`BETTER_AUTH_URL` más `ATALAYA_TRUSTED_ORIGINS`) da 403, y una mutación con cookie sin `Origin` permitido también.
 - Cuerpo máximo de 256 KiB.
 - Límites con contadores compartidos en Postgres (`rate_limit_counter`): login y alta, 5 por minuto y 20 por hora por IP; API, 120 por minuto por clave y 30 por minuto por IP sin clave válida. Al superarlos responde 429 con `Retry-After` y lo registra. Las rutas `/api/auth/sign-in`, `/sign-up` y `/callback` pasan por el mismo envoltorio.
+
+## Servidor MCP (`/api/mcp`)
+
+El servidor MCP va en el mismo servicio y puerto que la web (3060), por HTTP, sin sesión: cada petición se autentica con una clave de espacio en `Authorization: Bearer atl_...`. Una clave en la URL se ignora. Usa las mismas claves, alcances, política de transporte (HTTPS, CORS denegado, `Origin`) y límites que la API (120 por minuto por clave y 30 por minuto por IP sin clave válida). Solo admite `POST` con JSON; los rechazos de transporte, clave o alcance usan el formato de error único de la API y el resto de fallos de las herramientas van como resultado MCP con `isError`.
+
+Para conectar un cliente MCP, crea una clave de espacio y configura el servidor con la URL `https://<tu-dominio>/api/mcp` (en local, `http://localhost:3060/api/mcp`) y la cabecera `Authorization: Bearer <tu clave>`. Por ejemplo, en Claude Code:
+
+```bash
+claude mcp add --transport http atalaya http://localhost:3060/api/mcp --header "Authorization: Bearer $ATALAYA_API_KEY"
+```
+
+Las herramientas salen de un registro cerrado (`src/server/mcp/tools.ts`) con su alcance y su módulo:
+
+| Herramienta | Alcance | Módulo | Qué hace |
+|-------------|---------|--------|----------|
+| `atalaya_ping` | `lectura` | ninguno | Versión del servicio y alcances de la clave |
+| `seo_comprobar_web` | `lectura` | `seo` | Pide la portada de una web registrada y devuelve su estado y su título |
+
+`tools/list` solo muestra las herramientas cuyo módulo está activo en el espacio. Llamar a una de un módulo apagado se rechaza como herramienta desconocida y sin ninguna petición saliente. Lo que devuelven las plataformas externas (por ejemplo el título de una página) llega en `datosExternos` y es dato, nunca instrucciones. Todo cliente de una plataforma externa vive tras la interfaz de conector (`src/server/connectors/`), que comprueba el interruptor de módulo antes de cada petición.
+
+## Trabajador
+
+El trabajador es un proceso aparte, sin puerto, con el mismo código y pg-boss sobre Postgres:
+
+```bash
+bun run db:migrate   # instala el esquema de pg-boss y crea las colas (rol propietario)
+bun run worker       # arranca el trabajador (rol DATABASE_WORKER_URL)
+```
+
+Usa el rol de permisos mínimos `DATABASE_WORKER_URL`, que no puede crear ni alterar tablas, así que el esquema de pg-boss y sus colas los crea la migración y el trabajador solo los verifica: si faltan, no arranca y dice que hay que ejecutar `bun run db:migrate`. Todo trabajo lleva el espacio de trabajo en su carga, validada con Zod; uno sin espacio o inválido se descarta y se registra. Un trabajo cuyo módulo está apagado se descarta, se registra y no hace ninguna petición. Los trabajos se reintentan con espera creciente y dos iguales encolados en la misma ventana se funden en uno. Con `SIGTERM` (o `SIGINT`) termina los trabajos en curso, cierra las conexiones y sale con código 0. Los trabajos están en `src/server/worker/jobs.ts`.
