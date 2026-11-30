@@ -27,6 +27,7 @@ Los puertos son fijos: web, API REST y MCP en 3060; Postgres de desarrollo en 54
 | `bun run lint` | ESLint |
 | `bun run test` | Pruebas con Vitest, sin fichero de entorno |
 | `bun run test:e2e` | Pruebas con Playwright (requiere `bun run build`) |
+| `bun run auth:reset-password` | Rescate de acceso: cambia una contraseña y cierra las sesiones (ver más abajo) |
 
 ## Variables de entorno
 
@@ -44,3 +45,36 @@ Si falta una obligatoria, el arranque aborta y nombra la variable, sin mostrar v
 ### Custodia de la clave maestra
 
 Las credenciales de las integraciones se cifran con las claves del llavero. Guarda una copia del llavero fuera del servidor y del repositorio: sin ella, los datos cifrados no se pueden recuperar. Para rotar, añade una versión nueva al llavero, activa esa versión y conserva las anteriores mientras queden datos cifrados con ellas.
+
+## Acceso y sesión
+
+El registro está cerrado: solo el correo de `ATALAYA_ADMIN_EMAIL` (sin distinguir mayúsculas; con Google, además verificado) puede crear el primer usuario, y se crea con su espacio de trabajo. Después no se puede dar de alta a nadie, tampoco con Google. No hay invitaciones. La contraseña mínima es de 12 caracteres.
+
+La sesión vive en una cookie `HttpOnly`, `Secure` y `SameSite=Lax` de 30 días que se renueva con el uso, con caducidad absoluta a los 90 días desde el inicio de sesión (la impone un disparador de la base de datos). Las rutas de Better Auth están en `/api/auth/*`. Con Google, solo se piden `openid`, `email` y `profile`, no se guardan sus tokens y no se enlazan cuentas.
+
+### Recuperar el acceso
+
+Si pierdes la contraseña del administrador, ejecuta en un terminal interactivo, con el entorno del servidor (`DATABASE_URL` y el resto de variables):
+
+```bash
+bun run auth:reset-password
+```
+
+Pide el correo y la contraseña nueva (dos veces, sin eco). La contraseña no se acepta como argumento, así que no queda en el historial de la shell ni en los logs, y sin terminal interactivo el comando termina con un mensaje claro. Cambia la contraseña y cierra todas las sesiones de esa persona.
+
+### Obtener una sesión sin navegador
+
+Para scripts y pruebas, inicia sesión y reenvía la cookie a la ruta de sesión:
+
+```bash
+curl -i -X POST "$BETTER_AUTH_URL/api/auth/sign-in/email" \
+  -H "content-type: application/json" -H "origin: $BETTER_AUTH_URL" \
+  -d '{"email":"tu@correo","password":"..."}'          # la respuesta trae set-cookie
+curl "$BETTER_AUTH_URL/api/auth/get-session" -H "cookie: <par nombre=valor del set-cookie>"
+```
+
+Devuelve el usuario y la sesión, o `null` si la cookie no es válida. La cabecera `origin` debe estar en `ATALAYA_TRUSTED_ORIGINS`.
+
+### Claves de espacio
+
+Las claves de API pertenecen al espacio de trabajo, no a una persona. Tienen la forma `atl_` más 43 caracteres, se muestran completas una sola vez al crearlas y solo se guardan su hash SHA-256 y los 8 primeros caracteres. Se presentan con `Authorization: Bearer atl_...`. Solo el propietario y los administradores del espacio pueden emitirlas y revocarlas. Alcances: `lectura`, `escritura:nucleo`, `escritura:seo`, `escritura:campanas` y `escritura:analiticas`; ninguno implica a otro. La matriz de alcances por ruta y herramienta está como dato en `src/shared/scopes.ts` y la autenticación única en `src/server/auth/api-key-auth.ts`.
