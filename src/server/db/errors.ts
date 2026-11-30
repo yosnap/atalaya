@@ -21,6 +21,13 @@ export class SiteNotFoundError extends Error {
   }
 }
 
+export class InvalidCursorError extends Error {
+  constructor() {
+    super("El cursor de paginación no es válido. Empieza de nuevo sin cursor.");
+    this.name = "InvalidCursorError";
+  }
+}
+
 export class ConnectionNotFoundError extends Error {
   constructor() {
     super("La conexión no existe en este espacio.");

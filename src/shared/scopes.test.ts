@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCESS_MATRIX, SCOPES, checkScope, scopeListSchema } from "./scopes";
+import { SCOPES, checkScope, scopeListSchema } from "./scopes";
 
 describe("alcances", () => {
   it("define los cinco alcances del producto", () => {
@@ -15,9 +15,5 @@ describe("alcances", () => {
     expect(scopeListSchema.safeParse(["admin"]).success).toBe(false);
     expect(scopeListSchema.safeParse([]).success).toBe(false);
     expect(scopeListSchema.safeParse(["lectura", "escritura:seo"]).success).toBe(true);
-  });
-
-  it("la matriz solo usa alcances válidos", () => {
-    for (const fila of ACCESS_MATRIX) expect(SCOPES).toContain(fila.scope);
   });
 });

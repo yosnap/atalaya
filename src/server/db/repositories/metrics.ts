@@ -1,6 +1,8 @@
 import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 import { z } from "zod";
+import { decodeCursor, encodeCursor } from "../../../shared/pagination";
 import { getLogger } from "../../logger";
+import { InvalidCursorError } from "../errors";
 import type { Database } from "../connection";
 import { MODULES, metricDaily, type ModuleName } from "../schema/core";
 import { isModuleActive } from "./modules";
@@ -27,7 +29,13 @@ export interface MetricQuery {
   to?: string;
   metric?: string;
   source?: string;
+  /** Tamaño de página. Sin él se devuelven todas las filas (uso interno del trabajador). */
+  limit?: number;
+  /** Cursor opaco de la página anterior. */
+  cursor?: string;
 }
+
+const cursorSchema = z.tuple([z.iso.date(), z.string(), z.string(), z.string(), z.string()]);
 
 export interface MetricPoint {
   siteId: string;
@@ -45,6 +53,8 @@ export interface MetricReadResult {
   /** Falso cuando el módulo está apagado: no hay filas y quien llama debe decirlo, no mostrar vacío como cero. */
   moduleActive: boolean;
   rows: MetricPoint[];
+  /** Cursor de la página siguiente; `null` si no hay más o si se pidió sin límite. */
+  nextCursor: string | null;
 }
 
 export interface UpsertResult {
@@ -111,9 +121,18 @@ export function createMetricsRepository(db: Database, workspaceId: string) {
         siteId: consulta.siteId,
         module: consulta.module,
       });
-      if (!moduleActive) return { moduleActive, rows: [] };
+      if (!moduleActive) return { moduleActive, rows: [], nextCursor: null };
+
+      let despues: z.infer<typeof cursorSchema> | undefined;
+      if (consulta.cursor !== undefined) {
+        despues = decodeCursor(consulta.cursor, cursorSchema);
+        if (!despues) throw new InvalidCursorError();
+      }
 
       const filtros = [
+        despues
+          ? sql`(${metricDaily.date}, ${metricDaily.source}, ${metricDaily.metric}, ${metricDaily.dimensionKey}, ${metricDaily.dimensionValue}) > (${despues[0]}::date, ${despues[1]}, ${despues[2]}, ${despues[3]}, ${despues[4]})`
+          : undefined,
         eq(metricDaily.workspaceId, workspaceId),
         eq(metricDaily.siteId, consulta.siteId),
         eq(metricDaily.module, consulta.module),
@@ -123,7 +142,7 @@ export function createMetricsRepository(db: Database, workspaceId: string) {
         consulta.source ? eq(metricDaily.source, consulta.source) : undefined,
       ].filter((filtro) => filtro !== undefined);
 
-      const rows = await db
+      const consultaBase = db
         .select({
           siteId: metricDaily.siteId,
           module: metricDaily.module,
@@ -137,8 +156,23 @@ export function createMetricsRepository(db: Database, workspaceId: string) {
         })
         .from(metricDaily)
         .where(and(...filtros))
-        .orderBy(asc(metricDaily.date), asc(metricDaily.metric));
-      return { moduleActive, rows };
+        .orderBy(
+          asc(metricDaily.date),
+          asc(metricDaily.source),
+          asc(metricDaily.metric),
+          asc(metricDaily.dimensionKey),
+          asc(metricDaily.dimensionValue),
+        );
+      if (consulta.limit === undefined) return { moduleActive, rows: await consultaBase, nextCursor: null };
+
+      const filas = await consultaBase.limit(consulta.limit + 1);
+      const rows = filas.slice(0, consulta.limit);
+      const ultima = rows.at(-1);
+      const nextCursor =
+        filas.length > consulta.limit && ultima
+          ? encodeCursor([ultima.date, ultima.source, ultima.metric, ultima.dimensionKey, ultima.dimensionValue])
+          : null;
+      return { moduleActive, rows, nextCursor };
     },
   };
 }

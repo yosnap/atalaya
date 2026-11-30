@@ -1,8 +1,12 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, gt } from "drizzle-orm";
+import { decodeCursor, encodeCursor, type Page } from "../../../shared/pagination";
+import { z } from "zod";
 import { externalRefsSchema, siteInputSchema, type ExternalRef } from "../../../shared/site-schema";
 import type { Database } from "../connection";
-import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError, findPgError } from "../errors";
+import { ExternalRefTakenError, InvalidCursorError, SiteDomainTakenError, SiteNotFoundError, findPgError } from "../errors";
 import { site, siteExternalRef } from "../schema/core";
+
+const cursorSchema = z.object({ d: z.string() });
 
 export type Site = typeof site.$inferSelect;
 
@@ -47,6 +51,24 @@ export function createSitesRepository(db: Database, workspaceId: string) {
 
     list(): Promise<Site[]> {
       return db.select().from(site).where(eq(site.workspaceId, workspaceId)).orderBy(asc(site.domain));
+    },
+
+    /** Página de webs ordenadas por dominio (único por espacio), con cursor keyset. */
+    async listPage(opciones: { limit: number; cursor?: string }): Promise<Page<Site>> {
+      let despues: string | undefined;
+      if (opciones.cursor !== undefined) {
+        despues = decodeCursor(opciones.cursor, cursorSchema)?.d;
+        if (despues === undefined) throw new InvalidCursorError();
+      }
+      const filas = await db
+        .select()
+        .from(site)
+        .where(and(eq(site.workspaceId, workspaceId), despues === undefined ? undefined : gt(site.domain, despues)))
+        .orderBy(asc(site.domain))
+        .limit(opciones.limit + 1);
+      const items = filas.slice(0, opciones.limit);
+      const ultimo = items.at(-1);
+      return { items, nextCursor: filas.length > opciones.limit && ultimo ? encodeCursor({ d: ultimo.domain }) : null };
     },
 
     async get(siteId: string): Promise<Site | undefined> {

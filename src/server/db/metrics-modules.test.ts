@@ -93,7 +93,7 @@ describe("métricas diarias", () => {
     const web = await espacio.sites.create({ name: "Web", domain: uniqueDomain() });
     const trabajador = forWorkspace(workerDb(), espacio.workspaceId);
     expect(await trabajador.metrics.upsertMany([fila(web.id, 5)])).toEqual({ written: 0, skipped: 1 });
-    expect(await espacio.metrics.query({ siteId: web.id, module: "seo" })).toEqual({ moduleActive: false, rows: [] });
+    expect(await espacio.metrics.query({ siteId: web.id, module: "seo" })).toEqual({ moduleActive: false, rows: [], nextCursor: null });
   });
 
   it("al apagar el módulo, las métricas ya cargadas dejan de leerse", async () => {
@@ -101,7 +101,7 @@ describe("métricas diarias", () => {
     await trabajador.metrics.upsertMany([fila(web.id, 5)]);
     expect((await espacio.metrics.query({ siteId: web.id, module: "seo" })).rows).toHaveLength(1);
     await espacio.modules.setForSite(web.id, "seo", false);
-    expect(await espacio.metrics.query({ siteId: web.id, module: "seo" })).toEqual({ moduleActive: false, rows: [] });
+    expect(await espacio.metrics.query({ siteId: web.id, module: "seo" })).toEqual({ moduleActive: false, rows: [], nextCursor: null });
   });
 
   it("no devuelve métricas de otro espacio aunque se conozca el identificador de la web", async () => {

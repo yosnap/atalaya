@@ -10,9 +10,11 @@ export { isModuleActive } from "./repositories/modules";
 export {
   ConnectionNotFoundError,
   ExternalRefTakenError,
+  InvalidCursorError,
   SiteDomainTakenError,
   SiteNotFoundError,
 } from "./errors";
 export { MODULES, type ModuleName } from "./schema/core";
 export { findApiKeyByHash, touchApiKey, type ApiKeySummary, type StoredApiKey } from "./repositories/api-keys";
 export { REGISTRATION_STATE_ID } from "./schema/access";
+export { consumeRateLimit, purgeRateLimits, windowStartFor } from "./repositories/rate-limit";
