@@ -1,0 +1,15 @@
+{
+  "profiles": [],
+  "mcp": [
+    "chrome-devtools",
+    "context7",
+    "ccs-websearch"
+  ],
+  "plugins": [
+    "rust-analyzer-lsp@claude-plugins-official"
+  ],
+  "models": {
+    "roles": {},
+    "pins": {}
+  }
+}

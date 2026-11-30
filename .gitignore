@@ -1,0 +1,31 @@
+# Dependencias
+node_modules/
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Build y cachés
+dist/
+.output/
+.vinxi/
+.tanstack/
+.nitro/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Copias y volcados
+*.bak-*
+*.dump
+*.sql.gz
+
+# Sistema y editor
+.DS_Store
+*.log
+
+# Configuración local de agentes
+.claude/settings.local.json
+.claude/settings.local.json.bak-*
