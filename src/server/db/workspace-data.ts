@@ -1,5 +1,6 @@
 import { Keyring } from "../crypto/keyring";
 import { getDatabase, type Database, type DbRole } from "./connection";
+import { createApiKeysRepository } from "./repositories/api-keys";
 import { createConnectionsRepository } from "./repositories/connections";
 import { createMetricsRepository } from "./repositories/metrics";
 import { createModulesRepository } from "./repositories/modules";
@@ -19,6 +20,7 @@ export function forWorkspace(db: Database, workspaceId: string, keyring: () => K
     connections: createConnectionsRepository(db, workspaceId, keyring),
     metrics: createMetricsRepository(db, workspaceId),
     modules: createModulesRepository(db, workspaceId),
+    apiKeys: createApiKeysRepository(db, workspaceId),
   };
 }
 

@@ -3,6 +3,7 @@
  * directorio: el resto del servidor solo entra por `forWorkspace` o `getWorkspaceData`.
  */
 export { closeDatabases } from "./connection";
+export { getAuthDatabase } from "./auth-database";
 export type { Database } from "./connection";
 export { forWorkspace, getWorkspaceData, type WorkspaceData } from "./workspace-data";
 export { isModuleActive } from "./repositories/modules";
@@ -13,3 +14,5 @@ export {
   SiteNotFoundError,
 } from "./errors";
 export { MODULES, type ModuleName } from "./schema/core";
+export { findApiKeyByHash, touchApiKey, type ApiKeySummary, type StoredApiKey } from "./repositories/api-keys";
+export { REGISTRATION_STATE_ID } from "./schema/access";
