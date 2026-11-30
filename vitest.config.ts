@@ -30,6 +30,8 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     environment: "node",
+    // El cierre del registro es estado global de la base: los ficheros de pruebas no corren a la vez.
+    fileParallelism: false,
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     env: ENTORNO_DE_PRUEBA,
     globalSetup: ["./src/server/db/test/global-setup.ts"],
