@@ -1,0 +1,60 @@
+import { randomUUID } from "node:crypto";
+import type { Logger } from "pino";
+import { AUTH_LIMITS, type RateLimiter } from "../http/rate-limiter";
+import { resolveRequestContext, type TransportConfig } from "../http/request-context";
+import { errorResponse } from "../http/responses";
+import { guardTransport, readLimitedBody, securityHeaders } from "../http/transport-guard";
+import { getLogger } from "../logger";
+
+export interface AuthEndpointDeps {
+  config: TransportConfig;
+  limiter: RateLimiter;
+  /** Manejador de Better Auth. */
+  handler: (request: Request) => Promise<Response>;
+  logger?: Logger;
+}
+
+const PREFIJO_AUTH = "/api/auth";
+/** Rutas que abren sesión o crean usuarios: llevan el límite estricto por IP. */
+const RUTAS_LIMITADAS = ["/sign-in", "/sign-up", "/callback/"];
+
+export const isLimitedAuthPath = (pathname: string): boolean => {
+  const relativa = pathname.startsWith(PREFIJO_AUTH) ? pathname.slice(PREFIJO_AUTH.length) : pathname;
+  return RUTAS_LIMITADAS.some((ruta) => relativa.startsWith(ruta));
+};
+
+/**
+ * Envoltorio de las rutas de Better Auth: aplica la misma política de transporte que la API
+ * (HTTPS, CORS, Origin, tamaño de cuerpo) y el límite de acceso y alta por IP antes de delegar.
+ */
+export async function handleAuthRequest(request: Request, deps: AuthEndpointDeps, peerOverride?: string | null): Promise<Response> {
+  const logger = deps.logger ?? getLogger();
+  const requestId = randomUUID();
+  const url = new URL(request.url);
+  const transporte = resolveRequestContext(request, deps.config, peerOverride);
+  const contexto = { ruta: `${request.method} ${url.pathname}`, requestId, ip: transporte.ip };
+
+  try {
+    guardTransport({ request, context: transporte, config: deps.config, scope: "auth", route: contexto.ruta, logger });
+
+    let entrante = request;
+    if (request.body && !request.headers.has("content-length")) {
+      const bytes = await readLimitedBody(request, deps.config.maxBodyBytes);
+      entrante = new Request(request.url, { method: request.method, headers: request.headers, body: bytes });
+    }
+
+    if (isLimitedAuthPath(url.pathname)) {
+      const decision = await deps.limiter.consume(`auth:ip:${transporte.ip}`, AUTH_LIMITS);
+      if (!decision.ok) throw deps.limiter.exceeded(decision, { ruta: contexto.ruta, ip: transporte.ip, causa: "acceso-o-alta" });
+    }
+
+    const respuesta = await deps.handler(entrante);
+    const cabeceras = new Headers(respuesta.headers);
+    for (const [nombre, valor] of Object.entries(securityHeaders(deps.config))) {
+      if (nombre !== "cache-control") cabeceras.set(nombre, valor);
+    }
+    return new Response(respuesta.body, { status: respuesta.status, statusText: respuesta.statusText, headers: cabeceras });
+  } catch (error) {
+    return errorResponse(error, contexto, deps.config, logger);
+  }
+}

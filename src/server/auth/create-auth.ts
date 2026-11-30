@@ -74,7 +74,8 @@ export function createAuth(config: AuthConfig, baseDb: Database) {
       useSecureCookies: secure,
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure },
     },
-    // Los límites de peticiones de acceso y alta llegan con la API; hasta entonces el de Better Auth queda apagado.
+    // Los límites de acceso y alta (5 por minuto y 20 por hora por IP) los aplica `auth-endpoint.ts`
+    // con contadores compartidos en Postgres; el limitador de Better Auth admite una sola ventana.
     rateLimit: { enabled: false },
     databaseHooks: {
       user: {
