@@ -1,0 +1,147 @@
+import { z } from "zod";
+
+/** Puerto fijo del proyecto para la web, la API REST y el MCP. */
+export const PUERTO_WEB = 3060;
+
+const csv = (valor: string | undefined) =>
+  (valor ?? "")
+    .split(",")
+    .map((parte) => parte.trim())
+    .filter((parte) => parte.length > 0);
+
+/** Llavero de claves maestras: `version:base64` separado por comas; cada clave son 32 bytes. */
+const llaveroSchema = z
+  .string()
+  .transform((valor, ctx) => {
+    const claves = new Map<number, string>();
+    for (const parte of csv(valor)) {
+      const [version, base64, ...resto] = parte.split(":");
+      const numero = Number(version);
+      if (!version || !base64 || resto.length > 0 || !Number.isInteger(numero) || numero < 1) {
+        ctx.addIssue({
+          code: "custom",
+          message: "cada entrada debe tener el formato <version>:<clave en base64>, con versión entera mayor que 0",
+        });
+        return z.NEVER;
+      }
+      if (claves.has(numero)) {
+        ctx.addIssue({ code: "custom", message: `la versión ${numero} está repetida` });
+        return z.NEVER;
+      }
+      if (Buffer.from(base64, "base64").length !== 32) {
+        ctx.addIssue({
+          code: "custom",
+          message: `la clave de la versión ${numero} debe tener 32 bytes en base64`,
+        });
+        return z.NEVER;
+      }
+      claves.set(numero, base64);
+    }
+    if (claves.size === 0) {
+      ctx.addIssue({ code: "custom", message: "debe contener al menos una clave" });
+      return z.NEVER;
+    }
+    return claves;
+  });
+
+const listaOrigenes = z.string().transform((valor, ctx) => {
+  const origenes: string[] = [];
+  for (const parte of csv(valor)) {
+    try {
+      origenes.push(new URL(parte).origin);
+    } catch {
+      ctx.addIssue({ code: "custom", message: "cada origen debe ser una URL absoluta" });
+      return z.NEVER;
+    }
+  }
+  return origenes;
+});
+
+const listaProxies = z.string().transform(csv);
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+    DATABASE_URL: z
+      .string()
+      .regex(/^postgres(ql)?:\/\//, "debe empezar por postgres:// o postgresql://"),
+    BETTER_AUTH_SECRET: z.string().min(32, "debe tener al menos 32 caracteres"),
+    BETTER_AUTH_URL: z.url(),
+    ATALAYA_ADMIN_EMAIL: z.email(),
+    ATALAYA_MASTER_KEYS: llaveroSchema,
+    ATALAYA_MASTER_KEY_ACTIVE: z.coerce.number().int().min(1),
+    ATALAYA_TRUSTED_ORIGINS: listaOrigenes.default([]),
+    ATALAYA_TRUSTED_PROXIES: listaProxies.default([]),
+    GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+    GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  })
+  .superRefine((env, ctx) => {
+    if (!env.ATALAYA_MASTER_KEYS.has(env.ATALAYA_MASTER_KEY_ACTIVE)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ATALAYA_MASTER_KEY_ACTIVE"],
+        message: "la versión activa no existe en ATALAYA_MASTER_KEYS",
+      });
+    }
+    if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [env.GOOGLE_CLIENT_ID ? "GOOGLE_CLIENT_SECRET" : "GOOGLE_CLIENT_ID"],
+        message: "GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET se definen juntas o ninguna",
+      });
+    }
+  })
+  .transform((env) => ({
+    ...env,
+    ATALAYA_ADMIN_EMAIL: env.ATALAYA_ADMIN_EMAIL.toLowerCase(),
+    ATALAYA_TRUSTED_ORIGINS:
+      env.ATALAYA_TRUSTED_ORIGINS.length > 0
+        ? env.ATALAYA_TRUSTED_ORIGINS
+        : [new URL(env.BETTER_AUTH_URL).origin],
+  }));
+
+export type Env = z.infer<typeof envSchema>;
+
+/** Error de configuración: el mensaje nombra las variables, nunca sus valores. */
+export class EntornoInvalidoError extends Error {
+  readonly variables: string[];
+
+  constructor(problemas: { variable: string; motivo: string }[]) {
+    const detalle = problemas.map((p) => `${p.variable} (${p.motivo})`).join("; ");
+    super(`Configuración de entorno inválida: ${detalle}`);
+    this.name = "EntornoInvalidoError";
+    this.variables = problemas.map((p) => p.variable);
+  }
+}
+
+/**
+ * Valida las variables de entorno. Las cadenas vacías cuentan como ausentes.
+ * Zod no incluye el valor recibido en sus incidencias; aun así solo se
+ * reenvían el nombre de la variable y el motivo.
+ */
+export function loadEnv(fuente: Record<string, string | undefined> = process.env): Env {
+  const bruto: Record<string, string> = {};
+  for (const [clave, valor] of Object.entries(fuente)) {
+    if (valor !== undefined && valor !== "") bruto[clave] = valor;
+  }
+
+  const resultado = envSchema.safeParse(bruto);
+  if (resultado.success) return resultado.data;
+
+  const problemas = resultado.error.issues.map((incidencia) => {
+    const variable = String(incidencia.path[0] ?? "entorno");
+    const falta =
+      incidencia.code === "invalid_type" && !(variable in bruto);
+    return { variable, motivo: falta ? "obligatoria y sin definir" : incidencia.message };
+  });
+  throw new EntornoInvalidoError(problemas);
+}
+
+let cache: Env | undefined;
+
+/** Configuración validada del proceso; falla al primer uso si el entorno es inválido. */
+export function getEnv(): Env {
+  cache ??= loadEnv();
+  return cache;
+}
