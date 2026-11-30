@@ -39,7 +39,7 @@ describe("roles de base de datos", () => {
     const espacio = await createWorkspace();
     const web = await espacio.sites.create({ name: "Web", domain: uniqueDomain() });
     await expect(workerDb().execute(sql`delete from site where id = ${web.id}`)).rejects.toThrow();
-    await expect(workerDb().execute(sql`select * from apikey limit 1`)).rejects.toThrow();
+    await expect(workerDb().execute(sql`select * from workspace_api_key limit 1`)).rejects.toThrow();
     await expect(workerDb().execute(sql`select * from session limit 1`)).rejects.toThrow();
     await expect(
       webDb().execute(

@@ -29,7 +29,9 @@ export const PERMISOS_WEB: MapaDePermisos = {
   verification: DML,
   organization: DML,
   member: DML,
-  apikey: DML,
+  // Solo se inserta (el cierre del registro no se reabre ni se edita desde la web).
+  registration_state: ["SELECT", "INSERT"],
+  workspace_api_key: ["SELECT", "INSERT", "UPDATE"],
   site: DML,
   site_external_ref: DML,
   connection: DML,

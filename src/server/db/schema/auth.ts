@@ -1,8 +1,8 @@
-import { boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 /**
- * Tablas de Better Auth (usuario, sesión, cuenta, verificación, organización,
- * miembro y clave de API). Se corresponden con el esquema que genera su CLI, con
+ * Tablas de Better Auth (usuario, sesión, cuenta, verificación, organización
+ * y miembro). Se corresponden con el esquema que genera su CLI, con
  * todas las fechas en `timestamptz` y sin la tabla de invitaciones, que no se usa.
  * La organización es el espacio de trabajo (`workspace_id` en el resto de tablas).
  */
@@ -107,38 +107,5 @@ export const member = pgTable(
   (tabla) => [
     index("member_organization_id_idx").on(tabla.organizationId),
     index("member_user_id_idx").on(tabla.userId),
-  ],
-);
-
-export const apikey = pgTable(
-  "apikey",
-  {
-    id: text("id").primaryKey(),
-    configId: text("config_id").default("default").notNull(),
-    name: text("name"),
-    start: text("start"),
-    referenceId: text("reference_id").notNull(),
-    prefix: text("prefix"),
-    key: text("key").notNull(),
-    refillInterval: integer("refill_interval"),
-    refillAmount: integer("refill_amount"),
-    lastRefillAt: fecha("last_refill_at"),
-    enabled: boolean("enabled").default(true),
-    rateLimitEnabled: boolean("rate_limit_enabled").default(true),
-    rateLimitTimeWindow: integer("rate_limit_time_window").default(86400000),
-    rateLimitMax: integer("rate_limit_max").default(10),
-    requestCount: integer("request_count").default(0),
-    remaining: integer("remaining"),
-    lastRequest: fecha("last_request"),
-    expiresAt: fecha("expires_at"),
-    createdAt: fecha("created_at").notNull(),
-    updatedAt: fecha("updated_at").notNull(),
-    permissions: text("permissions"),
-    metadata: text("metadata"),
-  },
-  (tabla) => [
-    index("apikey_config_id_idx").on(tabla.configId),
-    index("apikey_reference_id_idx").on(tabla.referenceId),
-    index("apikey_key_idx").on(tabla.key),
   ],
 );
