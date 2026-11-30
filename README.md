@@ -1,0 +1,46 @@
+# Atalaya
+
+Panel de seguimiento de webs, SEO, analítica y campañas, con API REST y servidor MCP. El producto está descrito en `docs/atalaya-prd.md` y los criterios de trabajo en `AGENTS.md`.
+
+## Requisitos
+
+- Node 22 (`.nvmrc`) y Bun 1.4 como gestor de paquetes. No se usa npm.
+- Docker, para el Postgres de desarrollo.
+
+## Arranque en desarrollo
+
+1. `bun install`
+2. Copia `.env.example` a `.env` y rellena los valores (ver más abajo).
+3. `docker compose up -d --wait` levanta Postgres en el puerto 5460.
+4. `bun run dev` sirve la web en el puerto 3060.
+
+Los puertos son fijos: web, API REST y MCP en 3060; Postgres de desarrollo en 5460.
+
+## Scripts
+
+| Script | Función |
+|--------|---------|
+| `bun run dev` | Servidor de desarrollo en 3060 |
+| `bun run build` | Construye en `.output/` |
+| `bun run start` | Sirve lo construido con Node en 3060 |
+| `bun run typecheck` | Comprobación de tipos |
+| `bun run lint` | ESLint |
+| `bun run test` | Pruebas con Vitest, sin fichero de entorno |
+| `bun run test:e2e` | Pruebas con Playwright (requiere `bun run build`) |
+
+## Variables de entorno
+
+Si falta una obligatoria, el arranque aborta y nombra la variable, sin mostrar valores. Todas están documentadas en `.env.example`.
+
+- `DATABASE_URL`, `BETTER_AUTH_SECRET` (mínimo 32 caracteres), `BETTER_AUTH_URL`, `ATALAYA_ADMIN_EMAIL`.
+- `ATALAYA_MASTER_KEYS` y `ATALAYA_MASTER_KEY_ACTIVE`: llavero de claves maestras `versión:base64` de 32 bytes.
+- `ATALAYA_TRUSTED_ORIGINS` y `ATALAYA_TRUSTED_PROXIES`: opcionales.
+- `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`: opcionales, se definen las dos o ninguna.
+
+### Proxies de confianza
+
+`X-Forwarded-For` y `X-Forwarded-Proto` solo se aceptan si la petición llega desde una IP o red de `ATALAYA_TRUSTED_PROXIES`. En producción, detrás de Coolify, hay que indicar la red del proxy; si se deja vacío, no se confía en ninguna cabecera reenviada.
+
+### Custodia de la clave maestra
+
+Las credenciales de las integraciones se cifran con las claves del llavero. Guarda una copia del llavero fuera del servidor y del repositorio: sin ella, los datos cifrados no se pueden recuperar. Para rotar, añade una versión nueva al llavero, activa esa versión y conserva las anteriores mientras queden datos cifrados con ellas.
