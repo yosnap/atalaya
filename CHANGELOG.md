@@ -21,8 +21,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Registro cerrado: solo el correo de `ATALAYA_ADMIN_EMAIL` crea el primer usuario, junto con su espacio de trabajo; una fila de cierre escrita en la misma transacción lo cierra para siempre, también con Google y con altas simultáneas.
 - Claves de espacio `atl_` (32 bytes aleatorios, solo hash SHA-256 y prefijo de 8 caracteres guardados, comparación en tiempo constante, clave completa visible una sola vez), alcances como dato y módulo único de autenticación por `Authorization: Bearer` que registra cada rechazo sin secretos. Solo propietario y administradores emiten y revocan.
 - `bun run auth:reset-password`: rescate de acceso con contraseña leída sin eco, solo en terminal interactivo; cambia la contraseña y cierra las sesiones.
+- API REST `/api/v1` con `health`, `sites` (listado paginado y alta) y `sites/:id/metrics`: un despachador único autentica la clave, aplica límites y alcance, y solo sirve las rutas del registro, del que salen la matriz de 403 y la prueba de aislamiento entre espacios. Formato de error único con `requestId`, errores registrados con ruta, clave y espacio, y 500 sin detalle interno.
+- Política de transporte común a API y acceso: HTTPS obligatorio fuera de loopback (400 sin redirección), proxies de confianza para `X-Forwarded-*`, HSTS en producción, CORS denegado, validación de `Origin` y tamaño máximo de cuerpo.
+- Límites de peticiones con contadores compartidos en Postgres: login y alta 5 por minuto y 20 por hora por IP; API 120 por minuto por clave y 30 por minuto por IP sin clave válida, con 429 y `Retry-After`.
 
 ### Cambiado
 
 - Se retira la tabla `apikey` del plugin de claves de Better Auth y su dependencia: las claves viven en `workspace_api_key`, ligadas al espacio y no a un usuario.
 - Las pruebas de Vitest se ejecutan fichero a fichero porque el cierre del registro es estado global de la base.
+- La matriz de alcances por ruta deja de ser una constante y se genera desde el registro de rutas (`accessMatrix()`).
+- El límite propio de Better Auth sigue apagado: los límites de acceso y alta los aplica el envoltorio de `/api/auth`.

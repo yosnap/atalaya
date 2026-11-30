@@ -77,4 +77,32 @@ Devuelve el usuario y la sesión, o `null` si la cookie no es válida. La cabece
 
 ### Claves de espacio
 
-Las claves de API pertenecen al espacio de trabajo, no a una persona. Tienen la forma `atl_` más 43 caracteres, se muestran completas una sola vez al crearlas y solo se guardan su hash SHA-256 y los 8 primeros caracteres. Se presentan con `Authorization: Bearer atl_...`. Solo el propietario y los administradores del espacio pueden emitirlas y revocarlas. Alcances: `lectura`, `escritura:nucleo`, `escritura:seo`, `escritura:campanas` y `escritura:analiticas`; ninguno implica a otro. La matriz de alcances por ruta y herramienta está como dato en `src/shared/scopes.ts` y la autenticación única en `src/server/auth/api-key-auth.ts`.
+Las claves de API pertenecen al espacio de trabajo, no a una persona. Tienen la forma `atl_` más 43 caracteres, se muestran completas una sola vez al crearlas y solo se guardan su hash SHA-256 y los 8 primeros caracteres. Se presentan con `Authorization: Bearer atl_...`. Solo el propietario y los administradores del espacio pueden emitirlas y revocarlas. Alcances: `lectura`, `escritura:nucleo`, `escritura:seo`, `escritura:campanas` y `escritura:analiticas`; ninguno implica a otro. Los tipos de alcance están en `src/shared/scopes.ts`, la matriz de alcances por ruta sale del registro de rutas (`accessMatrix()` en `src/server/api/routes.ts`) y la autenticación única está en `src/server/auth/api-key-auth.ts`.
+
+## API REST (`/api/v1`)
+
+Todas las rutas piden `Authorization: Bearer atl_...` y devuelven JSON. La clave fija el espacio de trabajo: un id de otro espacio da 404, igual que uno inexistente.
+
+| Método y ruta | Alcance | Qué hace |
+|---------------|---------|----------|
+| `GET /api/v1/health` | `lectura` | Versión y alcances de la clave |
+| `GET /api/v1/sites` | `lectura` | Webs del espacio, paginadas (`limit` de 1 a 100, `cursor`) |
+| `POST /api/v1/sites` | `escritura:nucleo` | Crea una web (`name`, `domain`, `external_refs` opcional) |
+| `GET /api/v1/sites/:id/metrics?module=` | `lectura` | Métricas diarias de un módulo (`seo`, `analiticas`, `campanas`), con `from`, `to`, `metric`, `source`, `limit` y `cursor`. Con el módulo apagado responde `data: []`, `moduleActive: false` y un `warning` |
+
+Solo se sirven las rutas del registro (`src/server/api/routes.ts`). Las listas devuelven `nextCursor` (`null` en la última página).
+
+Formato de error único, con `x-request-id` en la respuesta y una línea JSON en el log con ruta, id de clave, espacio y causa:
+
+```json
+{ "error": { "code": "entrada_invalida", "message": "...", "requestId": "...", "fields": { "domain": ["..."] } } }
+```
+
+Estados: 400 entrada o cursor no válidos, 401 clave ausente o inválida, 403 alcance insuficiente u origen no permitido, 404 no existe o es de otro espacio, 405, 409 duplicado, 413 cuerpo demasiado grande, 415 tipo de contenido, 429 límite superado (con `Retry-After`) y 500 genérico sin detalle interno.
+
+### Transporte y límites
+
+- HTTPS obligatorio fuera de loopback: HTTP da 400 sin redirección. Si has enviado una clave por HTTP, revócala y emite otra. Detrás de un proxy, `X-Forwarded-Proto` solo cuenta si viene de `ATALAYA_TRUSTED_PROXIES`. En producción se envía HSTS.
+- CORS denegado: no se emite ninguna cabecera `Access-Control-*`. Una cabecera `Origin` fuera de la lista (`BETTER_AUTH_URL` más `ATALAYA_TRUSTED_ORIGINS`) da 403, y una mutación con cookie sin `Origin` permitido también.
+- Cuerpo máximo de 256 KiB.
+- Límites con contadores compartidos en Postgres (`rate_limit_counter`): login y alta, 5 por minuto y 20 por hora por IP; API, 120 por minuto por clave y 30 por minuto por IP sin clave válida. Al superarlos responde 429 con `Retry-After` y lo registra. Las rutas `/api/auth/sign-in`, `/sign-up` y `/callback` pasan por el mismo envoltorio.
