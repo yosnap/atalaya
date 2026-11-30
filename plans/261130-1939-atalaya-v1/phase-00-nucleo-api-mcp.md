@@ -6,8 +6,8 @@
 |---|---|
 | Versión | 0.1.0 (se sube al final de la rama, antes de integrar en `develop`) |
 | Rama | `feat/0.1.0-nucleo-api-claves-mcp` |
-| Estado | ⚪ Pendiente |
-| Inicio | — |
+| Estado | 🟡 En curso: implementando |
+| Inicio | 30/11/2026 |
 | Fin | — |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261130-2245-redteam-plan-fase-0.md) (24 hallazgos; correcciones aplicadas al plan el 30/11/2026); [Predict del plan](../reports/261130-2330-predict-plan-fase-0.md) (veredicto CAUTION; cinco correcciones de especificación aplicadas el 30/11/2026); [Validación del plan](../reports/261130-2350-validacion-plan-fase-0.md) (sin afirmaciones fallidas; dos aclaraciones aplicadas el 30/11/2026) |
