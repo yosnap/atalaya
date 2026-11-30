@@ -59,6 +59,10 @@ const listaOrigenes = z.string().transform((valor, ctx) => {
 
 const listaProxies = z.string().transform(csv);
 
+const urlPostgres = z
+  .string()
+  .regex(/^postgres(ql)?:\/\//, "debe empezar por postgres:// o postgresql://");
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
@@ -66,6 +70,10 @@ const envSchema = z
     DATABASE_URL: z
       .string()
       .regex(/^postgres(ql)?:\/\//, "debe empezar por postgres:// o postgresql://"),
+    // Conexión del trabajador (rol con permisos mínimos); solo la exige el proceso trabajador.
+    DATABASE_WORKER_URL: urlPostgres.optional(),
+    // Conexión del propietario del esquema; solo la usan los scripts de migración y re-cifrado.
+    DATABASE_OWNER_URL: urlPostgres.optional(),
     BETTER_AUTH_SECRET: z.string().min(32, "debe tener al menos 32 caracteres"),
     BETTER_AUTH_URL: z.url(),
     ATALAYA_ADMIN_EMAIL: z.email(),

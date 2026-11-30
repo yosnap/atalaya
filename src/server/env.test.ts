@@ -66,6 +66,15 @@ describe("loadEnv", () => {
     expect(mensaje).not.toContain(corta);
   });
 
+  it("las URLs de los roles del trabajador y del propietario son opcionales y se validan", () => {
+    const env = loadEnv(valido);
+    expect(env.DATABASE_WORKER_URL).toBeUndefined();
+    expect(env.DATABASE_OWNER_URL).toBeUndefined();
+    const mensaje = mensajeDeError({ ...valido, DATABASE_WORKER_URL: "mysql://canario-rol-456" });
+    expect(mensaje).toContain("DATABASE_WORKER_URL");
+    expect(mensaje).not.toContain("canario");
+  });
+
   it("exige que la versión activa exista en el llavero", () => {
     const mensaje = mensajeDeError({ ...valido, ATALAYA_MASTER_KEY_ACTIVE: "5" });
     expect(mensaje).toContain("ATALAYA_MASTER_KEY_ACTIVE");

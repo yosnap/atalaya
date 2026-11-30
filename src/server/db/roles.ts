@@ -1,0 +1,119 @@
+import type { Pool } from "pg";
+
+/**
+ * Roles de base de datos con permisos mínimos.
+ * - Propietario del esquema: crea y altera tablas, solo en el paso de migración.
+ * - `web`: lo que necesitan la web, la API y el MCP.
+ * - `worker`: lo que necesita el trabajador.
+ * Ni la web ni el trabajador pueden crear ni alterar tablas.
+ */
+
+export interface RoleCredentials {
+  name: string;
+  password: string;
+}
+
+type Privilegio = "SELECT" | "INSERT" | "UPDATE" | "DELETE";
+const DML: Privilegio[] = ["SELECT", "INSERT", "UPDATE", "DELETE"];
+
+type MapaDePermisos = Record<string, Privilegio[]>;
+
+/**
+ * Permisos por tabla del esquema `public`. Toda tabla nueva debe aparecer aquí (una
+ * prueba lo comprueba): lo que no está listado no se concede a nadie.
+ */
+export const PERMISOS_WEB: MapaDePermisos = {
+  user: DML,
+  session: DML,
+  account: DML,
+  verification: DML,
+  organization: DML,
+  member: DML,
+  apikey: DML,
+  site: DML,
+  site_external_ref: DML,
+  connection: DML,
+  workspace_module: DML,
+  site_module: DML,
+  // La web solo lee las métricas; las carga el trabajador.
+  metric_daily: ["SELECT"],
+  rate_limit_counter: DML,
+};
+
+export const PERMISOS_TRABAJADOR: MapaDePermisos = {
+  organization: ["SELECT"],
+  site: ["SELECT"],
+  workspace_module: ["SELECT"],
+  site_module: ["SELECT"],
+  connection: ["SELECT", "UPDATE"],
+  metric_daily: ["SELECT", "INSERT", "UPDATE"],
+};
+
+/** Tablas del esquema `public` que ningún rol de ejecución puede tocar. */
+export const TABLAS_SIN_PERMISOS = new Set<string>();
+
+const IDENTIFICADOR = /^[a-z_][a-z0-9_]{0,62}$/;
+
+export function quoteIdent(nombre: string): string {
+  if (!IDENTIFICADOR.test(nombre)) throw new Error(`Identificador de base de datos no válido: ${nombre}`);
+  return `"${nombre}"`;
+}
+
+/** Crea los roles de web y trabajador si no existen y fija sus atributos y su contraseña. */
+export async function ensureRoles(owner: Pool, roles: { web: RoleCredentials; worker: RoleCredentials }): Promise<void> {
+  if (roles.web.name === roles.worker.name) throw new Error("Los roles de la web y del trabajador deben ser distintos.");
+  for (const rol of [roles.web, roles.worker]) {
+    quoteIdent(rol.name);
+    const existe = await owner.query("select 1 from pg_roles where rolname = $1", [rol.name]);
+    const verbo = existe.rowCount === 0 ? "create" : "alter";
+    // El servidor escapa nombre y contraseña; la sentencia no pasa por ningún log. La contraseña
+    // sale de la URL de conexión, así que rotarla en el entorno y migrar mantiene el rol al día.
+    const sentencia = await owner.query<{ sql: string }>(
+      `select format('${verbo} role %I login nosuperuser nocreatedb nocreaterole noinherit password %L', $1::text, $2::text) as sql`,
+      [rol.name, rol.password],
+    );
+    await owner.query(sentencia.rows[0]!.sql);
+  }
+}
+
+function concesiones(rol: string, permisos: MapaDePermisos): string[] {
+  return Object.entries(permisos).map(
+    ([tabla, privilegios]) => `grant ${privilegios.join(", ")} on public.${quoteIdent(tabla)} to ${quoteIdent(rol)}`,
+  );
+}
+
+/**
+ * Deja exactamente los permisos de los mapas: revoca todo y vuelve a conceder. Se ejecuta
+ * en cada migración, así que las tablas nuevas quedan cubiertas sin permisos por defecto.
+ */
+export async function applyGrants(
+  owner: Pool,
+  roles: { web: string; worker: string },
+  pgbossSchema: string,
+): Promise<void> {
+  const { rows } = await owner.query<{ base: string }>("select current_database() as base");
+  const base = quoteIdent(rows[0]!.base);
+  const web = quoteIdent(roles.web);
+  const worker = quoteIdent(roles.worker);
+  const boss = quoteIdent(pgbossSchema);
+
+  const sentencias = [
+    `revoke create on schema public from public`,
+    `revoke all on database ${base} from public`,
+    `grant connect on database ${base} to ${web}, ${worker}`,
+    `revoke all on schema public from ${web}, ${worker}`,
+    `grant usage on schema public to ${web}, ${worker}`,
+    `revoke all on all tables in schema public from ${web}, ${worker}`,
+    `revoke all on all sequences in schema public from ${web}, ${worker}`,
+    ...concesiones(roles.web, PERMISOS_WEB),
+    ...concesiones(roles.worker, PERMISOS_TRABAJADOR),
+    // pg-boss: solo el trabajador opera sobre su esquema.
+    `revoke all on schema ${boss} from ${web}, ${worker}`,
+    `revoke all on all tables in schema ${boss} from ${web}, ${worker}`,
+    `grant usage on schema ${boss} to ${worker}`,
+    `grant select, insert, update, delete on all tables in schema ${boss} to ${worker}`,
+    `grant usage, select, update on all sequences in schema ${boss} to ${worker}`,
+    `grant execute on all functions in schema ${boss} to ${worker}`,
+  ];
+  for (const sentencia of sentencias) await owner.query(sentencia);
+}

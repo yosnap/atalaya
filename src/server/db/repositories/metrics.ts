@@ -1,0 +1,144 @@
+import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
+import { z } from "zod";
+import { getLogger } from "../../logger";
+import type { Database } from "../connection";
+import { MODULES, metricDaily, type ModuleName } from "../schema/core";
+import { isModuleActive } from "./modules";
+
+const BATCH_SIZE = 1000;
+
+export const metricRowSchema = z.object({
+  siteId: z.uuid(),
+  module: z.enum(MODULES),
+  source: z.string().min(1).max(64),
+  metric: z.string().min(1).max(128),
+  dimensionKey: z.string().max(128).default(""),
+  dimensionValue: z.string().max(512).default(""),
+  /** Día en UTC, `AAAA-MM-DD`. */
+  date: z.iso.date(),
+  value: z.number().finite(),
+});
+export type MetricRowInput = z.input<typeof metricRowSchema>;
+
+export interface MetricQuery {
+  siteId: string;
+  module: ModuleName;
+  from?: string;
+  to?: string;
+  metric?: string;
+  source?: string;
+}
+
+export interface MetricPoint {
+  siteId: string;
+  module: ModuleName;
+  source: string;
+  metric: string;
+  dimensionKey: string;
+  dimensionValue: string;
+  date: string;
+  value: number;
+  loadedAt: Date;
+}
+
+export interface MetricReadResult {
+  /** Falso cuando el módulo está apagado: no hay filas y quien llama debe decirlo, no mostrar vacío como cero. */
+  moduleActive: boolean;
+  rows: MetricPoint[];
+}
+
+export interface UpsertResult {
+  written: number;
+  /** Filas descartadas porque su módulo está apagado para el espacio o la web. */
+  skipped: number;
+}
+
+export function createMetricsRepository(db: Database, workspaceId: string) {
+  return {
+    /**
+     * Carga idempotente: repetir la misma carga deja la tabla igual. Las filas de un módulo
+     * apagado no se escriben. Dentro de una carga, la última fila con la misma clave gana.
+     */
+    async upsertMany(input: MetricRowInput[]): Promise<UpsertResult> {
+      const filas = input.map((fila) => metricRowSchema.parse(fila));
+      const activos = new Map<string, boolean>();
+      const claves = new Map<string, (typeof filas)[number]>();
+      let skipped = 0;
+
+      for (const fila of filas) {
+        const grupo = `${fila.siteId}|${fila.module}`;
+        if (!activos.has(grupo)) {
+          activos.set(grupo, await isModuleActive(db, { workspaceId, siteId: fila.siteId, module: fila.module }));
+        }
+        if (!activos.get(grupo)) {
+          skipped += 1;
+          continue;
+        }
+        claves.set(
+          [fila.siteId, fila.module, fila.source, fila.metric, fila.dimensionKey, fila.dimensionValue, fila.date].join("|"),
+          fila,
+        );
+      }
+      if (skipped > 0) {
+        getLogger().warn({ workspaceId, skipped }, "Filas de métricas descartadas: el módulo está apagado");
+      }
+
+      const aEscribir = [...claves.values()];
+      for (let inicio = 0; inicio < aEscribir.length; inicio += BATCH_SIZE) {
+        await db
+          .insert(metricDaily)
+          .values(aEscribir.slice(inicio, inicio + BATCH_SIZE).map((fila) => ({ ...fila, workspaceId })))
+          .onConflictDoUpdate({
+            target: [
+              metricDaily.workspaceId,
+              metricDaily.siteId,
+              metricDaily.module,
+              metricDaily.source,
+              metricDaily.metric,
+              metricDaily.dimensionKey,
+              metricDaily.dimensionValue,
+              metricDaily.date,
+            ],
+            set: { value: sql`excluded.value`, loadedAt: sql`now()` },
+          });
+      }
+      return { written: aEscribir.length, skipped };
+    },
+
+    async query(consulta: MetricQuery): Promise<MetricReadResult> {
+      const moduleActive = await isModuleActive(db, {
+        workspaceId,
+        siteId: consulta.siteId,
+        module: consulta.module,
+      });
+      if (!moduleActive) return { moduleActive, rows: [] };
+
+      const filtros = [
+        eq(metricDaily.workspaceId, workspaceId),
+        eq(metricDaily.siteId, consulta.siteId),
+        eq(metricDaily.module, consulta.module),
+        consulta.from ? gte(metricDaily.date, consulta.from) : undefined,
+        consulta.to ? lte(metricDaily.date, consulta.to) : undefined,
+        consulta.metric ? eq(metricDaily.metric, consulta.metric) : undefined,
+        consulta.source ? eq(metricDaily.source, consulta.source) : undefined,
+      ].filter((filtro) => filtro !== undefined);
+
+      const rows = await db
+        .select({
+          siteId: metricDaily.siteId,
+          module: metricDaily.module,
+          source: metricDaily.source,
+          metric: metricDaily.metric,
+          dimensionKey: metricDaily.dimensionKey,
+          dimensionValue: metricDaily.dimensionValue,
+          date: metricDaily.date,
+          value: metricDaily.value,
+          loadedAt: metricDaily.loadedAt,
+        })
+        .from(metricDaily)
+        .where(and(...filtros))
+        .orderBy(asc(metricDaily.date), asc(metricDaily.metric));
+      return { moduleActive, rows };
+    },
+  };
+}

@@ -1,11 +1,24 @@
+import { randomBytes } from "node:crypto";
 import { defineConfig } from "vitest/config";
+
+// Base de datos de pruebas, aparte de la de desarrollo, en el mismo servidor (puerto 5460).
+export const BASE_DE_PRUEBAS = "atalaya_test";
+// Contraseñas de roles de prueba generadas en cada ejecución; el propietario es el
+// usuario de arranque del compose de desarrollo (su contraseña por defecto no es secreta).
+// Este módulo se evalúa más de una vez en el mismo proceso (configuración y arranque global):
+// se guardan en el entorno del proceso para que todas las evaluaciones coincidan.
+process.env.ATALAYA_TEST_ROLE_KEYS ??= `${randomBytes(12).toString("hex")}:${randomBytes(12).toString("hex")}`;
+const [CLAVE_ROL_WEB, CLAVE_ROL_TRABAJADOR] = process.env.ATALAYA_TEST_ROLE_KEYS.split(":");
+const CLAVE_PROPIETARIO = process.env.ATALAYA_DEV_DB_PASSWORD ?? "atalaya_dev";
 
 // Valores de prueba: no son credenciales reales y permiten ejecutar las pruebas
 // sin ningún fichero de entorno.
 export const ENTORNO_DE_PRUEBA = {
   NODE_ENV: "test",
   LOG_LEVEL: "silent",
-  DATABASE_URL: "postgres://atalaya:prueba@localhost:5460/atalaya_test",
+  DATABASE_URL: `postgres://atalaya_test_web:${CLAVE_ROL_WEB}@localhost:5460/${BASE_DE_PRUEBAS}`,
+  DATABASE_WORKER_URL: `postgres://atalaya_test_worker:${CLAVE_ROL_TRABAJADOR}@localhost:5460/${BASE_DE_PRUEBAS}`,
+  DATABASE_OWNER_URL: `postgres://atalaya:${CLAVE_PROPIETARIO}@localhost:5460/${BASE_DE_PRUEBAS}`,
   BETTER_AUTH_SECRET: "secreto-de-prueba-con-al-menos-32-caracteres-ok",
   BETTER_AUTH_URL: "http://localhost:3060",
   ATALAYA_ADMIN_EMAIL: "admin@example.com",
@@ -19,5 +32,6 @@ export default defineConfig({
     environment: "node",
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     env: ENTORNO_DE_PRUEBA,
+    globalSetup: ["./src/server/db/test/global-setup.ts"],
   },
 });
