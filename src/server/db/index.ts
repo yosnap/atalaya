@@ -4,6 +4,7 @@
  */
 export { closeDatabases } from "./connection";
 export { getAuthDatabase } from "./auth-database";
+export { getWorkerConnectionUrl, getWorkerDatabase } from "./worker-database";
 export type { Database } from "./connection";
 export { forWorkspace, getWorkspaceData, type WorkspaceData } from "./workspace-data";
 export { isModuleActive } from "./repositories/modules";

@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun scripts/migrate.ts",
+    "worker": "bun scripts/worker.ts",
     "db:reencrypt": "bun scripts/rotate-master-key.ts",
     "auth:reset-password": "bun scripts/reset-password.ts"
   },

@@ -43,7 +43,7 @@ describe("migración", () => {
     try {
       const pasos: string[] = [];
       await runMigrations(owner, roles, (paso) => pasos.push(paso));
-      expect(pasos).toEqual(["roles", "esquema", "pg-boss", "permisos"]);
+      expect(pasos).toEqual(["roles", "esquema", "pg-boss", "colas", "permisos"]);
 
       const primera = await instantanea(owner);
       const tablas = (primera as { columnas: { table_schema: string; table_name: string }[] }).columnas;

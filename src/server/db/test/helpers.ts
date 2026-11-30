@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import pg from "pg";
 import { afterAll, expect } from "vitest";
 import { Keyring } from "../../crypto/keyring";
 import { closeDatabases, getDatabase } from "../connection";
@@ -42,4 +43,21 @@ export async function expectPgError(consulta: PromiseLike<unknown>, code: string
   if (!pgError) throw new Error("El fallo no procede de Postgres", { cause: error });
   expect(pgError.code).toBe(code);
   if (constraint) expect(pgError.constraint).toBe(constraint);
+}
+
+/**
+ * Crea una base vacía y aparte (en el servidor de pruebas), ejecuta `uso` con su nombre y la borra.
+ * Sirve para probar arranques contra una base sin esquema sin tocar `atalaya_test`.
+ */
+export async function withScratchDatabase<T>(nombre: string, uso: () => Promise<T>): Promise<T> {
+  if (!/^atalaya_test_[a-z_]+$/.test(nombre)) throw new Error("El nombre de la base temporal debe empezar por atalaya_test_.");
+  const admin = new pg.Pool({ connectionString: process.env.DATABASE_OWNER_URL?.replace(/\/[^/]+$/, "/postgres"), max: 1 });
+  try {
+    await admin.query(`drop database if exists ${nombre}`);
+    await admin.query(`create database ${nombre}`);
+    return await uso();
+  } finally {
+    await admin.query(`drop database if exists ${nombre}`);
+    await admin.end();
+  }
 }
