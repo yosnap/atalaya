@@ -1,0 +1,25 @@
+# Servicios de desarrollo. La web y el trabajador se ejecutan fuera de Docker.
+name: atalaya
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: atalaya-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: atalaya
+      POSTGRES_USER: atalaya
+      # Contraseña solo de desarrollo; el puerto solo escucha en loopback.
+      POSTGRES_PASSWORD: ${ATALAYA_DEV_DB_PASSWORD:-atalaya_dev}
+    ports:
+      - "127.0.0.1:5460:5432"
+    volumes:
+      - atalaya-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atalaya -d atalaya"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  atalaya-postgres-data:
