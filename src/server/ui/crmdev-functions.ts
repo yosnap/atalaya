@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { crmdevAccountInputSchema } from "../../shared/crmdev-schema";
 import { esGestorDeEspacio } from "../../shared/roles";
-import type { CrmdevEstadoUi, CrmdevListadoUi, CrmdevVinculoUi } from "../../shared/ui-contract";
+import type { CrmdevEstadoUi, CrmdevListadoUi, CrmdevProyectoVinculadoUi, CrmdevVinculoUi } from "../../shared/ui-contract";
 import { getCrmdevState, listCrmdevClients, listCrmdevProjects, saveCrmdevAccount, setCrmdevEnabled } from "../connectors/crmdev/account";
 import { linkCrmdevProject, unlinkCrmdevProject, vinculoDe } from "../connectors/crmdev/link";
 import { getCrmdevDeps } from "../connectors/crmdev/runtime";
@@ -79,6 +79,18 @@ export const getVinculoCrmdev = createServerFn({ method: "GET" })
       return web ? vinculoDe(web.externalRefs) : null;
     }),
   );
+
+/** Webs del espacio ya vinculadas a un proyecto de CRMDev: sale de lo guardado, no consulta a CRMDev. */
+export const getProyectosVinculadosCrmdev = createServerFn({ method: "GET" }).handler(() =>
+  runUi<CrmdevProyectoVinculadoUi[]>("crmdev.proyectos-vinculados", {}, async () => {
+    const { data } = await requireSesionDePanel();
+    const webs = await data.sites.list();
+    return webs.flatMap((w) => {
+      const vinculo = vinculoDe(w.externalRefs);
+      return vinculo ? [{ projectId: vinculo.projectId, siteId: w.id, siteName: w.name }] : [];
+    });
+  }),
+);
 
 export const vincularCrmdev = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entrada)

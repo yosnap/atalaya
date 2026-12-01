@@ -53,6 +53,9 @@ function Panel() {
             <Link to="/webs" className={ENLACE}>
               Webs
             </Link>
+            <Link to="/integraciones/crmdev" className={ENLACE}>
+              Integraciones
+            </Link>
             <Link to="/claves-de-api" className={ENLACE}>
               Claves de API
             </Link>

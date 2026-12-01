@@ -88,6 +88,10 @@ function Webs() {
           <div className="rounded-md border border-linea bg-panel p-8 text-center">
             <p className="text-lg font-semibold">Todavía no hay webs</p>
             <p className="mt-1 text-tenue">Usa el botón «Añadir web» de la cabecera para empezar a leer sus datos.</p>
+            <p className="mt-1 text-tenue">
+              También puedes crearlas desde los proyectos de CRMDev:{" "}
+              <Link to="/integraciones/crmdev" className="underline underline-offset-4">ver proyectos de CRMDev</Link>.
+            </p>
           </div>
         ) : filtradas.length === 0 ? (
           <div className="rounded-md border border-linea bg-panel p-8 text-center">

@@ -4,7 +4,6 @@ import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Desvincular } from "@/components/conexiones/desvincular";
 import { aErrorDeFormulario } from "@/components/conexiones/errores";
-import { CuentaCrmdev } from "@/components/crmdev/cuenta-crmdev";
 import { VinculoCrmdev } from "@/components/crmdev/vinculo-crmdev";
 import { VinculoGoogle } from "@/components/conexiones/vinculo-google";
 import { VinculoClarity, VinculoCloudflare } from "@/components/conexiones/vinculo-token";
@@ -122,7 +121,6 @@ function Conexiones() {
         <h3 id="t-crmdev-web" className="text-lg font-semibold">Cliente y proyecto en CRMDev</h3>
         <VinculoCrmdev siteId={webId} puedeGestionar={puedeGestionar} />
       </section>
-      <CuentaCrmdev />
 
       <div className="flex flex-col gap-4">{(["ga4", "gtm", "search_console", "cloudflare", "clarity"] as const).map(bloque)}</div>
     </div>

@@ -31,21 +31,17 @@ async function apuntarACaido(): Promise<void> {
 
 test.describe.configure({ mode: "serial" });
 
-test("conectar CRMDev, elegir cliente y proyecto al crear la web y verlos en la ficha", async ({ page }) => {
+test("configurar CRMDev en Integraciones, crear la web desde un proyecto y verla vinculada", async ({ page }) => {
   const dominio = `crm-${sufijo()}.example.com`;
 
-  // Sin cuenta, el alta avisa y deja seguir sin vincular.
+  // Sin cuenta: el alta avisa con enlace a la configuración y la página de integraciones lo explica.
   await page.goto("/webs/nueva", { waitUntil: "networkidle" });
   await expect(page.getByText("CRMDev no está conectado")).toBeVisible();
-
-  // Se crea una web para llegar a Conexiones y se conecta CRMDev.
-  await page.getByLabel("Nombre").fill("Web previa CRMDev");
-  await page.getByLabel("Dominio").fill(`previa-${sufijo()}.example.com`);
-  await page.getByRole("button", { name: "Guardar web" }).click();
-  await expect(page).toHaveURL(/\/webs$/);
-  await page.getByRole("link", { name: "Web previa CRMDev" }).click();
-  await page.getByRole("link", { name: "Conexiones", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 3, name: "CRMDev", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Configurar CRMDev" })).toBeVisible();
+  await page.getByRole("link", { name: "Integraciones" }).click();
+  await expect(page).toHaveURL(/\/integraciones\/crmdev$/);
+  await expect(page.getByText("Primero conecta CRMDev")).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
 
   await page.getByLabel("Dirección del MCP de CRMDev").fill(URL_OK);
   await page.getByLabel("Clave de API de CRMDev").fill(CLAVE);
@@ -54,17 +50,21 @@ test("conectar CRMDev, elegir cliente y proyecto al crear la web y verlos en la 
   // La clave no vuelve ni al campo ni al HTML.
   await expect(page.getByLabel("Clave de API de CRMDev")).toHaveValue("");
   expect(await page.content()).not.toContain(CLAVE);
+
+  // Lista de proyectos con cliente y estado; ninguno vinculado todavía.
+  const aurora = page.getByTestId("proyecto-crmdev").filter({ hasText: "Web Aurora" });
+  await expect(aurora).toContainText("Cliente Aurora");
+  await expect(aurora).toContainText("active");
+  await expect(page.getByTestId("proyecto-crmdev")).toHaveCount(2);
   await sinErroresDeAccesibilidad(page);
 
-  // Alta con selector: el cliente filtra los proyectos.
-  await page.goto("/webs/nueva", { waitUntil: "networkidle" });
+  // «Crear web» lleva al alta con cliente y proyecto ya elegidos.
+  await aurora.getByRole("link", { name: /Crear web/ }).click();
+  await expect(page).toHaveURL(/\/webs\/nueva\?cliente=cli-1&proyecto=pro-1$/);
+  await expect(page.getByLabel("Cliente de CRMDev (opcional)")).toHaveValue("Cliente Aurora");
+  await expect(page.getByLabel("Proyecto de CRMDev (opcional)")).toHaveValue("Web Aurora");
   await page.getByLabel("Nombre").fill("Web con CRMDev");
   await page.getByLabel("Dominio").fill(dominio);
-  await page.getByLabel("Cliente de CRMDev (opcional)").click();
-  await page.getByRole("option", { name: "Cliente Aurora" }).click();
-  await page.getByLabel("Proyecto de CRMDev (opcional)").click();
-  await expect(page.getByRole("option", { name: "Tienda Brisa" })).toHaveCount(0);
-  await page.getByRole("option", { name: "Web Aurora" }).click();
   await sinErroresDeAccesibilidad(page);
   await page.getByRole("button", { name: "Guardar web" }).click();
   await expect(page).toHaveURL(/\/webs$/);
@@ -76,7 +76,31 @@ test("conectar CRMDev, elegir cliente y proyecto al crear la web y verlos en la 
   await expect(linea).toContainText("Web Aurora");
   await expect(linea).toContainText("Cliente Aurora");
   await expect(linea).toContainText("nombre leído el");
-  await sinErroresDeAccesibilidad(page);
+
+  // Integraciones ya enseña el proyecto como vinculado, con enlace a la web; el otro sigue sin web.
+  await page.goto("/integraciones", { waitUntil: "networkidle" });
+  await expect(page).toHaveURL(/\/integraciones\/crmdev$/);
+  await expect(aurora.getByRole("link", { name: "Web con CRMDev" })).toBeVisible();
+  await expect(aurora.getByRole("link", { name: /Crear web/ })).toHaveCount(0);
+  await expect(page.getByTestId("proyecto-crmdev").filter({ hasText: "Tienda Brisa" }).getByRole("link", { name: /Crear web/ })).toBeVisible();
+
+  // Conexiones de la web ya no configura la cuenta, solo el vínculo.
+  await aurora.getByRole("link", { name: "Web con CRMDev" }).click();
+  await page.getByRole("link", { name: "Conexiones", exact: true }).click();
+  await expect(page.getByLabel("Dirección del MCP de CRMDev")).toHaveCount(0);
+  await expect(page.getByTestId("vinculo-crmdev")).toContainText("Web Aurora");
+
+  // Un id que no existe deja el selector vacío y sin error.
+  await page.goto("/webs/nueva?cliente=nada&proyecto=nada", { waitUntil: "networkidle" });
+  await expect(page.getByLabel("Cliente de CRMDev (opcional)")).toHaveValue("");
+  await expect(page.getByLabel("Proyecto de CRMDev (opcional)")).toHaveValue("");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  // El cliente filtra los proyectos del selector.
+  await page.getByLabel("Cliente de CRMDev (opcional)").click();
+  await page.getByRole("option", { name: "Cliente Aurora" }).click();
+  await page.getByLabel("Proyecto de CRMDev (opcional)").click();
+  await expect(page.getByRole("option", { name: "Tienda Brisa" })).toHaveCount(0);
 });
 
 test("con CRMDev caído se avisa, no se pierde lo escrito y la web se guarda sin vínculo", async ({ page }) => {
@@ -96,4 +120,10 @@ test("con CRMDev caído se avisa, no se pierde lo escrito y la web se guarda sin
   await page.getByRole("link", { name: "Web con CRMDev caído" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Web con CRMDev caído");
   await expect(page.getByTestId("ficha-crmdev")).toHaveCount(0);
+
+  // En Integraciones se avisa y no se enseña ninguna lista.
+  await page.goto("/integraciones/crmdev", { waitUntil: "networkidle" });
+  await expect(page.getByText("CRMDev no responde")).toBeVisible();
+  await expect(page.getByTestId("proyecto-crmdev")).toHaveCount(0);
+  await sinErroresDeAccesibilidad(page);
 });

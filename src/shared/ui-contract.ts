@@ -202,6 +202,13 @@ export interface CrmdevListadoUi {
   posiblesMas: boolean;
 }
 
+/** Web de Atalaya vinculada a un proyecto de CRMDev (dato guardado, no consulta a CRMDev). */
+export interface CrmdevProyectoVinculadoUi {
+  projectId: string;
+  siteId: string;
+  siteName: string;
+}
+
 /** Vínculo guardado de una web con CRMDev: los nombres son los últimos leídos, con su fecha (ISO, UTC). */
 export interface CrmdevVinculoUi {
   clientId: string | null;

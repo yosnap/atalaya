@@ -51,7 +51,7 @@ export function CuentaCrmdev() {
     <section aria-labelledby="t-crmdev" className="rounded-md border border-linea bg-panel p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 id="t-crmdev" className="text-lg font-semibold">CRMDev</h3>
+          <h2 id="t-crmdev" className="text-lg font-semibold">CRMDev</h2>
           <p className="text-tenue">
             {!estado.configurada ? "Sin conectar." : estado.enabled ? "Conectado y encendido." : "Conectado pero apagado: no se hacen peticiones."}
           </p>

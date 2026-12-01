@@ -5,7 +5,7 @@ import type { EstadoAlertas } from "@/shared/alertas-ui";
 import { getAnaliticasWeb } from "@/server/ui/analiticas-functions";
 import { getConexionesWeb, getFichaWeb } from "@/server/ui/ficha-functions";
 import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
-import { getCrmdevEstado, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
+import { getCrmdevEstado, getProyectosVinculadosCrmdev, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
 import { getEspacio, listClaves, listWebs } from "@/server/ui/ui-functions";
 
 export const espacioQuery = () =>
@@ -76,4 +76,11 @@ export const crmdevVinculoQuery = (siteId: string) =>
   queryOptions({
     queryKey: ["crmdev", "vinculo", siteId],
     queryFn: async () => unwrap(await getVinculoCrmdev({ data: { siteId } })),
+  });
+
+/** Webs vinculadas a proyectos de CRMDev (lo guardado; no hace peticiones a CRMDev). */
+export const crmdevProyectosVinculadosQuery = () =>
+  queryOptions({
+    queryKey: ["crmdev", "proyectos-vinculados"],
+    queryFn: async () => unwrap(await getProyectosVinculadosCrmdev()),
   });

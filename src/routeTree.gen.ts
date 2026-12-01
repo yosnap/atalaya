@@ -15,6 +15,8 @@ import { Route as AccederRouteImport } from './routes/acceder'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as PanelClavesDeApiIndexRouteImport } from './routes/_panel/claves-de-api/index'
 import { Route as PanelClavesDeApiNuevaRouteImport } from './routes/_panel/claves-de-api/nueva'
+import { Route as PanelIntegracionesIndexRouteImport } from './routes/_panel/integraciones/index'
+import { Route as PanelIntegracionesCrmdevRouteImport } from './routes/_panel/integraciones/crmdev'
 import { Route as PanelWebsIndexRouteImport } from './routes/_panel/webs/index'
 import { Route as PanelWebsWebIdRouteRouteImport } from './routes/_panel/webs/$webId/route'
 import { Route as PanelWebsNuevaRouteImport } from './routes/_panel/webs/nueva'
@@ -59,6 +61,17 @@ const PanelClavesDeApiNuevaRoute = PanelClavesDeApiNuevaRouteImport.update({
   path: '/claves-de-api/nueva',
   getParentRoute: () => PanelRoute,
 } as any)
+const PanelIntegracionesIndexRoute = PanelIntegracionesIndexRouteImport.update({
+  id: '/integraciones/',
+  path: '/integraciones/',
+  getParentRoute: () => PanelRoute,
+} as any)
+const PanelIntegracionesCrmdevRoute =
+  PanelIntegracionesCrmdevRouteImport.update({
+    id: '/integraciones/crmdev',
+    path: '/integraciones/crmdev',
+    getParentRoute: () => PanelRoute,
+  } as any)
 const PanelWebsIndexRoute = PanelWebsIndexRouteImport.update({
   id: '/webs/',
   path: '/webs/',
@@ -141,10 +154,12 @@ export interface FileRoutesByFullPath {
   '/api/mcp': typeof ApiMcpRoute
   '/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
   '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
+  '/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/claves-de-api/': typeof PanelClavesDeApiIndexRoute
+  '/integraciones/': typeof PanelIntegracionesIndexRoute
   '/webs/': typeof PanelWebsIndexRoute
   '/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
@@ -161,10 +176,12 @@ export interface FileRoutesByTo {
   '/acceder': typeof AccederRoute
   '/api/mcp': typeof ApiMcpRoute
   '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
+  '/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/claves-de-api': typeof PanelClavesDeApiIndexRoute
+  '/integraciones': typeof PanelIntegracionesIndexRoute
   '/webs': typeof PanelWebsIndexRoute
   '/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
@@ -184,10 +201,12 @@ export interface FileRoutesById {
   '/api/mcp': typeof ApiMcpRoute
   '/_panel/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
   '/_panel/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
+  '/_panel/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/_panel/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/_panel/claves-de-api/': typeof PanelClavesDeApiIndexRoute
+  '/_panel/integraciones/': typeof PanelIntegracionesIndexRoute
   '/_panel/webs/': typeof PanelWebsIndexRoute
   '/_panel/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/_panel/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
@@ -207,10 +226,12 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/webs/$webId'
     | '/claves-de-api/nueva'
+    | '/integraciones/crmdev'
     | '/webs/nueva'
     | '/api/auth/$'
     | '/api/v1/$'
     | '/claves-de-api/'
+    | '/integraciones/'
     | '/webs/'
     | '/webs/$webId/alertas'
     | '/webs/$webId/analiticas'
@@ -227,10 +248,12 @@ export interface FileRouteTypes {
     | '/acceder'
     | '/api/mcp'
     | '/claves-de-api/nueva'
+    | '/integraciones/crmdev'
     | '/webs/nueva'
     | '/api/auth/$'
     | '/api/v1/$'
     | '/claves-de-api'
+    | '/integraciones'
     | '/webs'
     | '/webs/$webId/alertas'
     | '/webs/$webId/analiticas'
@@ -249,10 +272,12 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/_panel/webs/$webId'
     | '/_panel/claves-de-api/nueva'
+    | '/_panel/integraciones/crmdev'
     | '/_panel/webs/nueva'
     | '/api/auth/$'
     | '/api/v1/$'
     | '/_panel/claves-de-api/'
+    | '/_panel/integraciones/'
     | '/_panel/webs/'
     | '/_panel/webs/$webId/alertas'
     | '/_panel/webs/$webId/analiticas'
@@ -318,6 +343,20 @@ declare module '@tanstack/react-router' {
       path: '/claves-de-api/nueva'
       fullPath: '/claves-de-api/nueva'
       preLoaderRoute: typeof PanelClavesDeApiNuevaRouteImport
+      parentRoute: typeof PanelRoute
+    }
+    '/_panel/integraciones/': {
+      id: '/_panel/integraciones/'
+      path: '/integraciones'
+      fullPath: '/integraciones/'
+      preLoaderRoute: typeof PanelIntegracionesIndexRouteImport
+      parentRoute: typeof PanelRoute
+    }
+    '/_panel/integraciones/crmdev': {
+      id: '/_panel/integraciones/crmdev'
+      path: '/integraciones/crmdev'
+      fullPath: '/integraciones/crmdev'
+      preLoaderRoute: typeof PanelIntegracionesCrmdevRouteImport
       parentRoute: typeof PanelRoute
     }
     '/_panel/webs/': {
@@ -447,16 +486,20 @@ const PanelWebsWebIdRouteRouteWithChildren =
 interface PanelRouteChildren {
   PanelWebsWebIdRouteRoute: typeof PanelWebsWebIdRouteRouteWithChildren
   PanelClavesDeApiNuevaRoute: typeof PanelClavesDeApiNuevaRoute
+  PanelIntegracionesCrmdevRoute: typeof PanelIntegracionesCrmdevRoute
   PanelWebsNuevaRoute: typeof PanelWebsNuevaRoute
   PanelClavesDeApiIndexRoute: typeof PanelClavesDeApiIndexRoute
+  PanelIntegracionesIndexRoute: typeof PanelIntegracionesIndexRoute
   PanelWebsIndexRoute: typeof PanelWebsIndexRoute
 }
 
 const PanelRouteChildren: PanelRouteChildren = {
   PanelWebsWebIdRouteRoute: PanelWebsWebIdRouteRouteWithChildren,
   PanelClavesDeApiNuevaRoute: PanelClavesDeApiNuevaRoute,
+  PanelIntegracionesCrmdevRoute: PanelIntegracionesCrmdevRoute,
   PanelWebsNuevaRoute: PanelWebsNuevaRoute,
   PanelClavesDeApiIndexRoute: PanelClavesDeApiIndexRoute,
+  PanelIntegracionesIndexRoute: PanelIntegracionesIndexRoute,
   PanelWebsIndexRoute: PanelWebsIndexRoute,
 }
 

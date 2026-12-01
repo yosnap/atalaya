@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { FormField } from "@/components/form-field";
 import { InlineNotice } from "@/components/inline-notice";
 import { Combobox } from "@/components/ui/combobox";
@@ -27,7 +28,8 @@ export function SelectorCrmdev({ idBase, clienteId, proyectoId, onClienteChange,
   if (estado.isError || !activo) {
     return (
       <InlineNotice nivel="info" title="CRMDev no está conectado">
-        Puedes guardar la web sin vincularla. Para vincular, un gestor del espacio configura CRMDev en la pestaña Conexiones de cualquier web.
+        Puedes guardar la web sin vincularla. Para vincular, un gestor del espacio debe configurar la cuenta.{" "}
+        <Link to="/integraciones/crmdev" className="inline-flex min-h-11 items-center underline underline-offset-4">Configurar CRMDev</Link>
       </InlineNotice>
     );
   }
@@ -42,20 +44,23 @@ export function SelectorCrmdev({ idBase, clienteId, proyectoId, onClienteChange,
   }
   const { clientes, proyectos, posiblesMas } = listado.data;
   const nombreCliente = (id: string | null) => clientes.find((c) => c.id === id)?.name;
-  const visibles = clienteId ? proyectos.filter((p) => p.clientId === clienteId) : proyectos;
+  // Un id que no está en la lista (por ejemplo, venido de la URL) deja el selector vacío, sin error.
+  const clienteValido = clientes.some((c) => c.id === clienteId) ? clienteId : null;
+  const visibles = clienteValido ? proyectos.filter((p) => p.clientId === clienteValido) : proyectos;
+  const proyectoValido = visibles.some((p) => p.id === proyectoId) ? proyectoId : null;
   return (
     <div className="flex flex-col gap-4">
       {posiblesMas ? <InlineNotice nivel="aviso">La lista de CRMDev llega al máximo de 200 resultados: puede haber más clientes o proyectos que no aparecen aquí.</InlineNotice> : null}
       <FormField id={`${idBase}-cliente`} label="Cliente de CRMDev (opcional)" hint="Filtra los proyectos. Escribe para buscar.">
         {(a) => (
-          <Combobox {...a} value={clienteId} onValueChange={(v) => { onClienteChange(v); onProyectoChange(null); }} listLabel="Clientes de CRMDev" emptyText="Ningún cliente coincide." options={clientes.map((c) => ({ value: c.id, label: c.name }))} />
+          <Combobox {...a} value={clienteValido} onValueChange={(v) => { onClienteChange(v); onProyectoChange(null); }} listLabel="Clientes de CRMDev" emptyText="Ningún cliente coincide." options={clientes.map((c) => ({ value: c.id, label: c.name }))} />
         )}
       </FormField>
       <FormField id={`${idBase}-proyecto`} label="Proyecto de CRMDev (opcional)" errors={errores}>
         {(a) => (
           <Combobox
             {...a}
-            value={proyectoId}
+            value={proyectoValido}
             onValueChange={(v) => {
               onProyectoChange(v);
               const elegido = proyectos.find((p) => p.id === v);
@@ -63,7 +68,7 @@ export function SelectorCrmdev({ idBase, clienteId, proyectoId, onClienteChange,
             }}
             listLabel="Proyectos de CRMDev"
             emptyText="Ningún proyecto coincide."
-            options={visibles.map((p) => ({ value: p.id, label: !clienteId && nombreCliente(p.clientId) ? `${p.name} (${nombreCliente(p.clientId)})` : p.name }))}
+            options={visibles.map((p) => ({ value: p.id, label: !clienteValido && nombreCliente(p.clientId) ? `${p.name} (${nombreCliente(p.clientId)})` : p.name }))}
           />
         )}
       </FormField>
