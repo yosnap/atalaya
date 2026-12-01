@@ -10,7 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PanelRouteImport } from './routes/_panel'
+import { Route as AccederRouteImport } from './routes/acceder'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
+import { Route as PanelClavesDeApiIndexRouteImport } from './routes/_panel/claves-de-api/index'
+import { Route as PanelClavesDeApiNuevaRouteImport } from './routes/_panel/claves-de-api/nueva'
+import { Route as PanelWebsIndexRouteImport } from './routes/_panel/webs/index'
+import { Route as PanelWebsNuevaRouteImport } from './routes/_panel/webs/nueva'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
 
@@ -19,10 +25,39 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PanelRoute = PanelRouteImport.update({
+  id: '/_panel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccederRoute = AccederRouteImport.update({
+  id: '/acceder',
+  path: '/acceder',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMcpRoute = ApiMcpRouteImport.update({
   id: '/api/mcp',
   path: '/api/mcp',
   getParentRoute: () => rootRouteImport,
+} as any)
+const PanelClavesDeApiIndexRoute = PanelClavesDeApiIndexRouteImport.update({
+  id: '/claves-de-api/',
+  path: '/claves-de-api/',
+  getParentRoute: () => PanelRoute,
+} as any)
+const PanelClavesDeApiNuevaRoute = PanelClavesDeApiNuevaRouteImport.update({
+  id: '/claves-de-api/nueva',
+  path: '/claves-de-api/nueva',
+  getParentRoute: () => PanelRoute,
+} as any)
+const PanelWebsIndexRoute = PanelWebsIndexRouteImport.update({
+  id: '/webs/',
+  path: '/webs/',
+  getParentRoute: () => PanelRoute,
+} as any)
+const PanelWebsNuevaRoute = PanelWebsNuevaRouteImport.update({
+  id: '/webs/nueva',
+  path: '/webs/nueva',
+  getParentRoute: () => PanelRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -37,33 +72,80 @@ const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/acceder': typeof AccederRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
+  '/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/claves-de-api/': typeof PanelClavesDeApiIndexRoute
+  '/webs/': typeof PanelWebsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/acceder': typeof AccederRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
+  '/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/claves-de-api': typeof PanelClavesDeApiIndexRoute
+  '/webs': typeof PanelWebsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_panel': typeof PanelRouteWithChildren
+  '/acceder': typeof AccederRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/_panel/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
+  '/_panel/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/_panel/claves-de-api/': typeof PanelClavesDeApiIndexRoute
+  '/_panel/webs/': typeof PanelWebsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/mcp' | '/api/auth/$' | '/api/v1/$'
+  fullPaths:
+    | '/'
+    | '/acceder'
+    | '/api/mcp'
+    | '/claves-de-api/nueva'
+    | '/webs/nueva'
+    | '/api/auth/$'
+    | '/api/v1/$'
+    | '/claves-de-api/'
+    | '/webs/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/mcp' | '/api/auth/$' | '/api/v1/$'
-  id: '__root__' | '/' | '/api/mcp' | '/api/auth/$' | '/api/v1/$'
+  to:
+    | '/'
+    | '/acceder'
+    | '/api/mcp'
+    | '/claves-de-api/nueva'
+    | '/webs/nueva'
+    | '/api/auth/$'
+    | '/api/v1/$'
+    | '/claves-de-api'
+    | '/webs'
+  id:
+    | '__root__'
+    | '/'
+    | '/_panel'
+    | '/acceder'
+    | '/api/mcp'
+    | '/_panel/claves-de-api/nueva'
+    | '/_panel/webs/nueva'
+    | '/api/auth/$'
+    | '/api/v1/$'
+    | '/_panel/claves-de-api/'
+    | '/_panel/webs/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PanelRoute: typeof PanelRouteWithChildren
+  AccederRoute: typeof AccederRoute
   ApiMcpRoute: typeof ApiMcpRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
@@ -78,12 +160,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_panel': {
+      id: '/_panel'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof PanelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/acceder': {
+      id: '/acceder'
+      path: '/acceder'
+      fullPath: '/acceder'
+      preLoaderRoute: typeof AccederRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/mcp': {
       id: '/api/mcp'
       path: '/api/mcp'
       fullPath: '/api/mcp'
       preLoaderRoute: typeof ApiMcpRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_panel/claves-de-api/': {
+      id: '/_panel/claves-de-api/'
+      path: '/claves-de-api'
+      fullPath: '/claves-de-api/'
+      preLoaderRoute: typeof PanelClavesDeApiIndexRouteImport
+      parentRoute: typeof PanelRoute
+    }
+    '/_panel/claves-de-api/nueva': {
+      id: '/_panel/claves-de-api/nueva'
+      path: '/claves-de-api/nueva'
+      fullPath: '/claves-de-api/nueva'
+      preLoaderRoute: typeof PanelClavesDeApiNuevaRouteImport
+      parentRoute: typeof PanelRoute
+    }
+    '/_panel/webs/': {
+      id: '/_panel/webs/'
+      path: '/webs'
+      fullPath: '/webs/'
+      preLoaderRoute: typeof PanelWebsIndexRouteImport
+      parentRoute: typeof PanelRoute
+    }
+    '/_panel/webs/nueva': {
+      id: '/_panel/webs/nueva'
+      path: '/webs/nueva'
+      fullPath: '/webs/nueva'
+      preLoaderRoute: typeof PanelWebsNuevaRouteImport
+      parentRoute: typeof PanelRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -102,8 +226,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface PanelRouteChildren {
+  PanelClavesDeApiNuevaRoute: typeof PanelClavesDeApiNuevaRoute
+  PanelWebsNuevaRoute: typeof PanelWebsNuevaRoute
+  PanelClavesDeApiIndexRoute: typeof PanelClavesDeApiIndexRoute
+  PanelWebsIndexRoute: typeof PanelWebsIndexRoute
+}
+
+const PanelRouteChildren: PanelRouteChildren = {
+  PanelClavesDeApiNuevaRoute: PanelClavesDeApiNuevaRoute,
+  PanelWebsNuevaRoute: PanelWebsNuevaRoute,
+  PanelClavesDeApiIndexRoute: PanelClavesDeApiIndexRoute,
+  PanelWebsIndexRoute: PanelWebsIndexRoute,
+}
+
+const PanelRouteWithChildren = PanelRoute._addFileChildren(PanelRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PanelRoute: PanelRouteWithChildren,
+  AccederRoute: AccederRoute,
   ApiMcpRoute: ApiMcpRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,

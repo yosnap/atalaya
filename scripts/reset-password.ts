@@ -1,5 +1,6 @@
 import { closeDatabases, getAuthDatabase } from "../src/server/db";
 import { resetPassword, ResetPasswordError } from "../src/server/auth/reset-password";
+import { getEnv } from "../src/server/env";
 import { ask, requireTerminal } from "../src/server/cli/terminal";
 
 /**
@@ -18,7 +19,7 @@ async function main(): Promise<void> {
     return;
   }
   try {
-    const { closedSessions } = await resetPassword(getAuthDatabase(), { email, password });
+    const { closedSessions } = await resetPassword(getAuthDatabase(), { email, password, adminEmail: getEnv().ATALAYA_ADMIN_EMAIL });
     console.log(`Contraseña cambiada. Sesiones cerradas: ${closedSessions}.`);
   } catch (error) {
     console.error(error instanceof ResetPasswordError ? error.message : "No se pudo cambiar la contraseña. Revisa la conexión a la base de datos.");

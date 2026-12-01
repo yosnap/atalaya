@@ -38,6 +38,27 @@ export function createModulesRepository(db: Database, workspaceId: string) {
   return {
     isActive: (module: ModuleName, siteId?: string) => isModuleActive(db, { workspaceId, siteId, module }),
 
+    /** Módulos activos de cada web (interruptor del espacio y de la web encendidos), por id de web. */
+    async listActiveBySite(): Promise<Map<string, ModuleName[]>> {
+      const filas = await db
+        .select({ siteId: siteModule.siteId, module: siteModule.module })
+        .from(siteModule)
+        .innerJoin(
+          workspaceModule,
+          and(eq(workspaceModule.workspaceId, siteModule.workspaceId), eq(workspaceModule.module, siteModule.module)),
+        )
+        .where(
+          and(
+            eq(siteModule.workspaceId, workspaceId),
+            eq(siteModule.enabled, true),
+            eq(workspaceModule.enabled, true),
+          ),
+        );
+      const porWeb = new Map<string, ModuleName[]>();
+      for (const fila of filas) porWeb.set(fila.siteId, [...(porWeb.get(fila.siteId) ?? []), fila.module]);
+      return porWeb;
+    },
+
     async setForWorkspace(module: ModuleName, enabled: boolean): Promise<void> {
       await db
         .insert(workspaceModule)

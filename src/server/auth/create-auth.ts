@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { Logger } from "pino";
 import type { Database } from "../db";
 import { account, session, user, verification } from "../db/schema/auth";
+import { assertGoogleProfile, guardAccountLinking } from "./google-linking";
 import { guardRegistration } from "./registration";
 
 export const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 30;
@@ -17,6 +18,8 @@ export interface AuthConfig {
   baseURL: string;
   trustedOrigins: string[];
   google?: { clientId: string; clientSecret: string };
+  /** Correo de `ATALAYA_ADMIN_EMAIL`: el único usuario al que puede enlazarse Google. */
+  adminEmail: string;
   logger: Logger;
 }
 
@@ -61,10 +64,19 @@ export function createAuth(config: AuthConfig, db: Database) {
             clientId: config.google.clientId,
             clientSecret: config.google.clientSecret,
             scope: GOOGLE_SCOPES,
+            // Control propio sobre el perfil de Google, antes de crear o enlazar: lanza si no cumple la regla.
+            mapProfileToUser: (perfil: unknown) => {
+              assertGoogleProfile(perfil, { logger: log, adminEmail: config.adminEmail });
+              return {};
+            },
           },
         }
       : {},
-    account: { accountLinking: { enabled: false } },
+    // Enlace de Google al usuario existente. La regla (correo de Google verificado y del administrador) la
+    // comprueban `assertGoogleProfile` sobre el perfil y `guardAccountLinking` sobre el usuario local al
+    // crear la cuenta. `allowDifferentEmails: false` y `trustedProviders: []` fijan lo que la librería
+    // exigiría de todos modos; el administrador nace con el correo verificado.
+    account: { accountLinking: { enabled: true, allowDifferentEmails: false, trustedProviders: [] } },
     session: { expiresIn: SESSION_DURATION_SECONDS, updateAge: SESSION_RENEWAL_SECONDS },
     advanced: {
       useSecureCookies: secure,
@@ -81,7 +93,12 @@ export function createAuth(config: AuthConfig, db: Database) {
         },
       },
       account: {
-        create: { before: async (cuenta) => ({ data: { ...cuenta, ...NO_TOKENS } }) },
+        create: {
+          before: async (cuenta, contexto) => {
+            await guardAccountLinking(cuenta, { db, logger: log, adminEmail: config.adminEmail, path: contexto?.path });
+            return { data: { ...cuenta, ...NO_TOKENS } };
+          },
+        },
         update: { before: async (cuenta) => ({ data: { ...cuenta, ...NO_TOKENS } }) },
       },
     },

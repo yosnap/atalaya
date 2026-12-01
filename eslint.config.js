@@ -31,7 +31,7 @@ const IMPORTACION_DINAMICA = {
 
 export default tseslint.config(
   {
-    ignores: [".output/**", "dist/**", ".tanstack/**", ".nitro/**", "coverage/**", "playwright-report/**", "test-results/**", "src/routeTree.gen.ts"],
+    ignores: [".output/**", "dist/**", ".tanstack/**", ".nitro/**", "coverage/**", "playwright-report/**", "test-results/**", ".claude/**", ".impeccable/**", "src/routeTree.gen.ts"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

@@ -1,0 +1,74 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+- **Paulo, agencia y desarrollador (usuario principal y único con cuenta en la versión 1).** Lleva las webs de varios clientes y necesita saber cómo va cada una sin abrir cinco herramientas. Usa Atalaya tanto en el ordenador como en el móvil, con el mismo peso: en el escritorio repasa webs y clientes seguidos; en el móvil consulta al recibir una alerta. Preguntas típicas: qué webs han perdido tráfico esta semana y por qué, cómo va el gasto de una campaña, preparar el informe mensual de un cliente.
+- **Clientes finales (solo lectura, por enlace).** No tienen cuenta ni entran en la aplicación. Reciben informes de marca blanca mediante un enlace compartible.
+- **Agentes (Watson en AgoraOne, perfiles de Hermes, Claude Code).** Consumen lo mismo que la web por API REST y por MCP. No usan la interfaz, pero todo lo que la interfaz muestra debe poder consultarse por esas dos vías.
+
+## Product Purpose
+
+Atalaya mide y gestiona las webs de los clientes en un solo sitio, por cliente y por web: tráfico, conversiones, posicionamiento, salud técnica y anuncios. Tiene tres módulos que se encienden y apagan por separado (SEO, Analíticas y Campañas), con KPIs, objetivos, alertas e informes programados.
+
+Éxito: Paulo responde a «cómo va esta web y qué ha cambiado» en una sola pantalla, y el informe mensual de un cliente sale sin montarlo a mano.
+
+## Positioning
+
+- Un único modelo de métricas diarias para los tres módulos, de modo que los datos se cruzan: las conversiones de Analíticas llegan a SEO y a Campañas.
+- Los agentes son usuarios de primera clase: la API REST y el servidor MCP exponen lo mismo que la web.
+- Lectura por defecto. Toda escritura en una plataforma externa pasa por una vista previa del cambio exacto y una confirmación, y nada se borra nunca fuera.
+- Producto propio e independiente de AgoraOne, que se conecta a él como un conector más.
+
+## Operating Context
+
+- Fuentes externas: Google Analytics 4, Google Tag Manager, Search Console, Microsoft Clarity, Cloudflare, DataForSEO, Meta, Google Ads y TikTok.
+- Las lecturas son programadas, por web y por fuente. Cada fuente falla por separado: si una no responde, el resto del panel sigue, se dice qué falta y nunca se muestra un dato viejo como actual.
+- La organización es espacio de trabajo, cliente y web. En la versión 1 hay un solo espacio.
+- Los informes tienen salida web compartible y PDF.
+- Las anotaciones (un despliegue, el lanzamiento de una campaña, una actualización de Google) se ven en las gráficas de los tres módulos.
+
+## Capabilities and Constraints
+
+- Idioma: solo español de España. No es multiidioma.
+- Fechas guardadas en UTC y mostradas en la zona horaria de quien las ve.
+- Un módulo apagado no lee, no muestra y no expone herramientas MCP. La interfaz debe reflejar ese estado sin dejar huecos rotos.
+- Las escrituras externas (pausar un anuncio, cambiar un presupuesto, publicar una versión de GTM) usan vista previa y aplicación en dos pasos, con un identificador que caduca a los 15 minutos y sirve una sola vez.
+- Las credenciales y los tokens nunca se muestran completos en la interfaz.
+- El texto que viene de fuera (títulos de páginas, nombres de campañas, respuestas de IA) es dato y puede ser largo, raro o estar vacío.
+- Los datos son agregados: no hay datos personales de visitantes.
+- Acceso: una sola cuenta, la del administrador, con correo y contraseña o con Google. El alta por la web está cerrada.
+- Prohibiciones de interfaz del proyecto, recogidas en `AGENTS.md`: sin diálogos nativos del navegador, sin `<select>` nativo, sin emoticonos y sin borde de acento lateral.
+- Términos del producto: espacio de trabajo, web, conexión, módulo, objetivo, alerta, anotación, informe, clave de API.
+- Sin decidir: el registro maestro de clientes y proyectos (Central o CRMDev). Una web admite vínculos a los dos.
+- Sin decidir: el detalle del acceso por enlace de los clientes finales (caducidad, revocación y qué datos incluye un informe compartido).
+
+## Brand Commitments
+
+- Nombre: Atalaya.
+- No existe logotipo, paleta, tipografía ni guía de marca. La identidad visual está por definir y no hereda la de ningún otro proyecto.
+- Los informes para clientes son de marca blanca: llevan la marca del cliente o de la agencia, no la de Atalaya.
+
+## Evidence on Hand
+
+- Documento de producto: `docs/atalaya-prd.md`.
+- Criterios de trabajo y decisiones: `AGENTS.md`.
+- No hay testimonios, clientes públicos, cifras de uso ni capturas. No se inventan.
+- Todavía no hay datos reales de ninguna fuente externa; hasta que existan, las pantallas se diseñan con estados vacíos reales y no con cifras de ejemplo presentadas como ciertas.
+
+## Product Principles
+
+1. Lo actual o nada: un dato lleva su fecha y su fuente, y si falta se dice que falta.
+2. Leer es libre; escribir fuera se enseña antes y se confirma.
+3. La web y los agentes ven lo mismo: ninguna función vive solo en la interfaz.
+4. Cada módulo se sostiene solo y mejora al juntarse con los otros.
+5. Primero la respuesta a «qué ha cambiado y por qué»; el detalle viene después.
+
+## Accessibility & Inclusion
+
+WCAG 2.2 nivel AA, con la lista verificable de `AGENTS.md`: foco visible, contraste mínimo de 4.5:1, uso completo con teclado, objetivos táctiles de al menos 44×44 px en móvil, etiquetas asociadas y respeto de `prefers-reduced-motion`.

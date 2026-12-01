@@ -18,6 +18,7 @@ export function getAuth(): Auth {
           env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
             ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
             : undefined,
+        adminEmail: env.ATALAYA_ADMIN_EMAIL,
         logger: getLogger(),
       },
       getAuthDatabase(),

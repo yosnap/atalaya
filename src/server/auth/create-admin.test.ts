@@ -15,7 +15,7 @@ describe("creación del administrador", () => {
   it("crea el usuario del correo configurado, su cuenta de contraseña y su espacio propietario", async () => {
     const { userId, workspaceId } = await createAdmin(webDb(), { adminEmail: "Admin@Example.COM", password: STRONG_PASSWORD });
     const [usuario] = await ownerDb().select().from(user);
-    expect(usuario).toMatchObject({ id: userId, email: ADMIN_EMAIL });
+    expect(usuario).toMatchObject({ id: userId, email: ADMIN_EMAIL, emailVerified: true });
     const [cuenta] = await ownerDb().select().from(account).where(eq(account.userId, userId));
     expect(cuenta?.providerId).toBe("credential");
     expect(cuenta?.password).toBeTruthy();
@@ -23,8 +23,8 @@ describe("creación del administrador", () => {
     const [miembro] = await ownerDb().select().from(member).where(eq(member.userId, userId));
     expect(miembro).toMatchObject({ role: "owner", organizationId: workspaceId });
     expect(await ownerDb().select().from(organization).where(eq(organization.id, workspaceId))).toHaveLength(1);
-    const [cierre] = await ownerDb().select().from(registrationState);
-    expect(cierre?.firstEmail).toBe(ADMIN_EMAIL);
+    // El cierre de registro ya no se escribe: el alta web está cerrada siempre.
+    expect(await ownerDb().select().from(registrationState)).toHaveLength(0);
   });
 
   it("el administrador creado puede iniciar sesión por HTTP con su contraseña", async () => {
