@@ -14,7 +14,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 0 | [Núcleo, API con claves y MCP](phase-00-nucleo-api-mcp.md) | 0.1.0 | `feat/0.1.0-nucleo-api-claves-mcp` | ✅ Terminada e integrada | — |
 | 0 | Correcciones: alta solo por comando y scripts de servidor con Node | 0.1.1 | `fix/0.1.1-alta-por-comando-y-scripts-node` | ✅ Terminada e integrada | 0 |
 | 0 | Interfaz mínima y acceso con Google por enlace restringido | 0.1.2 | `feat/0.1.2-interfaz-minima-y-acceso-google` | ✅ Terminada e integrada (01/12/2026) | 0 |
-| 1 | [Analíticas en lectura](phase-01-analiticas-lectura.md) | 0.2.0 | `feat/0.2.0-analiticas-lectura` | ⚪ Pendiente | 0 |
+| 1 | [Analíticas en lectura](phase-01-analiticas-lectura.md) | 0.2.0 | `feat/0.2.0-analiticas-lectura` | 🟡 En curso: implementando (inicio 01/12/2026) | 0 |
 | 2 | [SEO](phase-02-seo.md) | 0.3.0 | `feat/0.3.0-modulo-seo` | ⚪ Pendiente | 1 |
 | 3 | [Campañas en lectura](phase-03-campanas-lectura.md) | 0.4.0 | `feat/0.4.0-campanas-lectura` | ⚪ Pendiente | 1 |
 | 4 | [Informes](phase-04-informes.md) | 0.5.0 | `feat/0.5.0-informes` | ⚪ Pendiente | 1, 2, 3 |
@@ -43,8 +43,8 @@ Correcciones como PATCH. La 1.0.0 se decide aparte.
 - Interfaz: no se construye pantalla alguna sin `DESIGN.md` y sin la skill `impeccable` instalada.
   Al terminar cada tramo de interfaz se pasa la auditoría de antislop (modo `after`). Si faltan al
   terminar el resto de la fase 0, la 0.1.0 se cierra sin interfaz y esta sale aparte (decidido el 01/12/2026: como 0.1.2).
-- Decisión del PRD abierta que no bloquea la fase 0: D1 (registro maestro). Se pregunta al cerrar
-  la fase 0, antes de abrir la rama de la fase 1.
+- D1 decidida el 01/12/2026: el registro maestro de clientes y proyectos es CRMDev. Las webs siguen
+  con `external_refs`. El tramo 1 de la fase 1 actualiza `AGENTS.md`, el PRD y `PRODUCT.md`.
 - D5 decidida el 01/12/2026: solo Paulo tiene cuenta en la versión 1 y los clientes ven informes
   de marca blanca por enlace compartible. El detalle del enlace (caducidad, revocación y datos
   incluidos) se pregunta antes de la fase 4.
