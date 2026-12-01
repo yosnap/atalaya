@@ -73,6 +73,18 @@ Pide la contraseña dos veces, sin eco. No acepta la contraseña ni el correo co
 
 La sesión vive en una cookie `HttpOnly`, `Secure` y `SameSite=Lax` de 30 días que se renueva con el uso, con caducidad absoluta a los 90 días desde el inicio de sesión (la impone un disparador de la base de datos). Las rutas de Better Auth están en `/api/auth/*`. Con Google, solo se piden `openid`, `email` y `profile`, no se guardan sus tokens y solo se enlaza a la cuenta del administrador (el correo de `ATALAYA_ADMIN_EMAIL`, verificado por Google). Con Google solo puede entrar el administrador ya creado; cualquier otro correo, verificado o no, se rechaza, se registra sin el correo y no crea ni enlaza nada.
 
+El acceso con Google es solo por redirección: cualquier petición a `/api/auth/sign-in/social` o `/api/auth/link-social` que traiga `idToken` en el cuerpo se rechaza con 403 (`id_token_no_permitido`) y se registra como `auth.id-token-rechazado`, sin el token ni el correo.
+
+### Cambiar `ATALAYA_ADMIN_EMAIL`
+
+Cada acceso con Google vuelve a comprobar el correo de Google contra `ATALAYA_ADMIN_EMAIL`. Si cambias esa variable, la cuenta de Google enlazada al correo anterior deja de poder entrar. Para retirarla, haz antes una copia de seguridad (`pg_dump`) y borra su fila de la tabla `account`, que enlaza cada usuario con su proveedor:
+
+```sql
+DELETE FROM account WHERE provider_id = 'google' AND user_id = '<id del usuario>';
+```
+
+Después, el administrador puede enlazar de nuevo su cuenta de Google desde la sesión.
+
 ### Recuperar el acceso
 
 Si pierdes la contraseña del administrador, ejecuta en un terminal interactivo, con el entorno del servidor (`DATABASE_URL` y el resto de variables):

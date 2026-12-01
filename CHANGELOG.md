@@ -4,10 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+### Seguridad
+
+- El acceso con Google es solo por redirección: `/sign-in/social` y `/link-social` rechazan con 403 (`id_token_no_permitido`) cualquier cuerpo que traiga `idToken`, antes de llegar a Better Auth y sin contactar con Google. El rechazo se registra (`auth.id-token-rechazado`) sin token ni correo.
+
+### Documentación
+
+- Nota de operación en el README sobre el cambio de `ATALAYA_ADMIN_EMAIL` y cómo retirar la cuenta de Google enlazada al correo anterior.
+
 ### Cambiado
 
 - Google puede enlazarse al administrador: solo al usuario del correo de `ATALAYA_ADMIN_EMAIL` y con el correo verificado por Google. Google sigue sin crear usuarios, no se guardan sus tokens y los rechazos se registran sin el correo.
-- El control del enlace de Google vive en código propio: se comprueba el perfil de Google (`email_verified` verdadero y correo del administrador) antes de crear o enlazar nada, en todos los caminos (inicio de sesión, enlace con sesión e `idToken`), y el hook previo a crear la cuenta queda como segunda barrera. Los rechazos (`auth.enlace-rechazado`) llevan una causa por motivo, el `userId` y la ruta, nunca el correo.
+- El control del enlace de Google vive en código propio: se comprueba el perfil de Google (`email_verified` verdadero y correo del administrador) antes de crear o enlazar nada, en todos los caminos (inicio de sesión y enlace con sesión), y el hook previo a crear la cuenta queda como segunda barrera. Los rechazos (`auth.enlace-rechazado`) llevan una causa por motivo, el `userId` y la ruta, nunca el correo.
 - Un perfil de Google con espacios al principio o al final del correo se rechaza con la causa `perfil-invalido`, en lugar de acabar en `alta-google-cerrada`.
 - `auth:create-admin` crea al administrador con el correo verificado y `auth:reset-password` lo marca como verificado si el usuario rescatado es el de `ATALAYA_ADMIN_EMAIL`; se retira la opción obsoleta `requireLocalEmailVerified` y se fija `allowDifferentEmails: false`.
 - `auth:create-admin` deja de escribir `registration_state`; la tabla se retirará con una migración posterior.
