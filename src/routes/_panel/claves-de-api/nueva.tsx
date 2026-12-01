@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowLeft, Check, Copy, KeyRound } from "lucide-react";
+import { ArrowLeft, Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -8,6 +8,7 @@ import { FormField } from "@/components/form-field";
 import { InlineNotice } from "@/components/inline-notice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { AppError, esSesionCaducada, unwrap } from "@/lib/app-error";
 import { useBorrador } from "@/lib/drafts";
@@ -32,6 +33,8 @@ function NuevaClave() {
   const [emitida, setEmitida] = useState<ClaveEmitidaUi | null>(null);
 
   const crear = useMutation({
+    // La clave completa no debe sobrevivir al componente en la caché de mutaciones.
+    gcTime: 0,
     mutationFn: async () =>
       unwrap(
         await createClave({
@@ -94,13 +97,12 @@ function NuevaClave() {
           {campos.scopes ? <p id="alcances-error" role="alert" className="font-medium text-error">{campos.scopes.join(" ")}</p> : null}
         </fieldset>
 
-        <FormField id="caducidad" label="Caducidad (opcional)" hint="Déjala vacía para que no caduque. Caduca al final del día elegido." errors={campos.expiresOn}>
-          {(a) => <Input {...a} name="expiresOn" type="date" value={borrador.valor.expiresOn} onChange={(e) => borrador.cambiar({ expiresOn: e.target.value })} />}
+        <FormField id="caducidad" label="Caducidad (opcional)" hint="Déjala sin fecha para que no caduque. Caduca a las 23:59 (hora de Madrid) del día elegido." errors={campos.expiresOn}>
+          {(a) => <DatePicker {...a} value={borrador.valor.expiresOn} onChange={(expiresOn) => borrador.cambiar({ expiresOn })} />}
         </FormField>
 
         <div className="flex gap-3">
           <Button type="submit" disabled={crear.isPending}>
-            <KeyRound aria-hidden="true" />
             {crear.isPending ? "Creando…" : "Crear clave"}
           </Button>
           <Link to="/claves-de-api" className={buttonVariants({ variant: "secondary" })}>Cancelar</Link>

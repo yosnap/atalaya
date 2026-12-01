@@ -61,7 +61,7 @@
   --color-ambar-texto: var(--ambar-texto);
   --color-ambar-tinte: var(--ambar-tinte);
   --color-error: var(--error);
-  --radius-sm: 3px;
+  --radius-sm: 4px;
   --radius-md: 4px;
 }
 
@@ -128,13 +128,17 @@
 
 @layer components {
   /* Fila encendida: tinte ámbar de fila completa que se apaga en 200 ms. */
-  .fila-web > td {
+  .fila-web > :is(th, td) {
     background: transparent;
     border-top: 1px solid var(--linea);
     transition: background-color 200ms ease-out, border-color 200ms ease-out;
   }
 
-  .fila-web[data-sin-ver="true"] > td {
+  .fila-web:first-child > :is(th, td) {
+    border-top-width: 0;
+  }
+
+  .fila-web[data-sin-ver="true"] > :is(th, td) {
     background: var(--ambar-tinte);
     border-top-color: var(--ambar);
   }

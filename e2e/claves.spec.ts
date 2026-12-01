@@ -48,3 +48,37 @@ test("crea una clave, la muestra una sola vez y se puede revocar", async ({ page
   await page.getByRole("button", { name: "Revocar clave" }).click();
   await expect(tarjeta).toContainText("Revocada");
 });
+
+test("la caducidad se elige en un calendario en español, con teclado y sin días pasados", async ({ page }) => {
+  await page.goto("/claves-de-api/nueva");
+  const campo = page.getByRole("button", { name: /Caducidad/ });
+  await expect(campo).toContainText("dd/mm/aaaa");
+
+  await campo.focus();
+  await page.keyboard.press("Enter");
+  const calendario = page.getByRole("dialog", { name: "Elegir fecha de caducidad" });
+  await expect(calendario).toBeVisible();
+  // La semana empieza en lunes.
+  await expect(calendario.locator("th").first()).toHaveText(/^lu/i);
+  // Hoy ya no se puede elegir.
+  await expect(calendario.locator("button[disabled]").first()).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await sinErroresDeAccesibilidad(page);
+  await page.emulateMedia({ colorScheme: "light" });
+
+  // Elegir con el teclado: flechas hasta un día futuro y Enter.
+  const dia = calendario.locator("button:not([disabled])[role='gridcell'], td button:not([disabled])").filter({ hasText: /^\d+$/ }).last();
+  await dia.focus();
+  await page.keyboard.press("Enter");
+  await expect(calendario).toBeHidden();
+  await expect(campo).toContainText(/^\d{2}\/\d{2}\/\d{4}$/);
+  await expect(campo).toBeFocused();
+
+  // El borrador conserva la fecha y se puede dejar sin caducidad.
+  await page.reload();
+  await expect(page.getByRole("button", { name: /Caducidad/ })).toContainText(/\d{2}\/\d{2}\/\d{4}/);
+  await page.getByRole("button", { name: /Caducidad/ }).click();
+  await page.getByRole("button", { name: "Sin caducidad" }).click();
+  await expect(page.getByRole("button", { name: /Caducidad/ })).toContainText("dd/mm/aaaa");
+});

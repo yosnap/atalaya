@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { LogIn } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 import { FormField } from "@/components/form-field";
@@ -84,7 +83,7 @@ function Acceder() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
-        <p className="font-mono text-xs font-medium tracking-[0.08em] text-tenue uppercase">Atalaya</p>
+        <p className="text-lg font-semibold">Atalaya</p>
         <h1 className="mt-1 text-3xl leading-tight font-semibold">Acceder</h1>
 
         <form
@@ -146,7 +145,6 @@ function Acceder() {
           </FormField>
 
           <Button type="submit" disabled={ocupado}>
-            <LogIn aria-hidden="true" />
             {entrar.isPending ? "Entrando…" : "Entrar"}
           </Button>
         </form>

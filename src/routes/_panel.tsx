@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_panel")({
   component: Panel,
 });
 
-const ENLACE = "inline-flex min-h-11 items-center rounded-sm px-3 text-tenue hover:bg-hover hover:text-texto aria-[current=page]:font-semibold aria-[current=page]:text-texto aria-[current=page]:underline aria-[current=page]:underline-offset-8";
+const ENLACE = "inline-flex min-h-11 items-center rounded-sm px-2 text-tenue sm:px-3 hover:bg-hover hover:text-texto aria-[current=page]:font-semibold aria-[current=page]:text-texto aria-[current=page]:underline aria-[current=page]:underline-offset-8";
 
 function Panel() {
   const { data: espacio } = useQuery(espacioQuery());
@@ -45,11 +45,11 @@ function Panel() {
         Saltar al contenido
       </a>
       <header className="border-b border-linea bg-panel">
-        <div className="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center gap-x-2 px-4">
-          <Link to="/webs" className="mr-2 inline-flex min-h-11 items-center font-mono font-medium tracking-[0.08em] uppercase">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-x-1 px-4 sm:gap-x-2">
+          <Link to="/webs" className="mr-1 inline-flex min-h-11 items-center text-lg font-semibold sm:mr-2">
             Atalaya
           </Link>
-          <nav aria-label="Principal" className="flex items-center">
+          <nav aria-label="Principal" className="flex shrink-0 items-center">
             <Link to="/webs" className={ENLACE}>
               Webs
             </Link>
@@ -57,13 +57,20 @@ function Panel() {
               Claves de API
             </Link>
           </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <span className="hidden max-w-48 truncate text-tenue sm:inline" title={espacio?.workspaceName}>
+          <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
+            <span className="min-w-0 max-w-48 truncate text-tenue" title={espacio?.workspaceName}>
               {espacio?.workspaceName}
             </span>
-            <Button variant="ghost" size="sm" onClick={() => salir.mutate()} disabled={salir.isPending}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="size-11 shrink-0 p-0 sm:size-auto sm:px-3 sm:py-1"
+              aria-label="Cerrar sesión"
+              onClick={() => salir.mutate()}
+              disabled={salir.isPending}
+            >
               <LogOut aria-hidden="true" />
-              Cerrar sesión
+              <span className="hidden sm:inline">Cerrar sesión</span>
             </Button>
           </div>
         </div>

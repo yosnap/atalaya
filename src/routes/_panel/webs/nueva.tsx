@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FormField } from "@/components/form-field";
@@ -9,7 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppError, esSesionCaducada, unwrap } from "@/lib/app-error";
 import { useBorrador } from "@/lib/drafts";
-import { websQuery } from "@/lib/queries";
+import { espacioQuery, websQuery } from "@/lib/queries";
 import { camposDeZod } from "@/lib/zod-fields";
 import { createWeb } from "@/server/ui/ui-functions";
 import { siteInputSchema } from "@/shared/site-schema";
@@ -29,7 +29,8 @@ function NuevaWeb() {
   const crear = useMutation({
     mutationFn: async (datos: { name: string; domain: string }) => {
       // Fija la referencia de «visto» con las webs que ya existían, para que la nueva salga encendida.
-      await cliente.fetchQuery(websQuery());
+      const espacio = await cliente.fetchQuery(espacioQuery());
+      await cliente.fetchQuery(websQuery(espacio.workspaceId));
       return unwrap(await createWeb({ data: datos }));
     },
     onSuccess: async (web) => {
@@ -93,7 +94,6 @@ function NuevaWeb() {
         </FormField>
         <div className="flex gap-3">
           <Button type="submit" disabled={crear.isPending}>
-            <Save aria-hidden="true" />
             {crear.isPending ? "Guardando…" : "Guardar web"}
           </Button>
           <Link to="/webs" search={{ buscar: undefined }} className={buttonVariants({ variant: "secondary" })}>

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { KeyRound, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ErrorPanel } from "@/components/error-panel";
@@ -65,11 +65,9 @@ function Claves() {
         ) : consulta.data.length === 0 ? (
           <div className="rounded-md border border-linea bg-panel p-8 text-center">
             <p className="text-lg font-semibold">Todavía no hay claves</p>
-            <p className="mt-1 text-tenue">Crea una para conectar un cliente a la API o al servidor MCP.</p>
-            <Link to="/claves-de-api/nueva" className={buttonVariants({ variant: "primary", className: "mt-4" })}>
-              <KeyRound aria-hidden="true" />
-              Nueva clave
-            </Link>
+            <p className="mt-1 text-tenue">
+              Usa el botón «Nueva clave» de la cabecera para conectar un cliente a la API o al servidor MCP.
+            </p>
           </div>
         ) : (
           <ul className="flex flex-col gap-3">

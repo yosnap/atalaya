@@ -5,6 +5,9 @@ test("sin webs se explica y ofrece añadir la primera", async ({ page }) => {
   await page.goto("/webs");
   await expect(page.getByRole("heading", { level: 1, name: "Webs" })).toBeVisible();
   await expect(page.getByText("Todavía no hay webs")).toBeVisible();
+  // El estado vacío remite al botón de la cabecera y la búsqueda no aparece sin webs.
+  await expect(page.getByRole("link", { name: "Añadir web" })).toHaveCount(1);
+  await expect(page.getByLabel("Buscar webs por nombre o dominio")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Webs" })).toHaveAttribute("aria-current", "page");
   await sinErroresDeAccesibilidad(page);
 });
@@ -33,6 +36,19 @@ test("alta de una web: vuelve al listado con aviso, encendida, y se apaga al mar
   await fila.getByRole("button", { name: /Marcar como vista/ }).click();
   await expect(fila).toHaveAttribute("data-sin-ver", "false");
   await sinErroresDeAccesibilidad(page);
+
+  // Los tres módulos se pintan siempre y el estado de cada uno se lee en voz.
+  const modulos = fila.getByRole("listitem");
+  await expect(modulos).toHaveCount(3);
+  await expect(modulos.nth(0)).toHaveText("SEO: apagado");
+  await expect(modulos.nth(1)).toHaveText("Analítica: apagado");
+  await expect(modulos.nth(2)).toHaveText("Campañas: apagado");
+  await expect(page.getByLabel("Buscar webs por nombre o dominio")).toBeVisible();
+
+  // Mismo listado en tema oscuro y con la fila encendida.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await sinErroresDeAccesibilidad(page);
+  await page.emulateMedia({ colorScheme: "light" });
 
   // Un dominio repetido se rechaza en el propio campo y no pierde lo escrito.
   await page.goto("/webs/nueva");
