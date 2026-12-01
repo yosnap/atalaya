@@ -21,6 +21,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 - Lector de GA4 (`runReport` por día): sesiones, usuarios, eventos clave e ingresos con desgloses por fuente/medio, página de entrada, dispositivo y país (50 mayores por día más `(otros)`), espera ante cuota agotada y relectura de la zona horaria de la propiedad en cada lectura: si cambia respecto a la base de día, la lectura se corta con `zona_horaria_cambiada` sin mezclar bases. Un día aún no procesado lanza error en vez de reemplazarlo por vacío. Un 403 de API desactivada (`api_desactivada`) se distingue de la autorización caducada y no se reintenta. El trabajador registra el lector con su propio gestor de tokens.
 
+- Lector de Search Console (`searchAnalytics.query` por día, hora del Pacífico, base `gsc:PT`): clics, impresiones, CTR derivado y posición, con desgloses por página y consulta (50 mayores por día más `(otros)` con posición ponderada por impresiones), propiedades de dominio y de prefijo, datos finales y espera ante cuota. Un día dentro del retraso de 3 días sin filas lanza error en vez de reemplazarlo por vacío. Los datos se guardan bajo el módulo `analiticas`.
+
 ### Eliminado
 
 - Tabla `registration_state` (migración `0004_retirar-registration-state`), que ya no se escribía. Aplicada solo en desarrollo; en producción se aplicará tras desplegar el código que ya no la usa, con `pg_dump` previo y confirmación explícita.
