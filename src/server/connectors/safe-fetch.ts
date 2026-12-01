@@ -1,6 +1,8 @@
 import { lookup as resolverNombre } from "node:dns";
+import type { IncomingMessage } from "node:http";
 import { request } from "node:https";
 import { isIP, type LookupFunction } from "node:net";
+import { StringDecoder } from "node:string_decoder";
 import {
   MAX_REQUEST_BODY_BYTES,
   ResponseTooLargeError,
@@ -31,6 +33,52 @@ export const lookupSeguro: LookupFunction = (nombre, opciones, respuesta) => {
   });
 };
 
+function cabecerasPlanas(respuesta: IncomingMessage): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(respuesta.headers).map(([nombre, valor]) => [nombre, Array.isArray(valor) ? valor.join(", ") : (valor ?? "")]),
+  );
+}
+
+/** Entrega el cuerpo trozo a trozo, acotado en bytes totales; con un estado no 2xx no entrega nada. */
+function leerFlujo(
+  respuesta: IncomingMessage,
+  alRecibir: (trozo: string, parar: () => void) => void,
+  maximo: number,
+  resolver: (r: ConnectorResponse) => void,
+  rechazar: (e: unknown) => void,
+): void {
+  const estado = respuesta.statusCode ?? 0;
+  const cabeceras = cabecerasPlanas(respuesta);
+  let terminado = false;
+  const terminar = () => {
+    if (terminado) return;
+    terminado = true;
+    respuesta.destroy();
+    resolver({ status: estado, headers: cabeceras, body: "" });
+  };
+  if (estado < 200 || estado >= 300) return terminar();
+  let total = 0;
+  const decodificador = new StringDecoder("utf8");
+  respuesta.on("data", (trozo: Buffer) => {
+    if (terminado) return;
+    total += trozo.byteLength;
+    if (total > maximo) {
+      terminado = true;
+      respuesta.destroy();
+      return rechazar(new ResponseTooLargeError(maximo));
+    }
+    alRecibir(decodificador.write(trozo), terminar);
+  });
+  respuesta.on("end", () => {
+    if (terminado) return;
+    terminado = true;
+    resolver({ status: estado, headers: cabeceras, body: "" });
+  });
+  respuesta.on("error", (error) => {
+    if (!terminado) rechazar(error);
+  });
+}
+
 /**
  * Transporte real de los conectores: solo HTTPS, sin seguir redirecciones (una respuesta 3xx se
  * devuelve tal cual, así que ninguna redirección llega a un destino sin validar), con tiempo y
@@ -60,6 +108,7 @@ export const safeFetchTransport: ConnectorTransport = (peticion: ConnectorReques
       url,
       { method: peticion.method ?? "GET", lookup: lookupSeguro, signal: AbortSignal.timeout(tiempoMs), headers: cabecerasSalida },
       (respuesta) => {
+        if (peticion.onData) return leerFlujo(respuesta, peticion.onData, maximo, resolver, rechazar);
         const declarado = Number(respuesta.headers["content-length"]);
         if (Number.isFinite(declarado) && declarado > maximo) {
           respuesta.destroy();
@@ -77,10 +126,7 @@ export const safeFetchTransport: ConnectorTransport = (peticion: ConnectorReques
           trozos.push(trozo);
         });
         respuesta.on("end", () => {
-          const cabeceras = Object.fromEntries(
-            Object.entries(respuesta.headers).map(([nombre, valor]) => [nombre, Array.isArray(valor) ? valor.join(", ") : (valor ?? "")]),
-          );
-          resolver({ status: respuesta.statusCode ?? 0, headers: cabeceras, body: Buffer.concat(trozos).toString("utf8") });
+          resolver({ status: respuesta.statusCode ?? 0, headers: cabecerasPlanas(respuesta), body: Buffer.concat(trozos).toString("utf8") });
         });
         respuesta.on("error", rechazar);
       },

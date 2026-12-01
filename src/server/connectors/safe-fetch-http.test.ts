@@ -78,4 +78,37 @@ describe("transporte seguro con cuerpo y límites", () => {
   it("sigue bloqueando destinos privados con el módulo simulado", async () => {
     await expect(safeFetchTransport({ url: "https://10.0.0.1/", method: "POST", body: "{}" })).rejects.toThrow(/dirección privada/);
   });
+
+  describe("modo flujo", () => {
+    it("entrega cada trozo al manejador sin acumular el cuerpo", async () => {
+      respuesta(["event: a\n\n", "event: b\n\n"]);
+      const recibidos: string[] = [];
+      const r = await safeFetchTransport({ url: "https://api.ejemplo.com/", onData: (t) => recibidos.push(t) });
+      expect(recibidos).toEqual(["event: a\n\n", "event: b\n\n"]);
+      expect(r).toMatchObject({ status: 200, body: "" });
+    });
+
+    it("corta el flujo con ResponseTooLarge al superar los bytes totales", async () => {
+      respuesta(["aaaa", "bbbb", "cccc"]);
+      const recibidos: string[] = [];
+      await expect(safeFetchTransport({ url: "https://api.ejemplo.com/", maxBytes: 10, onData: (t) => recibidos.push(t) })).rejects.toBeInstanceOf(ResponseTooLargeError);
+      expect(recibidos).toEqual(["aaaa", "bbbb"]);
+    });
+
+    it("el manejador puede cerrar el flujo y no recibe más trozos", async () => {
+      respuesta(["uno", "dos"]);
+      const recibidos: string[] = [];
+      const r = await safeFetchTransport({ url: "https://api.ejemplo.com/", onData: (t, parar) => { recibidos.push(t); parar(); } });
+      expect(recibidos).toEqual(["uno"]);
+      expect(r.status).toBe(200);
+    });
+
+    it("con un estado que no es 2xx no entrega nada y no sigue redirecciones", async () => {
+      respuesta(["secreto"], { location: "https://127.0.0.1/" }, 302);
+      const recibidos: string[] = [];
+      const r = await safeFetchTransport({ url: "https://api.ejemplo.com/", onData: (t) => recibidos.push(t) });
+      expect(r.status).toBe(302);
+      expect(recibidos).toEqual([]);
+    });
+  });
 });

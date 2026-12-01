@@ -17,6 +17,12 @@ export interface ConnectorRequest {
   body?: string;
   timeoutMs?: number;
   maxBytes?: number;
+  /**
+   * Modo flujo (p. ej. SSE): el cuerpo no se acumula, cada trozo de texto llega a este manejador y
+   * la petición termina cuando el servidor cierra, cuando el manejador llama a `parar`, al agotar
+   * `timeoutMs` (tiempo total) o al superar `maxBytes` en total (`ResponseTooLargeError`).
+   */
+  onData?: (trozo: string, parar: () => void) => void;
 }
 
 /** La respuesta superó el tamaño máximo permitido: nunca se devuelve un cuerpo cortado. */
