@@ -54,6 +54,8 @@ Las credenciales de las integraciones se cifran con las claves del llavero. Guar
 
 El registro está cerrado: solo el correo de `ATALAYA_ADMIN_EMAIL` (sin distinguir mayúsculas; con Google, además verificado) puede crear el primer usuario, y se crea con su espacio de trabajo. Después no se puede dar de alta a nadie, tampoco con Google. No hay invitaciones. La contraseña mínima es de 12 caracteres.
 
+> **Aviso de seguridad: crea el primer usuario antes de exponer el dominio públicamente.** El alta por contraseña no verifica el correo, y `ATALAYA_ADMIN_EMAIL` es un valor fácil de adivinar: mientras no exista el primer usuario, cualquiera que llegue al servicio podría registrar ese correo con su propia contraseña, quedarse con el espacio y cerrar el registro. Haz el primer alta en el mismo despliegue, con el dominio todavía sin publicar o inaccesible desde fuera, y comprueba que el usuario existe antes de abrirlo.
+
 La sesión vive en una cookie `HttpOnly`, `Secure` y `SameSite=Lax` de 30 días que se renueva con el uso, con caducidad absoluta a los 90 días desde el inicio de sesión (la impone un disparador de la base de datos). Las rutas de Better Auth están en `/api/auth/*`. Con Google, solo se piden `openid`, `email` y `profile`, no se guardan sus tokens y no se enlazan cuentas.
 
 ### Recuperar el acceso
