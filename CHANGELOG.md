@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Lista de webs: el ámbar marca solo las alertas nuevas sin ver. Las altas y los cambios de una web ya no se resaltan ni llevan «Marcar como vista»; se retira el estado de «visto» del navegador. Las conexiones revocadas se quedan como estaban. La tabla alternativa de las gráficas se puede enfocar con el teclado.
+
 ### Añadido
 
 - Pantalla de analíticas de la web (`/webs/:id/analiticas`, pestaña «Analíticas» de la ficha): una gráfica de líneas por métrica de la fuente elegida, con comparación opcional contra el periodo anterior sobre los mismos días, marcas de anotaciones y tabla alternativa, más tablas de desgloses (las 10 mayores filas por dimensión, solo con métricas aditivas). Periodo (`periodo=7d|30d|90d`), fuente (`fuente=ga4|search-console|cloudflare|clarity`) y comparación (`comparar=si|no`) viven en la URL con parámetros tipados; un valor inválido cae al valor por defecto sin error y atrás y adelante conservan la vista. Cabecera con el rango en Europe/Madrid, la base de día de la fuente y su frescura; avisos en línea si la fuente falta, está desconectada, ha fallado, va desfasada, no tiene datos o el módulo está apagado, y si otras fuentes de la web fallan. Una fuente en error o revocada no muestra cifras antiguas como actuales. Pruebas de Vitest de rangos, series, desgloses y avisos, y e2e con axe en claro y oscuro y teclado.

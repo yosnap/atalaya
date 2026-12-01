@@ -127,7 +127,7 @@
 }
 
 @layer components {
-  /* Fila encendida: tinte ámbar de fila completa que se apaga en 200 ms. */
+  /* Filas del listado de webs. */
   .fila-web > :is(th, td) {
     background: transparent;
     border-top: 1px solid var(--linea);
@@ -138,20 +138,10 @@
     border-top-width: 0;
   }
 
-  .fila-web[data-sin-ver="true"] > :is(th, td) {
-    background: var(--ambar-tinte);
-    border-top-color: var(--ambar);
-  }
-
   .bloque-web {
     border: 1px solid var(--linea);
     background: var(--panel);
     border-radius: 4px;
     transition: background-color 200ms ease-out, border-color 200ms ease-out;
-  }
-
-  .bloque-web[data-sin-ver="true"] {
-    background: color-mix(in srgb, var(--ambar-tinte), var(--panel));
-    border-color: var(--ambar);
   }
 }

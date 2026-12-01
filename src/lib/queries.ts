@@ -1,6 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
 import { unwrap } from "@/lib/app-error";
-import { vistoActions } from "@/lib/seen";
 import { getAnaliticasWeb } from "@/server/ui/analiticas-functions";
 import { getConexionesWeb, getFichaWeb } from "@/server/ui/ficha-functions";
 import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
@@ -15,13 +14,8 @@ export const espacioQuery = () =>
 
 export const websQuery = (workspaceId: string) =>
   queryOptions({
-    queryKey: ["webs"],
-    queryFn: async () => {
-      const webs = unwrap(await listWebs());
-      // La referencia de «visto» se fija con el primer listado que llega al navegador.
-      vistoActions.asegurarReferencia(workspaceId, webs);
-      return webs;
-    },
+    queryKey: ["webs", workspaceId],
+    queryFn: async () => unwrap(await listWebs()),
   });
 
 export const clavesQuery = () =>

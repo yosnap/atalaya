@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BellRing, Check, CircleDot, Plus, Search } from "lucide-react";
+import { BellRing, Plus, Search } from "lucide-react";
 import { useMemo } from "react";
 import { ErrorPanel } from "@/components/error-panel";
 import { ModuleChips } from "@/components/module-chips";
@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatearFechaHora } from "@/lib/format";
 import { espacioQuery, websQuery } from "@/lib/queries";
-import { estaSinVer, parseEstado, useVistoCrudo, vistoActions } from "@/lib/seen";
 import type { EstadoWebUi, WebUi } from "@/shared/ui-contract";
 
 export const Route = createFileRoute("/_panel/webs/")({
@@ -31,13 +30,11 @@ function Webs() {
   const { data: espacio } = useQuery(espacioQuery());
   const workspaceId = espacio?.workspaceId ?? "";
   const consulta = useQuery({ ...websQuery(workspaceId), enabled: workspaceId !== "" });
-  const visto = parseEstado(useVistoCrudo(workspaceId));
 
   const filtradas = useMemo(() => {
     const termino = buscar?.toLowerCase();
     return (consulta.data ?? []).filter((w) => !termino || w.name.toLowerCase().includes(termino) || w.domain.includes(termino));
   }, [consulta.data, buscar]);
-  const sinVer = filtradas.filter((w) => estaSinVer(visto, w));
   const total = consulta.data?.length;
 
   return (
@@ -75,12 +72,6 @@ function Webs() {
               }
             />
           </div>
-          {sinVer.length > 0 ? (
-            <Button variant="secondary" onClick={() => vistoActions.marcarTodas(workspaceId, filtradas)}>
-              <Check aria-hidden="true" />
-              Marcar todas como vistas
-            </Button>
-          ) : null}
         </div>
       ) : null}
 
@@ -108,16 +99,14 @@ function Webs() {
           </div>
         ) : (
           <>
-            <TablaWebs webs={filtradas} visto={visto} />
-            <BloquesWebs webs={filtradas} visto={visto} />
+            <TablaWebs webs={filtradas} />
+            <BloquesWebs webs={filtradas} />
           </>
         )}
       </div>
     </div>
   );
 }
-
-type Visto = ReturnType<typeof parseEstado>;
 
 const TEXTO_ESTADO: Record<EstadoWebUi, string> = {
   al_dia: "Al día",
@@ -142,28 +131,17 @@ function Lectura({ web }: { web: WebUi }) {
   );
 }
 
-function Estado({ web, sinVer }: { web: WebUi; sinVer: boolean }) {
+function Estado({ web }: { web: WebUi }) {
   const { texto, fecha } = estadoDe(web);
   return (
     <span className="inline-flex items-center gap-x-2">
-      {sinVer ? <CircleDot className="size-4 text-ambar-texto" aria-hidden="true" /> : null}
-      <span className="font-medium">{sinVer ? `${texto} sin ver` : texto}</span>
+      <span className="font-medium">{texto}</span>
       <span className="font-mono text-xs text-tenue">{fecha}</span>
     </span>
   );
 }
 
-function AccionVista({ web }: { web: WebUi }) {
-  const { data: espacio } = useQuery(espacioQuery());
-  return (
-    <Button variant="ghost" size="sm" disabled={!espacio} onClick={() => espacio && vistoActions.marcar(espacio.workspaceId, web)} aria-label={`Marcar como vista la web ${web.name}`} title="Marcar como vista">
-      <Check aria-hidden="true" />
-      <span className="md:sr-only">Marcar como vista</span>
-    </Button>
-  );
-}
-
-function TablaWebs({ webs, visto }: { webs: WebUi[]; visto: Visto }) {
+function TablaWebs({ webs }: { webs: WebUi[] }) {
   return (
     <div className="hidden overflow-x-auto rounded-md border border-linea bg-panel md:block">
     <table className="w-full border-collapse text-left">
@@ -176,14 +154,12 @@ function TablaWebs({ webs, visto }: { webs: WebUi[]; visto: Visto }) {
           <th scope="col" className="border-b border-linea-fuerte px-3 whitespace-nowrap">Última lectura</th>
           <th scope="col" className="border-b border-linea-fuerte px-3 whitespace-nowrap">Lectura</th>
           <th scope="col" className="border-b border-linea-fuerte px-3 whitespace-nowrap">Cambio</th>
-          <th scope="col" className="border-b border-linea-fuerte px-3 whitespace-nowrap"><span className="sr-only">Acciones</span></th>
         </tr>
       </thead>
       <tbody>
         {webs.map((web) => {
-          const sinVer = estaSinVer(visto, web);
           return (
-            <tr key={web.id} className="fila-web h-11" data-sin-ver={sinVer}>
+            <tr key={web.id} className="fila-web h-11">
               <th scope="row" className="px-3 font-semibold whitespace-nowrap">
                 <Link to="/webs/$webId" params={{ webId: web.id }} search={{ fuente: undefined }} className="block max-w-32 truncate underline-offset-4 hover:underline xl:max-w-48" title={web.name}>{web.name}</Link>
               </th>
@@ -195,8 +171,7 @@ function TablaWebs({ webs, visto }: { webs: WebUi[]; visto: Visto }) {
                 {web.lastReadAt ? formatearFechaHora(web.lastReadAt) : <span className="font-sans text-tenue">Sin lecturas</span>}
               </td>
               <td className="px-3 whitespace-nowrap"><Lectura web={web} /></td>
-              <td className="px-3 whitespace-nowrap"><Estado web={web} sinVer={sinVer} /></td>
-              <td className="px-3 text-right whitespace-nowrap">{sinVer ? <AccionVista web={web} /> : null}</td>
+              <td className="px-3 whitespace-nowrap"><Estado web={web} /></td>
             </tr>
           );
         })}
@@ -206,13 +181,12 @@ function TablaWebs({ webs, visto }: { webs: WebUi[]; visto: Visto }) {
   );
 }
 
-function BloquesWebs({ webs, visto }: { webs: WebUi[]; visto: Visto }) {
+function BloquesWebs({ webs }: { webs: WebUi[] }) {
   return (
     <ul className="flex flex-col gap-3 md:hidden">
       {webs.map((web) => {
-        const sinVer = estaSinVer(visto, web);
         return (
-          <li key={web.id} className="bloque-web p-4" data-sin-ver={sinVer}>
+          <li key={web.id} className="bloque-web p-4">
             <p className="text-lg font-semibold"><Link to="/webs/$webId" params={{ webId: web.id }} search={{ fuente: undefined }} className="underline-offset-4 hover:underline">{web.name}</Link></p>
             <p className="font-mono text-sm">{web.domain}</p>
             <dl className="mt-3 grid gap-2">
@@ -232,10 +206,9 @@ function BloquesWebs({ webs, visto }: { webs: WebUi[]; visto: Visto }) {
               </div>
               <div>
                 <dt className="text-xs font-medium tracking-[0.06em] text-tenue uppercase">Cambio</dt>
-                <dd><Estado web={web} sinVer={sinVer} /></dd>
+                <dd><Estado web={web} /></dd>
               </div>
             </dl>
-            {sinVer ? <div className="mt-2"><AccionVista web={web} /></div> : null}
           </li>
         );
       })}
