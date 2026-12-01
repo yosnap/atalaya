@@ -1,0 +1,32 @@
+{
+  "data": {
+    "viewer": {
+      "zones": [
+        {
+          "httpRequests1dGroups": [
+            {
+              "dimensions": { "date": "2026-11-25" },
+              "sum": {
+                "requests": 10000,
+                "bytes": 52428800,
+                "cachedRequests": 7000,
+                "cachedBytes": 41943040,
+                "threats": 12,
+                "pageViews": 3500,
+                "responseStatusMap": [
+                  { "edgeResponseStatus": 200, "requests": 9000 },
+                  { "edgeResponseStatus": 404, "requests": 600 },
+                  { "edgeResponseStatus": 403, "requests": 100 },
+                  { "edgeResponseStatus": 502, "requests": 250 },
+                  { "edgeResponseStatus": 503, "requests": 50 }
+                ]
+              },
+              "uniq": { "uniques": 2100 }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "errors": null
+}

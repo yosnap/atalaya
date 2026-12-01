@@ -4,6 +4,7 @@ import type { SourceReader } from "../connectors/source-reader";
 import type { Database, WorkspaceData } from "../db";
 import { googleConfigFromEnv } from "../oauth/google-config";
 import { createGoogleTokenManager } from "../oauth/google-tokens";
+import { createCloudflareReader } from "./cloudflare/reader";
 import { createGa4Reader } from "./ga4/reader";
 import { createSearchConsoleReader } from "./search-console/reader";
 
@@ -13,6 +14,8 @@ import { createSearchConsoleReader } from "./search-console/reader";
  */
 export function buildDefaultReaders(deps: { db: Database; getData: (workspaceId: string) => WorkspaceData; transport: ConnectorTransport; logger: Logger }): Map<string, SourceReader<never>> {
   const lectores = new Map<string, SourceReader<never>>();
+  // Cloudflare lleva su token en cada conexión: no depende del cliente OAuth de Google.
+  lectores.set("cloudflare", createCloudflareReader({ db: deps.db, getData: deps.getData, transport: deps.transport }));
   const config = googleConfigFromEnv();
   if (config) {
     const tokens = createGoogleTokenManager({ db: deps.db, getData: deps.getData, config, transport: deps.transport, logger: deps.logger });

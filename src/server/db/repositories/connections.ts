@@ -146,6 +146,43 @@ export function createConnectionsRepository(db: Database, workspaceId: string, k
       }
     },
 
+    /**
+     * Enlaza (o reenlaza) una fuente que lleva su propio token (Cloudflare): el token se cifra con el contexto de la
+     * conexión y la deja `active` sin error previo. Conserva las métricas ya leídas.
+     */
+    async linkWithCredentials(input: {
+      siteId: string;
+      source: string;
+      credentials: string;
+      resourceId: string;
+      resourceLabel: string;
+      resourceMeta: Record<string, unknown>;
+      dayBasis: string;
+    }): Promise<ConnectionSummary> {
+      const source = connectionSourceSchema.parse(input.source);
+      const [existente] = await db
+        .select({ id: connection.id })
+        .from(connection)
+        .where(and(eq(connection.workspaceId, workspaceId), eq(connection.siteId, input.siteId), eq(connection.source, source)));
+      if (!existente) {
+        const creada = await this.create({ ...input, source });
+        await db.update(connection).set({ status: "active" }).where(scope(creada.id));
+        return (await this.get(creada.id))!;
+      }
+      await this.replaceCredentials(existente.id, input.credentials);
+      await db
+        .update(connection)
+        .set({ providerAccountId: null, resourceId: input.resourceId, resourceLabel: input.resourceLabel, resourceMeta: input.resourceMeta, dayBasis: input.dayBasis, status: "active", lastErrorCode: null })
+        .where(scope(existente.id));
+      return (await this.get(existente.id))!;
+    },
+
+    /** Descarta el token propio de la conexión (al desvincularla); conserva todo lo demás. */
+    async clearCredentials(id: string): Promise<void> {
+      const filas = await db.update(connection).set({ credentialsEncrypted: null }).where(scope(id)).returning({ id: connection.id });
+      if (filas.length === 0) throw new ConnectionNotFoundError();
+    },
+
     async get(id: string): Promise<ConnectionSummary | undefined> {
       const [fila] = await db.select(publicColumns).from(connection).where(scope(id));
       return fila && toSummary(fila);

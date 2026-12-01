@@ -23,6 +23,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 - Lector de Search Console (`searchAnalytics.query` por día, hora del Pacífico, base `gsc:PT`): clics, impresiones, CTR derivado y posición, con desgloses por página y consulta (50 mayores por día más `(otros)` con posición ponderada por impresiones), propiedades de dominio y de prefijo, datos finales y espera ante cuota. Un día dentro del retraso de 3 días sin filas lanza error en vez de reemplazarlo por vacío. Los datos se guardan bajo el módulo `analiticas`.
 
+- Lector de Cloudflare (`httpRequests1dGroups` por zona, día UTC, base `cf:UTC`): peticiones, ancho de banda, peticiones y ancho de banda cacheados, amenazas, páginas vistas, visitantes únicos y peticiones 4xx y 5xx (a partir del mapa de estados de respuesta). Los errores de GraphQL, que llegan con estado 200, se traducen a autorización o cuota sin copiar su texto, con espera ante el límite. Un día en curso o el de ayer sin filas lanza error en vez de reemplazarlo por vacío. El token se pega en la interfaz, se verifica (`/user/tokens/verify`), se listan las zonas por GET y se guarda cifrado en la propia conexión; desvincular lo descarta y conserva las métricas. Funciones de interfaz `listarZonasCloudflare`, `vincularZonaCloudflare` y `desvincularZonaCloudflare`, solo para propietario y administradores. Web Analytics y Core Web Vitals quedan pendientes hasta confirmar sus campos con una lectura real.
+
 ### Eliminado
 
 - Tabla `registration_state` (migración `0004_retirar-registration-state`), que ya no se escribía. Aplicada solo en desarrollo; en producción se aplicará tras desplegar el código que ya no la usa, con `pg_dump` previo y confirmación explícita.

@@ -2,6 +2,7 @@ import { ZodError } from "zod";
 import { ApiKeyNotFoundError, KeyPermissionError } from "../auth/api-keys";
 import { ModuleDisabledError } from "../connectors/connector";
 import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError } from "../connectors/source-reader";
+import { CloudflareError } from "../sources/cloudflare/zones";
 import { GoogleResourceError } from "../sources/google/resources";
 import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "../db";
 import { ConnectionNotFoundError, ProviderAccountNotFoundError } from "../db/errors";
@@ -93,7 +94,7 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
       error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden gestionar las conexiones." },
     };
   }
-  if (error instanceof GoogleResourceError) {
+  if (error instanceof GoogleResourceError || error instanceof CloudflareError) {
     return { nivel: "warn", error: { code: "validacion", message: error.message } };
   }
   if (error instanceof ModuleDisabledError) {
