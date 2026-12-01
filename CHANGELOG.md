@@ -19,6 +19,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 - Enlace de recursos de Google a una web: listado de propiedades de GA4, contenedores de GTM y sitios verificados de Search Console por el requester con el módulo comprobado en espacio y web antes de cada salida (con el módulo apagado tampoco se renueva el token); enlazar crea o actualiza la conexión con recurso, zona horaria y moneda de GA4 y base de día, y pide el relleno de 30 días solo con un `INSERT` en `sync_request`; desvincular deja la conexión en `revoked`, conserva las métricas y los trabajos pendientes no llegan a leer. El texto de los recursos se trata como dato. Funciones de interfaz `listarRecursosGoogle`, `vincularRecursoGoogle` y `desvincularRecursoGoogle`, solo para propietario y administradores.
 
+- Lector de GA4 (`runReport` por día): sesiones, usuarios, eventos clave e ingresos con desgloses por fuente/medio, página de entrada, dispositivo y país (50 mayores por día más `(otros)`), espera ante cuota agotada y relectura de la zona horaria de la propiedad en cada lectura: si cambia respecto a la base de día, la lectura se corta con `zona_horaria_cambiada` sin mezclar bases. Un día aún no procesado lanza error en vez de reemplazarlo por vacío. Un 403 de API desactivada (`api_desactivada`) se distingue de la autorización caducada y no se reintenta. El trabajador registra el lector con su propio gestor de tokens.
+
 ### Eliminado
 
 - Tabla `registration_state` (migración `0004_retirar-registration-state`), que ya no se escribía. Aplicada solo en desarrollo; en producción se aplicará tras desplegar el código que ya no la usa, con `pg_dump` previo y confirmación explícita.

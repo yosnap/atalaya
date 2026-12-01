@@ -1,0 +1,23 @@
+import type { Logger } from "pino";
+import type { ConnectorTransport } from "../connectors/connector";
+import type { SourceReader } from "../connectors/source-reader";
+import type { Database, WorkspaceData } from "../db";
+import { googleConfigFromEnv } from "../oauth/google-config";
+import { createGoogleTokenManager } from "../oauth/google-tokens";
+import { createGa4Reader } from "./ga4/reader";
+
+/**
+ * Lectores reales del trabajador. Los de Google necesitan el cliente OAuth de lectura: sin él no se
+ * registran y la fuente queda sin lector (el motor lo anota como `sin_lector`).
+ */
+export function buildDefaultReaders(deps: { db: Database; getData: (workspaceId: string) => WorkspaceData; transport: ConnectorTransport; logger: Logger }): Map<string, SourceReader<never>> {
+  const lectores = new Map<string, SourceReader<never>>();
+  const config = googleConfigFromEnv();
+  if (config) {
+    const tokens = createGoogleTokenManager({ db: deps.db, getData: deps.getData, config, transport: deps.transport, logger: deps.logger });
+    lectores.set("ga4", createGa4Reader({ db: deps.db, getData: deps.getData, transport: deps.transport, tokens }));
+  } else {
+    deps.logger.warn({ evento: "trabajador.sin_google" }, "Sin cliente OAuth de lectura de Google: GA4 no se leerá");
+  }
+  return lectores;
+}

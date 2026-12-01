@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
+  ApiDisabledError,
   AuthExpiredError,
+  DayBasisChangedError,
   NotFoundError,
   type SourceReader,
 } from "../connectors/source-reader";
@@ -110,12 +112,12 @@ async function registrarFallo(error: unknown, carga: SyncSourcePayload, contexto
     logger.warn({ ...base, causa: abortado.code }, "Lectura cortada antes de la siguiente petición");
     return;
   }
-  const codigo = error instanceof AuthExpiredError || error instanceof NotFoundError ? error.code : error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : "error_lectura";
+  const codigo = error instanceof AuthExpiredError || error instanceof NotFoundError || error instanceof ApiDisabledError || error instanceof DayBasisChangedError ? error.code : error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : "error_lectura";
   const esAuth = error instanceof AuthExpiredError;
   const mensaje = error instanceof Error ? error.message : "Fallo desconocido";
   await data.syncJobs.markFailed(carga.syncJobId, codigo, mensaje);
   await data.connections.recordReadResult(connectionId, { ok: false, errorCode: codigo, authFailure: esAuth }).catch(() => undefined);
-  if (esAuth || error instanceof NotFoundError) {
+  if (esAuth || error instanceof NotFoundError || error instanceof ApiDisabledError || error instanceof DayBasisChangedError) {
     // No se reintenta: repetir no arregla una credencial caducada ni un recurso que ya no existe.
     logger.error({ ...base, codigo, err: error }, "La lectura ha fallado y no se reintenta");
     return;

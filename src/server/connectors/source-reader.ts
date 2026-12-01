@@ -30,6 +30,15 @@ export class NotFoundError extends SourceError {
   readonly code = "no_encontrado";
 }
 
+/** La API de la plataforma está desactivada en el proyecto de Google Cloud: no es una credencial caducada y no se reintenta. */
+export class ApiDisabledError extends SourceError {
+  readonly code = "api_desactivada";
+}
+/** La base de día de la fuente cambió (p. ej. zona horaria de GA4): no se mezclan días de bases distintas. */
+export class DayBasisChangedError extends SourceError {
+  readonly code = "zona_horaria_cambiada";
+}
+
 export interface SourceScope<TCursor = never> {
   workspaceId: string;
   siteId: string;

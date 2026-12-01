@@ -2,6 +2,7 @@ import { PgBoss } from "pg-boss";
 import { safeFetchTransport } from "../connectors/safe-fetch";
 import { closeDatabases, forWorkspace, getWorkerConnectionUrl, getWorkerDatabase } from "../db";
 import { PGBOSS_SCHEMA } from "../db/migrate";
+import { buildDefaultReaders } from "../sources/default-readers";
 import { getLogger } from "../logger";
 import type { JobContext } from "./jobs";
 import { registerWorkers, startAndVerify } from "./queue-client";
@@ -27,12 +28,14 @@ export async function startWorker(contexto?: Partial<JobContext>): Promise<Runni
 
   try {
     await startAndVerify(boss);
+    const getData = (espacio: string) => forWorkspace(db, espacio);
+    const transport = contexto?.transport ?? safeFetchTransport;
     await registerWorkers(boss, {
       db,
-      getData: (espacio) => forWorkspace(db, espacio),
-      transport: contexto?.transport ?? safeFetchTransport,
+      getData,
+      transport,
       logger,
-      readers: contexto?.readers ?? new Map(),
+      readers: contexto?.readers ?? buildDefaultReaders({ db, getData, transport, logger }),
     });
   } catch (error) {
     await closeDatabases();
