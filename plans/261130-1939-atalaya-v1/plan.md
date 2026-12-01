@@ -11,7 +11,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 
 | # | Fase | Versión | Rama | Estado | Depende de |
 |---|---|---|---|---|---|
-| 0 | [Núcleo, API con claves y MCP](phase-00-nucleo-api-mcp.md) | 0.1.0 | `feat/0.1.0-nucleo-api-claves-mcp` | 🟡 En curso: implementando | — |
+| 0 | [Núcleo, API con claves y MCP](phase-00-nucleo-api-mcp.md) | 0.1.0 | `feat/0.1.0-nucleo-api-claves-mcp` | 🟡 En curso: en revisión de código | — |
 | 1 | [Analíticas en lectura](phase-01-analiticas-lectura.md) | 0.2.0 | `feat/0.2.0-analiticas-lectura` | ⚪ Pendiente | 0 |
 | 2 | [SEO](phase-02-seo.md) | 0.3.0 | `feat/0.3.0-modulo-seo` | ⚪ Pendiente | 1 |
 | 3 | [Campañas en lectura](phase-03-campanas-lectura.md) | 0.4.0 | `feat/0.4.0-campanas-lectura` | ⚪ Pendiente | 1 |

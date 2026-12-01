@@ -6,7 +6,7 @@
 |---|---|
 | Versión | 0.1.0 (se sube al final de la rama, antes de integrar en `develop`) |
 | Rama | `feat/0.1.0-nucleo-api-claves-mcp` |
-| Estado | 🟡 En curso: implementando |
+| Estado | 🟡 En curso: en revisión de código |
 | Inicio | 30/11/2026 |
 | Fin | — |
 | Commits | — |
