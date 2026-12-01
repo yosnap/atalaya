@@ -79,3 +79,26 @@ describe("logger", () => {
     expect(lineas.join("")).toContain("[Circular]");
   });
 });
+
+describe("errores de base de datos", () => {
+  it("no escribe los parámetros ni los valores de una consulta que falla de verdad", async () => {
+    const { sql } = await import("drizzle-orm");
+    const { closeDatabases, getAuthDatabase } = await import("./db");
+    const { log, lineas } = logger();
+    const CANARIO = "canario-hash-de-contrasena-7f3a";
+    try {
+      await getAuthDatabase().execute(sql`select ${CANARIO}::uuid`);
+      throw new Error("la consulta debía fallar");
+    } catch (error) {
+      expect(JSON.stringify(Object.keys(error as object))).toContain("params");
+      log.error({ err: error }, "fallo");
+      log.error({ envuelto: new Error("exterior", { cause: error }) }, "fallo anidado");
+    } finally {
+      await closeDatabases();
+    }
+    const salida = lineas.join("");
+    expect(salida).not.toContain(CANARIO);
+    expect(salida).not.toContain("Failed query");
+    expect(salida).toContain("22P02");
+  });
+});
