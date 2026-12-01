@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Writable } from "node:stream";
 import { inArray, like } from "drizzle-orm";
 import { pino, type Logger } from "pino";
+import { createAdmin } from "../create-admin";
 import { createAuth, type Auth } from "../create-auth";
 import { closeDatabasesAfterAll, ownerDb, webDb } from "../../db/test/helpers";
 import { registrationState, workspaceApiKey } from "../../db/schema/access";
@@ -31,7 +32,6 @@ export function buildAuth(opciones: { google?: { clientId: string; clientSecret:
       secret: "x".repeat(40),
       baseURL: TEST_ORIGIN,
       trustedOrigins: [TEST_ORIGIN],
-      adminEmail: ADMIN_EMAIL,
       google: opciones.google,
       logger: opciones.logger ?? pino({ level: "silent" }),
     },
@@ -49,6 +49,16 @@ export function authRequest(path: string, cuerpo?: unknown, cabeceras: Record<st
 
 export function signUp(auth: Auth, email: string, password = STRONG_PASSWORD, name = "Persona de prueba"): Promise<Response> {
   return auth.handler(authRequest("/sign-up/email", { email, password, name }));
+}
+
+/** Crea el administrador por el único camino de alta: el mismo que el comando `auth:create-admin`. */
+export function seedAdmin(password = STRONG_PASSWORD): ReturnType<typeof createAdmin> {
+  return createAdmin(webDb(), { adminEmail: ADMIN_EMAIL, password });
+}
+
+/** Abre sesión por HTTP con el administrador y devuelve la respuesta de acceso. */
+export function signInAdmin(auth: Auth, password = STRONG_PASSWORD): Promise<Response> {
+  return auth.handler(authRequest("/sign-in/email", { email: ADMIN_EMAIL, password }));
 }
 
 /** Convierte las cabeceras `set-cookie` de una respuesta en la cabecera `cookie` de la siguiente petición. */

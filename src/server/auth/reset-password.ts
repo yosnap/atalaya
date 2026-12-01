@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import type { Database } from "../db";
 import { account, session, user } from "../db/schema/auth";
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "./create-auth";
+import { passwordLengthProblem } from "./password-policy";
 
 export class ResetPasswordError extends Error {
   constructor(message: string) {
@@ -18,12 +18,8 @@ export class ResetPasswordError extends Error {
  */
 export async function resetPassword(db: Database, entrada: { email: string; password: string }): Promise<{ closedSessions: number }> {
   const email = entrada.email.trim().toLowerCase();
-  if (entrada.password.length < MIN_PASSWORD_LENGTH) {
-    throw new ResetPasswordError(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`);
-  }
-  if (entrada.password.length > MAX_PASSWORD_LENGTH) {
-    throw new ResetPasswordError(`La contraseña no puede pasar de ${MAX_PASSWORD_LENGTH} caracteres.`);
-  }
+  const problema = passwordLengthProblem(entrada.password);
+  if (problema) throw new ResetPasswordError(problema);
   const [usuario] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
   if (!usuario) throw new ResetPasswordError("No existe ningún usuario con ese correo.");
 

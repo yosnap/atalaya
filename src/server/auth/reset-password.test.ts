@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { account, session, user } from "../db/schema/auth";
 import { ENTORNO_DE_PRUEBA } from "../../../vitest.config";
+import { buildScripts, builtScript, RAIZ } from "../cli/test/built-scripts";
 import { ResetPasswordError, resetPassword } from "./reset-password";
-import { ADMIN_EMAIL, STRONG_PASSWORD, authRequest, buildAuth, closeDatabasesAfterAll, ownerDb, resetAccessState, signUp, webDb } from "./test/helpers";
+import { ADMIN_EMAIL, STRONG_PASSWORD, authRequest, buildAuth, closeDatabasesAfterAll, ownerDb, resetAccessState, seedAdmin, webDb } from "./test/helpers";
 
 closeDatabasesAfterAll();
 beforeEach(resetAccessState);
@@ -14,12 +15,12 @@ const NUEVA = "otra-contrasena-todavia-mas-larga";
 
 describe("rescate de la contraseña", () => {
   it("cambia la contraseña y cierra las sesiones del usuario", async () => {
-    await signUp(auth, ADMIN_EMAIL);
+    await seedAdmin();
     await auth.handler(authRequest("/sign-in/email", { email: ADMIN_EMAIL, password: STRONG_PASSWORD }));
-    expect((await ownerDb().select().from(session)).length).toBeGreaterThanOrEqual(2);
+    expect((await ownerDb().select().from(session)).length).toBeGreaterThanOrEqual(1);
 
     const { closedSessions } = await resetPassword(webDb(), { email: "Admin@Example.com", password: NUEVA });
-    expect(closedSessions).toBeGreaterThanOrEqual(2);
+    expect(closedSessions).toBeGreaterThanOrEqual(1);
     expect(await ownerDb().select().from(session)).toHaveLength(0);
 
     expect((await auth.handler(authRequest("/sign-in/email", { email: ADMIN_EMAIL, password: STRONG_PASSWORD }))).status).toBe(401);
@@ -27,7 +28,7 @@ describe("rescate de la contraseña", () => {
   });
 
   it("crea la cuenta de contraseña si el usuario solo entraba con Google", async () => {
-    await signUp(auth, ADMIN_EMAIL);
+    await seedAdmin();
     const [usuario] = await ownerDb().select().from(user);
     await ownerDb().delete(account).where(eq(account.userId, usuario!.id));
     await resetPassword(webDb(), { email: ADMIN_EMAIL, password: NUEVA });
@@ -35,15 +36,18 @@ describe("rescate de la contraseña", () => {
   });
 
   it("rechaza contraseñas cortas y usuarios inexistentes con un mensaje claro", async () => {
-    await signUp(auth, ADMIN_EMAIL);
+    await seedAdmin();
     await expect(resetPassword(webDb(), { email: ADMIN_EMAIL, password: "corta" })).rejects.toThrow(/al menos 12/);
     await expect(resetPassword(webDb(), { email: "nadie@example.com", password: NUEVA })).rejects.toBeInstanceOf(ResetPasswordError);
   });
 });
 
 describe("comando auth:reset-password", () => {
+  beforeAll(buildScripts);
+
   it("falla con un mensaje claro y sin tocar nada cuando no hay terminal interactivo", () => {
-    const resultado = spawnSync("bun", ["scripts/reset-password.ts"], {
+    const resultado = spawnSync("node", [builtScript("reset-password")], {
+      cwd: RAIZ,
       input: `${ADMIN_EMAIL}\n${NUEVA}\n${NUEVA}\n`,
       env: { ...process.env, ...ENTORNO_DE_PRUEBA },
       encoding: "utf8",

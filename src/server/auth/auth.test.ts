@@ -1,20 +1,20 @@
-import { eq } from "drizzle-orm";
+import { like } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { account, member, organization, session, user } from "../db/schema/auth";
-import { registrationState } from "../db/schema/access";
+import { account, organization, session, user } from "../db/schema/auth";
 import { guardRegistration } from "./registration";
-import { trackTransactions } from "./transaction-context";
 import {
   ADMIN_EMAIL,
   STRONG_PASSWORD,
   authRequest,
   buildAuth,
+  captureLogger,
   closeDatabasesAfterAll,
   cookieHeader,
   ownerDb,
   resetAccessState,
+  seedAdmin,
+  signInAdmin,
   signUp,
-  webDb,
 } from "./test/helpers";
 
 closeDatabasesAfterAll();
@@ -23,66 +23,57 @@ const auth = buildAuth();
 beforeEach(resetAccessState);
 afterEach(() => vi.useRealTimers());
 
-describe("alta cerrada", () => {
-  it("crea el primer usuario con el correo del administrador, sin distinguir mayúsculas, y su espacio", async () => {
-    const respuesta = await signUp(auth, "Admin@Example.COM");
-    expect(respuesta.status).toBe(200);
-    const [usuario] = await ownerDb().select().from(user);
-    const [miembro] = await ownerDb().select().from(member).where(eq(member.userId, usuario!.id));
-    expect(miembro?.role).toBe("owner");
-    const [espacio] = await ownerDb().select().from(organization).where(eq(organization.id, miembro!.organizationId));
-    expect(espacio).toBeDefined();
-    const [cierre] = await ownerDb().select().from(registrationState);
-    expect(cierre?.firstEmail).toBe(ADMIN_EMAIL);
-  });
-
-  it("rechaza cualquier otro correo y no deja rastro", async () => {
-    const respuesta = await signUp(auth, "intruso@example.com");
-    expect(respuesta.status).toBe(403);
+describe("alta web cerrada", () => {
+  it("rechaza el alta por contraseña sin usuarios, también con el correo del administrador", async () => {
+    for (const email of ["intruso@example.com", ADMIN_EMAIL, "Admin@Example.COM"]) {
+      const respuesta = await signUp(auth, email);
+      expect(respuesta.status).toBe(400);
+      expect(await respuesta.json()).toMatchObject({ code: "EMAIL_PASSWORD_SIGN_UP_DISABLED" });
+    }
     expect(await ownerDb().select().from(user)).toHaveLength(0);
-    expect(await ownerDb().select().from(registrationState)).toHaveLength(0);
+    expect(await ownerDb().select().from(account)).toHaveLength(0);
+    expect(await ownerDb().select().from(organization).where(like(organization.name, "Espacio de %"))).toHaveLength(0);
   });
 
-  it("rechaza un segundo alta, también con el correo del administrador", async () => {
-    expect((await signUp(auth, ADMIN_EMAIL)).status).toBe(200);
-    const segundo = await signUp(auth, "otra@example.com");
-    expect(segundo.status).toBe(403);
-    expect(await segundo.json()).toMatchObject({ message: expect.stringContaining("cerrado") });
-    expect((await signUp(auth, ADMIN_EMAIL)).status).toBeGreaterThanOrEqual(400);
+  it("rechaza el alta por contraseña con usuarios existentes y no cambia nada", async () => {
+    await seedAdmin();
+    const respuestas = await Promise.all(["otra@example.com", ADMIN_EMAIL].map((email) => signUp(auth, email)));
+    // Mismo rechazo para ambos: no se revela que el correo del administrador ya tiene cuenta.
+    expect(respuestas.map((r) => r.status)).toEqual([400, 400]);
     expect(await ownerDb().select().from(user)).toHaveLength(1);
   });
 
-  it("deja un único usuario con veinte altas simultáneas", async () => {
+  it("rechaza veinte altas simultáneas sin crear ningún usuario", async () => {
     const respuestas = await Promise.all(Array.from({ length: 20 }, () => signUp(auth, ADMIN_EMAIL)));
-    expect(respuestas.filter((r) => r.status === 200)).toHaveLength(1);
-    expect(await ownerDb().select().from(user)).toHaveLength(1);
-    expect(await ownerDb().select().from(organization).where(eq(organization.name, "Espacio de Persona de prueba"))).toHaveLength(1);
-  });
-
-  it("rechaza una contraseña de menos de 12 caracteres", async () => {
-    const respuesta = await signUp(auth, ADMIN_EMAIL, "corta-11-ch");
-    expect(respuesta.status).toBe(400);
+    expect(respuestas.every((r) => r.status === 400)).toBe(true);
     expect(await ownerDb().select().from(user)).toHaveLength(0);
-    expect(await ownerDb().select().from(registrationState)).toHaveLength(0);
   });
 });
 
 describe("alta por Google", () => {
-  const alta = (email: string, emailVerified: boolean, path = "/callback/google") =>
-    trackTransactions(webDb()).transaction(() => guardRegistration({ email, emailVerified }, path, { adminEmail: ADMIN_EMAIL, logger: buildAuthLogger() }));
-
-  it("rechaza el correo del administrador si Google no lo ha verificado", async () => {
-    await expect(alta(ADMIN_EMAIL, false)).rejects.toMatchObject({ status: "FORBIDDEN" });
-    expect(await ownerDb().select().from(registrationState)).toHaveLength(0);
+  it("el guardián de altas rechaza también la ruta de contraseña si algún día se reabriera el alta", () => {
+    expect(() => guardRegistration("/sign-up/email", { logger: captureLogger().logger })).toThrowError(/auth:create-admin/);
   });
 
-  it("rechaza otro correo verificado", async () => {
-    await expect(alta("otra@example.com", true)).rejects.toMatchObject({ status: "FORBIDDEN" });
+  it("nunca crea usuarios: ni el correo del administrador ni otro, verificados o no", () => {
+    const { logger } = captureLogger();
+    for (const path of ["/callback/google", "/sign-in/social"]) {
+      expect(() => guardRegistration(path, { logger })).toThrowError(expect.objectContaining({ status: "FORBIDDEN" }));
+    }
   });
 
-  it("admite al administrador con el correo verificado y después cierra el registro", async () => {
-    await expect(alta(ADMIN_EMAIL, true)).resolves.toBeUndefined();
-    await expect(alta(ADMIN_EMAIL, true)).rejects.toMatchObject({ status: "FORBIDDEN" });
+  it("explica que Google solo permite entrar a quien ya tiene cuenta", () => {
+    expect(() => guardRegistration("/callback/google", { logger: captureLogger().logger })).toThrowError(/Google solo permite entrar/);
+  });
+
+  it("el flujo de Google con un correo sin usuario no crea usuario ni cuenta", async () => {
+    const conGoogle = buildAuth({ google: { clientId: "id-de-prueba", clientSecret: "secreto-de-prueba" } });
+    const contexto = await conGoogle.$context;
+    await expect(
+      contexto.internalAdapter.createOAuthUser({ email: "nuevo@example.com", name: "Nuevo", emailVerified: true }, { providerId: "google", accountId: "g-1" }),
+    ).rejects.toMatchObject({ status: "FORBIDDEN" });
+    expect(await ownerDb().select().from(user)).toHaveLength(0);
+    expect(await ownerDb().select().from(account)).toHaveLength(0);
   });
 
   it("no almacena tokens de Google y no enlaza cuentas", async () => {
@@ -100,17 +91,10 @@ describe("alta por Google", () => {
   });
 });
 
-function buildAuthLogger() {
-  return buildAuthCapture().logger;
-}
-import { captureLogger } from "./test/helpers";
-function buildAuthCapture() {
-  return captureLogger();
-}
-
 describe("sesión", () => {
   async function signedIn() {
-    const alta = await signUp(auth, ADMIN_EMAIL);
+    await seedAdmin();
+    const alta = await signInAdmin(auth);
     return { alta, cookie: cookieHeader(alta) };
   }
 
@@ -136,9 +120,9 @@ describe("sesión", () => {
     expect(await respuesta.json()).toBeNull();
   });
 
-  it("entra con correo y contraseña tras el alta", async () => {
-    await signUp(auth, ADMIN_EMAIL);
-    const respuesta = await auth.handler(authRequest("/sign-in/email", { email: ADMIN_EMAIL, password: STRONG_PASSWORD }));
+  it("entra con correo y contraseña tras crear el administrador por comando", async () => {
+    await seedAdmin();
+    const respuesta = await signInAdmin(auth);
     expect(respuesta.status).toBe(200);
     const mala = await auth.handler(authRequest("/sign-in/email", { email: ADMIN_EMAIL, password: "otra-contrasena-larga" }));
     expect(mala.status).toBe(401);
@@ -179,7 +163,7 @@ describe("sesión", () => {
 
 describe("cuentas", () => {
   it("guarda la contraseña solo como hash", async () => {
-    await signUp(auth, ADMIN_EMAIL);
+    await seedAdmin();
     const [cuenta] = await ownerDb().select().from(account);
     expect(cuenta?.password).toBeTruthy();
     expect(cuenta?.password).not.toContain(STRONG_PASSWORD);
