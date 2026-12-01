@@ -58,13 +58,21 @@ export async function registerWorkers(boss: PgBoss, base: JobContext): Promise<v
     return enqueueJob(boss, carga.source === "etiquetas" ? comprobarEtiquetasJob : auditarGtmJob, { workspaceId, siteId, syncJobId }, opciones);
   };
   await boss.work(QUEUE_NAMES.recogerSolicitudes, { batchSize: 1 }, async () => {
+    // Son tareas independientes: si la recogida falla, los horarios se sincronizan igual y se relanza el primer error.
+    const fallos: unknown[] = [];
     try {
       await collectSyncRequests(contexto, encolar);
-      await syncSchedules(boss, contexto.db, contexto.logger);
     } catch (error) {
       contexto.logger.error({ evento: "sync.recogida_fallida", err: error }, "La recogida de solicitudes ha fallado");
-      throw error;
+      fallos.push(error);
     }
+    try {
+      await syncSchedules(boss, contexto.db, contexto.logger);
+    } catch (error) {
+      contexto.logger.error({ evento: "sync.horarios_fallidos", err: error }, "La sincronización de horarios ha fallado");
+      fallos.push(error);
+    }
+    if (fallos.length > 0) throw fallos[0];
   });
   contexto.logger.info({ cola: QUEUE_NAMES.recogerSolicitudes }, "Cola registrada en el trabajador");
   await boss.work(QUEUE_NAMES.lecturaDiaria, { batchSize: 1 }, async (trabajos) => {

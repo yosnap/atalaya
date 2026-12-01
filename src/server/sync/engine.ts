@@ -134,7 +134,12 @@ export async function registrarFallo(error: unknown, carga: Pick<SyncSourcePaylo
   const esAuth = error instanceof AuthExpiredError;
   const mensaje = error instanceof Error ? error.message : "Fallo desconocido";
   await data.syncJobs.markFailed(carga.syncJobId, codigo, mensaje);
-  if (connectionId) await data.connections.recordReadResult(connectionId, { ok: false, errorCode: codigo, authFailure: esAuth }).catch(() => undefined);
+  if (connectionId) {
+    await data.connections.recordReadResult(connectionId, { ok: false, errorCode: codigo, authFailure: esAuth }).catch((registro: unknown) => {
+      // El motivo del fallo de lectura ya está en el registro del trabajo; aquí solo se deja constancia de que no se anotó en la conexión.
+      logger.warn({ ...base, codigo, conexionId: connectionId, err: registro }, "No se pudo anotar el fallo de lectura en la conexión");
+    });
+  }
   if (esAuth || error instanceof NotFoundError || error instanceof ApiDisabledError || error instanceof DayBasisChangedError || error instanceof DailyBudgetExhaustedError) {
     // No se reintenta: repetir no arregla una credencial caducada ni un recurso que ya no existe.
     logger.error({ ...base, codigo, err: error }, "La lectura ha fallado y no se reintenta");

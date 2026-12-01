@@ -114,6 +114,36 @@ export function createSitesRepository(db: Database, workspaceId: string) {
       }
     },
 
+    /**
+     * Sustituye (o quita, con `null`) las referencias de una fuente conservando las demás. La mezcla se hace
+     * dentro de una transacción con la fila de la web bloqueada (`for update`), de modo que dos cambios
+     * simultáneos se aplican uno tras otro y ninguno pierde la referencia del otro.
+     */
+    async replaceExternalRefsOfSource(siteId: string, source: string, ref: ExternalRef | null): Promise<Site> {
+      try {
+        return await db.transaction(async (tx) => {
+          const [actual] = await tx
+            .select()
+            .from(site)
+            .where(and(eq(site.workspaceId, workspaceId), eq(site.id, siteId)))
+            .for("update");
+          if (!actual) throw new SiteNotFoundError();
+          const otras = actual.externalRefs.filter((r) => r.source !== source);
+          const refs = externalRefsSchema.parse(ref ? [...otras, ref] : otras);
+          const [actualizada] = await tx
+            .update(site)
+            .set({ externalRefs: refs })
+            .where(and(eq(site.workspaceId, workspaceId), eq(site.id, siteId)))
+            .returning();
+          await writeRefs(tx, workspaceId, siteId, refs);
+          return actualizada!;
+        });
+      } catch (error) {
+        if (error instanceof SiteNotFoundError) throw error;
+        return translate(error);
+      }
+    },
+
     async remove(siteId: string): Promise<boolean> {
       const borradas = await db
         .delete(site)

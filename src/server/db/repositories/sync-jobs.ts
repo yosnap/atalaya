@@ -89,6 +89,28 @@ export function createSyncJobsRepository(db: Database, workspaceId: string) {
       }
     },
 
+    /**
+     * Crea varios registros en una sola transacción: o existen todos o no existe ninguno. Así un fallo a
+     * mitad de un relleno no deja bloques sueltos que una segunda pasada duplicaría.
+     */
+    async createMany(inputs: z.input<typeof entrada>[]): Promise<SyncJobSummary[]> {
+      const validos = inputs.map((input) => entrada.parse(input));
+      if (validos.length === 0) return [];
+      try {
+        return await db.transaction(async (tx) => {
+          const creados: SyncJobSummary[] = [];
+          for (const valido of validos) {
+            const [fila] = await tx.insert(syncJob).values({ workspaceId, ...valido }).returning(columnas);
+            creados.push(fila as SyncJobSummary);
+          }
+          return creados;
+        });
+      } catch (error) {
+        if (findPgError(error)?.code === "23503") throw new SiteNotFoundError();
+        throw error;
+      }
+    },
+
     async get(id: string): Promise<SyncJobSummary | undefined> {
       const [fila] = await db.select(columnas).from(syncJob).where(scope(id));
       return fila as SyncJobSummary | undefined;

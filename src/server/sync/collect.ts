@@ -1,6 +1,6 @@
 import { claimPendingSyncRequests, listWorkspacesWithStaleSyncJobs, type SyncRequestSummary } from "../db";
 import { isTaskSource, type TaskSource } from "../../shared/connection-sources";
-import { splitRange, type SyncSourcePayload } from "../../shared/sync-schema";
+import { addDays, dayInZone, splitRange, type SyncSourcePayload } from "../../shared/sync-schema";
 import type { TaskPayload } from "../../shared/tag-check";
 import type { JobContext } from "../worker/jobs";
 
@@ -11,12 +11,16 @@ export type EnqueueSync = (carga: SyncEnqueuePayload, opciones?: { startAfter?: 
 /** Un bloque sin atender por más de esto (pendiente) o sin terminar (en curso) se vuelve a encolar. */
 export const STALE_AFTER_SECONDS = 40 * 60;
 
-const diaUtc = (t: number) => new Date(t).toISOString().slice(0, 10);
+/** Zona de respaldo cuando la web no tiene ninguna conexión con base de día de la fuente. */
+const ZONA_POR_DEFECTO = "Europe/Madrid";
 
-/** Rango de una solicitud: el indicado o, sin él, el último día completo en UTC. */
-function rangeOf(solicitud: SyncRequestSummary, ahora: Date): { from: string; to: string } {
+/**
+ * Rango de una solicitud: el indicado o, sin él, el último día completo en la zona de la web (la base de
+ * día de su conexión con la fuente) o, si no la tiene, en Europe/Madrid.
+ */
+function rangeOf(solicitud: SyncRequestSummary, ahora: Date, dayBasis: string | null): { from: string; to: string } {
   if (solicitud.rangeFrom && solicitud.rangeTo) return { from: solicitud.rangeFrom, to: solicitud.rangeTo };
-  const ayer = diaUtc(ahora.getTime() - 86_400_000);
+  const ayer = addDays(dayInZone(ahora, dayBasis ?? `web:${ZONA_POR_DEFECTO}`), -1);
   return { from: solicitud.rangeFrom ?? ayer, to: solicitud.rangeTo ?? solicitud.rangeFrom ?? ayer };
 }
 
@@ -26,23 +30,28 @@ function rangeOf(solicitud: SyncRequestSummary, ahora: Date): { from: string; to
  */
 async function attendRequest(solicitud: SyncRequestSummary, contexto: JobContext, enqueue: EnqueueSync, ahora: Date): Promise<number> {
   const data = contexto.getData(solicitud.workspaceId);
-  const { from, to } = rangeOf(solicitud, ahora);
-  const bloques = solicitud.kind === "relleno" ? splitRange(from, to) : [{ from, to }];
-  const registros = [];
+  let registros;
   try {
-    for (const bloque of bloques) {
-      registros.push(
-        await data.syncJobs.create({
-          siteId: solicitud.siteId,
-          source: solicitud.source as SyncSourcePayload["source"],
-          kind: solicitud.kind === "relleno" ? "relleno" : "diaria",
-          rangeFrom: bloque.from,
-          rangeTo: bloque.to,
-        }),
-      );
-    }
+    const conexion = (await data.connections.list(solicitud.siteId)).find((c) => c.source === solicitud.source);
+    const { from, to } = rangeOf(solicitud, ahora, conexion?.dayBasis ?? null);
+    const bloques = solicitud.kind === "relleno" ? splitRange(from, to) : [{ from, to }];
+    // Todos los bloques en una sola transacción: si falla uno no queda ninguno y liberar la solicitud no duplica nada.
+    registros = await data.syncJobs.createMany(
+      bloques.map((bloque) => ({
+        siteId: solicitud.siteId,
+        source: solicitud.source as SyncSourcePayload["source"],
+        kind: solicitud.kind === "relleno" ? ("relleno" as const) : ("diaria" as const),
+        rangeFrom: bloque.from,
+        rangeTo: bloque.to,
+      })),
+    );
   } catch (error) {
-    await data.syncRequests.release(solicitud.id).catch(() => undefined);
+    await data.syncRequests.release(solicitud.id).catch((liberar: unknown) => {
+      contexto.logger.warn(
+        { evento: "sync.liberar_fallido", espacio: solicitud.workspaceId, siteId: solicitud.siteId, fuente: solicitud.source, solicitudId: solicitud.id, err: liberar },
+        "No se pudo devolver la solicitud a la cola",
+      );
+    });
     throw error;
   }
   // Desde aquí los registros existen: si encolar falla, la recogida de pendientes los retoma.

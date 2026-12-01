@@ -228,21 +228,46 @@ describe("lectura de una fuente", () => {
   });
 });
 
+/** Promesa que se resuelve desde fuera: sincroniza las pruebas sin depender de tiempos. */
+function diferida() {
+  let resolver!: () => void;
+  const promesa = new Promise<void>((r) => (resolver = r));
+  return { promesa, resolver };
+}
+
+/** Espera, consultando `pg_locks`, a que haya `n` bloqueos consultivos esperando a que otro los suelte. */
+async function esperarBloqueosEnEspera(n: number): Promise<void> {
+  const limite = Date.now() + 10_000;
+  for (;;) {
+    const r = await ownerDb().execute("select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted");
+    if (((r.rows[0] as { n: number }).n ?? 0) >= n) return;
+    if (Date.now() > limite) throw new Error("El segundo trabajo no llegó a quedar bloqueado.");
+    await new Promise((resolver) => setImmediate(resolver));
+  }
+}
+
 describe("bloqueo por web y fuente", () => {
   it("dos trabajos de la misma web y fuente se ejecutan uno tras otro", async () => {
     const db = workerDb();
     const orden: string[] = [];
-    const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const entrado = diferida();
+    const soltar = diferida();
     const uno = withSourceLock(db, "clave-a", async () => {
       orden.push("a-entra");
-      await pausa(300);
+      entrado.resolver();
+      await soltar.promesa;
       orden.push("a-sale");
     });
-    await pausa(50);
+    // El primero ya tiene el bloqueo cuando se lanza el segundo.
+    await entrado.promesa;
     const dos = withSourceLock(db, "clave-a", async () => {
       orden.push("b-entra");
       orden.push("b-sale");
     });
+    // El segundo está de verdad esperando el bloqueo en la base de datos, no solo "pasado un rato".
+    await esperarBloqueosEnEspera(1);
+    expect(orden).toEqual(["a-entra"]);
+    soltar.resolver();
     await Promise.all([uno, dos]);
     expect(orden).toEqual(["a-entra", "a-sale", "b-entra", "b-sale"]);
   });
@@ -250,13 +275,16 @@ describe("bloqueo por web y fuente", () => {
   it("claves distintas no se bloquean entre sí", async () => {
     const db = workerDb();
     const orden: string[] = [];
-    const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const entrado = diferida();
+    const soltar = diferida();
     const uno = withSourceLock(db, "clave-x", async () => {
-      await pausa(300);
+      entrado.resolver();
+      await soltar.promesa;
       orden.push("x");
     });
-    await pausa(50);
+    await entrado.promesa;
     await withSourceLock(db, "clave-y", async () => void orden.push("y"));
+    soltar.resolver();
     await uno;
     expect(orden).toEqual(["y", "x"]);
   });
@@ -305,10 +333,62 @@ describe("relleno y recogida de solicitudes", () => {
     const s = await preparar();
     await s.data.syncRequests.create({ siteId: s.site.id, source: "ga4", kind: "demanda" });
     const { contexto } = contextoCon([]);
-    await collectSyncRequests(contexto, async () => undefined);
+    await collectSyncRequests(contexto, async () => undefined, new Date("2026-11-20T12:00:00Z"));
     const [job] = await s.data.syncJobs.list({ siteId: s.site.id });
-    const ayer = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-    expect(job).toMatchObject({ kind: "diaria", rangeFrom: ayer, rangeTo: ayer });
+    expect(job).toMatchObject({ kind: "diaria", rangeFrom: "2026-11-19", rangeTo: "2026-11-19" });
+  });
+
+  it("el último día completo se calcula en Europe/Madrid cuando la web no tiene base de día", async () => {
+    // 00:30 del 15 de julio en Madrid son las 22:30 del 14 en UTC: ayer es el 14, no el 13.
+    const s = await preparar();
+    await s.data.syncRequests.create({ siteId: s.site.id, source: "ga4", kind: "demanda" });
+    const { contexto } = contextoCon([]);
+    await collectSyncRequests(contexto, async () => undefined, new Date("2026-07-14T22:30:00Z"));
+    const [job] = await s.data.syncJobs.list({ siteId: s.site.id });
+    expect(job).toMatchObject({ rangeFrom: "2026-07-14", rangeTo: "2026-07-14" });
+  });
+
+  it("el último día completo se calcula en la zona de la conexión de la web", async () => {
+    const s = await seedSpaceWithSite();
+    await s.data.modules.setForWorkspace("analiticas", true);
+    await s.data.modules.setForSite(s.site.id, "analiticas", true);
+    const conexion = await s.data.connections.create({ siteId: s.site.id, source: "ga4", credentials: "t", dayBasis: "ga4:Pacific/Auckland" });
+    await s.data.connections.setStatus(conexion.id, "active");
+    await s.data.syncRequests.create({ siteId: s.site.id, source: "ga4", kind: "demanda" });
+    const { contexto } = contextoCon([]);
+    // En Auckland ya es 15 de julio a las 00:00; en Madrid todavía es 14 a las 14:00.
+    await collectSyncRequests(contexto, async () => undefined, new Date("2026-07-14T12:00:00Z"));
+    const [job] = await s.data.syncJobs.list({ siteId: s.site.id });
+    expect(job).toMatchObject({ rangeFrom: "2026-07-14", rangeTo: "2026-07-14" });
+  });
+
+  it("un fallo a mitad de un relleno no deja bloques sueltos: la solicitud vuelve entera y no se duplica", async () => {
+    const s = await preparar();
+    const sufijo = s.site.id.replaceAll("-", "");
+    const nombre = `atalaya_test_fallo_${sufijo}`;
+    await s.data.syncRequests.create({ siteId: s.site.id, source: "ga4", kind: "relleno", range: { rangeFrom: "2026-11-01", rangeTo: "2026-11-30" } });
+    // El cuarto bloque (empieza el 16) falla al insertarse, como un error transitorio de Postgres.
+    await ownerDb().execute(
+      `create function ${nombre}() returns trigger language plpgsql as $$ begin if new.site_id = '${s.site.id}' and new.range_from = '2026-11-16' then raise exception 'fallo simulado'; end if; return new; end $$`,
+    );
+    await ownerDb().execute(`create trigger ${nombre} before insert on sync_job for each row execute function ${nombre}()`);
+    const { contexto } = contextoCon([]);
+    const encoladas: { siteId: string }[] = [];
+    const propias = () => encoladas.filter((c) => c.siteId === s.site.id);
+    try {
+      const fallida = await collectSyncRequests(contexto, async (c) => void encoladas.push(c as { siteId: string }));
+      expect(fallida.fallidas).toBe(1);
+      expect(propias()).toHaveLength(0);
+      expect(await s.data.syncJobs.list({ siteId: s.site.id })).toHaveLength(0);
+      expect(await s.data.syncRequests.listPending()).toHaveLength(1);
+    } finally {
+      await ownerDb().execute(`drop trigger if exists ${nombre} on sync_job`);
+      await ownerDb().execute(`drop function if exists ${nombre}()`);
+    }
+    const buena = await collectSyncRequests(contexto, async (c) => void encoladas.push(c as { siteId: string }));
+    expect(buena.fallidas).toBe(0);
+    expect((await s.data.syncJobs.list({ siteId: s.site.id })).filter((j) => j.kind === "relleno")).toHaveLength(6);
+    expect(propias()).toHaveLength(6);
   });
 
   it("una solicitud de comprobación de etiquetas se encola como tarea, sin rango, y se retoma si queda sin atender", async () => {
@@ -337,8 +417,9 @@ describe("cola real de pg-boss", () => {
       expect(id).toBeTruthy();
       const tarea = await enqueueJob(boss, comprobarEtiquetasJob, { workspaceId: s.workspaceId, siteId: s.site.id, syncJobId: carga.syncJobId });
       expect(tarea).toBeTruthy();
-      const [trabajo] = await boss.fetch<unknown>("sync-fuente", { includeMetadata: true, batchSize: 50 }).then((t) => t.filter((j) => j.id === id));
-      expect(trabajo).toBeDefined();
+      // Se consulta por id: `fetch` pasaría a activos todos los trabajos de la cola, también los ajenos.
+      const trabajo = await boss.getJobById("sync-fuente", id as string);
+      expect(trabajo).toMatchObject({ id });
     } finally {
       await boss.stop();
     }
