@@ -162,5 +162,5 @@ Se concreta con los entornos de la capa 3: desarrollo sobre Postgres propio en D
 - 30/11/2026 — Tras el red team: el primer usuario solo lo crea el correo de `ATALAYA_ADMIN_EMAIL`; sin invitaciones en la fase 0, con comando de rescate de contraseña; alcance nuevo `escritura:nucleo`; caducidad absoluta de sesión a los 90 días.
 - 30/11/2026 — Límites de peticiones estrictos en login, alta, API y MCP; D1 se pregunta al cerrar la fase 0; el dominio de una web se guarda sin `www.`; si faltan `DESIGN.md` o `impeccable`, la 0.1.0 se cierra sin interfaz y esta sale como 0.1.1.
 - 01/12/2026 — Se cierra la 0.1.0 sin interfaz y se crea el remoto privado `yosnap/atalaya`. El primer usuario pasa a crearse solo por comando y el alta web queda cerrada siempre, porque el alta por contraseña no verifica el correo. El trabajador y la migración se empaquetan con el build y se ejecutan con Node: un solo runtime en producción. D1 sigue abierta y la fase 1 no se abre hasta decidirla.
-<!-- init-project:fin -->
 - 01/12/2026 — Enlace de Google restringido: solo al correo del administrador (`ATALAYA_ADMIN_EMAIL`) y verificado por Google; cualquier otro caso se rechaza y se registra sin correo. La interfaz mínima sale como 0.1.2. `registration_state` deja de escribirse y se retirará con una migración posterior. D1 sigue abierta.
+<!-- init-project:fin -->

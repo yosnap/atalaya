@@ -7,6 +7,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ### Cambiado
 
 - Google puede enlazarse al administrador: solo al usuario del correo de `ATALAYA_ADMIN_EMAIL` y con el correo verificado por Google. Google sigue sin crear usuarios, no se guardan sus tokens y los rechazos se registran sin el correo.
+- El control del enlace de Google vive en código propio: se comprueba el perfil de Google (`email_verified` verdadero y correo del administrador) antes de crear o enlazar nada, en todos los caminos (inicio de sesión, enlace con sesión e `idToken`), y el hook previo a crear la cuenta queda como segunda barrera. Los rechazos (`auth.enlace-rechazado`) llevan una causa por motivo, el `userId` y la ruta, nunca el correo.
+- `auth:create-admin` crea al administrador con el correo verificado y `auth:reset-password` lo marca como verificado si el usuario rescatado es el de `ATALAYA_ADMIN_EMAIL`; se retira la opción obsoleta `requireLocalEmailVerified` y se fija `allowDifferentEmails: false`.
 - `auth:create-admin` deja de escribir `registration_state`; la tabla se retirará con una migración posterior.
 
 ## [0.1.1] - 2026-12-01

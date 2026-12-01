@@ -81,7 +81,7 @@ Si pierdes la contraseña del administrador, ejecuta en un terminal interactivo,
 bun run auth:reset-password
 ```
 
-Pide el correo y la contraseña nueva (dos veces, sin eco). La contraseña no se acepta como argumento, así que no queda en el historial de la shell ni en los logs, y sin terminal interactivo el comando termina con un mensaje claro. Cambia la contraseña y cierra todas las sesiones de esa persona.
+Pide el correo y la contraseña nueva (dos veces, sin eco). La contraseña no se acepta como argumento, así que no queda en el historial de la shell ni en los logs, y sin terminal interactivo el comando termina con un mensaje claro. Cambia la contraseña y cierra todas las sesiones de esa persona. Si el usuario es el de `ATALAYA_ADMIN_EMAIL`, además lo deja con el correo verificado (necesario para enlazar Google en instalaciones creadas antes de este cambio); `auth:create-admin` ya lo crea verificado.
 
 ### Obtener una sesión sin navegador
 
