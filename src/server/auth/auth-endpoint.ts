@@ -35,6 +35,19 @@ export const isCanonicalAuthPath = (pathname: string): boolean => {
 /** Rutas de alta de Better Auth: por HTTP no se crea ningún usuario; el primero lo crea `auth:create-admin`. */
 export const isSignUpPath = (pathname: string): boolean => pathname.startsWith(`${PREFIJO_AUTH}/sign-up/`);
 
+/** Rutas de Better Auth que aceptan un `idToken` directo en el cuerpo, además de la redirección a Google. */
+export const isSocialEntryPath = (pathname: string): boolean => pathname === `${PREFIJO_AUTH}/sign-in/social` || pathname === `${PREFIJO_AUTH}/link-social`;
+
+/** Indica si el cuerpo JSON trae `idToken`. Lee una copia: la petición original llega intacta a la librería. Un cuerpo no JSON no es un error aquí. */
+async function bodyHasIdToken(request: Request): Promise<boolean> {
+  try {
+    const cuerpo: unknown = JSON.parse(await request.clone().text());
+    return typeof cuerpo === "object" && cuerpo !== null && !Array.isArray(cuerpo) && "idToken" in cuerpo;
+  } catch {
+    return false;
+  }
+}
+
 export const isLimitedAuthPath = (pathname: string): boolean => {
   const relativa = pathname.startsWith(PREFIJO_AUTH) ? pathname.slice(PREFIJO_AUTH.length) : pathname;
   return RUTAS_LIMITADAS.some((ruta) => relativa.startsWith(ruta));
@@ -71,6 +84,11 @@ export async function handleAuthRequest(request: Request, deps: AuthEndpointDeps
 
     if (isSignUpPath(url.pathname)) {
       throw new ApiError(403, "alta_cerrada", "El alta por la web está cerrada. El primer usuario se crea en el servidor con el comando auth:create-admin.");
+    }
+
+    if (request.method === "POST" && isSocialEntryPath(url.pathname) && (await bodyHasIdToken(entrante))) {
+      logger.warn({ evento: "auth.id-token-rechazado", ...contexto }, "Entrada con idToken directo rechazada");
+      throw new ApiError(403, "id_token_no_permitido", "El acceso con Google solo funciona por redirección. No se admite enviar un idToken directamente.");
     }
 
     const respuesta = await deps.handler(entrante);

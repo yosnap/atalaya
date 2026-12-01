@@ -4,9 +4,12 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { account, session, user } from "../db/schema/auth";
 import { assertGoogleProfile, guardAccountLinking } from "./google-linking";
-import { GOOGLE, entrarConGoogle, entrarConIdToken } from "./test/google-flow";
+import { buildApiDeps, SECURE_ORIGIN, uniqueIp } from "../api/test/helpers";
+import { handleAuthRequest } from "./auth-endpoint";
+import { GOOGLE, entrarConGoogle, stubGoogle } from "./test/google-flow";
 import {
   ADMIN_EMAIL,
+  TEST_ORIGIN,
   STRONG_PASSWORD,
   authRequest,
   buildAuth,
@@ -285,49 +288,85 @@ describe("enlace explícito con sesión iniciada (/link-social)", () => {
   });
 });
 
-describe("inicio de sesión social con idToken directo (sin redirección)", () => {
-  it("sigue la misma regla: el administrador con correo verificado se enlaza, sin tokens ni usuario nuevo", async () => {
+describe("entrada con idToken directo", () => {
+  /** Petición por el filtro de rutas real, delante de Better Auth, desde una IP nueva. */
+  async function porEndpoint(auth: ReturnType<typeof buildAuth>, ruta: string, cuerpo: string, cabeceras: Record<string, string> = {}) {
+    const { deps, lines } = buildApiDeps();
+    const peticion = new Request(`${SECURE_ORIGIN}/api/auth${ruta}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: SECURE_ORIGIN, ...cabeceras },
+      body: cuerpo,
+    });
+    const respuesta = await handleAuthRequest(peticion, { config: deps.config, limiter: deps.limiter, handler: (r) => auth.handler(r), logger: deps.logger }, uniqueIp());
+    return { respuesta, lines };
+  }
+
+  function llamadasAGoogle(): number {
+    return vi.mocked(fetch).mock.calls.filter(([entrada]) => String(entrada instanceof Request ? entrada.url : entrada).includes("googleapis.com")).length;
+  }
+
+  async function expectIdTokenRechazado(respuesta: Response, lines: () => string[]) {
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.json()).toMatchObject({ error: { code: "id_token_no_permitido", message: expect.stringContaining("solo funciona por redirección") } });
+    const registro = lines().join("");
+    expect(registro).toContain("auth.id-token-rechazado");
+    expect(registro).not.toContain("token-secreto-de-prueba");
+    expect(registro).not.toContain(ADMIN_EMAIL);
+    expect(llamadasAGoogle()).toBe(0);
+    expect(await cuentasGoogle()).toHaveLength(0);
+    expect(await ownerDb().select().from(session)).toHaveLength(0);
+  }
+
+  const cuerpoConIdToken = JSON.stringify({ provider: "google", idToken: { token: "token-secreto-de-prueba" } });
+
+  it("rechaza /sign-in/social con idToken antes de llegar a la librería y sin contactar con Google", async () => {
     await seedAdmin();
-    const { logger, lines } = captureLogger();
-    const respuesta = await entrarConIdToken(buildAuth({ google: GOOGLE, logger }), { email: ADMIN_EMAIL, email_verified: true });
-    expect(respuesta.status).toBe(200);
-    expect(causas(lines())).toEqual([]);
-    const cuentas = await cuentasGoogle();
-    expect(cuentas).toHaveLength(1);
-    expect(cuentas[0]).toMatchObject({ accessToken: null, refreshToken: null, idToken: null });
-    expect(await ownerDb().select().from(user)).toHaveLength(1);
+    stubGoogle({ email: ADMIN_EMAIL, email_verified: true });
+    const { respuesta, lines } = await porEndpoint(buildAuth({ google: GOOGLE }), "/sign-in/social", cuerpoConIdToken);
+    await expectIdTokenRechazado(respuesta, lines);
+  });
+
+  it("rechaza /link-social con idToken aunque haya sesión de administrador", async () => {
+    await seedAdmin();
+    const auth = buildAuth({ google: GOOGLE });
+    const cookie = cookieHeader(await signInAdmin(auth));
+    const sesionesAntes = await ownerDb().select().from(session);
+    stubGoogle({ email: ADMIN_EMAIL, email_verified: true });
+    const { respuesta, lines } = await porEndpoint(auth, "/link-social", cuerpoConIdToken, { cookie });
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.json()).toMatchObject({ error: { code: "id_token_no_permitido" } });
+    const registro = lines().join("");
+    expect(registro).toContain("auth.id-token-rechazado");
+    expect(registro).not.toContain("token-secreto-de-prueba");
+    expect(llamadasAGoogle()).toBe(0);
+    expect(await cuentasGoogle()).toHaveLength(0);
+    expect(await ownerDb().select().from(session)).toHaveLength(sesionesAntes.length);
   });
 
   it.each([
-    ["no verificado", ADMIN_EMAIL, false, "correo-no-verificado"],
-    ["de otra persona", "otra@example.com", true, "correo-no-administrador"],
-  ])("rechaza un idToken válido con el correo %s", async (_nombre, email, verificado, causa) => {
+    ["no es JSON", "esto no es json"],
+    ["está vacío", ""],
+    ["es un array", "[1,2]"],
+    ["es JSON sin idToken", JSON.stringify({ provider: "google" })],
+  ])("con un cuerpo que %s no hay error 500 ni se confunde con un idToken", async (_nombre, cuerpo) => {
     await seedAdmin();
-    const { logger, lines } = captureLogger();
-    const respuesta = await entrarConIdToken(buildAuth({ google: GOOGLE, logger }), { email, email_verified: verificado });
-    await expectRechazo(respuesta);
-    expect(causas(lines())).toEqual([causa]);
-    expect(lines().join("")).not.toContain("otra@example.com");
-    expect(await cuentasGoogle()).toHaveLength(0);
-    expect(await ownerDb().select().from(user)).toHaveLength(1);
+    const { respuesta, lines } = await porEndpoint(buildAuth({ google: GOOGLE }), "/sign-in/social", cuerpo);
+    expect(respuesta.status).toBeLessThan(500);
+    expect(lines().join("")).not.toContain("auth.id-token-rechazado");
   });
 
-  it("no crea usuario con un idToken válido de un correo sin usuario", async () => {
-    const { logger, lines } = captureLogger();
-    const respuesta = await entrarConIdToken(buildAuth({ google: GOOGLE, logger }), { email: "nuevo@example.com", email_verified: true });
-    await expectRechazo(respuesta);
-    expect(causas(lines())).toEqual(["correo-no-administrador"]);
-    expect(await ownerDb().select().from(user)).toHaveLength(0);
-    expect(await ownerDb().select().from(account)).toHaveLength(0);
-  });
-
-  it("documenta el comportamiento de la librería: un idToken sin firma válida de Google se rechaza antes de llegar a nuestro control", async () => {
+  it("la redirección normal del administrador sigue enlazando por el filtro de rutas", async () => {
     await seedAdmin();
     const { logger, lines } = captureLogger();
-    const respuesta = await entrarConIdToken(buildAuth({ google: GOOGLE, logger }), { email: ADMIN_EMAIL, email_verified: true }, { sinFirma: true });
-    expect(respuesta.status).toBe(401);
-    expect(await respuesta.json()).toMatchObject({ message: "Invalid token" });
+    const auth = buildAuth({ google: GOOGLE, logger });
+    const { respuesta: inicio } = await porEndpoint(auth, "/sign-in/social", JSON.stringify({ provider: "google", callbackURL: "/" }));
+    expect(inicio.status).toBe(200);
+    const { url } = (await inicio.json()) as { url: string };
+    const state = new URL(url).searchParams.get("state");
+    stubGoogle({ email: ADMIN_EMAIL, email_verified: true });
+    const respuesta = await auth.handler(new Request(`${TEST_ORIGIN}/api/auth/callback/google?code=codigo&state=${state}`, { headers: { cookie: cookieHeader(inicio), origin: TEST_ORIGIN } }));
+    expectAceptada(respuesta);
     expect(causas(lines())).toEqual([]);
-    expect(await cuentasGoogle()).toHaveLength(0);
+    expect(await cuentasGoogle()).toHaveLength(1);
   });
 });
