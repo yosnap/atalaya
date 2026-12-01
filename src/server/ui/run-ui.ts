@@ -21,7 +21,8 @@ export async function runUi<T>(
         accion,
         codigo: errorUi.code,
         ...contexto,
-        err: error instanceof Error ? { tipo: error.name, mensaje: error.message } : { tipo: typeof error },
+        // El logger depura los errores de base de datos (consulta, parámetros y mensaje con valores).
+        err: error instanceof Error ? error : { tipo: typeof error },
       },
       `Fallo en la acción de interfaz ${accion}`,
     );

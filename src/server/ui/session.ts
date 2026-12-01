@@ -8,6 +8,7 @@ import { SesionCaducadaError } from "./ui-errors";
 export interface SesionDePanel {
   userId: string;
   userName: string;
+  workspaceId: string;
   workspaceName: string;
   data: WorkspaceData;
 }
@@ -32,6 +33,7 @@ export async function requireSesionDePanel(): Promise<SesionDePanel> {
   return {
     userId: sesion.user.id,
     userName: sesion.user.name,
+    workspaceId: espacio.id,
     workspaceName: espacio.name,
     data: getWorkspaceData(espacio.id),
   };

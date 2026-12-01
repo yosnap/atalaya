@@ -13,6 +13,8 @@ export function normalizarVolver(valor: unknown): string | undefined {
   if (!ruta.startsWith("/") || ruta.startsWith("//")) return undefined;
   // eslint-disable-next-line no-control-regex
   if (/[\\\u0000-\u001f\u007f]/.test(ruta)) return undefined;
+  // Barra invertida codificada: algunos intermediarios la decodifican y la tratan como separador.
+  if (/%5c/i.test(ruta)) return undefined;
 
   try {
     const base = new URL("https://atalaya.invalid");
@@ -21,6 +23,8 @@ export function normalizarVolver(valor: unknown): string | undefined {
     const interna = `${resuelta.pathname}${resuelta.search}${resuelta.hash}`;
     // Evita volver a la propia pantalla de acceso y crear un bucle.
     if (resuelta.pathname === "/acceder") return undefined;
+    // Los segmentos `.` y `..` se colapsan al resolver y pueden dejar `//host` al principio.
+    if (!interna.startsWith("/") || interna.startsWith("//") || interna.includes("\\")) return undefined;
     return interna;
   } catch {
     return undefined;

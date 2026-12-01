@@ -19,6 +19,19 @@ describe("normalizarVolver", () => {
     [""],
     ["   "],
     ["/webs\n/otra"],
+    ["/.//malo.example"],
+    ["/a/..//malo.example"],
+    ["/%2e//malo.example"],
+    ["/%2E/%2e//malo.example"],
+    ["/././/malo.example/webs"],
+    ["/%5cmalo.example"],
+    ["/%5Cmalo.example"],
+    ["/\\malo.example"],
+    ["/\tmalo.example"],
+    ["/\t/malo.example"],
+    ["/\n/malo.example"],
+    ["/\r/malo.example"],
+    ["/webs/..//malo.example"],
   ])("rechaza %j", (valor) => {
     expect(normalizarVolver(valor)).toBeUndefined();
   });
@@ -44,6 +57,9 @@ describe("destinoDeVolver", () => {
   it("usa /webs cuando no hay ruta válida", () => {
     expect(destinoDeVolver(undefined)).toBe("/webs");
     expect(destinoDeVolver("//malo.example")).toBe("/webs");
+    expect(destinoDeVolver("/.//malo.example")).toBe("/webs");
+    expect(destinoDeVolver("/a/..//malo.example")).toBe("/webs");
+    expect(destinoDeVolver("/%2e//malo.example")).toBe("/webs");
   });
 
   it("conserva la ruta válida", () => {

@@ -23,12 +23,12 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: "http://localhost:3060", trace: "on-first-retry", storageState: "e2e/.auth/admin.json" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  // Sirve el resultado de `bun run build`; si ya hay un servidor del proyecto
-  // en el puerto 3060, lo reutiliza en lugar de arrancar otro.
+  // Sirve el resultado de `bun run build` en el puerto 3060. Nunca reutiliza un servidor ya
+  // arrancado: podría apuntar a otra base distinta de la de pruebas.
   webServer: {
     command: "bun run start",
     url: "http://localhost:3060",
-    reuseExistingServer: true,
+    reuseExistingServer: false,
     env: entornoDelServidor,
   },
 });

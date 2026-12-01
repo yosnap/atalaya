@@ -23,6 +23,7 @@ export interface ErrorUi {
 export type ResultadoUi<T> = { ok: true; data: T } | { ok: false; error: ErrorUi };
 
 export interface EspacioUi {
+  workspaceId: string;
   workspaceName: string;
   userName: string;
 }

@@ -10,13 +10,13 @@ export const espacioQuery = () =>
     staleTime: 20_000,
   });
 
-export const websQuery = () =>
+export const websQuery = (workspaceId: string) =>
   queryOptions({
     queryKey: ["webs"],
     queryFn: async () => {
       const webs = unwrap(await listWebs());
       // La referencia de «visto» se fija con el primer listado que llega al navegador.
-      vistoActions.asegurarReferencia(webs);
+      vistoActions.asegurarReferencia(workspaceId, webs);
       return webs;
     },
   });

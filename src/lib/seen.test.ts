@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   ESTADO_INICIAL,
+  almacenDeVisto,
+  claveVisto,
   conReferencia,
   estaSinVer,
   marcarTodasVistas,
   marcarVista,
   parseEstado,
   serializarEstado,
+  vistoActions,
 } from "./seen";
 
 const web = (id: string, updatedAt: string) => ({ id, updatedAt });
@@ -61,4 +64,22 @@ describe("estado de visto", () => {
       expect(estado.vistas).toEqual({});
     },
   );
+});
+
+describe("almacén de visto", () => {
+  it("la clave es distinta para cada espacio de trabajo", () => {
+    expect(claveVisto("espacio-a")).toBe("atalaya:webs-vistas:espacio-a");
+    expect(claveVisto("espacio-a")).not.toBe(claveVisto("espacio-b"));
+  });
+
+  it("cada espacio tiene su propio almacén, reutilizado entre llamadas", () => {
+    expect(almacenDeVisto("espacio-a")).toBe(almacenDeVisto("espacio-a"));
+    expect(almacenDeVisto("espacio-a")).not.toBe(almacenDeVisto("espacio-b"));
+  });
+
+  it("en servidor, asegurar la referencia no escribe nada", () => {
+    expect(typeof window).toBe("undefined");
+    vistoActions.asegurarReferencia("espacio-servidor", [web("a", "2026-12-01T10:00:00.000Z")]);
+    expect(almacenDeVisto("espacio-servidor").getSnapshot()).toBe("");
+  });
 });

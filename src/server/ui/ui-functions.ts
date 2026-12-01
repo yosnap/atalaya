@@ -26,7 +26,7 @@ function aClaveUi(clave: ApiKeySummary): ClaveUi {
 export const getEspacio = createServerFn({ method: "GET" }).handler(() =>
   runUi<EspacioUi>("espacio.leer", {}, async () => {
     const sesion = await requireSesionDePanel();
-    return { workspaceName: sesion.workspaceName, userName: sesion.userName };
+    return { workspaceId: sesion.workspaceId, workspaceName: sesion.workspaceName, userName: sesion.userName };
   }),
 );
 

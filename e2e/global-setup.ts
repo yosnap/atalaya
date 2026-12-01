@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { request, type FullConfig } from "@playwright/test";
 import { like } from "drizzle-orm";
+import { exigirBaseDePruebas } from "./base-de-pruebas";
 import { CLAVE_ADMIN, CORREO_ADMIN, ESTADO_SESION } from "./support";
 
 /**
@@ -11,6 +12,8 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   const baseURL = config.projects[0]?.use.baseURL ?? "http://localhost:3060";
   const entorno = (config.webServer as { env?: Record<string, string> } | null)?.env ?? {};
   Object.assign(process.env, entorno, { NODE_ENV: "test", LOG_LEVEL: "silent" });
+  // Antes de abrir ninguna conexión: este setup borra usuarios y espacios.
+  exigirBaseDePruebas(process.env.DATABASE_URL);
 
   const { closeDatabases, getAuthDatabase } = await import("../src/server/db");
   const { createAdmin } = await import("../src/server/auth/create-admin");

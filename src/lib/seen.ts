@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { createStringStore, localStore } from "./string-store";
+import { createStringStore, localStore, type StringStore } from "./string-store";
 
 /**
  * Estado de «visto» de las webs. Una web está sin ver cuando cambió después del momento de
@@ -14,7 +14,8 @@ export interface EstadoVisto {
 }
 
 export const ESTADO_INICIAL: EstadoVisto = { baseline: null, vistas: {} };
-export const CLAVE_VISTO = "atalaya:webs-vistas";
+/** Clave de `localStorage` del estado de «visto»: una por espacio de trabajo. */
+export const claveVisto = (workspaceId: string): string => `atalaya:webs-vistas:${workspaceId}`;
 
 interface WebConCambio {
   id: string;
@@ -63,23 +64,39 @@ export function marcarTodasVistas(estado: EstadoVisto, webs: readonly WebConCamb
   return { ...estado, vistas };
 }
 
-const almacen = createStringStore(localStore, CLAVE_VISTO);
+const almacenes = new Map<string, StringStore>();
+
+/** Almacén del espacio indicado; se reutiliza para que todos los componentes compartan el mismo snapshot. */
+export function almacenDeVisto(workspaceId: string): StringStore {
+  let almacen = almacenes.get(workspaceId);
+  if (!almacen) {
+    almacen = createStringStore(localStore, claveVisto(workspaceId));
+    almacenes.set(workspaceId, almacen);
+  }
+  return almacen;
+}
 
 /** Acciones sobre el estado guardado. Cada una lee el valor actual para no pisar cambios de otra pestaña. */
 export const vistoActions = {
-  asegurarReferencia(webs: readonly WebConCambio[]) {
+  asegurarReferencia(workspaceId: string, webs: readonly WebConCambio[]) {
+    // En servidor no hay almacén por navegador: escribir caería en memoria compartida entre peticiones.
+    if (typeof window === "undefined") return;
+    const almacen = almacenDeVisto(workspaceId);
     const actual = parseEstado(almacen.getSnapshot());
     if (actual.baseline === null) almacen.set(serializarEstado(conReferencia(actual, webs)));
   },
-  marcar(web: WebConCambio) {
+  marcar(workspaceId: string, web: WebConCambio) {
+    const almacen = almacenDeVisto(workspaceId);
     almacen.set(serializarEstado(marcarVista(parseEstado(almacen.getSnapshot()), web)));
   },
-  marcarTodas(webs: readonly WebConCambio[]) {
+  marcarTodas(workspaceId: string, webs: readonly WebConCambio[]) {
+    const almacen = almacenDeVisto(workspaceId);
     almacen.set(serializarEstado(marcarTodasVistas(parseEstado(almacen.getSnapshot()), webs)));
   },
 };
 
 /** Texto crudo guardado; se interpreta con `parseEstado` fuera del hook para no crear objetos nuevos en cada lectura. */
-export function useVistoCrudo(): string {
+export function useVistoCrudo(workspaceId: string): string {
+  const almacen = almacenDeVisto(workspaceId);
   return useSyncExternalStore(almacen.subscribe, almacen.getSnapshot, almacen.getServerSnapshot);
 }
