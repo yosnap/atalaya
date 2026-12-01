@@ -1,12 +1,9 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { eq } from "drizzle-orm";
 import type { Logger } from "pino";
 import type { Database } from "../db";
-import { account, member, session, user, verification } from "../db/schema/auth";
-import { ensureOwnerWorkspace } from "./owner-workspace";
+import { account, session, user, verification } from "../db/schema/auth";
 import { guardRegistration } from "./registration";
-import { activeDb, trackTransactions } from "./transaction-context";
 
 export const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 30;
 export const SESSION_RENEWAL_SECONDS = 60 * 60 * 24;
@@ -19,7 +16,6 @@ export interface AuthConfig {
   secret: string;
   baseURL: string;
   trustedOrigins: string[];
-  adminEmail: string;
   google?: { clientId: string; clientSecret: string };
   logger: Logger;
 }
@@ -33,8 +29,7 @@ const NO_TOKENS = {
   refreshTokenExpiresAt: null,
 } as const;
 
-export function createAuth(config: AuthConfig, baseDb: Database) {
-  const db = trackTransactions(baseDb);
+export function createAuth(config: AuthConfig, db: Database) {
   const secure = config.baseURL.startsWith("https://") || process.env.NODE_ENV === "production";
   const log = config.logger;
 
@@ -51,11 +46,12 @@ export function createAuth(config: AuthConfig, baseDb: Database) {
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: { user, session, account, verification },
-      // Imprescindible: el cierre del registro se escribe en la misma transacción que el usuario.
       transaction: true,
     }),
     emailAndPassword: {
       enabled: true,
+      // Alta cerrada: se rechaza antes de mirar si el correo existe, así no se revela qué correos tienen cuenta.
+      disableSignUp: true,
       minPasswordLength: MIN_PASSWORD_LENGTH,
       maxPasswordLength: MAX_PASSWORD_LENGTH,
     },
@@ -80,32 +76,13 @@ export function createAuth(config: AuthConfig, baseDb: Database) {
     databaseHooks: {
       user: {
         create: {
-          before: async (nuevo, contexto) => {
-            await guardRegistration(nuevo, contexto?.path, { adminEmail: config.adminEmail, logger: log });
-            return { data: nuevo };
-          },
-          after: async (creado) => {
-            await ensureOwnerWorkspace(activeDb(db), creado);
-          },
+          // El alta por HTTP está cerrada siempre: el primer usuario lo crea `auth:create-admin`.
+          before: async (_nuevo, contexto) => guardRegistration(contexto?.path, { logger: log }),
         },
       },
       account: {
         create: { before: async (cuenta) => ({ data: { ...cuenta, ...NO_TOKENS } }) },
         update: { before: async (cuenta) => ({ data: { ...cuenta, ...NO_TOKENS } }) },
-      },
-      session: {
-        create: {
-          // Reparación: si el alta se cortó tras crear el usuario, el espacio se completa al iniciar sesión.
-          before: async (sesion) => {
-            const conexion = activeDb(db);
-            const [propietario] = await conexion.select().from(user).where(eq(user.id, sesion.userId)).limit(1);
-            if (propietario?.email.toLowerCase() === config.adminEmail) {
-              const [yaMiembro] = await conexion.select({ id: member.id }).from(member).where(eq(member.userId, propietario.id)).limit(1);
-              if (!yaMiembro) await ensureOwnerWorkspace(conexion, propietario);
-            }
-            return { data: sesion };
-          },
-        },
       },
     },
     onAPIError: {

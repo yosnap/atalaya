@@ -1,8 +1,8 @@
 import { spawn } from "node:child_process";
-import { resolve } from "node:path";
 import { PgBoss } from "pg-boss";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { ENTORNO_DE_PRUEBA } from "../../../vitest.config";
+import { buildScripts, builtScript, RAIZ } from "../cli/test/built-scripts";
 import { PGBOSS_SCHEMA } from "../db/migrate";
 import { closeDatabasesAfterAll, createWorkspace, withScratchDatabase } from "../db/test/helpers";
 import { enqueueJob, QueueSchemaMissingError, startAndVerify } from "./queue-client";
@@ -12,7 +12,6 @@ import { buildJobContext, waitFor } from "./test/helpers";
 
 closeDatabasesAfterAll();
 
-const RAIZ = resolve(import.meta.dirname, "../../..");
 const clienteDeCola = () =>
   new PgBoss({ connectionString: ENTORNO_DE_PRUEBA.DATABASE_WORKER_URL, schema: PGBOSS_SCHEMA, migrate: false, supervise: false, schedule: false });
 
@@ -73,7 +72,7 @@ describe("trabajador en el mismo proceso", () => {
 
 function lanzarTrabajador(entorno: Record<string, string>) {
   const salida: string[] = [];
-  const hijo = spawn("bun", ["scripts/worker.ts"], { cwd: RAIZ, env: { ...process.env, ...entorno, LOG_LEVEL: "info" } });
+  const hijo = spawn("node", [builtScript("worker")], { cwd: RAIZ, env: { ...process.env, ...entorno, LOG_LEVEL: "info" } });
   hijo.stdout.on("data", (b: Buffer) => salida.push(b.toString()));
   hijo.stderr.on("data", (b: Buffer) => salida.push(b.toString()));
   const termina = new Promise<number | null>((r) => hijo.on("exit", (codigo) => r(codigo)));
@@ -81,6 +80,8 @@ function lanzarTrabajador(entorno: Record<string, string>) {
 }
 
 describe("proceso trabajador real", () => {
+  beforeAll(buildScripts);
+
   it("arranca, procesa el trabajo de comprobación y sale con código 0 al recibir SIGTERM", async () => {
     const espacio = await createWorkspace();
     const proceso = lanzarTrabajador({});

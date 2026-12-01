@@ -14,7 +14,6 @@ export function getAuth(): Auth {
         secret: env.BETTER_AUTH_SECRET,
         baseURL: env.BETTER_AUTH_URL,
         trustedOrigins: env.ATALAYA_TRUSTED_ORIGINS,
-        adminEmail: env.ATALAYA_ADMIN_EMAIL,
         google:
           env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
             ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }

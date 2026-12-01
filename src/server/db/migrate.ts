@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { getConstructionPlans, getMigrationPlans, PgBoss } from "pg-boss";
@@ -9,7 +10,13 @@ import { ALL_QUEUES } from "../worker/queues";
 /** Esquema de pg-boss. Lo crea este paso de migración con el rol propietario, nunca el trabajador al arrancar. */
 export const PGBOSS_SCHEMA = "pgboss";
 
-export const MIGRATIONS_FOLDER = resolve(import.meta.dirname, "../../../drizzle");
+/**
+ * Carpeta de migraciones: junto a lo construido (`.output/drizzle`, que copia `build:scripts`) o,
+ * al ejecutar desde el código fuente, la `drizzle/` de la raíz del repositorio.
+ */
+export const MIGRATIONS_FOLDER = [resolve(import.meta.dirname, "../drizzle"), resolve(import.meta.dirname, "../../../drizzle")].find((ruta) =>
+  existsSync(resolve(ruta, "meta/_journal.json")),
+) ?? resolve(import.meta.dirname, "../drizzle");
 
 export type MigrationStep = "roles" | "esquema" | "pg-boss" | "colas" | "permisos";
 
