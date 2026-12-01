@@ -27,6 +27,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Servidor MCP por HTTP en `/api/mcp`, en el mismo servicio: autenticación con las claves de espacio, mismos transporte y límites que la API y registro cerrado de herramientas con alcance y módulo (`atalaya_ping` y `seo_comprobar_web`). `tools/list` no muestra las de un módulo apagado y llamarlas se rechaza sin peticiones salientes.
 - Interfaz de conector que comprueba el interruptor de módulo (espacio y web) antes de cada petición, con un conector de ejemplo y un transporte HTTPS que rechaza destinos privados, redirecciones y cuerpos grandes.
 - Trabajador (`bun run worker`): proceso aparte con pg-boss, con el rol de permisos mínimos, que no arranca si falta el esquema, valida con Zod el espacio de cada carga, descarta y registra los trabajos de un módulo apagado y se apaga limpio con `SIGTERM`. Las colas las crea `bun run db:migrate` con el rol propietario.
+- `bun run auth:issue-key`, `auth:list-keys` y `auth:revoke-key`: emiten, listan y revocan claves de espacio sin interfaz; la clave sale una sola vez por la salida estándar. El README describe el recorrido completo sin interfaz.
 
 ### Cambiado
 
@@ -34,3 +35,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Las pruebas de Vitest se ejecutan fichero a fichero porque el cierre del registro es estado global de la base.
 - La matriz de alcances por ruta deja de ser una constante y se genera desde el registro de rutas (`accessMatrix()`).
 - El límite propio de Better Auth sigue apagado: los límites de acceso y alta los aplica el envoltorio de `/api/auth`.
+- Los errores de base de datos ya no registran la consulta, sus parámetros ni el detalle del servidor; solo el código, la restricción y la tabla.
+- `/api/auth` rechaza con 404 las rutas no canónicas (mayúsculas, `%`, `\\`, `//`, barra final o segmentos `.`) antes de aplicar los límites, para que no se salten el contador.
+- El transporte de los conectores rechaza todas las redes no públicas (IPv4 mapeada en cualquier notación, NAT64, 6to4, Teredo, enlace local, documentación y reservadas) y conecta a la IP ya validada, con el certificado comprobado contra el nombre original.
+- Un carácter NUL en un cuerpo, una consulta o un cursor devuelve 400 con el formato de error único en lugar de un error de base de datos.
+- `db:migrate` falla con un mensaje claro si el rol web o el del trabajador coincide con el propietario.
+- El trabajador procesa un trabajo por lote de forma explícita.
