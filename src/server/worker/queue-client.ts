@@ -1,0 +1,47 @@
+import type { PgBoss } from "pg-boss";
+import { JOBS, processJob, type JobContext, type JobDefinition } from "./jobs";
+import { ALL_QUEUES } from "./queues";
+
+/** El esquema o las colas de pg-boss no existen: lo crea la migración con el rol propietario. */
+export class QueueSchemaMissingError extends Error {
+  constructor(detalle: string) {
+    super(
+      `El esquema de pg-boss no está listo (${detalle}). Ejecuta "bun run db:migrate" con el rol propietario antes de arrancar el trabajador.`,
+    );
+    this.name = "QueueSchemaMissingError";
+  }
+}
+
+/** Con `migrate: false` el arranque solo verifica el esquema; también se comprueba que existan las colas. */
+export async function startAndVerify(boss: PgBoss): Promise<void> {
+  try {
+    await boss.start();
+  } catch (error) {
+    throw new QueueSchemaMissingError(error instanceof Error ? error.message : "esquema no verificable");
+  }
+  for (const cola of ALL_QUEUES) {
+    if (!(await boss.getQueue(cola))) {
+      await boss.stop();
+      throw new QueueSchemaMissingError(`falta la cola ${cola}`);
+    }
+  }
+}
+
+/** Opciones de reintento comunes: reintentos con espera creciente y un solo trabajo igual en ventana corta. */
+const RETRY = { retryLimit: 3, retryDelay: 30, retryBackoff: true, expireInSeconds: 300, singletonSeconds: 300 } as const;
+
+/** Encola un trabajo validando su carga. Dos trabajos iguales dentro de la ventana se funden en uno. */
+export async function enqueueJob<S extends JobDefinition>(boss: PgBoss, definicion: S, carga: unknown): Promise<string | null> {
+  const valida = definicion.schema.parse(carga);
+  return boss.send(definicion.queue, valida, { ...RETRY, singletonKey: definicion.dedupeKey(valida) });
+}
+
+/** Registra un manejador por cola. Cada trabajo del lote se procesa por separado. */
+export async function registerWorkers(boss: PgBoss, contexto: JobContext): Promise<void> {
+  for (const definicion of JOBS) {
+    await boss.work(definicion.queue, { batchSize: 1 }, async (trabajos) => {
+      for (const trabajo of trabajos) await processJob(definicion, trabajo.data, contexto, trabajo.id);
+    });
+    contexto.logger.info({ cola: definicion.queue }, "Cola registrada en el trabajador");
+  }
+}

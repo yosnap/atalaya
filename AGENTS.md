@@ -146,16 +146,19 @@ Se concreta con los entornos de la capa 3: desarrollo sobre Postgres propio en D
 
 - Entornos y base de datos: desarrollo con Postgres propio en Docker (puerto 5460), nunca producción; producción. Sin entorno de ensayo por ahora. Migraciones versionadas: se generan con `drizzle-kit generate` y en producción las ejecuta el despliegue tras un `pg_dump` automático. Copia diaria programada en el servidor.
 - Idiomas: no multiidioma; solo español de España. Documentación y textos de interfaz en español.
-- Autenticación: Better Auth con correo y contraseña más Google. Sesión en cookie de 30 días con renovación automática por uso. API REST y MCP con claves de espacio con prefijo `atl_` y alcances `lectura`, `escritura:seo`, `escritura:campanas` y `escritura:analiticas`.
+- Autenticación: Better Auth con correo y contraseña más Google. Sesión en cookie de 30 días con renovación automática por uso y caducidad absoluta a los 90 días. El primer usuario solo puede crearlo el correo de `ATALAYA_ADMIN_EMAIL`; después el alta queda cerrada. API REST y MCP con claves de espacio con prefijo `atl_` y alcances `lectura`, `escritura:nucleo`, `escritura:seo`, `escritura:campanas` y `escritura:analiticas`. Límites de peticiones: login y alta, 5 por minuto y 20 por hora por IP; API y MCP, 120 por minuto por clave y 30 por minuto por IP sin clave válida.
 - Observabilidad: sin servicio externo de errores; logs JSON estructurados (pino) que se leen en los logs del contenedor en Coolify. Los errores por fuente se registran además en `sync_job`.
 - Despliegue: Docker en servidor propio con Coolify (contenedor web, contenedor trabajador y Postgres). Build en el servidor. Sin CI remoto.
-- Git: skill `branching-avanzado`. Rama principal `main` más `develop`. Ramas por fase del PRD con versión semántica y tag por versión. Remoto privado en GitHub (pendiente de crear). Push de `main`, `develop` y el tag al cerrar cada fase verificada. Sin pull requests, sin CI remoto y sin releases de GitHub.
+- Git: skill `branching-avanzado`. Rama principal `main` más `develop`. Ramas por fase del PRD con versión semántica y tag por versión. Versiones: fase 0 = 0.1.0, fase 1 = 0.2.0, fase 2 = 0.3.0, fase 3 = 0.4.0, fase 4 = 0.5.0, fase 5 = 0.6.0; correcciones como PATCH; la 1.0.0 se decide aparte. Remoto privado en GitHub: se crea al cerrar la fase 0 verificada, confirmando antes nombre y cuenta. Push de `main`, `develop` y el tag al cerrar cada fase verificada. Sin pull requests, sin CI remoto y sin releases de GitHub.
 - Decisiones del PRD todavía abiertas (`docs/atalaya-prd.md`, sección 3):
-  - D1, registro maestro de clientes y proyectos: Central o CRMDev.
-  - D3, nombre definitivo: Atalaya (recomendado), Faro o Mirador.
+  - D1, registro maestro de clientes y proyectos: Central o CRMDev. Se pregunta al cerrar la fase 0, antes de abrir la fase 1.
   - D5, acceso de clientes finales: solo Paulo en v1 o informes compartibles por enlace.
 
 ## Registro de decisiones
 - 30/11/2026 — Arranque del proyecto con init-project. Se cierra el cuestionario inicial y se fijan las decisiones de la capa 3: stack, puertos, entornos, idiomas, autenticación, observabilidad, despliegue y flujo Git.
 - 30/11/2026 — D2: repo nuevo tomando open-seo como referencia; D4: Docker en servidor propio con Coolify. Se descarta el fork. open-seo (MIT, Copyright (c) 2026 Ben Senescu) sirve de referencia: las piezas que se porten conservan su aviso MIT. No se copia código AGPL ni GPL.
+- 30/11/2026 — D3: el nombre definitivo es Atalaya. Versiones por fase de 0.1.0 a 0.6.0. El remoto privado de GitHub se crea al cerrar la fase 0. La skill `impeccable` la instala Paulo antes de empezar la interfaz; hasta entonces se avanza con lo que no es interfaz.
+- 30/11/2026 — Fase 0: la interfaz mínima es su último tramo; registro de usuarios cerrado tras el primer usuario; el plan se valida con un red team antes de implementar.
+- 30/11/2026 — Tras el red team: el primer usuario solo lo crea el correo de `ATALAYA_ADMIN_EMAIL`; sin invitaciones en la fase 0, con comando de rescate de contraseña; alcance nuevo `escritura:nucleo`; caducidad absoluta de sesión a los 90 días.
+- 30/11/2026 — Límites de peticiones estrictos en login, alta, API y MCP; D1 se pregunta al cerrar la fase 0; el dominio de una web se guarda sin `www.`; si faltan `DESIGN.md` o `impeccable`, la 0.1.0 se cierra sin interfaz y esta sale como 0.1.1.
 <!-- init-project:fin -->

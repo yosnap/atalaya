@@ -1,0 +1,61 @@
+{
+  "name": "atalaya",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Atalaya: panel de seguimiento de webs, SEO, analítica y campañas.",
+  "packageManager": "bun@1.4.2",
+  "engines": {
+    "node": ">=22.12.0 <23"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "PORT=3060 node --env-file-if-exists=.env .output/server/index.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "bun scripts/migrate.ts",
+    "worker": "bun scripts/worker.ts",
+    "db:reencrypt": "bun scripts/rotate-master-key.ts",
+    "auth:reset-password": "bun scripts/reset-password.ts",
+    "auth:issue-key": "bun scripts/api-keys.ts issue",
+    "auth:list-keys": "bun scripts/api-keys.ts list",
+    "auth:revoke-key": "bun scripts/api-keys.ts revoke"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@tanstack/react-router": "^1.170.46",
+    "@tanstack/react-start": "^1.170.0",
+    "better-auth": "^1.7.29",
+    "drizzle-orm": "^0.45.4",
+    "nitro": "^3.0.261103-rc",
+    "pg": "^8.23.1",
+    "pg-boss": "^12.40.0",
+    "pino": "^10.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

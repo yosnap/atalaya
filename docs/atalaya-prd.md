@@ -29,7 +29,7 @@ Origen: informe «Cuatro módulos nuevos de AgoraOne» (Claude Doc del 30/11/202
 | # | Decisión | Opciones | Nota |
 |---|---|---|---|
 | D1 | **Registro maestro de clientes y proyectos** | Central o CRMDev | **Abierta.** El informe proponía CRMDev, pero `AGENTS.md` de AgoraOne recoge la decisión del 20/11/2026 «Central manda y CRMDev la sigue»: los clientes nacen en Central y hoy las webs viven en Central. Atalaya se diseña para aceptar vínculos a los dos (`external_refs`), así que esta decisión no bloquea el arranque. |
-| D2 | Partir de un fork de open-seo o empezar de cero | Fork (recomendado) o repo nuevo | Antes de decidir, auditar el código de open-seo (ver fase 0). |
+| D2 | Partir de un fork de open-seo o empezar de cero | Decidida el 30/11/2026: repo nuevo | open-seo (MIT) queda solo como referencia; las piezas que se porten conservan su aviso de licencia. |
 | D3 | Nombre definitivo | Atalaya (recomendado), Faro, Mirador | Comprobar dominio y marca. |
 | D4 | Despliegue | Docker en servidor propio o Cloudflare | open-seo admite los dos. Las lecturas programadas necesitan un trabajador siempre encendido. |
 | D5 | ¿Acceso para clientes finales? | Solo Paulo en v1, o informes compartibles por enlace | Afecta a permisos y marca blanca. |
@@ -133,7 +133,7 @@ KPIs: inversión, CPA, ROAS, CTR, conversiones, ritmo de gasto frente a presupue
 ## 9. Fases y criterios de aceptación
 
 **Fase 0: base y decisiones**
-- [ ] Auditar open-seo: estructura, cómo añadir módulos, multiusuario, MCP. Decidir D2.
+- [ ] Revisar open-seo como referencia (D2 decidida: repo nuevo): licencia y piezas que merece la pena portar, conservando su aviso MIT.
 - [ ] Crear el repositorio (fork o nuevo) y registrarlo en Orca.
 - [ ] Núcleo: espacios, webs con `external_refs`, conexiones, `metric_daily`, interruptores de módulo, API con claves y alcances, endpoint de salud y versión, MCP con una herramienta de prueba.
 - Aceptación: crear una web, generar una clave, y que `GET /api/v1/health` devuelva versión y alcances.

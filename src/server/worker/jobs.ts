@@ -1,0 +1,96 @@
+import { z } from "zod";
+import { ModuleDisabledError, type ConnectorTransport } from "../connectors/connector";
+import { createSiteAvailabilityConnector } from "../connectors/site-availability";
+import { isModuleActive, type Database, type ModuleName, type WorkspaceData } from "../db";
+import type { Logger } from "pino";
+import { QUEUE_NAMES } from "./queues";
+
+/** Todo trabajo lleva el espacio de trabajo en su carga: sin él no se procesa. */
+const workspaceId = z.string().trim().min(1, "La carga del trabajo necesita el espacio de trabajo.");
+
+export interface JobContext {
+  db: Database;
+  getData: (workspaceId: string) => WorkspaceData;
+  transport: ConnectorTransport;
+  logger: Logger;
+}
+
+export interface JobDefinition<S extends z.ZodType<{ workspaceId: string; siteId?: string }> = z.ZodType<{ workspaceId: string; siteId?: string }>> {
+  queue: string;
+  schema: S;
+  /** Módulo que debe estar activo en el espacio (y en la web, si la carga la lleva) para ejecutar. */
+  module?: ModuleName;
+  /** Clave que evita encolar dos veces el mismo trabajo mientras el anterior sigue reciente. */
+  dedupeKey: (carga: z.output<S>) => string;
+  run: (carga: z.output<S>, contexto: JobContext) => Promise<void>;
+}
+
+export const defineJob = <S extends z.ZodType<{ workspaceId: string; siteId?: string }>>(job: JobDefinition<S>): JobDefinition<S> => job;
+
+/** Comprobación del propio trabajador: lee con el rol de permisos mínimos y deja constancia. */
+export const comprobacionJob = defineJob({
+  queue: QUEUE_NAMES.comprobacion,
+  schema: z.object({ workspaceId }).strict(),
+  dedupeKey: (carga) => carga.workspaceId,
+  run: async (carga, { getData, logger }) => {
+    const seoActivo = await getData(carga.workspaceId).modules.isActive("seo");
+    logger.info({ evento: "trabajo.comprobacion", espacio: carga.workspaceId, seoActivo }, "Comprobación del trabajador procesada");
+  },
+});
+
+/** Comprueba que una web responde. Ligado al módulo `seo`: con el módulo apagado no sale a la red. */
+export const comprobarWebJob = defineJob({
+  queue: QUEUE_NAMES.comprobarWeb,
+  schema: z.object({ workspaceId, siteId: z.uuid() }).strict(),
+  module: "seo",
+  dedupeKey: (carga) => `${carga.workspaceId}:${carga.siteId}`,
+  run: async (carga, { db, getData, transport, logger }) => {
+    const web = await getData(carga.workspaceId).sites.get(carga.siteId);
+    if (!web) {
+      logger.warn({ evento: "trabajo.descartado", causa: "web-inexistente", espacio: carga.workspaceId, siteId: carga.siteId }, "Trabajo descartado: la web ya no existe en el espacio");
+      return;
+    }
+    const conector = createSiteAvailabilityConnector({ db, transport });
+    const resultado = await conector.check({ workspaceId: carga.workspaceId, siteId: web.id }, web.domain);
+    logger.info({ evento: "trabajo.comprobar-web", espacio: carga.workspaceId, siteId: web.id, estado: resultado.status }, "Web comprobada");
+  },
+});
+
+export const JOBS: readonly JobDefinition[] = [comprobacionJob, comprobarWebJob] as readonly JobDefinition[];
+
+export type JobOutcome = "procesado" | "carga-invalida" | "modulo-apagado";
+
+/**
+ * Procesa un trabajo ya sacado de la cola. La carga se valida con Zod; con el módulo apagado el
+ * trabajo se descarta y se registra sin ninguna petición saliente. Un error inesperado se registra
+ * y se relanza para que pg-boss reintente.
+ */
+export async function processJob(definicion: JobDefinition, datos: unknown, contexto: JobContext, jobId?: string): Promise<JobOutcome> {
+  const base = { cola: definicion.queue, trabajoId: jobId };
+  const carga = definicion.schema.safeParse(datos);
+  if (!carga.success) {
+    contexto.logger.error(
+      { ...base, evento: "trabajo.carga_invalida", campos: carga.error.issues.map((i) => i.path.join(".") || "(raíz)") },
+      "Trabajo descartado: la carga no es válida",
+    );
+    return "carga-invalida";
+  }
+  const espacio = carga.data.workspaceId;
+  try {
+    if (definicion.module) {
+      const activo = await isModuleActive(contexto.db, { workspaceId: espacio, siteId: carga.data.siteId, module: definicion.module });
+      if (!activo) return descartar(contexto, { ...base, espacio }, definicion.module);
+    }
+    await definicion.run(carga.data, contexto);
+    return "procesado";
+  } catch (error) {
+    if (error instanceof ModuleDisabledError) return descartar(contexto, { ...base, espacio }, error.module);
+    contexto.logger.error({ ...base, evento: "trabajo.error", espacio, err: error }, "El trabajo ha fallado y se reintentará");
+    throw error;
+  }
+}
+
+function descartar(contexto: JobContext, datos: Record<string, unknown>, modulo: ModuleName): JobOutcome {
+  contexto.logger.warn({ ...datos, evento: "trabajo.descartado", causa: "modulo-apagado", modulo }, "Trabajo descartado: el módulo está apagado");
+  return "modulo-apagado";
+}

@@ -1,0 +1,188 @@
+# Atalaya
+
+Panel de seguimiento de webs, SEO, analítica y campañas, con API REST y servidor MCP. El producto está descrito en `docs/atalaya-prd.md` y los criterios de trabajo en `AGENTS.md`.
+
+## Requisitos
+
+- Node 22 (`.nvmrc`) y Bun 1.4 como gestor de paquetes. No se usa npm.
+- Docker, para el Postgres de desarrollo.
+
+## Arranque en desarrollo
+
+1. `bun install`
+2. Copia `.env.example` a `.env` y rellena los valores (ver más abajo).
+3. `docker compose up -d --wait` levanta Postgres en el puerto 5460.
+4. `bun run dev` sirve la web en el puerto 3060.
+
+Los puertos son fijos: web, API REST y MCP en 3060; Postgres de desarrollo en 5460.
+
+## Scripts
+
+| Script | Función |
+|--------|---------|
+| `bun run dev` | Servidor de desarrollo en 3060 |
+| `bun run build` | Construye en `.output/` |
+| `bun run start` | Sirve lo construido con Node en 3060 |
+| `bun run typecheck` | Comprobación de tipos |
+| `bun run lint` | ESLint |
+| `bun run test` | Pruebas con Vitest, sin fichero de entorno |
+| `bun run test:e2e` | Pruebas con Playwright (requiere `bun run build`) |
+| `bun run worker` | Trabajador de trabajos en segundo plano (sin puerto; ver más abajo) |
+| `bun run auth:reset-password` | Rescate de acceso: cambia una contraseña y cierra las sesiones (ver más abajo) |
+| `bun run auth:issue-key` | Emite una clave de espacio (ver «Recorrido completo sin interfaz») |
+| `bun run auth:list-keys` | Lista las claves del espacio sin la clave: prefijo, nombre, alcances y fechas |
+| `bun run auth:revoke-key` | Revoca una clave por su identificador o su prefijo visible |
+
+## Variables de entorno
+
+Si falta una obligatoria, el arranque aborta y nombra la variable, sin mostrar valores. Todas están documentadas en `.env.example`.
+
+- `DATABASE_URL`, `BETTER_AUTH_SECRET` (mínimo 32 caracteres), `BETTER_AUTH_URL`, `ATALAYA_ADMIN_EMAIL`.
+- `ATALAYA_MASTER_KEYS` y `ATALAYA_MASTER_KEY_ACTIVE`: llavero de claves maestras `versión:base64` de 32 bytes.
+- `ATALAYA_TRUSTED_ORIGINS` y `ATALAYA_TRUSTED_PROXIES`: opcionales.
+- `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`: opcionales, se definen las dos o ninguna.
+
+### Proxies de confianza
+
+`X-Forwarded-For` y `X-Forwarded-Proto` solo se aceptan si la petición llega desde una IP o red de `ATALAYA_TRUSTED_PROXIES`. En producción, detrás de Coolify, hay que indicar la red del proxy; si se deja vacío, no se confía en ninguna cabecera reenviada.
+
+### Custodia de la clave maestra
+
+Las credenciales de las integraciones se cifran con las claves del llavero. Guarda una copia del llavero fuera del servidor y del repositorio: sin ella, los datos cifrados no se pueden recuperar. Para rotar, añade una versión nueva al llavero, activa esa versión y conserva las anteriores mientras queden datos cifrados con ellas.
+
+## Acceso y sesión
+
+El registro está cerrado: solo el correo de `ATALAYA_ADMIN_EMAIL` (sin distinguir mayúsculas; con Google, además verificado) puede crear el primer usuario, y se crea con su espacio de trabajo. Después no se puede dar de alta a nadie, tampoco con Google. No hay invitaciones. La contraseña mínima es de 12 caracteres.
+
+> **Aviso de seguridad: crea el primer usuario antes de exponer el dominio públicamente.** El alta por contraseña no verifica el correo, y `ATALAYA_ADMIN_EMAIL` es un valor fácil de adivinar: mientras no exista el primer usuario, cualquiera que llegue al servicio podría registrar ese correo con su propia contraseña, quedarse con el espacio y cerrar el registro. Haz el primer alta en el mismo despliegue, con el dominio todavía sin publicar o inaccesible desde fuera, y comprueba que el usuario existe antes de abrirlo.
+
+La sesión vive en una cookie `HttpOnly`, `Secure` y `SameSite=Lax` de 30 días que se renueva con el uso, con caducidad absoluta a los 90 días desde el inicio de sesión (la impone un disparador de la base de datos). Las rutas de Better Auth están en `/api/auth/*`. Con Google, solo se piden `openid`, `email` y `profile`, no se guardan sus tokens y no se enlazan cuentas.
+
+### Recuperar el acceso
+
+Si pierdes la contraseña del administrador, ejecuta en un terminal interactivo, con el entorno del servidor (`DATABASE_URL` y el resto de variables):
+
+```bash
+bun run auth:reset-password
+```
+
+Pide el correo y la contraseña nueva (dos veces, sin eco). La contraseña no se acepta como argumento, así que no queda en el historial de la shell ni en los logs, y sin terminal interactivo el comando termina con un mensaje claro. Cambia la contraseña y cierra todas las sesiones de esa persona.
+
+### Obtener una sesión sin navegador
+
+Para scripts y pruebas, inicia sesión y reenvía la cookie a la ruta de sesión:
+
+```bash
+curl -i -X POST "$BETTER_AUTH_URL/api/auth/sign-in/email" \
+  -H "content-type: application/json" -H "origin: $BETTER_AUTH_URL" \
+  -d '{"email":"tu@correo","password":"..."}'          # la respuesta trae set-cookie
+curl "$BETTER_AUTH_URL/api/auth/get-session" -H "cookie: <par nombre=valor del set-cookie>"
+```
+
+Devuelve el usuario y la sesión, o `null` si la cookie no es válida. La cabecera `origin` debe estar en `ATALAYA_TRUSTED_ORIGINS`.
+
+### Claves de espacio
+
+Las claves de API pertenecen al espacio de trabajo, no a una persona. Tienen la forma `atl_` más 43 caracteres, se muestran completas una sola vez al crearlas y solo se guardan su hash SHA-256 y los 8 primeros caracteres. Se presentan con `Authorization: Bearer atl_...`. Solo el propietario y los administradores del espacio pueden emitirlas y revocarlas. Alcances: `lectura`, `escritura:nucleo`, `escritura:seo`, `escritura:campanas` y `escritura:analiticas`; ninguno implica a otro. Los tipos de alcance están en `src/shared/scopes.ts`, la matriz de alcances por ruta sale del registro de rutas (`accessMatrix()` en `src/server/api/routes.ts`) y la autenticación única está en `src/server/auth/api-key-auth.ts`.
+
+### Recorrido completo sin interfaz
+
+Hasta que exista la interfaz, el servicio se opera con estos pasos. Todos los comandos necesitan el entorno del servidor (`DATABASE_URL` y el resto de variables) y la base migrada (`bun run db:migrate`).
+
+1. **Primer usuario.** Con el servicio en marcha, da de alta al administrador con el correo de `ATALAYA_ADMIN_EMAIL`. Se crea con su espacio de trabajo y el registro se cierra:
+
+   ```bash
+   curl -X POST "$BETTER_AUTH_URL/api/auth/sign-up/email" \
+     -H "content-type: application/json" -H "origin: $BETTER_AUTH_URL" \
+     -d '{"email":"tu@correo","password":"<mínimo 12 caracteres>","name":"Tu nombre"}'
+   ```
+
+2. **Clave de espacio.** El comando resuelve el espacio del que ese usuario es propietario, valida los alcances con el mismo esquema que la API y escribe la clave una sola vez por la salida estándar (en su última línea); no pasa por el logger. Cópiala en ese momento: no se puede recuperar.
+
+   ```bash
+   bun run auth:issue-key --correo tu@correo --nombre "Primera clave" --alcances lectura,escritura:nucleo
+   # opcional: --caduca 2027-06-30T00:00:00Z
+   ```
+
+   Con ella en una variable (`ATALAYA_API_KEY`), sin escribirla en el historial de la shell:
+
+3. **Crear una web.**
+
+   ```bash
+   curl -X POST "$BETTER_AUTH_URL/api/v1/sites" \
+     -H "authorization: Bearer $ATALAYA_API_KEY" -H "content-type: application/json" \
+     -d '{"name":"Mi web","domain":"ejemplo.com"}'
+   ```
+
+4. **Comprobar la clave.** Devuelve la versión del servicio y los alcances de la clave:
+
+   ```bash
+   curl "$BETTER_AUTH_URL/api/v1/health" -H "authorization: Bearer $ATALAYA_API_KEY"
+   ```
+
+5. **Listar y revocar.** El listado nunca incluye la clave ni su hash. Para revocar sirve el identificador o el prefijo visible (`atl_xxxx`); si dos claves activas comparten prefijo, usa el identificador. Tras revocarla, las peticiones con ella dan 401:
+
+   ```bash
+   bun run auth:list-keys --correo tu@correo
+   bun run auth:revoke-key --correo tu@correo --clave atl_xxxx
+   ```
+
+Los comandos terminan con código 1 y un mensaje claro si falta un dato, un alcance no es válido o el correo no es de un propietario. Los errores inesperados van al log estructurado.
+
+## API REST (`/api/v1`)
+
+Todas las rutas piden `Authorization: Bearer atl_...` y devuelven JSON. La clave fija el espacio de trabajo: un id de otro espacio da 404, igual que uno inexistente.
+
+| Método y ruta | Alcance | Qué hace |
+|---------------|---------|----------|
+| `GET /api/v1/health` | `lectura` | Versión y alcances de la clave |
+| `GET /api/v1/sites` | `lectura` | Webs del espacio, paginadas (`limit` de 1 a 100, `cursor`) |
+| `POST /api/v1/sites` | `escritura:nucleo` | Crea una web (`name`, `domain`, `external_refs` opcional) |
+| `GET /api/v1/sites/:id/metrics?module=` | `lectura` | Métricas diarias de un módulo (`seo`, `analiticas`, `campanas`), con `from`, `to`, `metric`, `source`, `limit` y `cursor`. Con el módulo apagado responde `data: []`, `moduleActive: false` y un `warning` |
+
+Solo se sirven las rutas del registro (`src/server/api/routes.ts`). Las listas devuelven `nextCursor` (`null` en la última página).
+
+Formato de error único, con `x-request-id` en la respuesta y una línea JSON en el log con ruta, id de clave, espacio y causa:
+
+```json
+{ "error": { "code": "entrada_invalida", "message": "...", "requestId": "...", "fields": { "domain": ["..."] } } }
+```
+
+Estados: 400 entrada o cursor no válidos, 401 clave ausente o inválida, 403 alcance insuficiente u origen no permitido, 404 no existe o es de otro espacio, 405, 409 duplicado, 413 cuerpo demasiado grande, 415 tipo de contenido, 429 límite superado (con `Retry-After`) y 500 genérico sin detalle interno.
+
+### Transporte y límites
+
+- HTTPS obligatorio fuera de loopback: HTTP da 400 sin redirección. Si has enviado una clave por HTTP, revócala y emite otra. Detrás de un proxy, `X-Forwarded-Proto` solo cuenta si viene de `ATALAYA_TRUSTED_PROXIES`. En producción se envía HSTS.
+- CORS denegado: no se emite ninguna cabecera `Access-Control-*`. Una cabecera `Origin` fuera de la lista (`BETTER_AUTH_URL` más `ATALAYA_TRUSTED_ORIGINS`) da 403, y una mutación con cookie sin `Origin` permitido también.
+- Cuerpo máximo de 256 KiB.
+- Límites con contadores compartidos en Postgres (`rate_limit_counter`): login y alta, 5 por minuto y 20 por hora por IP; API, 120 por minuto por clave y 30 por minuto por IP sin clave válida. Al superarlos responde 429 con `Retry-After` y lo registra. Las rutas `/api/auth/sign-in`, `/sign-up` y `/callback` pasan por el mismo envoltorio.
+
+## Servidor MCP (`/api/mcp`)
+
+El servidor MCP va en el mismo servicio y puerto que la web (3060), por HTTP, sin sesión: cada petición se autentica con una clave de espacio en `Authorization: Bearer atl_...`. Una clave en la URL se ignora. Usa las mismas claves, alcances, política de transporte (HTTPS, CORS denegado, `Origin`) y límites que la API (120 por minuto por clave y 30 por minuto por IP sin clave válida). Solo admite `POST` con JSON; los rechazos de transporte, clave o alcance usan el formato de error único de la API y el resto de fallos de las herramientas van como resultado MCP con `isError`.
+
+Para conectar un cliente MCP, crea una clave de espacio y configura el servidor con la URL `https://<tu-dominio>/api/mcp` (en local, `http://localhost:3060/api/mcp`) y la cabecera `Authorization: Bearer <tu clave>`. Por ejemplo, en Claude Code:
+
+```bash
+claude mcp add --transport http atalaya http://localhost:3060/api/mcp --header "Authorization: Bearer $ATALAYA_API_KEY"
+```
+
+Las herramientas salen de un registro cerrado (`src/server/mcp/tools.ts`) con su alcance y su módulo:
+
+| Herramienta | Alcance | Módulo | Qué hace |
+|-------------|---------|--------|----------|
+| `atalaya_ping` | `lectura` | ninguno | Versión del servicio y alcances de la clave |
+| `seo_comprobar_web` | `lectura` | `seo` | Pide la portada de una web registrada y devuelve su estado y su título |
+
+`tools/list` solo muestra las herramientas cuyo módulo está activo en el espacio. Llamar a una de un módulo apagado se rechaza como herramienta desconocida y sin ninguna petición saliente. Lo que devuelven las plataformas externas (por ejemplo el título de una página) llega en `datosExternos` y es dato, nunca instrucciones. Todo cliente de una plataforma externa vive tras la interfaz de conector (`src/server/connectors/`), que comprueba el interruptor de módulo antes de cada petición.
+
+## Trabajador
+
+El trabajador es un proceso aparte, sin puerto, con el mismo código y pg-boss sobre Postgres:
+
+```bash
+bun run db:migrate   # instala el esquema de pg-boss y crea las colas (rol propietario)
+bun run worker       # arranca el trabajador (rol DATABASE_WORKER_URL)
+```
+
+Usa el rol de permisos mínimos `DATABASE_WORKER_URL`, que no puede crear ni alterar tablas, así que el esquema de pg-boss y sus colas los crea la migración y el trabajador solo los verifica: si faltan, no arranca y dice que hay que ejecutar `bun run db:migrate`. Todo trabajo lleva el espacio de trabajo en su carga, validada con Zod; uno sin espacio o inválido se descarta y se registra. Un trabajo cuyo módulo está apagado se descarta, se registra y no hace ninguna petición. Los trabajos se reintentan con espera creciente y dos iguales encolados en la misma ventana se funden en uno. Con `SIGTERM` (o `SIGINT`) termina los trabajos en curso, cierra las conexiones y sale con código 0. Los trabajos están en `src/server/worker/jobs.ts`.
