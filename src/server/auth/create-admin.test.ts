@@ -15,7 +15,7 @@ describe("creación del administrador", () => {
   it("crea el usuario del correo configurado, su cuenta de contraseña y su espacio propietario", async () => {
     const { userId, workspaceId } = await createAdmin(webDb(), { adminEmail: "Admin@Example.COM", password: STRONG_PASSWORD });
     const [usuario] = await ownerDb().select().from(user);
-    expect(usuario).toMatchObject({ id: userId, email: ADMIN_EMAIL });
+    expect(usuario).toMatchObject({ id: userId, email: ADMIN_EMAIL, emailVerified: true });
     const [cuenta] = await ownerDb().select().from(account).where(eq(account.userId, userId));
     expect(cuenta?.providerId).toBe("credential");
     expect(cuenta?.password).toBeTruthy();

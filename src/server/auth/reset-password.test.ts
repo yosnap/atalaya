@@ -5,7 +5,7 @@ import { account, member, session, user } from "../db/schema/auth";
 import { ENTORNO_DE_PRUEBA } from "../../../vitest.config";
 import { buildScripts, builtScript, RAIZ } from "../cli/test/built-scripts";
 import { ResetPasswordError, resetPassword } from "./reset-password";
-import { ADMIN_EMAIL, STRONG_PASSWORD, authRequest, buildAuth, closeDatabasesAfterAll, ownerDb, resetAccessState, seedAdmin, webDb } from "./test/helpers";
+import { ADMIN_EMAIL, STRONG_PASSWORD, authRequest, buildAuth, closeDatabasesAfterAll, ownerDb, resetAccessState, seedAdmin, seedMember, webDb } from "./test/helpers";
 
 closeDatabasesAfterAll();
 beforeEach(resetAccessState);
@@ -46,6 +46,22 @@ describe("rescate de la contraseña", () => {
 
     await resetPassword(webDb(), { email: ADMIN_EMAIL, password: NUEVA });
     expect(await ownerDb().select().from(member).where(eq(member.userId, usuario!.id))).toHaveLength(1);
+  });
+
+  it("marca como verificado al administrador rescatado, pero no a otro usuario", async () => {
+    await seedAdmin();
+    const [admin] = await ownerDb().select().from(user);
+    await ownerDb().update(user).set({ emailVerified: false }).where(eq(user.id, admin!.id));
+    const { userId } = await seedMember("member");
+    await ownerDb().update(user).set({ emailVerified: false }).where(eq(user.id, userId));
+    const [otro] = await ownerDb().select().from(user).where(eq(user.id, userId));
+
+    await resetPassword(webDb(), { email: otro!.email, password: NUEVA, adminEmail: ADMIN_EMAIL });
+    expect((await ownerDb().select().from(user).where(eq(user.id, userId)))[0]!.emailVerified).toBe(false);
+    expect((await ownerDb().select().from(user).where(eq(user.id, admin!.id)))[0]!.emailVerified).toBe(false);
+
+    await resetPassword(webDb(), { email: "Admin@Example.com", password: NUEVA, adminEmail: ADMIN_EMAIL });
+    expect((await ownerDb().select().from(user).where(eq(user.id, admin!.id)))[0]!.emailVerified).toBe(true);
   });
 
   it("rechaza contraseñas cortas y usuarios inexistentes con un mensaje claro", async () => {

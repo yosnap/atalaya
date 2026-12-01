@@ -24,7 +24,8 @@ const NOMBRE_ADMINISTRADOR = "Administrador";
 /**
  * Crea el primer usuario: el del correo de `ATALAYA_ADMIN_EMAIL`, con su cuenta de contraseña y su
  * espacio de trabajo propietario. Es la única vía de alta (la web está cerrada siempre), así que
- * solo lo usa el comando `auth:create-admin`. Un bloqueo consultivo serializa las ejecuciones
+ * solo lo usa el comando `auth:create-admin`. Nace con el correo verificado: lo fija el operador del servidor
+ * en `ATALAYA_ADMIN_EMAIL`, y sin eso Better Auth no enlazaría Google ni con la comprobación de correo local activa. Un bloqueo consultivo serializa las ejecuciones
  * simultáneas: la segunda ve el usuario ya creado y falla sin cambiar nada. La contraseña no se registra.
  */
 export async function createAdmin(db: Database, entrada: CreateAdminInput): Promise<{ userId: string; workspaceId: string }> {
@@ -43,7 +44,7 @@ export async function createAdmin(db: Database, entrada: CreateAdminInput): Prom
 
     const userId = randomUUID();
     const ahora = new Date();
-    await tx.insert(user).values({ id: userId, name: NOMBRE_ADMINISTRADOR, email, emailVerified: false, createdAt: ahora, updatedAt: ahora });
+    await tx.insert(user).values({ id: userId, name: NOMBRE_ADMINISTRADOR, email, emailVerified: true, createdAt: ahora, updatedAt: ahora });
     await tx.insert(account).values({
       id: randomUUID(),
       accountId: userId,

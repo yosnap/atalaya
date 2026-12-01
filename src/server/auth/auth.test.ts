@@ -83,7 +83,7 @@ describe("alta por Google", () => {
     const contexto = await conGoogle.$context;
     expect(contexto.options.account?.accountLinking?.enabled).toBe(true);
     const hooks = contexto.options.databaseHooks?.account;
-    const creada = await hooks!.create!.before!({ providerId: "google", userId: admin!.id, accessToken: "a", refreshToken: "r", idToken: "i" } as never);
+    const creada = await hooks!.create!.before!({ providerId: "google", userId: admin!.id, accessToken: "a", refreshToken: "r", idToken: "i" } as never, null);
     expect(creada).toMatchObject({ data: { accessToken: null, refreshToken: null, idToken: null } });
   });
 

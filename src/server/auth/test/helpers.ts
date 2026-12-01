@@ -26,14 +26,14 @@ export function captureLogger(): { logger: Logger; lines: () => string[] } {
   return { logger: pino({ level: "debug" }, destino), lines: () => lineas };
 }
 
-export function buildAuth(opciones: { google?: { clientId: string; clientSecret: string }; logger?: Logger } = {}): Auth {
+export function buildAuth(opciones: { google?: { clientId: string; clientSecret: string }; logger?: Logger; adminEmail?: string } = {}): Auth {
   return createAuth(
     {
       secret: "x".repeat(40),
       baseURL: TEST_ORIGIN,
       trustedOrigins: [TEST_ORIGIN],
       google: opciones.google,
-      adminEmail: ADMIN_EMAIL,
+      adminEmail: opciones.adminEmail ?? ADMIN_EMAIL,
       logger: opciones.logger ?? pino({ level: "silent" }),
     },
     webDb(),
