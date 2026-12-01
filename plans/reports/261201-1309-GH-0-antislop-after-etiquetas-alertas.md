@@ -13,8 +13,8 @@ Rutas `/webs/$webId/etiquetas`, `alertas`, `objetivos` y `anotaciones`, sus enla
 - Formularios con el esquema Zod de la API validado dentro del manejo de errores: el error sale junto al campo, queda registrado y lo escrito se conserva, también con sesión caducada al enviar.
 - Texto externo (nombres de GTM, anotaciones) solo como texto de React; el e2e comprueba que un `<b>` del nombre no se interpreta.
 - El comprobador muestra el modo de cada página.
-- Axe sin errores en claro y oscuro en las cinco vistas; pasada de teclado de la sección de alertas.
-- `bun run typecheck`, `bun run lint`, build de producción, Vitest (679 pruebas) y Playwright completo (38 pruebas) en verde.
+- Axe sin errores en claro y oscuro en las cinco vistas; prueba solo con teclado de la sección de alertas: crear una regla (selectores de fuente y métrica con Enter), abrir el AlertDialog de archivar, cerrarlo con Escape comprobando que el foco vuelve al disparador, y marcar una alerta como vista con Enter; la confirmación con Enter archiva la regla y cierra el diálogo. No se comprueba dónde queda el foco tras confirmar. Otra prueba crea una anotación y comprueba que aparece en la tabla alternativa de Analíticas.
+- `bun run typecheck`, `bun run lint`, build de producción, Vitest (679 pruebas) y Playwright completo (39 pruebas) en verde.
 
 ## Corregido
 

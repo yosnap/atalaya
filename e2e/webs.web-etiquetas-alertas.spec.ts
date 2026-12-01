@@ -45,7 +45,8 @@ async function sembrar(): Promise<Sembrado> {
       { url: `https://etiquetas-con-datos-${s}.example.com/`, httpStatus: 200, durationMs: 120, mode: "navegador", findings: [] },
       { url: `https://etiquetas-con-datos-${s}.example.com/contacto`, httpStatus: 200, durationMs: 90, mode: "html", findings: [] },
     ]);
-    void ayer;
+    const filas = Array.from({ length: 70 }, (_, n) => ({ siteId: completa.id, module: "analiticas" as const, source: "ga4", date: addDays(ayer, -n), metric: "sesiones", value: 100 + n }));
+    await data.metrics.upsertMany(filas);
     const vacia = await crear("Etiquetas vacia");
     return { completa: completa.id, vacia: vacia.id, espacio: espacio.id };
   } finally {
@@ -166,18 +167,69 @@ test("objetivos: crear y archivar un objetivo", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Reactivar el objetivo/ })).toBeVisible();
 });
 
-async function elegirDia(page: Page): Promise<void> {
+async function elegirDia(page: Page, atras = 0): Promise<void> {
+  const dia = new Date(Date.now() - atras * 86_400_000);
+  const iso = `${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, "0")}-${String(dia.getDate()).padStart(2, "0")}`;
   await page.getByRole("button", { name: "Día", exact: true }).click();
-  await page.getByRole("dialog", { name: "Elegir el día de la anotación" }).getByRole("gridcell").filter({ hasText: /^1$/ }).first().getByRole("button").click();
+  const calendario = page.getByRole("dialog", { name: "Elegir el día de la anotación" });
+  const celda = calendario.locator(`[data-day="${iso}"]`).first();
+  if (!(await celda.isVisible())) await calendario.getByRole("button", { name: /anterior|previous/i }).first().click();
+  await celda.locator("button, [role=button]").first().or(celda).first().click();
 }
 
-test("anotaciones: crear una y verla en la gráfica de analíticas", async ({ page }) => {
+test("anotaciones: crear una y verla en la tabla de la gráfica de analíticas", async ({ page }) => {
   const texto = `Cambio de la portada ${sufijo()}`;
   await page.goto(`/webs/${ids.completa}/anotaciones`, { waitUntil: "networkidle" });
-  await elegirDia(page);
-  await page.getByLabel("Qué ocurrió").first().fill(texto);
+  await elegirDia(page, 3);
+  await page.getByLabel("Qué ocurrió").fill(texto);
   await page.getByRole("button", { name: "Crear anotación" }).click();
   await expect(page.getByText(texto)).toBeVisible();
+
+  await page.goto(`/webs/${ids.completa}/analiticas?periodo=30d&fuente=ga4&comparar=no`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Ver como tabla" }).first().click();
+  await expect(page.getByRole("region", { name: /tabla de valores/ }).first()).toContainText(texto);
+});
+
+test("teclado: regla, archivar con Escape y Enter con el foco devuelto, y marcar una alerta como vista", async ({ page }) => {
+  await page.goto(`/webs/${ids.vacia}/alertas`, { waitUntil: "networkidle" });
+  const fuente = page.getByRole("combobox", { name: "Fuente" });
+  await fuente.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("option", { name: /Google Analytics 4/ }).focus();
+  await page.keyboard.press("Enter");
+  const metrica = page.getByRole("combobox", { name: "Métrica", exact: true });
+  await metrica.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("option", { name: /Sesiones/ }).first().focus();
+  await page.keyboard.press("Enter");
+  await page.getByLabel("Umbral").focus();
+  await page.keyboard.type("300");
+  await page.getByRole("button", { name: "Crear regla" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/Regla creada/)).toBeVisible();
+
+  const disparador = page.getByRole("button", { name: /^Archivar la regla: Sesiones/ });
+  await disparador.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(disparador).toBeFocused();
+
+  await abrirAlerta(ids.espacio, ids.vacia);
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByText("Sin ver").first()).toBeVisible();
+  const visto = page.getByRole("button", { name: /Marcar como vista/ }).first();
+  await visto.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Sin ver")).toHaveCount(0);
+
+  await page.getByRole("button", { name: /^Archivar la regla: Sesiones/ }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Archivar" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/Regla archivada/)).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });
 
 test("sesión caducada al enviar: lleva al acceso y lo escrito sigue al volver", async ({ page, context }) => {
@@ -185,7 +237,7 @@ test("sesión caducada al enviar: lleva al acceso y lo escrito sigue al volver",
   const texto = `Texto en borrador ${sufijo()}`;
   const campo = page.getByLabel("Qué ocurrió").first();
   await campo.fill(texto);
-  await elegirDia(page);
+  await elegirDia(page, 3);
   await context.clearCookies();
   await page.getByRole("button", { name: "Crear anotación" }).click();
   await expect(page).toHaveURL(/\/acceder\?volver=/);
