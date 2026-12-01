@@ -16,7 +16,7 @@ const SECRETO = '{"clientSecret":"valor-de-prueba-xyz"}';
 async function crearConexion() {
   const espacio = await createWorkspace();
   const web = await espacio.sites.create({ name: "Web", domain: uniqueDomain() });
-  const conexion = await espacio.connections.create({ siteId: web.id, source: "google_search_console", credentials: SECRETO });
+  const conexion = await espacio.connections.create({ siteId: web.id, source: "search_console", credentials: SECRETO });
   return { espacio, web, conexion };
 }
 
@@ -54,21 +54,21 @@ describe("conexiones y credenciales", () => {
 
   it("un texto cifrado movido a otra conexión no se descifra", async () => {
     const { espacio, web, conexion } = await crearConexion();
-    const otra = await espacio.connections.create({ siteId: web.id, source: "otra_fuente", credentials: "otro-secreto" });
+    const otra = await espacio.connections.create({ siteId: web.id, source: "ga4", credentials: "otro-secreto" });
     await ownerDb().update(connection).set({ credentialsEncrypted: await leerSellado(conexion.id) }).where(eq(connection.id, otra.id));
     await expect(espacio.connections.readCredentials(otra.id)).rejects.toBeInstanceOf(CredentialCipherError);
     // La fila manipulada no se puede re-cifrar: se retira para no afectar a la prueba de rotación.
-    await espacio.connections.remove(otra.id);
+    await ownerDb().delete(connection).where(eq(connection.id, otra.id));
   });
 
   it("un texto cifrado movido a una web de otro espacio no se descifra", async () => {
     const { espacio, conexion } = await crearConexion();
     const ajeno = await createWorkspace();
     const webAjena = await ajeno.sites.create({ name: "Ajena", domain: uniqueDomain() });
-    const destino = await ajeno.connections.create({ siteId: webAjena.id, source: "google_search_console", credentials: "x" });
+    const destino = await ajeno.connections.create({ siteId: webAjena.id, source: "search_console", credentials: "x" });
     await ownerDb().update(connection).set({ credentialsEncrypted: await leerSellado(conexion.id) }).where(eq(connection.id, destino.id));
     await expect(ajeno.connections.readCredentials(destino.id)).rejects.toBeInstanceOf(CredentialCipherError);
-    await ajeno.connections.remove(destino.id);
+    await ownerDb().delete(connection).where(eq(connection.id, destino.id));
     // La original sigue intacta.
     expect(await espacio.connections.readCredentials(conexion.id)).toBe(SECRETO);
   });
@@ -88,7 +88,6 @@ describe("conexiones y credenciales", () => {
     expect(await otro.connections.list()).toEqual([]);
     await expect(otro.connections.readCredentials(conexion.id)).rejects.toBeInstanceOf(ConnectionNotFoundError);
     await expect(otro.connections.setStatus(conexion.id, "revoked")).rejects.toBeInstanceOf(ConnectionNotFoundError);
-    expect(await otro.connections.remove(conexion.id)).toBe(false);
   });
 
   it("la base de datos rechaza una conexión cuyo espacio no coincide con el de la web", async () => {
@@ -101,7 +100,7 @@ describe("conexiones y credenciales", () => {
       "23503",
       "connection_site_fk",
     );
-    await expect(otro.connections.create({ siteId: web.id, source: "otra_fuente" })).rejects.toBeInstanceOf(SiteNotFoundError);
+    await expect(otro.connections.create({ siteId: web.id, source: "ga4" })).rejects.toBeInstanceOf(SiteNotFoundError);
   });
 });
 

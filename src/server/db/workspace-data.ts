@@ -4,7 +4,9 @@ import { createApiKeysRepository } from "./repositories/api-keys";
 import { createConnectionsRepository } from "./repositories/connections";
 import { createMetricsRepository } from "./repositories/metrics";
 import { createModulesRepository } from "./repositories/modules";
+import { createProviderAccountsRepository } from "./repositories/provider-accounts";
 import { createSitesRepository } from "./repositories/sites";
+import { createWorkspaceSettingsRepository } from "./repositories/workspace-settings";
 
 /**
  * Única puerta de entrada a los datos del núcleo: obliga a indicar el espacio de trabajo y
@@ -18,6 +20,8 @@ export function forWorkspace(db: Database, workspaceId: string, keyring: () => K
     workspaceId,
     sites: createSitesRepository(db, workspaceId),
     connections: createConnectionsRepository(db, workspaceId, keyring),
+    providerAccounts: createProviderAccountsRepository(db, workspaceId, keyring),
+    settings: createWorkspaceSettingsRepository(db, workspaceId),
     metrics: createMetricsRepository(db, workspaceId),
     modules: createModulesRepository(db, workspaceId),
     apiKeys: createApiKeysRepository(db, workspaceId),

@@ -4,6 +4,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+### Añadido
+
+- Esquema de conexiones y sincronización (migración `0005_esquema-conexiones-y-sincronizacion`): `provider_account`, `oauth_state`, `workspace_setting`, `sync_request` y `sync_job`, y `connection` ampliada con cuenta, recurso, base de día y estado de la última lectura. Unicidad `(site_id, source)` y lista cerrada de fuentes.
+- Cifrado con contexto de cuenta (AAD propio) y rotación de la clave maestra sobre conexiones y cuentas.
+- Permisos por rol de las tablas nuevas. El trabajador puede borrar y reemplazar filas de `metric_daily`. La web ya no puede borrar conexiones.
+
 ### Eliminado
 
 - Tabla `registration_state` (migración `0004_retirar-registration-state`), que ya no se escribía. Aplicada solo en desarrollo; en producción se aplicará tras desplegar el código que ya no la usa, con `pg_dump` previo y confirmación explícita.

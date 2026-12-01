@@ -2,11 +2,9 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import type { Keyring } from "./keyring";
 
 /** Datos que quedan autenticados junto al texto cifrado: moverlo a otro sitio lo invalida. */
-export interface CredentialContext {
-  workspaceId: string;
-  siteId: string;
-  connectionId: string;
-}
+export type CredentialContext =
+  | { tipo: "conexion"; workspaceId: string; siteId: string; connectionId: string }
+  | { tipo: "cuenta"; workspaceId: string; accountId: string };
 
 /** El mensaje nunca incluye el texto cifrado, el claro ni la clave. */
 export class CredentialCipherError extends Error {
@@ -20,8 +18,16 @@ const NONCE_BYTES = 12; // 96 bits
 const TAG_BYTES = 16;
 const FORMATO = /^v(\d+):([A-Za-z0-9_-]+):([A-Za-z0-9_-]*):([A-Za-z0-9_-]+)$/;
 
+/** AAD distinto por tipo: un valor de conexión no descifra como cuenta ni al revés. */
 const aad = (contexto: CredentialContext) =>
-  Buffer.from(JSON.stringify(["atalaya.connection", contexto.workspaceId, contexto.siteId, contexto.connectionId]), "utf8");
+  Buffer.from(
+    JSON.stringify(
+      contexto.tipo === "conexion"
+        ? ["atalaya.connection", contexto.workspaceId, contexto.siteId, contexto.connectionId]
+        : ["atalaya.provider_account", contexto.workspaceId, contexto.accountId],
+    ),
+    "utf8",
+  );
 
 /** Cifra con AES-256-GCM y la clave activa. Formato `v<versión>:<nonce>:<texto cifrado>:<tag>` en base64url. */
 export function encryptCredentials(claro: string, contexto: CredentialContext, llavero: Keyring): string {
@@ -59,7 +65,7 @@ export function decryptCredentials(sellado: string, contexto: CredentialContext,
     return Buffer.concat([descifrador.update(Buffer.from(cifradoB64!, "base64url")), descifrador.final()]).toString("utf8");
   } catch {
     throw new CredentialCipherError(
-      "No se pudieron descifrar las credenciales: la clave no coincide o el valor pertenece a otra conexión.",
+      "No se pudieron descifrar las credenciales: la clave no coincide o el valor pertenece a otra conexión o cuenta.",
     );
   }
 }

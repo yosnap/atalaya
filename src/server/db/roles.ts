@@ -32,7 +32,13 @@ export const PERMISOS_WEB: MapaDePermisos = {
   workspace_api_key: ["SELECT", "INSERT", "UPDATE"],
   site: DML,
   site_external_ref: DML,
-  connection: DML,
+  // Ninguna de estas tablas da DELETE a la web: las cuentas y conexiones se revocan, no se borran.
+  provider_account: ["SELECT", "INSERT", "UPDATE"],
+  connection: ["SELECT", "INSERT", "UPDATE"],
+  oauth_state: ["SELECT", "INSERT", "UPDATE"],
+  workspace_setting: ["SELECT", "INSERT", "UPDATE"],
+  sync_request: ["SELECT", "INSERT"],
+  sync_job: ["SELECT"],
   workspace_module: DML,
   site_module: DML,
   // La web solo lee las métricas; las carga el trabajador.
@@ -45,8 +51,16 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   site: ["SELECT"],
   workspace_module: ["SELECT"],
   site_module: ["SELECT"],
+  provider_account: ["SELECT", "UPDATE"],
   connection: ["SELECT", "UPDATE"],
-  metric_daily: ["SELECT", "INSERT", "UPDATE"],
+  // Limpieza de estados caducados.
+  oauth_state: ["SELECT", "DELETE"],
+  workspace_setting: ["SELECT"],
+  sync_request: ["SELECT", "UPDATE"],
+  sync_job: ["SELECT", "INSERT", "UPDATE"],
+  // DELETE: reemplazo transaccional del conjunto leído de una web y fuente (excepción a «nada borra»,
+  // que se refiere a plataformas externas).
+  metric_daily: ["SELECT", "INSERT", "UPDATE", "DELETE"],
 };
 
 /** Tablas del esquema `public` que ningún rol de ejecución puede tocar. */

@@ -3,7 +3,14 @@ import { and, asc, eq } from "drizzle-orm";
 import { decryptCredentials, encryptCredentials } from "../../crypto/credential-cipher";
 import type { Keyring } from "../../crypto/keyring";
 import type { Database } from "../connection";
-import { ConnectionNotFoundError, SiteNotFoundError, findPgError } from "../errors";
+import { connectionSourceSchema } from "../../../shared/connection-sources";
+import {
+  ConnectionNotFoundError,
+  ConnectionSourceTakenError,
+  ProviderAccountNotFoundError,
+  SiteNotFoundError,
+  findPgError,
+} from "../errors";
 import { connection, type ConnectionStatus } from "../schema/core";
 
 /** Columnas que se devuelven por defecto: nunca incluyen las credenciales, ni cifradas. */
@@ -13,6 +20,13 @@ const publicColumns = {
   siteId: connection.siteId,
   source: connection.source,
   status: connection.status,
+  providerAccountId: connection.providerAccountId,
+  resourceId: connection.resourceId,
+  resourceLabel: connection.resourceLabel,
+  resourceMeta: connection.resourceMeta,
+  dayBasis: connection.dayBasis,
+  lastOkAt: connection.lastOkAt,
+  lastErrorCode: connection.lastErrorCode,
   hasCredentials: connection.credentialsEncrypted,
   createdAt: connection.createdAt,
   updatedAt: connection.updatedAt,
@@ -24,6 +38,13 @@ export interface ConnectionSummary {
   siteId: string;
   source: string;
   status: ConnectionStatus;
+  providerAccountId: string | null;
+  resourceId: string | null;
+  resourceLabel: string | null;
+  resourceMeta: Record<string, unknown>;
+  dayBasis: string | null;
+  lastOkAt: Date | null;
+  lastErrorCode: string | null;
   hasCredentials: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -40,20 +61,42 @@ export function createConnectionsRepository(db: Database, workspaceId: string, k
       siteId: string;
       source: string;
       credentials?: string;
+      providerAccountId?: string;
+      resourceId?: string;
+      resourceLabel?: string;
+      resourceMeta?: Record<string, unknown>;
+      dayBasis?: string;
     }): Promise<ConnectionSummary> {
+      // Lista cerrada de fuentes: lo que no está en ella no se guarda.
+      const source = connectionSourceSchema.parse(input.source);
       const id = randomUUID();
       const sellado = input.credentials
-        ? encryptCredentials(input.credentials, { workspaceId, siteId: input.siteId, connectionId: id }, keyring())
+        ? encryptCredentials(input.credentials, { tipo: "conexion", workspaceId, siteId: input.siteId, connectionId: id }, keyring())
         : null;
       try {
         const [fila] = await db
           .insert(connection)
-          .values({ id, workspaceId, siteId: input.siteId, source: input.source, credentialsEncrypted: sellado })
+          .values({
+            id,
+            workspaceId,
+            siteId: input.siteId,
+            source,
+            providerAccountId: input.providerAccountId,
+            resourceId: input.resourceId,
+            resourceLabel: input.resourceLabel,
+            resourceMeta: input.resourceMeta,
+            dayBasis: input.dayBasis,
+            credentialsEncrypted: sellado,
+          })
           .returning(publicColumns);
         return toSummary(fila!);
       } catch (error) {
-        // Clave foránea compuesta: la web no existe en este espacio.
-        if (findPgError(error)?.code === "23503") throw new SiteNotFoundError();
+        const fallo = findPgError(error);
+        // Claves foráneas compuestas: la web o la cuenta no existen en este espacio.
+        if (fallo?.code === "23503") {
+          throw fallo.constraint === "connection_provider_account_fk" ? new ProviderAccountNotFoundError() : new SiteNotFoundError();
+        }
+        if (fallo?.code === "23505" && fallo.constraint === "connection_site_source_uq") throw new ConnectionSourceTakenError(source);
         throw error;
       }
     },
@@ -84,24 +127,19 @@ export function createConnectionsRepository(db: Database, workspaceId: string, k
         .where(scope(id));
       if (!fila) throw new ConnectionNotFoundError();
       if (!fila.sellado) return undefined;
-      return decryptCredentials(fila.sellado, { workspaceId, siteId: fila.siteId, connectionId: id }, keyring());
+      return decryptCredentials(fila.sellado, { tipo: "conexion", workspaceId, siteId: fila.siteId, connectionId: id }, keyring());
     },
 
     async replaceCredentials(id: string, credentials: string): Promise<void> {
       const [fila] = await db.select({ siteId: connection.siteId }).from(connection).where(scope(id));
       if (!fila) throw new ConnectionNotFoundError();
-      const sellado = encryptCredentials(credentials, { workspaceId, siteId: fila.siteId, connectionId: id }, keyring());
+      const sellado = encryptCredentials(credentials, { tipo: "conexion", workspaceId, siteId: fila.siteId, connectionId: id }, keyring());
       await db.update(connection).set({ credentialsEncrypted: sellado }).where(scope(id));
     },
 
     async setStatus(id: string, status: ConnectionStatus): Promise<void> {
       const filas = await db.update(connection).set({ status }).where(scope(id)).returning({ id: connection.id });
       if (filas.length === 0) throw new ConnectionNotFoundError();
-    },
-
-    async remove(id: string): Promise<boolean> {
-      const filas = await db.delete(connection).where(scope(id)).returning({ id: connection.id });
-      return filas.length > 0;
     },
   };
 }

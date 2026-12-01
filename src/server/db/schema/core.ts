@@ -17,6 +17,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { MAX_EXTERNAL_REFS, type ExternalRef } from "../../../shared/site-schema";
+import { providerAccount } from "./accounts";
 import { organization } from "./auth";
 
 /**
@@ -101,6 +102,17 @@ export const connection = pgTable(
     status: connectionStatus("status").notNull().default("pending"),
     /** `v<versión>:<nonce>:<texto cifrado>:<tag>`; nunca texto en claro. */
     credentialsEncrypted: text("credentials_encrypted"),
+    /** Cuenta de proveedor de la que depende (nula en Cloudflare y Clarity, que llevan sus credenciales). */
+    providerAccountId: uuid("provider_account_id"),
+    /** Recurso concreto de la plataforma (propiedad, contenedor, sitio, zona o proyecto). */
+    resourceId: text("resource_id"),
+    resourceLabel: text("resource_label"),
+    /** Metadatos del recurso sin secretos. */
+    resourceMeta: jsonb("resource_meta").$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+    /** Base del día de las métricas: `ga4:<zona>`, `gsc:PT`, `cf:UTC` o `clarity:UTC`. */
+    dayBasis: text("day_basis"),
+    lastOkAt: fecha("last_ok_at"),
+    lastErrorCode: text("last_error_code"),
     createdAt: fecha("created_at").defaultNow().notNull(),
     updatedAt: fecha("updated_at")
       .defaultNow()
@@ -108,6 +120,17 @@ export const connection = pgTable(
       .notNull(),
   },
   (tabla) => [
+    foreignKey({
+      name: "connection_provider_account_fk",
+      columns: [tabla.providerAccountId, tabla.workspaceId],
+      foreignColumns: [providerAccount.id, providerAccount.workspaceId],
+    }),
+    unique("connection_site_source_uq").on(tabla.siteId, tabla.source),
+    check(
+      "connection_day_basis_ck",
+      sql`${tabla.dayBasis} is null or ${tabla.dayBasis} ~ '^(ga4:[A-Za-z][A-Za-z0-9_+/-]{0,63}|gsc:PT|cf:UTC|clarity:UTC)$'`,
+    ),
+    check("connection_resource_meta_ck", sql`jsonb_typeof(${tabla.resourceMeta}) = 'object'`),
     foreignKey({
       name: "connection_site_fk",
       columns: [tabla.siteId, tabla.workspaceId],
