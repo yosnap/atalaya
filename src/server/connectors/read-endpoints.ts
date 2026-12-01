@@ -1,0 +1,90 @@
+import type { ConnectorRequest, ConnectorTransport } from "./connector";
+
+type ReadMethod = "GET" | "POST";
+
+/** Una llamada de lectura permitida: host, método y ruta cerrados, con los límites de esa llamada. */
+export interface ReadEndpoint {
+  id: string;
+  host: string;
+  method: ReadMethod;
+  /** Ruta completa (sin consulta) que debe cumplirse. */
+  path: RegExp;
+  /** Ruta concreta de ejemplo que `path` debe aceptar; la usa la prueba de enumeración. */
+  example: string;
+  timeoutMs: number;
+  maxBytes: number;
+}
+
+const KB = 1024;
+const MB = 1024 * KB;
+const SEG = "[^/?#]+";
+
+function endpoint(id: string, host: string, method: ReadMethod, path: string, example: string, timeoutMs: number, maxBytes: number): ReadEndpoint {
+  return { id, host, method, path: new RegExp(`^${path}$`), example, timeoutMs, maxBytes };
+}
+
+/**
+ * Lista cerrada de llamadas de lectura de las plataformas. Lo que no está aquí no sale: otro host,
+ * otra ruta u otro método se rechaza antes de tocar la red. Los hosts dinámicos (CRMDev) se añaden
+ * por conexión con `withReadAllowlist(transport, extra)`.
+ */
+export const READ_ENDPOINTS: readonly ReadEndpoint[] = [
+  endpoint("ga4.runReport", "analyticsdata.googleapis.com", "POST", `/v1beta/properties/${SEG}:runReport`, "/v1beta/properties/123456:runReport", 20_000, 2 * MB),
+  endpoint("ga4.accountSummaries", "analyticsadmin.googleapis.com", "GET", "/v1beta/accountSummaries", "/v1beta/accountSummaries", 10_000, 512 * KB),
+  endpoint("ga4.property", "analyticsadmin.googleapis.com", "GET", `/v1beta/properties/${SEG}`, "/v1beta/properties/123456", 10_000, 64 * KB),
+  endpoint("ga4.dataStreams", "analyticsadmin.googleapis.com", "GET", `/v1beta/properties/${SEG}/dataStreams`, "/v1beta/properties/123456/dataStreams", 10_000, 256 * KB),
+  endpoint("gtm.accounts", "tagmanager.googleapis.com", "GET", "/tagmanager/v2/accounts", "/tagmanager/v2/accounts", 10_000, 256 * KB),
+  endpoint("gtm.containers", "tagmanager.googleapis.com", "GET", `/tagmanager/v2/accounts/${SEG}/containers`, "/tagmanager/v2/accounts/1/containers", 10_000, 256 * KB),
+  endpoint("gtm.container", "tagmanager.googleapis.com", "GET", `/tagmanager/v2/accounts/${SEG}/containers/${SEG}`, "/tagmanager/v2/accounts/1/containers/2", 10_000, 64 * KB),
+  endpoint("gtm.liveVersion", "tagmanager.googleapis.com", "GET", `/tagmanager/v2/accounts/${SEG}/containers/${SEG}/versions:live`, "/tagmanager/v2/accounts/1/containers/2/versions:live", 15_000, MB),
+  endpoint("gsc.sites", "searchconsole.googleapis.com", "GET", "/webmasters/v3/sites", "/webmasters/v3/sites", 10_000, 256 * KB),
+  endpoint("gsc.query", "searchconsole.googleapis.com", "POST", `/webmasters/v3/sites/${SEG}/searchAnalytics/query`, "/webmasters/v3/sites/sc-domain%3Aejemplo.com/searchAnalytics/query", 20_000, 2 * MB),
+  endpoint("google.token", "oauth2.googleapis.com", "POST", "/token", "/token", 10_000, 16 * KB),
+  endpoint("google.revoke", "oauth2.googleapis.com", "POST", "/revoke", "/revoke", 10_000, 16 * KB),
+  endpoint("google.userinfo", "openidconnect.googleapis.com", "GET", "/v1/userinfo", "/v1/userinfo", 10_000, 16 * KB),
+  endpoint("cloudflare.verify", "api.cloudflare.com", "GET", "/client/v4/user/tokens/verify", "/client/v4/user/tokens/verify", 10_000, 16 * KB),
+  endpoint("cloudflare.zones", "api.cloudflare.com", "GET", "/client/v4/zones", "/client/v4/zones", 10_000, 512 * KB),
+  endpoint("cloudflare.graphql", "api.cloudflare.com", "POST", "/client/v4/graphql", "/client/v4/graphql", 20_000, 2 * MB),
+  endpoint("clarity.liveInsights", "www.clarity.ms", "GET", "/export-data/api/v1/project-live-insights", "/export-data/api/v1/project-live-insights", 20_000, MB),
+];
+
+/** Llamada de lectura que no está en la lista cerrada: no se hizo ninguna petición. */
+export class EndpointNotAllowedError extends Error {
+  constructor(readonly host: string, readonly method: string) {
+    super(`Llamada fuera de la lista de lectura: ${method} ${host}.`);
+    this.name = "EndpointNotAllowedError";
+  }
+}
+
+/** Devuelve la entrada de la lista que cubre la petición, o `undefined`. Solo HTTPS, puerto por defecto, sin credenciales en la URL. */
+export function findReadEndpoint(peticion: Pick<ConnectorRequest, "url" | "method">, extra: readonly ReadEndpoint[] = []): ReadEndpoint | undefined {
+  let url: URL;
+  try {
+    url = new URL(peticion.url);
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== "https:" || url.port !== "" || url.username !== "" || url.password !== "" || url.hash !== "") return undefined;
+  const metodo = peticion.method ?? "GET";
+  return [...READ_ENDPOINTS, ...extra].find((e) => e.host === url.hostname && e.method === metodo && e.path.test(url.pathname));
+}
+
+/**
+ * Envuelve un transporte: rechaza antes de salir lo que no esté en la lista y aplica a cada
+ * llamada el tiempo y el tamaño máximos de su entrada (sin pisar los que ya fije el llamador).
+ */
+export function withReadAllowlist(transport: ConnectorTransport, extra: readonly ReadEndpoint[] = []): ConnectorTransport {
+  return async (peticion) => {
+    const permitido = findReadEndpoint(peticion, extra);
+    if (!permitido) throw new EndpointNotAllowedError(safeHost(peticion.url), peticion.method ?? "GET");
+    return transport({ ...peticion, timeoutMs: peticion.timeoutMs ?? permitido.timeoutMs, maxBytes: peticion.maxBytes ?? permitido.maxBytes });
+  };
+}
+
+function safeHost(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "url-invalida";
+  }
+}

@@ -1,0 +1,56 @@
+import type { ModuleName } from "../db";
+import type { MetricRowInput } from "../db/repositories/metrics";
+import { ResponseTooLargeError } from "./connector";
+
+export { ResponseTooLargeError };
+
+/** Errores tipados de un lector. Nunca llevan la respuesta cruda ni cabeceras: solo un código y el estado HTTP. */
+abstract class SourceError extends Error {
+  abstract readonly code: string;
+  constructor(mensaje: string, readonly status?: number) {
+    super(mensaje);
+    this.name = new.target.name;
+  }
+}
+
+/** La credencial caducó o fue revocada: hay que reconectar. */
+export class AuthExpiredError extends SourceError {
+  readonly code = "auth_expirada";
+}
+/** Cuota o límite de peticiones agotado: reintentar más tarde. */
+export class QuotaExceededError extends SourceError {
+  readonly code = "cuota_agotada";
+}
+/** Fallo pasajero (red, 5xx, tiempo): reintentable. */
+export class TransientError extends SourceError {
+  readonly code = "transitorio";
+}
+/** El recurso (propiedad, sitio, zona) ya no existe o no es accesible. */
+export class NotFoundError extends SourceError {
+  readonly code = "no_encontrado";
+}
+
+export interface SourceScope<TCursor = never> {
+  workspaceId: string;
+  siteId: string;
+  connectionId: string;
+  cursor?: TCursor;
+}
+
+/** Lector de una fuente: devuelve las filas de un día (`AAAA-MM-DD`) sin tocar la base de datos. */
+export interface SourceReader<TCursor = never> {
+  readonly source: string;
+  readonly module: ModuleName;
+  readDay(scope: SourceScope<TCursor>, day: string): Promise<MetricRowInput[]>;
+}
+
+/** Traduce un estado HTTP no correcto en un error tipado sin copiar nada de la respuesta. */
+export function errorFromStatus(status: number): Error | undefined {
+  if (status >= 200 && status < 300) return undefined;
+  if (status === 401) return new AuthExpiredError("La credencial ha caducado o fue revocada.", status);
+  if (status === 403) return new AuthExpiredError("La credencial no tiene permiso para este recurso.", status);
+  if (status === 404) return new NotFoundError("El recurso no existe.", status);
+  if (status === 429) return new QuotaExceededError("Cuota o límite de peticiones agotado.", status);
+  if (status === 408 || status >= 500) return new TransientError("Fallo pasajero de la plataforma.", status);
+  return new TransientError(`Respuesta inesperada (${status}).`, status);
+}
