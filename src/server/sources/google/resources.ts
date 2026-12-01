@@ -79,6 +79,11 @@ const accountSummaries = z.object({
   nextPageToken: z.string().max(2000).optional(),
 });
 const propertyDetail = z.object({ displayName: texto(200).default(""), timeZone: z.string().max(80), currencyCode: z.string().max(10).default("") });
+const MEASUREMENT_ID = /^G-[A-Z0-9]{4,20}$/;
+const dataStreams = z.object({
+  dataStreams: z.array(z.object({ webStreamData: z.object({ measurementId: z.string().max(40) }).optional() })).default([]),
+  nextPageToken: z.string().max(2000).optional(),
+});
 const gtmAccounts = z.object({ account: z.array(z.object({ accountId: z.string().regex(/^\d{1,20}$/) })).default([]), nextPageToken: z.string().max(2000).optional() });
 const gtmContainer = z.object({
   accountId: z.string().regex(/^\d{1,20}$/),
@@ -198,11 +203,29 @@ interface RecursoResuelto {
   dayBasis: string | null;
 }
 
+/**
+ * Identificadores `G-` de los flujos web de la propiedad, para que el comprobador de etiquetas detecte un `G-`
+ * distinto del enlazado. Es un dato accesorio: si la lectura falla, la propiedad se enlaza igualmente sin ellos.
+ */
+async function medicionesWeb(deps: GoogleResourceDeps, input: ResourceScope, resourceId: string): Promise<string[]> {
+  try {
+    const flujos = await paginar(
+      (token) => pedir(deps, input, input.accountId, `https://analyticsadmin.googleapis.com/v1beta/properties/${resourceId}/dataStreams${token ? `?pageToken=${encodeURIComponent(token)}` : ""}`, dataStreams),
+      (pagina) => pagina.dataStreams,
+    );
+    const ids = flujos.map((f) => f.webStreamData?.measurementId ?? "").filter((id) => MEASUREMENT_ID.test(id));
+    return [...new Set(ids)].slice(0, 20);
+  } catch {
+    return [];
+  }
+}
+
 async function resolverGa4(deps: GoogleResourceDeps, input: ResourceScope, resourceId: string): Promise<RecursoResuelto> {
   const p = await pedir(deps, input, input.accountId, `https://analyticsadmin.googleapis.com/v1beta/properties/${resourceId}`, propertyDetail);
   // La zona horaria fija la base del día de las métricas: sin una zona válida no se enlaza.
   if (!TIMEZONE.test(p.timeZone)) throw new GoogleResourceError("zona_no_valida", "La propiedad de GA4 no tiene una zona horaria válida. Revísala en Analytics e inténtalo de nuevo.");
-  return { label: p.displayName || `Propiedad ${resourceId}`, meta: { timeZone: p.timeZone, currencyCode: p.currencyCode }, dayBasis: `ga4:${p.timeZone}` };
+  const measurementIds = await medicionesWeb(deps, input, resourceId);
+  return { label: p.displayName || `Propiedad ${resourceId}`, meta: { timeZone: p.timeZone, currencyCode: p.currencyCode, ...(measurementIds.length > 0 ? { measurementIds } : {}) }, dayBasis: `ga4:${p.timeZone}` };
 }
 
 async function resolverGtm(deps: GoogleResourceDeps, input: ResourceScope, resourceId: string): Promise<RecursoResuelto> {

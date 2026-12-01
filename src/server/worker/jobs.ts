@@ -7,6 +7,10 @@ import type { SourceReader } from "../connectors/source-reader";
 import type { SendOptions } from "pg-boss";
 import { syncSourcePayloadSchema } from "../../shared/sync-schema";
 import { runSourceSync, markSyncDiscarded } from "../sync/engine";
+import { taskPayloadSchema } from "../../shared/tag-check";
+import { runGtmAuditTask } from "../sources/gtm/job";
+import type { createGtmAuditor } from "../sources/gtm/reader";
+import { runTagCheckTask } from "../sources/tag-check/job";
 import { QUEUE_NAMES } from "./queues";
 
 /** Todo trabajo lleva el espacio de trabajo en su carga: sin él no se procesa. */
@@ -19,6 +23,8 @@ export interface JobContext {
   logger: Logger;
   /** Lectores de fuente por nombre de fuente. Una fuente sin lector registrado no se lee. */
   readers?: ReadonlyMap<string, SourceReader<never>>;
+  /** Auditor de GTM del trabajador; sin él (sin cliente OAuth de Google) la auditoría se anota como `sin_lector`. */
+  gtmAuditor?: ReturnType<typeof createGtmAuditor>;
 }
 
 /** Módulo del que depende un trabajo: fijo, o calculado con la carga (la fuente decide el módulo). */
@@ -84,7 +90,35 @@ export const syncFuenteJob = defineJob({
   run: runSourceSync,
 });
 
-export const JOBS: readonly JobDefinition[] = [comprobacionJob, comprobarWebJob, syncFuenteJob] as readonly JobDefinition[];
+const taskDedupeKey = (fuente: string) => (c: { workspaceId: string; siteId: string; syncJobId: string }) => [c.workspaceId, c.siteId, fuente, c.syncJobId].join(":");
+
+/** Comprobador de etiquetas por HTML de una web (módulo `analiticas`). */
+export const comprobarEtiquetasJob = defineJob({
+  queue: QUEUE_NAMES.comprobarEtiquetas,
+  schema: taskPayloadSchema,
+  module: "analiticas",
+  dedupeKey: taskDedupeKey("etiquetas"),
+  options: () => ({ expireInSeconds: 900 }),
+  onDiscard: async (c, { getData }, causa) => {
+    await getData(c.workspaceId).syncJobs.markFailed(c.syncJobId, `descartado_${causa.replace(/-/g, "_")}`, "El módulo de analíticas estaba apagado al empezar.");
+  },
+  run: runTagCheckTask,
+});
+
+/** Auditoría diaria de solo lectura del contenedor de GTM de una web (módulo `analiticas`). */
+export const auditarGtmJob = defineJob({
+  queue: QUEUE_NAMES.auditarGtm,
+  schema: taskPayloadSchema,
+  module: "analiticas",
+  dedupeKey: taskDedupeKey("auditoria_gtm"),
+  options: () => ({ expireInSeconds: 900 }),
+  onDiscard: async (c, { getData }, causa) => {
+    await getData(c.workspaceId).syncJobs.markFailed(c.syncJobId, `descartado_${causa.replace(/-/g, "_")}`, "El módulo de analíticas estaba apagado al empezar.");
+  },
+  run: runGtmAuditTask,
+});
+
+export const JOBS: readonly JobDefinition[] = [comprobacionJob, comprobarWebJob, syncFuenteJob, comprobarEtiquetasJob, auditarGtmJob] as readonly JobDefinition[];
 
 export type JobOutcome = "procesado" | "carga-invalida" | "modulo-apagado";
 

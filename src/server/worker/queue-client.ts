@@ -1,9 +1,10 @@
 import type { PgBoss } from "pg-boss";
+import { isTaskSource } from "../../shared/connection-sources";
 import { collectSyncRequests, type EnqueueSync } from "../sync/collect";
 import { runDailyReads } from "../sync/daily";
 import { syncSchedules } from "../sync/schedule";
 import { z } from "zod";
-import { JOBS, processJob, syncFuenteJob, type JobContext, type JobDefinition } from "./jobs";
+import { JOBS, auditarGtmJob, comprobarEtiquetasJob, processJob, syncFuenteJob, type JobContext, type JobDefinition } from "./jobs";
 import { ALL_QUEUES, QUEUE_NAMES } from "./queues";
 
 /** El esquema o las colas de pg-boss no existen: lo crea la migración con el rol propietario. */
@@ -50,7 +51,11 @@ export async function registerWorkers(boss: PgBoss, contexto: JobContext): Promi
     });
     contexto.logger.info({ cola: definicion.queue }, "Cola registrada en el trabajador");
   }
-  const encolar: EnqueueSync = (carga, opciones) => enqueueJob(boss, syncFuenteJob, carga, opciones);
+  const encolar: EnqueueSync = (carga, opciones) => {
+    if (!isTaskSource(carga.source)) return enqueueJob(boss, syncFuenteJob, carga, opciones);
+    const { workspaceId, siteId, syncJobId } = carga as { workspaceId: string; siteId: string; syncJobId: string };
+    return enqueueJob(boss, carga.source === "etiquetas" ? comprobarEtiquetasJob : auditarGtmJob, { workspaceId, siteId, syncJobId }, opciones);
+  };
   await boss.work(QUEUE_NAMES.recogerSolicitudes, { batchSize: 1 }, async () => {
     try {
       await collectSyncRequests(contexto, encolar);

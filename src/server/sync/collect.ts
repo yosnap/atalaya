@@ -1,9 +1,12 @@
 import { claimPendingSyncRequests, listWorkspacesWithStaleSyncJobs, type SyncRequestSummary } from "../db";
+import { isTaskSource, type TaskSource } from "../../shared/connection-sources";
 import { splitRange, type SyncSourcePayload } from "../../shared/sync-schema";
+import type { TaskPayload } from "../../shared/tag-check";
 import type { JobContext } from "../worker/jobs";
 
 /** Encola un trabajo de lectura ya validado. Lo aporta el trabajador (pg-boss); aquí solo se llama. */
-export type EnqueueSync = (carga: SyncSourcePayload, opciones?: { startAfter?: number }) => Promise<unknown>;
+export type SyncEnqueuePayload = SyncSourcePayload | (TaskPayload & { source: TaskSource });
+export type EnqueueSync = (carga: SyncEnqueuePayload, opciones?: { startAfter?: number }) => Promise<unknown>;
 
 /** Un bloque sin atender por más de esto (pendiente) o sin terminar (en curso) se vuelve a encolar. */
 export const STALE_AFTER_SECONDS = 40 * 60;
@@ -47,7 +50,9 @@ async function attendRequest(solicitud: SyncRequestSummary, contexto: JobContext
   return registros.length;
 }
 
-function payloadOf(registro: { workspaceId: string; siteId: string; source: string; kind: SyncSourcePayload["kind"]; rangeFrom: string | null; rangeTo: string | null; id: string }): SyncSourcePayload {
+export function payloadOf(registro: { workspaceId: string; siteId: string; source: string; kind: SyncSourcePayload["kind"]; rangeFrom: string | null; rangeTo: string | null; id: string }): SyncEnqueuePayload {
+  // Las tareas (comprobador de etiquetas, auditoría de GTM) no tienen rango ni lector: solo web y registro.
+  if (isTaskSource(registro.source)) return { workspaceId: registro.workspaceId, siteId: registro.siteId, source: registro.source, syncJobId: registro.id };
   return {
     workspaceId: registro.workspaceId,
     siteId: registro.siteId,

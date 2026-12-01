@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { SYNC_REQUEST_KINDS, connectionSourceSchema, type SyncRequestKind } from "../../../shared/connection-sources";
+import { SYNC_REQUEST_KINDS, syncSourceSchema, type SyncRequestKind } from "../../../shared/connection-sources";
 import { dayRangeSchema } from "../../../shared/sync-schema";
 import type { Database } from "../connection";
 import { SiteNotFoundError, findPgError } from "../errors";
@@ -32,7 +32,7 @@ const columnas = {
 
 const entrada = z.strictObject({
   siteId: z.uuid(),
-  source: connectionSourceSchema,
+  source: syncSourceSchema,
   kind: z.enum(SYNC_REQUEST_KINDS),
   range: dayRangeSchema.optional(),
 });

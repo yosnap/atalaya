@@ -8,7 +8,7 @@ import { forWorkspace } from "../db";
 import { PGBOSS_SCHEMA } from "../db/migrate";
 import { metricDaily } from "../db/schema/core";
 import { closeDatabasesAfterAll, expectPgError, ownerDb, webDb, workerDb } from "../db/test/helpers";
-import { processJob, syncFuenteJob, type JobContext } from "../worker/jobs";
+import { comprobarEtiquetasJob, processJob, syncFuenteJob, type JobContext } from "../worker/jobs";
 import { enqueueJob, startAndVerify } from "../worker/queue-client";
 import { buildJobContext, seedSpaceWithSite } from "../worker/test/helpers";
 import { collectSyncRequests, requeueStaleBlocks } from "./collect";
@@ -310,6 +310,20 @@ describe("relleno y recogida de solicitudes", () => {
     const ayer = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
     expect(job).toMatchObject({ kind: "diaria", rangeFrom: ayer, rangeTo: ayer });
   });
+
+  it("una solicitud de comprobación de etiquetas se encola como tarea, sin rango, y se retoma si queda sin atender", async () => {
+    const s = await preparar();
+    await s.data.syncRequests.create({ siteId: s.site.id, source: "etiquetas", kind: "demanda" });
+    const { contexto } = contextoCon([]);
+    const encoladas: Record<string, unknown>[] = [];
+    await collectSyncRequests(contexto, async (c) => void encoladas.push(c));
+    const [job] = await s.data.syncJobs.list({ siteId: s.site.id });
+    expect(encoladas).toContainEqual({ workspaceId: s.workspaceId, siteId: s.site.id, source: "etiquetas", syncJobId: job!.id });
+    await ownerDb().execute(`update sync_job set created_at = now() - interval '2 hours' where id = '${job!.id}'`);
+    const retomadas: Record<string, unknown>[] = [];
+    await requeueStaleBlocks(contexto, async (c) => void retomadas.push(c));
+    expect(retomadas).toContainEqual({ workspaceId: s.workspaceId, siteId: s.site.id, source: "etiquetas", syncJobId: job!.id });
+  });
 });
 
 describe("cola real de pg-boss", () => {
@@ -321,6 +335,8 @@ describe("cola real de pg-boss", () => {
       const carga = await cargaDe(s, "ga4", "2026-11-01", "2026-11-05", "relleno");
       const id = await enqueueJob(boss, syncFuenteJob, carga);
       expect(id).toBeTruthy();
+      const tarea = await enqueueJob(boss, comprobarEtiquetasJob, { workspaceId: s.workspaceId, siteId: s.site.id, syncJobId: carga.syncJobId });
+      expect(tarea).toBeTruthy();
       const [trabajo] = await boss.fetch<unknown>("sync-fuente", { includeMetadata: true, batchSize: 50 }).then((t) => t.filter((j) => j.id === id));
       expect(trabajo).toBeDefined();
     } finally {

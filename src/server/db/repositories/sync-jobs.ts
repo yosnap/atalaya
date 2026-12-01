@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   SYNC_JOB_KINDS,
-  connectionSourceSchema,
+  syncSourceSchema,
   type SyncJobKind,
   type SyncJobStatus,
 } from "../../../shared/connection-sources";
@@ -51,7 +51,7 @@ const columnas = {
 
 const entrada = z.strictObject({
   siteId: z.uuid(),
-  source: connectionSourceSchema,
+  source: syncSourceSchema,
   kind: z.enum(SYNC_JOB_KINDS),
   rangeFrom: isoDay,
   rangeTo: isoDay,

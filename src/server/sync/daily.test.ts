@@ -3,7 +3,7 @@ import type { SourceReader } from "../connectors/source-reader";
 import { closeDatabasesAfterAll } from "../db/test/helpers";
 import type { JobContext } from "../worker/jobs";
 import { buildJobContext, seedSpaceWithSite } from "../worker/test/helpers";
-import type { SyncSourcePayload } from "../../shared/sync-schema";
+import type { SyncEnqueuePayload } from "./collect";
 import { runDailyReads } from "./daily";
 
 closeDatabasesAfterAll();
@@ -19,7 +19,7 @@ describe("lectura diaria de un espacio", () => {
     }
     const base = buildJobContext();
     const contexto: JobContext = { ...base.contexto, readers: new Map([lectorDe("ga4"), lectorDe("search_console"), lectorDe("cloudflare"), lectorDe("gtm")].map((l) => [l.source, l])) };
-    const encoladas: { carga: SyncSourcePayload; startAfter?: number }[] = [];
+    const encoladas: { carga: SyncEnqueuePayload; startAfter?: number }[] = [];
     const resultado = await runDailyReads(s.workspaceId, contexto, async (carga, opciones) => void encoladas.push({ carga, startAfter: opciones?.startAfter }), new Date("2026-12-10T10:00:00Z"));
 
     expect(resultado).toEqual({ webs: 1, bloques: 2, fallidas: 0 });
@@ -47,5 +47,23 @@ describe("lectura diaria de un espacio", () => {
     });
     expect(resultado).toMatchObject({ bloques: 1, fallidas: 1 });
     expect(ok).toEqual(["cloudflare"]);
+  });
+
+  it("con analíticas activo encola el comprobador de etiquetas y la auditoría de GTM si hay conexión y auditor", async () => {
+    const s = await seedSpaceWithSite();
+    await s.data.modules.setForWorkspace("analiticas", true);
+    await s.data.modules.setForSite(s.site.id, "analiticas", true);
+    const c = await s.data.connections.create({ siteId: s.site.id, source: "gtm", credentials: "x" });
+    await s.data.connections.setStatus(c.id, "active");
+    const base = buildJobContext();
+    const auditor = { audit: async () => undefined };
+    const encoladas: SyncEnqueuePayload[] = [];
+    const conAuditor: JobContext = { ...base.contexto, readers: new Map(), gtmAuditor: auditor };
+    const r = await runDailyReads(s.workspaceId, conAuditor, async (carga) => void encoladas.push(carga), new Date("2026-12-10T10:00:00Z"));
+    expect(r).toMatchObject({ bloques: 2, fallidas: 0 });
+    expect(encoladas.map((e) => e.source).sort()).toEqual(["auditoria_gtm", "etiquetas"]);
+    const sinAuditor: SyncEnqueuePayload[] = [];
+    await runDailyReads(s.workspaceId, { ...base.contexto, readers: new Map() }, async (carga) => void sinAuditor.push(carga), new Date("2026-12-10T10:00:00Z"));
+    expect(sinAuditor.map((e) => e.source)).toEqual(["etiquetas"]);
   });
 });

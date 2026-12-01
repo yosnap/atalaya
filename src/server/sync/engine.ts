@@ -104,7 +104,11 @@ async function comprobarPuerta(contexto: JobContext, carga: SyncSourcePayload, l
   }
 }
 
-async function registrarFallo(error: unknown, carga: SyncSourcePayload, contexto: JobContext, connectionId: string, base: Record<string, unknown>): Promise<void> {
+/**
+ * Deja constancia del fallo de una tarea o lectura en su registro `sync_job` (y en la conexión, si la hay).
+ * Los errores que reintentar no arregla se registran y se cierran; el resto se relanza para que pg-boss reintente.
+ */
+export async function registrarFallo(error: unknown, carga: Pick<SyncSourcePayload, "workspaceId" | "syncJobId">, contexto: JobContext, connectionId: string | undefined, base: Record<string, unknown>): Promise<void> {
   const data = contexto.getData(carga.workspaceId);
   const { logger } = contexto;
   const abortado = error instanceof SyncAbortedError ? error : error instanceof ModuleDisabledError ? new SyncAbortedError("modulo_apagado") : undefined;
@@ -117,7 +121,7 @@ async function registrarFallo(error: unknown, carga: SyncSourcePayload, contexto
   const esAuth = error instanceof AuthExpiredError;
   const mensaje = error instanceof Error ? error.message : "Fallo desconocido";
   await data.syncJobs.markFailed(carga.syncJobId, codigo, mensaje);
-  await data.connections.recordReadResult(connectionId, { ok: false, errorCode: codigo, authFailure: esAuth }).catch(() => undefined);
+  if (connectionId) await data.connections.recordReadResult(connectionId, { ok: false, errorCode: codigo, authFailure: esAuth }).catch(() => undefined);
   if (esAuth || error instanceof NotFoundError || error instanceof ApiDisabledError || error instanceof DayBasisChangedError || error instanceof DailyBudgetExhaustedError) {
     // No se reintenta: repetir no arregla una credencial caducada ni un recurso que ya no existe.
     logger.error({ ...base, codigo, err: error }, "La lectura ha fallado y no se reintenta");

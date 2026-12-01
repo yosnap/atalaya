@@ -1,3 +1,4 @@
+import type { TaskSource } from "../../shared/connection-sources";
 import type { SyncSourcePayload } from "../../shared/sync-schema";
 import type { JobContext } from "../worker/jobs";
 import type { EnqueueSync } from "./collect";
@@ -18,6 +19,7 @@ export async function runDailyReads(workspaceId: string, contexto: JobContext, e
   const { logger } = contexto;
   const data = contexto.getData(workspaceId);
   const resultado: DailyResult = { webs: 0, bloques: 0, fallidas: 0 };
+  const analiticasActivo = await data.modules.isActive("analiticas");
   let cursor: string | undefined;
   do {
     const pagina = await data.sites.listPage({ limit: 100, cursor });
@@ -39,6 +41,22 @@ export async function runDailyReads(workspaceId: string, contexto: JobContext, e
         } catch (error) {
           resultado.fallidas += 1;
           logger.error({ evento: "sync.diaria_fallida", espacio: workspaceId, siteId: web.id, fuente: plan.source, desde: plan.rangeFrom, hasta: plan.rangeTo, err: error }, "No se pudo preparar la lectura diaria de una fuente");
+        }
+      }
+      if (analiticasActivo) {
+        const tareas: TaskSource[] = ["etiquetas"];
+        if (contexto.gtmAuditor && (await data.connections.list(web.id)).some((c) => c.source === "gtm" && c.status === "active")) tareas.push("auditoria_gtm");
+        const dia = ahora.toISOString().slice(0, 10);
+        for (const fuente of tareas) {
+          try {
+            const registro = await data.syncJobs.create({ siteId: web.id, source: fuente, kind: "diaria", rangeFrom: dia, rangeTo: dia });
+            await enqueue({ workspaceId, siteId: web.id, source: fuente, syncJobId: registro.id }, { startAfter: orden * SOURCE_STAGGER_SECONDS });
+            resultado.bloques += 1;
+            orden += 1;
+          } catch (error) {
+            resultado.fallidas += 1;
+            logger.error({ evento: "sync.diaria_fallida", espacio: workspaceId, siteId: web.id, fuente, err: error }, "No se pudo preparar la tarea diaria de una web");
+          }
         }
       }
     }

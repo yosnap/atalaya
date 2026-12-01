@@ -7,6 +7,7 @@ import { createGoogleTokenManager } from "../oauth/google-tokens";
 import { createClarityReader } from "./clarity/reader";
 import { createCloudflareReader } from "./cloudflare/reader";
 import { createGa4Reader } from "./ga4/reader";
+import { createGtmAuditor } from "./gtm/reader";
 import { createSearchConsoleReader } from "./search-console/reader";
 
 /**
@@ -27,4 +28,12 @@ export function buildDefaultReaders(deps: { db: Database; getData: (workspaceId:
     deps.logger.warn({ evento: "trabajador.sin_google" }, "Sin cliente OAuth de lectura de Google: GA4 y Search Console no se leerán");
   }
   return lectores;
+}
+
+/** Auditor de GTM del trabajador. Necesita el mismo cliente OAuth de lectura de Google: sin él no hay auditor. */
+export function buildGtmAuditor(deps: { db: Database; getData: (workspaceId: string) => WorkspaceData; transport: ConnectorTransport; logger: Logger }): ReturnType<typeof createGtmAuditor> | undefined {
+  const config = googleConfigFromEnv();
+  if (!config) return undefined;
+  const tokens = createGoogleTokenManager({ db: deps.db, getData: deps.getData, config, transport: deps.transport, logger: deps.logger });
+  return createGtmAuditor({ db: deps.db, getData: deps.getData, transport: deps.transport, tokens });
 }
