@@ -1,7 +1,10 @@
 import { ZodError } from "zod";
 import { ApiKeyNotFoundError, KeyPermissionError } from "../auth/api-keys";
+import { ModuleDisabledError } from "../connectors/connector";
+import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError } from "../connectors/source-reader";
+import { GoogleResourceError } from "../sources/google/resources";
 import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "../db";
-import { ProviderAccountNotFoundError } from "../db/errors";
+import { ConnectionNotFoundError, ProviderAccountNotFoundError } from "../db/errors";
 import { fieldsFromZod } from "../http/api-error";
 import type { ErrorUi } from "../../shared/ui-contract";
 
@@ -89,6 +92,24 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
       nivel: "warn",
       error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden gestionar las conexiones." },
     };
+  }
+  if (error instanceof GoogleResourceError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message } };
+  }
+  if (error instanceof ModuleDisabledError) {
+    return { nivel: "warn", error: { code: "validacion", message: "El módulo de analíticas está apagado en este espacio o en esta web. Actívalo para listar o enlazar recursos." } };
+  }
+  if (error instanceof AuthExpiredError) {
+    return { nivel: "warn", error: { code: "validacion", message: "Google ha rechazado el acceso. Comprueba que la cuenta tiene permiso sobre el recurso y que las APIs están activadas, o vuelve a conectar la cuenta." } };
+  }
+  if (error instanceof NotFoundError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Ese recurso de Google ya no existe o la cuenta no tiene acceso. Recarga la lista." } };
+  }
+  if (error instanceof QuotaExceededError || error instanceof TransientError) {
+    return { nivel: "warn", error: { code: "interno", message: "Google no ha respondido bien. Inténtalo de nuevo en unos minutos." } };
+  }
+  if (error instanceof ConnectionNotFoundError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Esa conexión ya no existe en este espacio. Recarga la lista para ver el estado actual." } };
   }
   if (error instanceof ProviderAccountNotFoundError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Esa cuenta ya no existe en este espacio. Recarga la lista para ver el estado actual." } };

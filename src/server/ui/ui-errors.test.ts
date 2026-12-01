@@ -3,6 +3,9 @@ import { z } from "zod";
 import { ApiKeyNotFoundError, KeyPermissionError } from "../auth/api-keys";
 import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "../db";
 import { siteInputSchema } from "../../shared/site-schema";
+import { ModuleDisabledError } from "../connectors/connector";
+import { AuthExpiredError } from "../connectors/source-reader";
+import { GoogleResourceError } from "../sources/google/resources";
 import { SesionCaducadaError, mapUiError } from "./ui-errors";
 
 describe("mapeo de errores de la interfaz", () => {
@@ -45,6 +48,12 @@ describe("mapeo de errores de la interfaz", () => {
   it("elementos que ya no existen", () => {
     expect(mapUiError(new ApiKeyNotFoundError()).error.code).toBe("no_encontrada");
     expect(mapUiError(new SiteNotFoundError()).error.code).toBe("no_encontrada");
+  });
+
+  it("recursos de Google: avisos concretos sin detalle de Google", () => {
+    expect(mapUiError(new GoogleResourceError("scope_insuficiente", "Falta permiso.")).error).toMatchObject({ code: "validacion", message: "Falta permiso." });
+    expect(mapUiError(new ModuleDisabledError("analiticas")).error.message).toMatch(/apagado/);
+    expect(mapUiError(new AuthExpiredError("cuerpo con secreto", 403)).error.message).not.toContain("secreto");
   });
 
   it("un fallo inesperado no filtra su detalle técnico", () => {

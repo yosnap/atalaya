@@ -17,6 +17,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Programación diaria por espacio en hora de Madrid (cola `lectura-diaria`, un horario de pg-boss por espacio con `key` y zona `Europe/Madrid`), reconciliada cada minuto y al arrancar: un cambio de hora no duplica horarios y las solicitudes `reprogramar` se marcan como atendidas. La hora de lectura rechaza 02:00 a 02:59 en el esquema Zod y en la base (migración `0006_hora-lectura-sin-cambio-de-hora`). La lectura diaria relee 3 días en GA4 y 4 en Search Console con las fuentes escalonadas.
 - Estado único de frescura por web y fuente (`al_dia`, `desfasado`, `sin_datos`, `error`, `desconectada`) a partir de la base de día de la fuente y su retraso fijo.
 
+- Enlace de recursos de Google a una web: listado de propiedades de GA4, contenedores de GTM y sitios verificados de Search Console por el requester con el módulo comprobado en espacio y web antes de cada salida (con el módulo apagado tampoco se renueva el token); enlazar crea o actualiza la conexión con recurso, zona horaria y moneda de GA4 y base de día, y pide el relleno de 30 días solo con un `INSERT` en `sync_request`; desvincular deja la conexión en `revoked`, conserva las métricas y los trabajos pendientes no llegan a leer. El texto de los recursos se trata como dato. Funciones de interfaz `listarRecursosGoogle`, `vincularRecursoGoogle` y `desvincularRecursoGoogle`, solo para propietario y administradores.
+
 ### Eliminado
 
 - Tabla `registration_state` (migración `0004_retirar-registration-state`), que ya no se escribía. Aplicada solo en desarrollo; en producción se aplicará tras desplegar el código que ya no la usa, con `pg_dump` previo y confirmación explícita.

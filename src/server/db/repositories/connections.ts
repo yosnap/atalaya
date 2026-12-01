@@ -101,6 +101,51 @@ export function createConnectionsRepository(db: Database, workspaceId: string, k
       }
     },
 
+    /**
+     * Enlaza (o reenlaza) la fuente de una web con un recurso de una cuenta: crea la conexión o actualiza la
+     * que ya tiene esa web y fuente, y la deja `active` sin error previo. Conserva las métricas ya leídas.
+     */
+    async link(input: {
+      siteId: string;
+      source: string;
+      providerAccountId: string;
+      resourceId: string;
+      resourceLabel: string;
+      resourceMeta: Record<string, unknown>;
+      dayBasis: string | null;
+    }): Promise<ConnectionSummary> {
+      const source = connectionSourceSchema.parse(input.source);
+      const datos = {
+        providerAccountId: input.providerAccountId,
+        resourceId: input.resourceId,
+        resourceLabel: input.resourceLabel,
+        resourceMeta: input.resourceMeta,
+        dayBasis: input.dayBasis,
+        status: "active" as const,
+        lastErrorCode: null,
+      };
+      try {
+        const [fila] = await db
+          .insert(connection)
+          .values({ workspaceId, siteId: input.siteId, source, ...datos })
+          .onConflictDoUpdate({
+            target: [connection.siteId, connection.source],
+            set: datos,
+            // Una web de otro espacio nunca se toca: sin fila devuelta, la web no existe aquí.
+            setWhere: eq(connection.workspaceId, workspaceId),
+          })
+          .returning(publicColumns);
+        if (!fila) throw new SiteNotFoundError();
+        return toSummary(fila);
+      } catch (error) {
+        const fallo = findPgError(error);
+        if (fallo?.code === "23503") {
+          throw fallo.constraint === "connection_provider_account_fk" ? new ProviderAccountNotFoundError() : new SiteNotFoundError();
+        }
+        throw error;
+      }
+    },
+
     async get(id: string): Promise<ConnectionSummary | undefined> {
       const [fila] = await db.select(publicColumns).from(connection).where(scope(id));
       return fila && toSummary(fila);
