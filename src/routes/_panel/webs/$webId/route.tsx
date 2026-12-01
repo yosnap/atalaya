@@ -43,6 +43,9 @@ function FichaLayout() {
             <Link to="/webs/$webId/conexiones" params={{ webId }} search={{ google: undefined }} className={PESTANA}>
               Conexiones
             </Link>
+            <Link to="/webs/$webId/analiticas" params={{ webId }} search={{ periodo: undefined, fuente: undefined, comparar: undefined }} className={PESTANA}>
+              Analíticas
+            </Link>
           </nav>
           <div className="mt-6">
             <Outlet />

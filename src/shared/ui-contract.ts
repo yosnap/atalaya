@@ -1,3 +1,4 @@
+import type { DesgloseUi, SerieMetricaUi } from "./analiticas";
 import type { Scope } from "./scopes";
 
 /** Módulos de datos de una web. */
@@ -154,3 +155,22 @@ export const ETIQUETA_ALCANCE: Record<Scope, string> = {
   "escritura:campanas": "Escritura de campañas",
   "escritura:analiticas": "Escritura de analítica",
 };
+
+/** Pantalla de analíticas de una web para una fuente y un periodo. */
+export interface AnaliticasUi {
+  web: { id: string; name: string; domain: string };
+  periodo: string;
+  fuente: string;
+  /** Rango de días consultado (`AAAA-MM-DD`), contado en Madrid; cada fuente guarda su día en su propia zona. */
+  desde: string;
+  hasta: string;
+  comparando: boolean;
+  /** Estado de cada fuente de métricas de la web, para el aviso de las que faltan o fallan. */
+  fuentes: FuenteFichaUi[];
+  /** Fuente pedida: su conexión, o `null` si la web no la tiene enlazada. */
+  conexion: (FuenteFichaUi & { baseDia: string; conectada: boolean }) | null;
+  moduloActivo: boolean;
+  series: SerieMetricaUi[];
+  desgloses: DesgloseUi[];
+  anotaciones: { dia: string; texto: string }[];
+}
