@@ -149,6 +149,21 @@ export function createConnectionsRepository(db: Database, workspaceId: string, k
       if (filas.length === 0) throw new ConnectionNotFoundError();
     },
 
+    /**
+     * Cambia el estado de las conexiones que cuelgan de una cuenta. `desde` limita el cambio a las que
+     * están en ese estado (una conexión revocada a mano no vuelve a `error`). Devuelve cuántas cambió.
+     */
+    async setStatusByAccount(accountId: string, status: ConnectionStatus, opciones: { desde?: ConnectionStatus; errorCode?: string } = {}): Promise<number> {
+      const filtro = [eq(connection.workspaceId, workspaceId), eq(connection.providerAccountId, accountId)];
+      if (opciones.desde) filtro.push(eq(connection.status, opciones.desde));
+      const filas = await db
+        .update(connection)
+        .set({ status, ...(opciones.errorCode ? { lastErrorCode: opciones.errorCode } : {}) })
+        .where(and(...filtro))
+        .returning({ id: connection.id });
+      return filas.length;
+    },
+
     async setStatus(id: string, status: ConnectionStatus): Promise<void> {
       const filas = await db.update(connection).set({ status }).where(scope(id)).returning({ id: connection.id });
       if (filas.length === 0) throw new ConnectionNotFoundError();

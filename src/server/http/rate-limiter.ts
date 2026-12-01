@@ -14,6 +14,12 @@ export const AUTH_LIMITS: readonly RateWindow[] = [
   { seconds: 60, max: 5 },
   { seconds: 3600, max: 20 },
 ];
+/** Rutas de consentimiento OAuth (inicio y vuelta): por IP, y el inicio además por espacio. */
+export const OAUTH_IP_LIMITS: readonly RateWindow[] = [
+  { seconds: 60, max: 10 },
+  { seconds: 3600, max: 60 },
+];
+export const OAUTH_WORKSPACE_LIMITS: readonly RateWindow[] = [{ seconds: 3600, max: 10 }];
 export const API_KEY_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 120 }];
 export const API_ANONYMOUS_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 30 }];
 

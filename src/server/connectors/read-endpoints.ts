@@ -40,6 +40,7 @@ export const READ_ENDPOINTS: readonly ReadEndpoint[] = [
   endpoint("gsc.sites", "searchconsole.googleapis.com", "GET", "/webmasters/v3/sites", "/webmasters/v3/sites", 10_000, 256 * KB),
   endpoint("gsc.query", "searchconsole.googleapis.com", "POST", `/webmasters/v3/sites/${SEG}/searchAnalytics/query`, "/webmasters/v3/sites/sc-domain%3Aejemplo.com/searchAnalytics/query", 20_000, 2 * MB),
   endpoint("google.token", "oauth2.googleapis.com", "POST", "/token", "/token", 10_000, 16 * KB),
+  // Excepción comentada: es la única llamada que no lee. Revoca el token de la propia cuenta al desconectarla y no toca datos de Google.
   endpoint("google.revoke", "oauth2.googleapis.com", "POST", "/revoke", "/revoke", 10_000, 16 * KB),
   endpoint("google.userinfo", "openidconnect.googleapis.com", "GET", "/v1/userinfo", "/v1/userinfo", 10_000, 16 * KB),
   endpoint("cloudflare.verify", "api.cloudflare.com", "GET", "/client/v4/user/tokens/verify", "/client/v4/user/tokens/verify", 10_000, 16 * KB),

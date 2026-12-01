@@ -2,6 +2,7 @@ import { Keyring } from "../crypto/keyring";
 import { getDatabase, type Database, type DbRole } from "./connection";
 import { createApiKeysRepository } from "./repositories/api-keys";
 import { createConnectionsRepository } from "./repositories/connections";
+import { createOauthStatesRepository } from "./repositories/oauth-states";
 import { createMetricsRepository } from "./repositories/metrics";
 import { createModulesRepository } from "./repositories/modules";
 import { createProviderAccountsRepository } from "./repositories/provider-accounts";
@@ -22,6 +23,7 @@ export function forWorkspace(db: Database, workspaceId: string, keyring: () => K
     workspaceId,
     sites: createSitesRepository(db, workspaceId),
     connections: createConnectionsRepository(db, workspaceId, keyring),
+    oauthStates: createOauthStatesRepository(db, workspaceId, keyring),
     providerAccounts: createProviderAccountsRepository(db, workspaceId, keyring),
     settings: createWorkspaceSettingsRepository(db, workspaceId),
     syncJobs: createSyncJobsRepository(db, workspaceId),

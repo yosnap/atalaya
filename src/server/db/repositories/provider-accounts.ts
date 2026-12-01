@@ -99,6 +99,41 @@ export function createProviderAccountsRepository(db: Database, workspaceId: stri
       if (filas.length === 0) throw new ProviderAccountNotFoundError();
     },
 
+    /** Vuelve a dejar la cuenta activa con los alcances concedidos; las credenciales solo cambian si llegan nuevas. */
+    async reconnect(id: string, datos: { credentials?: string; scopesGranted: string[]; accountEmail?: string }): Promise<void> {
+      const cambios: Partial<typeof providerAccount.$inferInsert> = { status: "activa", scopesGranted: datos.scopesGranted };
+      if (datos.accountEmail !== undefined) cambios.accountEmail = datos.accountEmail;
+      if (datos.credentials) {
+        cambios.credentialsEncrypted = encryptCredentials(datos.credentials, { tipo: "cuenta", workspaceId, accountId: id }, keyring());
+      }
+      const filas = await db.update(providerAccount).set(cambios).where(scope(id)).returning({ id: providerAccount.id });
+      if (filas.length === 0) throw new ProviderAccountNotFoundError();
+    },
+
+    /** Cuenta revocada: se descartan las credenciales y se conserva todo lo demás (métricas incluidas). */
+    async markRevoked(id: string): Promise<void> {
+      const filas = await db
+        .update(providerAccount)
+        .set({ status: "revocada", credentialsEncrypted: null })
+        .where(scope(id))
+        .returning({ id: providerAccount.id });
+      if (filas.length === 0) throw new ProviderAccountNotFoundError();
+    },
+
+    /**
+     * Pasa una cuenta activa a `error` (por ejemplo, `invalid_grant`). Solo actúa sobre una cuenta
+     * `activa`: dos trabajos simultáneos no se pisan y una cuenta revocada o ya en error no cambia.
+     * Devuelve si esta llamada hizo el cambio.
+     */
+    async markErrorIfActive(id: string): Promise<boolean> {
+      const filas = await db
+        .update(providerAccount)
+        .set({ status: "error" })
+        .where(and(scope(id), eq(providerAccount.status, "activa")))
+        .returning({ id: providerAccount.id });
+      return filas.length > 0;
+    },
+
     async setStatus(id: string, status: ProviderAccountStatus): Promise<void> {
       const filas = await db.update(providerAccount).set({ status }).where(scope(id)).returning({ id: providerAccount.id });
       if (filas.length === 0) throw new ProviderAccountNotFoundError();

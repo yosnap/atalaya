@@ -3,6 +3,7 @@ import { reencryptCredentials, type CredentialContext } from "../crypto/credenti
 import type { Keyring } from "../crypto/keyring";
 import type { Database } from "./connection";
 import { providerAccount } from "./schema/accounts";
+import { oauthState } from "./schema/analytics";
 import { connection } from "./schema/core";
 
 export interface ReencryptResult {
@@ -21,7 +22,7 @@ function reencrypt(sellado: string, contexto: CredentialContext, keyring: Keyrin
 
 /**
  * Vuelve a cifrar con la clave maestra activa todas las credenciales guardadas con una
- * versión anterior, en conexiones y en cuentas de proveedor. Es idempotente: las que ya usan la
+ * versión anterior, en conexiones, cuentas de proveedor y verificadores de OAuth en curso. Es idempotente: las que ya usan la
  * clave activa no se tocan. Se ejecuta con el rol propietario, porque recorre todos los espacios.
  */
 export async function reencryptAll(db: Database, keyring: Keyring): Promise<ReencryptResult> {
@@ -38,6 +39,10 @@ export async function reencryptAll(db: Database, keyring: Keyring): Promise<Reen
     .select({ id: providerAccount.id, workspaceId: providerAccount.workspaceId, sellado: providerAccount.credentialsEncrypted })
     .from(providerAccount)
     .where(isNotNull(providerAccount.credentialsEncrypted));
+
+  const estados = await db
+    .select({ id: oauthState.id, workspaceId: oauthState.workspaceId, sellado: oauthState.codeVerifierEncrypted })
+    .from(oauthState);
 
   let updated = 0;
   for (const fila of conexiones) {
@@ -56,5 +61,13 @@ export async function reencryptAll(db: Database, keyring: Keyring): Promise<Reen
       updated += 1;
     }
   }
-  return { total: conexiones.length + cuentas.length, updated };
+  for (const fila of estados) {
+    const contexto: CredentialContext = { tipo: "oauth", workspaceId: fila.workspaceId, stateId: fila.id };
+    const nuevo = reencrypt(fila.sellado, contexto, keyring, `el flujo OAuth ${fila.id}`);
+    if (nuevo !== fila.sellado) {
+      await db.update(oauthState).set({ codeVerifierEncrypted: nuevo }).where(eq(oauthState.id, fila.id));
+      updated += 1;
+    }
+  }
+  return { total: conexiones.length + cuentas.length + estados.length, updated };
 }

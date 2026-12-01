@@ -3,7 +3,7 @@ import { getLogger } from "../logger";
 import { ApiError } from "./api-error";
 import type { RequestContext, TransportConfig } from "./request-context";
 
-export type TransportScope = "api" | "mcp" | "auth";
+export type TransportScope = "api" | "mcp" | "auth" | "ui-oauth";
 
 const METODOS_MUTANTES = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const MENSAJE_HTTP =

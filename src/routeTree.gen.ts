@@ -19,6 +19,8 @@ import { Route as PanelWebsIndexRouteImport } from './routes/_panel/webs/index'
 import { Route as PanelWebsNuevaRouteImport } from './routes/_panel/webs/nueva'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
+import { Route as ApiConexionesGoogleCallbackRouteImport } from './routes/api/conexiones/google/callback'
+import { Route as ApiConexionesGoogleIniciarRouteImport } from './routes/api/conexiones/google/iniciar'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -69,6 +71,18 @@ const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
   path: '/api/v1/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiConexionesGoogleCallbackRoute =
+  ApiConexionesGoogleCallbackRouteImport.update({
+    id: '/api/conexiones/google/callback',
+    path: '/api/conexiones/google/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiConexionesGoogleIniciarRoute =
+  ApiConexionesGoogleIniciarRouteImport.update({
+    id: '/api/conexiones/google/iniciar',
+    path: '/api/conexiones/google/iniciar',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -80,6 +94,8 @@ export interface FileRoutesByFullPath {
   '/api/v1/$': typeof ApiV1SplatRoute
   '/claves-de-api/': typeof PanelClavesDeApiIndexRoute
   '/webs/': typeof PanelWebsIndexRoute
+  '/api/conexiones/google/callback': typeof ApiConexionesGoogleCallbackRoute
+  '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -91,6 +107,8 @@ export interface FileRoutesByTo {
   '/api/v1/$': typeof ApiV1SplatRoute
   '/claves-de-api': typeof PanelClavesDeApiIndexRoute
   '/webs': typeof PanelWebsIndexRoute
+  '/api/conexiones/google/callback': typeof ApiConexionesGoogleCallbackRoute
+  '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -104,6 +122,8 @@ export interface FileRoutesById {
   '/api/v1/$': typeof ApiV1SplatRoute
   '/_panel/claves-de-api/': typeof PanelClavesDeApiIndexRoute
   '/_panel/webs/': typeof PanelWebsIndexRoute
+  '/api/conexiones/google/callback': typeof ApiConexionesGoogleCallbackRoute
+  '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -117,6 +137,8 @@ export interface FileRouteTypes {
     | '/api/v1/$'
     | '/claves-de-api/'
     | '/webs/'
+    | '/api/conexiones/google/callback'
+    | '/api/conexiones/google/iniciar'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -128,6 +150,8 @@ export interface FileRouteTypes {
     | '/api/v1/$'
     | '/claves-de-api'
     | '/webs'
+    | '/api/conexiones/google/callback'
+    | '/api/conexiones/google/iniciar'
   id:
     | '__root__'
     | '/'
@@ -140,6 +164,8 @@ export interface FileRouteTypes {
     | '/api/v1/$'
     | '/_panel/claves-de-api/'
     | '/_panel/webs/'
+    | '/api/conexiones/google/callback'
+    | '/api/conexiones/google/iniciar'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -149,6 +175,8 @@ export interface RootRouteChildren {
   ApiMcpRoute: typeof ApiMcpRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
+  ApiConexionesGoogleCallbackRoute: typeof ApiConexionesGoogleCallbackRoute
+  ApiConexionesGoogleIniciarRoute: typeof ApiConexionesGoogleIniciarRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -223,6 +251,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/conexiones/google/callback': {
+      id: '/api/conexiones/google/callback'
+      path: '/api/conexiones/google/callback'
+      fullPath: '/api/conexiones/google/callback'
+      preLoaderRoute: typeof ApiConexionesGoogleCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/conexiones/google/iniciar': {
+      id: '/api/conexiones/google/iniciar'
+      path: '/api/conexiones/google/iniciar'
+      fullPath: '/api/conexiones/google/iniciar'
+      preLoaderRoute: typeof ApiConexionesGoogleIniciarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -249,6 +291,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMcpRoute: ApiMcpRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,
+  ApiConexionesGoogleCallbackRoute: ApiConexionesGoogleCallbackRoute,
+  ApiConexionesGoogleIniciarRoute: ApiConexionesGoogleIniciarRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

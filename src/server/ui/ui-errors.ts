@@ -1,6 +1,7 @@
 import { ZodError } from "zod";
 import { ApiKeyNotFoundError, KeyPermissionError } from "../auth/api-keys";
 import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "../db";
+import { ProviderAccountNotFoundError } from "../db/errors";
 import { fieldsFromZod } from "../http/api-error";
 import type { ErrorUi } from "../../shared/ui-contract";
 
@@ -9,6 +10,14 @@ export class SesionCaducadaError extends Error {
   constructor() {
     super("La sesión ha caducado.");
     this.name = "SesionCaducadaError";
+  }
+}
+
+/** El rol del usuario no permite gestionar conexiones con plataformas externas. */
+export class ConexionPermissionError extends Error {
+  constructor() {
+    super("Solo el propietario y los administradores pueden gestionar las conexiones.");
+    this.name = "ConexionPermissionError";
   }
 }
 
@@ -74,6 +83,15 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
         message: "Solo el propietario y los administradores del espacio pueden gestionar las claves de API.",
       },
     };
+  }
+  if (error instanceof ConexionPermissionError) {
+    return {
+      nivel: "warn",
+      error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden gestionar las conexiones." },
+    };
+  }
+  if (error instanceof ProviderAccountNotFoundError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Esa cuenta ya no existe en este espacio. Recarga la lista para ver el estado actual." } };
   }
   if (error instanceof ApiKeyNotFoundError || error instanceof SiteNotFoundError) {
     return {

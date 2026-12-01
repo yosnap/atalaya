@@ -83,6 +83,9 @@ const envSchema = z
     ATALAYA_TRUSTED_PROXIES: listaProxies.default([]),
     GOOGLE_CLIENT_ID: z.string().min(1).optional(),
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+    // Cliente OAuth de solo lectura de analíticas (GA4, GTM, Search Console); distinto del del acceso.
+    GOOGLE_READ_CLIENT_ID: z.string().min(1).optional(),
+    GOOGLE_READ_CLIENT_SECRET: z.string().min(1).optional(),
   })
   .superRefine((env, ctx) => {
     if (!env.ATALAYA_MASTER_KEYS.has(env.ATALAYA_MASTER_KEY_ACTIVE)) {
@@ -97,6 +100,20 @@ const envSchema = z
         code: "custom",
         path: [env.GOOGLE_CLIENT_ID ? "GOOGLE_CLIENT_SECRET" : "GOOGLE_CLIENT_ID"],
         message: "GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET se definen juntas o ninguna",
+      });
+    }
+    if (Boolean(env.GOOGLE_READ_CLIENT_ID) !== Boolean(env.GOOGLE_READ_CLIENT_SECRET)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [env.GOOGLE_READ_CLIENT_ID ? "GOOGLE_READ_CLIENT_SECRET" : "GOOGLE_READ_CLIENT_ID"],
+        message: "GOOGLE_READ_CLIENT_ID y GOOGLE_READ_CLIENT_SECRET se definen juntas o ninguna",
+      });
+    }
+    if (env.GOOGLE_READ_CLIENT_ID && env.GOOGLE_READ_CLIENT_ID === env.GOOGLE_CLIENT_ID) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["GOOGLE_READ_CLIENT_ID"],
+        message: "el cliente de lectura debe ser distinto del cliente del acceso (GOOGLE_CLIENT_ID)",
       });
     }
   })
