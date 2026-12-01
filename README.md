@@ -212,3 +212,18 @@ bun run worker       # arranca el trabajador con Node (rol DATABASE_WORKER_URL)
 ```
 
 Usa el rol de permisos mínimos `DATABASE_WORKER_URL`, que no puede crear ni alterar tablas, así que el esquema de pg-boss y sus colas los crea la migración y el trabajador solo los verifica: si faltan, no arranca y dice que hay que ejecutar `bun run db:migrate`. Todo trabajo lleva el espacio de trabajo en su carga, validada con Zod; uno sin espacio o inválido se descarta y se registra. Un trabajo cuyo módulo está apagado se descarta, se registra y no hace ninguna petición. Los trabajos se reintentan con espera creciente y dos iguales encolados en la misma ventana se funden en uno. Con `SIGTERM` (o `SIGINT`) termina los trabajos en curso, cierra las conexiones y sale con código 0. Los trabajos están en `src/server/worker/jobs.ts`.
+
+### Imágenes de despliegue (Dockerfile)
+
+El `Dockerfile` multietapa tiene dos objetivos, ambos con Node 22 como runtime y usuario sin privilegios (`node`):
+
+```bash
+docker build --target web    -t atalaya-web .      # sin Chromium ni playwright-core (unos 370 MB)
+docker build --target worker -t atalaya-worker .   # con Chromium en /opt/pw-browsers (unos 1,9 GB)
+```
+
+- `web` arranca `.output/server/index.mjs` en el puerto 3060. También contiene `.output/scripts` y `.output/drizzle`, de modo que la migración se ejecuta con `node .output/scripts/migrate.mjs`.
+- `worker` arranca `.output/scripts/worker.mjs` bajo `tini`, con `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` y las librerías del sistema que instala `playwright-core install --with-deps chromium`. `playwright-core` es dependencia de producción y queda fuera del paquete de scripts (`--external playwright-core`). Hoy ningún código lo importa; lo usará el comprobador con navegador.
+- Medido en local (Docker 29, Chromium 159): un Chromium con una página en blanco más el proceso de Node suman unos 500 MB de RSS. Conviene reservar al menos 1 GB de memoria para el contenedor del trabajador.
+
+Pendiente en Coolify, a cargo de Paulo (no se ha tocado ningún servidor): hoy no consta cómo construye Coolify el trabajador. Hay que crear o ajustar la aplicación del trabajador con compilación por Dockerfile y objetivo `worker`, y la de la web con objetivo `web`; fijar un límite de memoria de 1 GB o más para el trabajador; y darle más memoria compartida (`/dev/shm`, por ejemplo `--shm-size=1g` en las opciones personalizadas de Docker) o `--ipc=host`, porque Chromium puede quedarse sin memoria y caer sin ello. El sandbox de Chromium en contenedor puede exigir un perfil seccomp que permita las llamadas de espacio de usuario; la documentación de Playwright lo recomienda para páginas no confiables. Se comprobará al cerrar el comprobador con navegador y, si el entorno no lo permite, se avisará antes de continuar.
