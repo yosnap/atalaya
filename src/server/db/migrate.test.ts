@@ -2,7 +2,7 @@ import pg from "pg";
 import { afterAll, describe, expect, it } from "vitest";
 import { ENTORNO_DE_PRUEBA } from "../../../vitest.config";
 import { runMigrations } from "./migrate";
-import { credentialsFromUrl } from "./tasks";
+import { assertDistinctFromOwner, credentialsFromUrl } from "./tasks";
 
 const BASE_TEMPORAL = "atalaya_test_migracion";
 const urlDe = (base: string) => ENTORNO_DE_PRUEBA.DATABASE_OWNER_URL.replace(/\/[^/]+$/, `/${base}`);
@@ -56,5 +56,17 @@ describe("migración", () => {
     } finally {
       await owner.end();
     }
+  });
+});
+
+describe("roles distintos del propietario", () => {
+  it("rechaza con un mensaje claro que el rol web o el del trabajador sea el propietario", () => {
+    expect(() => assertDistinctFromOwner("atalaya_owner", { web: "atalaya_owner", worker: "atalaya_worker" })).toThrow(
+      /DATABASE_WEB_URL.*propietario/,
+    );
+    expect(() => assertDistinctFromOwner("atalaya_owner", { web: "atalaya_web", worker: "atalaya_owner" })).toThrow(
+      /DATABASE_WORKER_URL.*propietario/,
+    );
+    expect(() => assertDistinctFromOwner("atalaya_owner", { web: "atalaya_web", worker: "atalaya_worker" })).not.toThrow();
   });
 });

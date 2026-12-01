@@ -107,6 +107,26 @@ describe("webs", () => {
     expect((await callApi(deps, apiRequest("/api/v1/sites", { key, method: "POST", rawBody: "x", headers: { "content-type": "text/plain" } }))).status).toBe(415);
   });
 
+  it("un carácter NUL en el cuerpo, la consulta o el cursor da 400 con el formato único", async () => {
+    const { deps } = buildApiDeps();
+    const { key, workspaceId } = await seedSpace();
+    const web = await seedSite(workspaceId);
+    const cursorConNul = Buffer.from(JSON.stringify({ id: "a\u0000b" }), "utf8").toString("base64url");
+    const casos = [
+      apiRequest("/api/v1/sites", { key, method: "POST", body: { name: "Web\u0000", domain: uniqueDomain() } }),
+      apiRequest("/api/v1/sites?cursor=%00", { key }),
+      apiRequest(`/api/v1/sites?cursor=${cursorConNul}`, { key }),
+      apiRequest(`/api/v1/sites/${web.id}/metrics?module=seo&metric=a%00b`, { key }),
+    ];
+    for (const peticion of casos) {
+      const r = await callApi(deps, peticion);
+      expect(r.status).toBe(400);
+      const cuerpo = await json(r);
+      expect(cuerpo.error.requestId).toBe(r.headers.get("x-request-id"));
+      expect(cuerpo.error.code).toMatch(/entrada_invalida|cursor_invalido/);
+    }
+  });
+
   it("un fallo inesperado da 500 genérico sin traza ni SQL y queda en el log", async () => {
     const { deps, lines } = buildApiDeps();
     const { key } = await seedSpace();

@@ -39,7 +39,7 @@ export async function enqueueJob<S extends JobDefinition>(boss: PgBoss, definici
 /** Registra un manejador por cola. Cada trabajo del lote se procesa por separado. */
 export async function registerWorkers(boss: PgBoss, contexto: JobContext): Promise<void> {
   for (const definicion of JOBS) {
-    await boss.work(definicion.queue, async (trabajos) => {
+    await boss.work(definicion.queue, { batchSize: 1 }, async (trabajos) => {
       for (const trabajo of trabajos) await processJob(definicion, trabajo.data, contexto, trabajo.id);
     });
     contexto.logger.info({ cola: definicion.queue }, "Cola registrada en el trabajador");

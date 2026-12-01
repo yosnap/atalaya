@@ -2,7 +2,7 @@ import type { Logger } from "pino";
 import { checkScope, type Scope } from "../../shared/scopes";
 import { findApiKeyByHash, touchApiKey, type Database } from "../db";
 import { getLogger } from "../logger";
-import { hashApiKey, hashesMatch, isWellFormedApiKey } from "./api-key-format";
+import { hashApiKey, isWellFormedApiKey } from "./api-key-format";
 
 /** Causa interna de un rechazo; solo va al log. Al cliente le llega un único mensaje por tipo. */
 export type RejectionCause = "sin-cabecera" | "esquema-no-bearer" | "formato-invalido" | "desconocida" | "revocada" | "caducada";
@@ -70,7 +70,8 @@ export async function authenticateApiKey(input: AuthenticateInput, deps: Authent
 
   const hash = hashApiKey(clave);
   const almacenada = await findApiKeyByHash(deps.db, hash);
-  if (!almacenada || !hashesMatch(almacenada.keyHash, hash)) return rechazar("desconocida");
+  // La búsqueda es por igualdad del hash en la base, sobre un valor ya derivado con SHA-256.
+  if (!almacenada) return rechazar("desconocida");
 
   const contexto = { claveId: almacenada.id, espacio: almacenada.workspaceId };
   if (almacenada.revokedAt) return rechazar("revocada", contexto);

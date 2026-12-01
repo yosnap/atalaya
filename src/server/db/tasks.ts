@@ -13,14 +13,33 @@ export function credentialsFromUrl(url: string): RoleCredentials {
   return { name, password: decodeURIComponent(analizada.password) };
 }
 
+/**
+ * El rol propietario no puede ser el del servicio web ni el del trabajador: tendrían permisos de
+ * esquema completos y los límites de mínimo privilegio no valdrían nada.
+ */
+export function assertDistinctFromOwner(propietario: string, roles: { web: string; worker: string }): void {
+  for (const [servicio, nombre] of Object.entries(roles)) {
+    if (nombre === propietario) {
+      throw new Error(
+        `El rol «${nombre}» de ${servicio === "web" ? "DATABASE_WEB_URL" : "DATABASE_WORKER_URL"} es el mismo que el propietario de DATABASE_OWNER_URL. ` +
+          "Usa tres roles distintos: el propietario solo migra y los otros dos tienen permisos mínimos.",
+      );
+    }
+  }
+}
+
 /** Migra la base indicada por `DATABASE_OWNER_URL` y deja los permisos de los roles web y trabajador. */
 export async function migrateFromEnv(): Promise<void> {
   const log = getLogger();
+  const propietario = credentialsFromUrl(connectionUrl("owner"));
+  const web = credentialsFromUrl(connectionUrl("web"));
+  const worker = credentialsFromUrl(connectionUrl("worker"));
+  assertDistinctFromOwner(propietario.name, { web: web.name, worker: worker.name });
   const owner = openPool(connectionUrl("owner"));
   try {
     await runMigrations(
       owner,
-      { web: credentialsFromUrl(connectionUrl("web")), worker: credentialsFromUrl(connectionUrl("worker")) },
+      { web, worker },
       (paso) => log.info({ paso }, "Migración: paso completado"),
     );
   } finally {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { containsNul } from "../../shared/nul";
 import { cursorParamSchema, limitSchema } from "../../shared/pagination";
 import type { AccessRequirement, Scope } from "../../shared/scopes";
 import { siteInputSchema } from "../../shared/site-schema";
@@ -46,6 +47,11 @@ export const routeId = (ruta: Pick<ApiRoute, "method" | "path">): string => `${r
 
 /** Parsea con Zod y convierte el fallo en un 400 con el detalle por campo. */
 function parse<T>(schema: z.ZodType<T>, valor: unknown, origen?: string): T {
+  if (containsNul(valor)) {
+    throw new ApiError(400, "entrada_invalida", "Hay campos con valores no válidos. Revisa el detalle por campo.", {
+      fields: { _: ["No se admite el carácter NUL (\\u0000) en los textos."] },
+    });
+  }
   const resultado = schema.safeParse(valor);
   if (resultado.success) return resultado.data;
   throw new ApiError(400, "entrada_invalida", "Hay campos con valores no válidos. Revisa el detalle por campo.", {

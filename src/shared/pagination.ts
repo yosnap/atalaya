@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { containsNul } from "./nul";
 
 export const MAX_PAGE_SIZE = 100;
 export const DEFAULT_PAGE_SIZE = 50;
@@ -21,7 +22,7 @@ export function decodeCursor<T>(cursor: string, schema: z.ZodType<T>): T | undef
   try {
     const bruto: unknown = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
     const resultado = schema.safeParse(bruto);
-    return resultado.success ? resultado.data : undefined;
+    return resultado.success && !containsNul(resultado.data) ? resultado.data : undefined;
   } catch {
     return undefined;
   }
