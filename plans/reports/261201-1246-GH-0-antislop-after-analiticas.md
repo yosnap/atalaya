@@ -2,7 +2,7 @@
 
 ## Alcance
 
-Ruta `/webs/$webId/analiticas`, su pestaña en la ficha, la capa compartida `src/shared/analiticas.ts`, la server function `getAnaliticasWeb`, los avisos `src/lib/analiticas-avisos.ts`, los componentes de `src/components/analiticas/`, las pruebas de Vitest y el e2e `e2e/webs.analiticas.spec.ts`.
+Ruta `/webs/$webId/analiticas`, su pestaña en la ficha, la capa compartida `src/shared/analiticas.ts`, la server function `getAnaliticasWeb`, los avisos `src/lib/analiticas-avisos.ts`, los componentes de `src/components/analiticas/`, las pruebas de Vitest y el e2e `e2e/webs.web-analiticas.spec.ts`.
 
 ## Comprobado
 
@@ -23,5 +23,5 @@ Ruta `/webs/$webId/analiticas`, su pestaña en la ficha, la capa compartida `src
 
 ## Pendiente
 
-- El e2e `e2e/webs.analiticas.spec.ts` está escrito pero no se ha ejecutado: el puerto 3060 lo ocupa un `vite dev` de este proyecto (PID 66488, arrancado a las 12:45) que no es de esta tarea, y `playwright.config.ts` no reutiliza servidores existentes. No se ha parado ni se ha cambiado de puerto sin preguntar. Hay que ejecutarlo con `NODE_ENV=production bun run build` y `bunx playwright test e2e/webs.analiticas.spec.ts` cuando el puerto esté libre.
+- El e2e `e2e/webs.web-analiticas.spec.ts` está escrito pero no se ha ejecutado: el puerto 3060 lo ocupa un `vite dev` de este proyecto (PID 66488, arrancado a las 12:45) que no es de esta tarea, y `playwright.config.ts` no reutiliza servidores existentes. No se ha parado ni se ha cambiado de puerto sin preguntar. Hay que ejecutarlo con `NODE_ENV=production bun run build` y `bunx playwright test e2e/webs.web-analiticas.spec.ts` cuando el puerto esté libre.
 - Auditoría con axe y pasada manual de teclado dependen de ese mismo e2e.
