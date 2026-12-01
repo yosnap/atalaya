@@ -43,9 +43,11 @@ Correcciones como PATCH. La 1.0.0 se decide aparte.
 - Interfaz: no se construye pantalla alguna sin `DESIGN.md` y sin la skill `impeccable` instalada.
   Al terminar cada tramo de interfaz se pasa la auditoría de antislop (modo `after`). Si faltan al
   terminar el resto de la fase 0, la 0.1.0 se cierra sin interfaz y esta sale aparte (decidido el 01/12/2026: como 0.1.2).
-- Decisiones del PRD abiertas que no bloquean la fase 0: D1 (registro maestro) y D5 (acceso de
-  clientes finales). D1 se pregunta al cerrar la fase 0, antes de abrir la rama de la fase 1; D5,
-  antes de la fase 4.
+- Decisión del PRD abierta que no bloquea la fase 0: D1 (registro maestro). Se pregunta al cerrar
+  la fase 0, antes de abrir la rama de la fase 1.
+- D5 decidida el 01/12/2026: solo Paulo tiene cuenta en la versión 1 y los clientes ven informes
+  de marca blanca por enlace compartible. El detalle del enlace (caducidad, revocación y datos
+  incluidos) se pregunta antes de la fase 4.
 
 ## Riesgos
 

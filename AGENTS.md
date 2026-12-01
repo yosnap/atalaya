@@ -152,7 +152,10 @@ Se concreta con los entornos de la capa 3: desarrollo sobre Postgres propio en D
 - Git: skill `branching-avanzado`. Rama principal `main` más `develop`. Ramas por fase del PRD con versión semántica y tag por versión. Versiones: fase 0 = 0.1.0, fase 1 = 0.2.0, fase 2 = 0.3.0, fase 3 = 0.4.0, fase 4 = 0.5.0, fase 5 = 0.6.0; correcciones como PATCH; la 1.0.0 se decide aparte. Remoto privado en GitHub: se crea al cerrar la fase 0 verificada, confirmando antes nombre y cuenta. Push de `main`, `develop` y el tag al cerrar cada fase verificada. Sin pull requests, sin CI remoto y sin releases de GitHub.
 - Decisiones del PRD todavía abiertas (`docs/atalaya-prd.md`, sección 3):
   - D1, registro maestro de clientes y proyectos: Central o CRMDev. Se pregunta al cerrar la fase 0, antes de abrir la fase 1.
-  - D5, acceso de clientes finales: solo Paulo en v1 o informes compartibles por enlace.
+  - Detalle del enlace compartido de D5 (caducidad, revocación y qué datos incluye un informe): se pregunta antes de la fase 4.
+- Decisiones del PRD ya tomadas:
+  - D5, acceso de clientes finales: solo Paulo tiene cuenta en la versión 1; los clientes ven informes de marca blanca por enlace compartible, sin cuenta.
+- Contexto de producto para el diseño: `PRODUCT.md` en la raíz. La identidad visual se recoge en `DESIGN.md` cuando se diseñe la primera pantalla.
 
 ## Registro de decisiones
 - 30/11/2026 — Arranque del proyecto con init-project. Se cierra el cuestionario inicial y se fijan las decisiones de la capa 3: stack, puertos, entornos, idiomas, autenticación, observabilidad, despliegue y flujo Git.
@@ -164,4 +167,5 @@ Se concreta con los entornos de la capa 3: desarrollo sobre Postgres propio en D
 - 01/12/2026 — Se cierra la 0.1.0 sin interfaz y se crea el remoto privado `yosnap/atalaya`. El primer usuario pasa a crearse solo por comando y el alta web queda cerrada siempre, porque el alta por contraseña no verifica el correo. El trabajador y la migración se empaquetan con el build y se ejecutan con Node: un solo runtime en producción. D1 sigue abierta y la fase 1 no se abre hasta decidirla.
 - 01/12/2026 — Enlace de Google restringido: solo al correo del administrador (`ATALAYA_ADMIN_EMAIL`) y verificado por Google; cualquier otro caso se rechaza y se registra sin correo. La interfaz mínima sale como 0.1.2. `registration_state` deja de escribirse y se retirará con una migración posterior. D1 sigue abierta.
 - 01/12/2026 — Se cierra la entrada por `idToken` directo (403 `id_token_no_permitido`): el acceso con Google es solo por redirección. Cambiar `ATALAYA_ADMIN_EMAIL` solo se documenta en el README, sin código nuevo: la cuenta de Google del correo anterior deja de poder entrar y se retira a mano.
+- 01/12/2026 — D5: solo Paulo tiene cuenta en la versión 1 y los clientes ven informes de marca blanca por enlace compartible; el detalle del enlace se decide antes de la fase 4. Atalaya se usa en escritorio y móvil con el mismo peso. De marca solo existe el nombre. El contexto de producto queda en `PRODUCT.md`.
 <!-- init-project:fin -->

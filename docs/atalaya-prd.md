@@ -32,7 +32,7 @@ Origen: informe «Cuatro módulos nuevos de AgoraOne» (Claude Doc del 30/11/202
 | D2 | Partir de un fork de open-seo o empezar de cero | Decidida el 30/11/2026: repo nuevo | open-seo (MIT) queda solo como referencia; las piezas que se porten conservan su aviso de licencia. |
 | D3 | Nombre definitivo | Atalaya (recomendado), Faro, Mirador | Comprobar dominio y marca. |
 | D4 | Despliegue | Docker en servidor propio o Cloudflare | open-seo admite los dos. Las lecturas programadas necesitan un trabajador siempre encendido. |
-| D5 | ¿Acceso para clientes finales? | Solo Paulo en v1, o informes compartibles por enlace | Afecta a permisos y marca blanca. |
+| D5 | ¿Acceso para clientes finales? | Decidida el 01/12/2026: informes compartibles por enlace | Solo Paulo tiene cuenta en v1; los clientes ven informes de marca blanca por enlace, sin cuenta. Queda por decidir el detalle del enlace (caducidad, revocación y datos incluidos). |
 
 ## 4. Referencias
 
