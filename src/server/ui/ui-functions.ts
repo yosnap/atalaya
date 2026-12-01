@@ -3,6 +3,7 @@ import { z } from "zod";
 import { issueApiKey, listApiKeys, revokeApiKey } from "../auth/api-keys";
 import type { ApiKeySummary } from "../db";
 import { siteInputSchema } from "../../shared/site-schema";
+import { finDeDia } from "../../shared/caducidad";
 import { scopeListSchema } from "../../shared/scopes";
 import type { ClaveEmitidaUi, ClaveUi, EspacioUi, WebUi } from "../../shared/ui-contract";
 import { runUi } from "./run-ui";
@@ -81,13 +82,13 @@ const entradaClave = z.object({
   expiresOn: z.string().nullable().optional(),
 });
 
-/** Fin del día elegido, en UTC; la fecha debe ser posterior a hoy. */
+/** Fin del día elegido en hora de Madrid (23:59:59.999), guardado en UTC; la fecha debe ser posterior a hoy. */
 function caducidadDeFecha(fecha: string | null | undefined): Date | null {
   if (fecha === null || fecha === undefined || fecha === "") return null;
   if (!FECHA.test(fecha) || Number.isNaN(Date.parse(`${fecha}T00:00:00Z`))) {
     throw new z.ZodError([{ code: "custom", path: ["expiresOn"], message: "Escribe la fecha con el formato AAAA-MM-DD.", input: fecha }]);
   }
-  const limite = new Date(`${fecha}T23:59:59.999Z`);
+  const limite = finDeDia(fecha);
   if (limite.getTime() <= Date.now()) {
     throw new z.ZodError([{ code: "custom", path: ["expiresOn"], message: "La caducidad debe ser una fecha posterior a hoy.", input: fecha }]);
   }
