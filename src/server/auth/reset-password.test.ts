@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { account, session, user } from "../db/schema/auth";
+import { account, member, session, user } from "../db/schema/auth";
 import { ENTORNO_DE_PRUEBA } from "../../../vitest.config";
 import { buildScripts, builtScript, RAIZ } from "../cli/test/built-scripts";
 import { ResetPasswordError, resetPassword } from "./reset-password";
@@ -33,6 +33,19 @@ describe("rescate de la contraseña", () => {
     await ownerDb().delete(account).where(eq(account.userId, usuario!.id));
     await resetPassword(webDb(), { email: ADMIN_EMAIL, password: NUEVA });
     expect((await auth.handler(authRequest("/sign-in/email", { email: ADMIN_EMAIL, password: NUEVA }))).status).toBe(200);
+  });
+
+  it("devuelve su espacio de trabajo a un usuario que se quedó sin él", async () => {
+    await seedAdmin();
+    const [usuario] = await ownerDb().select().from(user);
+    await ownerDb().delete(member).where(eq(member.userId, usuario!.id));
+    await resetPassword(webDb(), { email: ADMIN_EMAIL, password: NUEVA });
+    const membresias = await ownerDb().select().from(member).where(eq(member.userId, usuario!.id));
+    expect(membresias).toHaveLength(1);
+    expect(membresias[0]!.role).toBe("owner");
+
+    await resetPassword(webDb(), { email: ADMIN_EMAIL, password: NUEVA });
+    expect(await ownerDb().select().from(member).where(eq(member.userId, usuario!.id))).toHaveLength(1);
   });
 
   it("rechaza contraseñas cortas y usuarios inexistentes con un mensaje claro", async () => {

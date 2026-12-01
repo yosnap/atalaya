@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import type { Database } from "../db";
 import { account, session, user } from "../db/schema/auth";
+import { ensureOwnerWorkspace } from "./owner-workspace";
 import { passwordLengthProblem } from "./password-policy";
 
 export class ResetPasswordError extends Error {
@@ -15,12 +16,13 @@ export class ResetPasswordError extends Error {
 /**
  * Cambia la contraseña de un usuario y cierra todas sus sesiones. Es el rescate de acceso:
  * lo usa el comando `auth:reset-password`, nunca una ruta web. La contraseña no se registra.
+ * También garantiza que el usuario tenga su espacio de trabajo: sin él podría entrar y no ver nada.
  */
 export async function resetPassword(db: Database, entrada: { email: string; password: string }): Promise<{ closedSessions: number }> {
   const email = entrada.email.trim().toLowerCase();
   const problema = passwordLengthProblem(entrada.password);
   if (problema) throw new ResetPasswordError(problema);
-  const [usuario] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
+  const [usuario] = await db.select({ id: user.id, name: user.name }).from(user).where(eq(user.email, email));
   if (!usuario) throw new ResetPasswordError("No existe ningún usuario con ese correo.");
 
   const hash = await hashPassword(entrada.password);
@@ -42,6 +44,7 @@ export async function resetPassword(db: Database, entrada: { email: string; pass
         updatedAt: ahora,
       });
     }
+    await ensureOwnerWorkspace(tx as unknown as Database, usuario);
     const cerradas = await tx.delete(session).where(eq(session.userId, usuario.id)).returning({ id: session.id });
     return { closedSessions: cerradas.length };
   });

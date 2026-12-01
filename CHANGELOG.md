@@ -20,6 +20,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 - `db:migrate`, `worker`, `db:reencrypt` y los comandos `auth:*` se ejecutan con Node sobre ficheros empaquetados en `.output/scripts` por `bun run build` (nuevo `build:scripts`), junto a las migraciones copiadas en `.output/drizzle`. Hay que construir antes de usarlos.
 - Se eliminan el cierre del registro por transacción y la reparación del espacio al iniciar sesión, que ya no tienen función.
+- `auth:reset-password` devuelve su espacio de trabajo al usuario que se hubiera quedado sin él, además de cambiar la contraseña.
 
 ## [0.1.0] - 2026-12-01
 
