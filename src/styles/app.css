@@ -1,9 +1,118 @@
 @import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+
+/* Tema claro por defecto; el oscuro sigue la preferencia del sistema desde el primer render. */
+:root {
+  color-scheme: light;
+  --fondo: #f2f2ee;
+  --panel: #fbfbf9;
+  --texto: #14181d;
+  --tenue: #55606b;
+  --linea: #d5d7d2;
+  --linea-fuerte: #8a939e;
+  --campo: #6b7580;
+  --hover: #e6e7e2;
+  --foco: #14181d;
+  --ambar: #f2b705;
+  --ambar-texto: #14181d;
+  --ambar-tinte: rgba(242, 183, 5, 0.24);
+  --error: #b3261e;
+  --seleccion: #14181d;
+  --seleccion-texto: #f2f2ee;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --fondo: #14181d;
+    --panel: #1c2229;
+    --texto: #f2f2ee;
+    --tenue: #a3acb6;
+    --linea: #2e3640;
+    --linea-fuerte: #4a5560;
+    --campo: #7a8591;
+    --hover: #27303a;
+    --foco: #f2f2ee;
+    --ambar-texto: #f2b705;
+    --ambar-tinte: rgba(242, 183, 5, 0.12);
+    --error: #ff9d92;
+    --seleccion: #f2f2ee;
+    --seleccion-texto: #14181d;
+  }
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-fondo: var(--fondo);
+  --color-panel: var(--panel);
+  --color-texto: var(--texto);
+  --color-tenue: var(--tenue);
+  --color-linea: var(--linea);
+  --color-linea-fuerte: var(--linea-fuerte);
+  --color-campo: var(--campo);
+  --color-hover: var(--hover);
+  --color-foco: var(--foco);
+  --color-ambar: var(--ambar);
+  --color-ambar-texto: var(--ambar-texto);
+  --color-ambar-tinte: var(--ambar-tinte);
+  --color-error: var(--error);
+  --radius-sm: 3px;
+  --radius-md: 4px;
+}
 
 @layer base {
+  html {
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    font-variant-numeric: tabular-nums;
+    scrollbar-color: var(--linea-fuerte) var(--fondo);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--fondo);
+    color: var(--texto);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  ::selection {
+    background: var(--seleccion);
+    color: var(--seleccion-texto);
+  }
+
+  input,
+  textarea {
+    caret-color: var(--texto);
+  }
+
   :focus-visible {
-    outline: 2px solid currentColor;
+    outline: 2px solid var(--foco);
     outline-offset: 2px;
+  }
+
+  /* Los controles de formulario se corrigen aquí una sola vez. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="checkbox"]:not([aria-disabled="true"]),
+  summary,
+  label[for],
+  a[href] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -14,5 +123,31 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+@layer components {
+  /* Fila encendida: tinte ámbar de fila completa que se apaga en 200 ms. */
+  .fila-web > td {
+    background: transparent;
+    border-top: 1px solid var(--linea);
+    transition: background-color 200ms ease-out, border-color 200ms ease-out;
+  }
+
+  .fila-web[data-sin-ver="true"] > td {
+    background: var(--ambar-tinte);
+    border-top-color: var(--ambar);
+  }
+
+  .bloque-web {
+    border: 1px solid var(--linea);
+    background: var(--panel);
+    border-radius: 4px;
+    transition: background-color 200ms ease-out, border-color 200ms ease-out;
+  }
+
+  .bloque-web[data-sin-ver="true"] {
+    background: color-mix(in srgb, var(--ambar-tinte), var(--panel));
+    border-color: var(--ambar);
   }
 }

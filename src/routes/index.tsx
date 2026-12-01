@@ -1,14 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { getEspacio } from "@/server/ui/ui-functions";
 
+/** La raíz no tiene pantalla: lleva a las webs o, sin sesión, al acceso. */
 export const Route = createFileRoute("/")({
-  component: Inicio,
+  beforeLoad: async () => {
+    const resultado = await getEspacio();
+    throw redirect(resultado.ok ? { to: "/webs" } : { to: "/acceder" });
+  },
 });
-
-function Inicio() {
-  return (
-    <main className="mx-auto max-w-3xl p-6">
-      <h1 className="text-2xl font-semibold">Atalaya</h1>
-      <p className="mt-2">Panel de seguimiento de webs, SEO, analítica y campañas.</p>
-    </main>
-  );
-}
