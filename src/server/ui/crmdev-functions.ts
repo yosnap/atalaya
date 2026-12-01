@@ -3,7 +3,7 @@ import { z } from "zod";
 import { crmdevAccountInputSchema } from "../../shared/crmdev-schema";
 import { esGestorDeEspacio } from "../../shared/roles";
 import type { CrmdevEstadoUi, CrmdevListadoUi, CrmdevProyectoVinculadoUi, CrmdevVinculoUi } from "../../shared/ui-contract";
-import { getCrmdevState, listCrmdevAll, saveCrmdevAccount, setCrmdevEnabled } from "../connectors/crmdev/account";
+import { getCrmdevState, getCrmdevVersion, listCrmdevAll, saveCrmdevAccount, setCrmdevEnabled } from "../connectors/crmdev/account";
 import { linkCrmdevProject, unlinkCrmdevProject, vinculoDe } from "../connectors/crmdev/link";
 import { crmdevListCache } from "../connectors/crmdev/list-cache";
 import { getCrmdevDeps } from "../connectors/crmdev/runtime";
@@ -69,11 +69,15 @@ export const listarCrmdev = createServerFn({ method: "GET" }).handler(() =>
   runUi<CrmdevListadoUi>("crmdev.listar", {}, async () => {
     const sesion = await requireSesionDePanel();
     const deps = await getCrmdevDeps();
-    // Una sola petición en vuelo por espacio y resultado reutilizado 60 s; se invalida al guardar o apagar la cuenta.
-    return crmdevListCache.obtener(sesion.workspaceId, async () => {
+    // Una sola petición en vuelo por espacio y resultado reutilizado 60 s mientras la versión de la cuenta no cambie.
+    const cargar = async (): Promise<CrmdevListadoUi> => {
       const { clientes, proyectos } = await listCrmdevAll(deps, sesion.workspaceId);
       return { clientes: clientes.items, proyectos: proyectos.items, posiblesMas: clientes.posiblesMas || proyectos.posiblesMas };
-    });
+    };
+    // La clave de la caché incluye la versión de la cuenta: un cambio hecho desde otro proceso no sirve el listado viejo.
+    // Sin cuenta activa no hay caché y la lectura falla como siempre por el cerrojo del conector.
+    const version = await getCrmdevVersion(deps, sesion.workspaceId);
+    return version === null ? cargar() : crmdevListCache.obtener(sesion.workspaceId, version, cargar);
   }),
 );
 

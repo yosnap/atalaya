@@ -63,6 +63,15 @@ export async function getCrmdevState(deps: CrmdevDeps, workspaceId: string): Pro
 }
 
 /**
+ * Versión de la cuenta de CRMDev (id y `updatedAt`) para ligar cachés a ella; cambia al guardar, reconectar o
+ * apagar, también desde otro proceso. `null` si no hay cuenta o no está activa: entonces no se cachea nada.
+ */
+export async function getCrmdevVersion(deps: CrmdevDeps, workspaceId: string): Promise<string | null> {
+  const cuenta = await cuentaDe(deps.getData(workspaceId));
+  return estaActiva(cuenta) ? `${cuenta.id}:${cuenta.updatedAt.getTime()}` : null;
+}
+
+/**
  * Cliente de CRMDev de un espacio. Con la cuenta ausente, apagada o sin credenciales no se hace ninguna petición:
  * el cerrojo se comprueba antes de leer la clave y antes de cada salida.
  */

@@ -106,5 +106,6 @@ Aplicadas sobre la rama `feat/0.2.0-analiticas-lectura`. Verificación local: `b
 - Rechazo rápido del flujo (B7): `ConnectorRequest` admite `signal`, `safeFetchTransport` lo combina con el plazo y el cliente corta la petición del flujo en el `finally` cuando no llegó a abrirse. Limitación: los fallos de transporte ya rechazaban al instante; el caso que se cubre es un flujo abierto que no envía nada, que ahora se corta al terminar la llamada y no solo al vencer el plazo.
 - Errores silenciosos: los dos `.catch(() => undefined)` (`registrarFallo` en `engine.ts` y la liberación de la solicitud en `collect.ts`) registran ahora un `warn` con pino, con espacio, web, fuente e identificadores, sin credenciales.
 - B3 (concurrencia de las colas): sin cambios. No se prevé subir la concurrencia; si se hiciera, habría que revisar el reparto de conexiones y el bloqueo por web y fuente.
+- Caché del listado de CRMDev: la clave incluye ahora la versión de la cuenta (id y `updatedAt`, leídos de la base antes de consultar la caché); un cambio hecho desde otro proceso ya no sirve el listado viejo, y con la cuenta apagada o ausente no se cachea. Prueba de Vitest del cambio de versión.
 
-Pendiente: la suite e2e no se ha podido ejecutar. El puerto 3060 está ocupado por un `vite dev` (PID 75696) del propio proyecto y Playwright usa `reuseExistingServer: false`; no se ha parado ese proceso por indicación expresa.
+Suite e2e: 41 de 41 en verde tras ligar la caché de CRMDev a la versión de la cuenta.

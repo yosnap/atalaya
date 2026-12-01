@@ -7,6 +7,8 @@ interface Entrada {
   /** Petición en vuelo: las llamadas simultáneas del espacio esperan a esta misma. */
   enVuelo?: Promise<CrmdevListadoUi>;
   valor?: CrmdevListadoUi;
+  /** Versión de la cuenta con la que se pidió o guardó el listado. */
+  version?: string;
   caducaEn: number;
   /** Sube con cada invalidación: un resultado de una generación anterior no se guarda. */
   generacion: number;
@@ -14,7 +16,8 @@ interface Entrada {
 
 /**
  * Caché breve en memoria del listado de CRMDev, por espacio: como mucho una petición en vuelo por espacio y
- * resultado reutilizable unos segundos. Solo guarda aciertos; un fallo no se cachea. Se invalida al guardar
+ * resultado reutilizable unos segundos, ligado a la versión de la cuenta (id y `updatedAt`): si la cuenta
+ * cambia desde otro proceso, el listado anterior no se sirve. Solo guarda aciertos; un fallo no se cachea. Se invalida al guardar
  * o apagar la cuenta. Vive en el proceso web (un solo contenedor), no se comparte.
  */
 export function createCrmdevListCache(ttlMs = CRMDEV_LIST_TTL_MS, reloj: () => number = Date.now) {
@@ -28,9 +31,18 @@ export function createCrmdevListCache(ttlMs = CRMDEV_LIST_TTL_MS, reloj: () => n
     return e;
   };
 
+  const reiniciar = (e: Entrada): void => {
+    e.generacion += 1;
+    e.valor = undefined;
+    e.caducaEn = 0;
+    e.enVuelo = undefined;
+  };
+
   return {
-    obtener(espacio: string, cargar: () => Promise<CrmdevListadoUi>): Promise<CrmdevListadoUi> {
+    obtener(espacio: string, version: string, cargar: () => Promise<CrmdevListadoUi>): Promise<CrmdevListadoUi> {
       const e = entradaDe(espacio);
+      if (e.version !== version) reiniciar(e);
+      e.version = version;
       if (e.valor && reloj() < e.caducaEn) return Promise.resolve(e.valor);
       if (e.enVuelo) return e.enVuelo;
       const generacion = e.generacion;
@@ -51,10 +63,7 @@ export function createCrmdevListCache(ttlMs = CRMDEV_LIST_TTL_MS, reloj: () => n
     invalidar(espacio: string): void {
       const e = entradas.get(espacio);
       if (!e) return;
-      e.generacion += 1;
-      e.valor = undefined;
-      e.caducaEn = 0;
-      e.enVuelo = undefined;
+      reiniciar(e);
     },
   };
 }
