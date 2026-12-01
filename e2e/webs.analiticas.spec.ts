@@ -140,9 +140,11 @@ test("teclado: los filtros se manejan sin ratón y la tabla se abre con Enter", 
   await page.getByRole("option", { name: "Últimos 7 días" }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/periodo=7d/);
+  await expect(page.getByRole("heading", { level: 2, name: "Google Analytics 4" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
 
-  const alternar = page.getByRole("button", { name: "Ver como tabla" }).first();
-  await alternar.focus();
+  await page.getByRole("button", { name: "Ver como tabla" }).first().focus();
   await page.keyboard.press("Enter");
-  await expect(alternar).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("button", { name: "Ocultar tabla" })).toHaveCount(1);
+  await expect(page.getByRole("region", { name: /tabla de valores/ }).first()).toBeVisible();
 });

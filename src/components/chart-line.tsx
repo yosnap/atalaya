@@ -72,7 +72,7 @@ export function ChartLine({ titulo, series, anotaciones = [], unidad, altura = 2
         <Table2 aria-hidden="true" />
         {tabla ? "Ocultar tabla" : "Ver como tabla"}
       </Button>
-      <div id={idTabla} hidden={!tabla} className="mt-2 max-h-80 overflow-auto rounded-md border border-linea bg-panel">
+      <div id={idTabla} hidden={!tabla} tabIndex={tabla ? 0 : undefined} role="region" aria-label={`${titulo}: tabla de valores`} className="mt-2 max-h-80 overflow-auto rounded-md border border-linea bg-panel">
         {tabla ? (
           <table className="w-full border-collapse text-left">
             <caption className="sr-only">{titulo}: valores por día</caption>
