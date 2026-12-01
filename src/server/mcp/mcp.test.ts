@@ -157,7 +157,7 @@ describe("herramientas: registro, módulos y alcances", () => {
     await s.data.modules.setForSite(web.id, "seo", true);
     const cuerpo = await rpc(await callMcp(deps, mcpRequest(callToolMessage("seo_comprobar_web", { siteId: web.id }), { key: s.key })));
     expect(cuerpo.result.isError).toBeUndefined();
-    expect(salidas).toEqual([{ url: `https://${web.domain}/`, method: "GET" }]);
+    expect(salidas).toEqual([{ url: `https://${web.domain}/`, method: "GET", maxBytes: 2 * 1024 * 1024 }]);
     expect(cuerpo.result.structuredContent).toEqual({
       dominio: web.domain,
       estado: 200,

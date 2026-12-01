@@ -49,7 +49,7 @@ describe("ejecución con el rol del trabajador", () => {
     await s.data.modules.setForWorkspace("seo", true);
     await s.data.modules.setForSite(s.site.id, "seo", true);
     expect(await processJob(comprobarWebJob, { workspaceId: s.workspaceId, siteId: s.site.id }, contexto)).toBe("procesado");
-    expect(salidas).toEqual([{ url: `https://${s.site.domain}/`, method: "GET" }]);
+    expect(salidas).toEqual([{ url: `https://${s.site.domain}/`, method: "GET", maxBytes: 2 * 1024 * 1024 }]);
   });
 
   it("una web de otro espacio no se comprueba", async () => {

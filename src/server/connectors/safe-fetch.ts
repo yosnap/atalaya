@@ -1,10 +1,16 @@
 import { lookup as resolverNombre } from "node:dns";
 import { request } from "node:https";
 import { BlockList, isIP, type LookupFunction } from "node:net";
-import type { ConnectorRequest, ConnectorResponse, ConnectorTransport } from "./connector";
+import {
+  MAX_REQUEST_BODY_BYTES,
+  ResponseTooLargeError,
+  type ConnectorRequest,
+  type ConnectorResponse,
+  type ConnectorTransport,
+} from "./connector";
 
-const TIEMPO_MAXIMO_MS = 5000;
-const CUERPO_MAXIMO_BYTES = 64 * 1024;
+const TIEMPO_POR_DEFECTO_MS = 5000;
+const CUERPO_POR_DEFECTO_BYTES = 64 * 1024;
 
 /**
  * Redes que nunca son un destino público: «este equipo», privadas, bucle local, enlace local,
@@ -93,41 +99,46 @@ export const safeFetchTransport: ConnectorTransport = (peticion: ConnectorReques
     return Promise.reject(new Error("El destino es una dirección privada."));
   }
 
+  const tiempoMs = peticion.timeoutMs ?? TIEMPO_POR_DEFECTO_MS;
+  const maximo = peticion.maxBytes ?? CUERPO_POR_DEFECTO_BYTES;
+  if (peticion.body !== undefined && Buffer.byteLength(peticion.body) > MAX_REQUEST_BODY_BYTES) {
+    return Promise.reject(new Error("El cuerpo de la petición supera el máximo permitido."));
+  }
+  const cabecerasSalida: Record<string, string> = { "user-agent": "Atalaya/1.0 (+comprobacion-de-disponibilidad)", accept: "text/html,*/*;q=0.5" };
+  for (const [nombre, valor] of Object.entries(peticion.headers ?? {})) cabecerasSalida[nombre.toLowerCase()] = valor;
+  if (peticion.body !== undefined) cabecerasSalida["content-length"] = String(Buffer.byteLength(peticion.body));
+
   return new Promise((resolver, rechazar) => {
     const peticionHttp = request(
       url,
-      {
-        method: peticion.method ?? "GET",
-        lookup: lookupSeguro,
-        signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
-        headers: { "user-agent": "Atalaya/1.0 (+comprobacion-de-disponibilidad)", accept: "text/html,*/*;q=0.5" },
-      },
+      { method: peticion.method ?? "GET", lookup: lookupSeguro, signal: AbortSignal.timeout(tiempoMs), headers: cabecerasSalida },
       (respuesta) => {
+        const declarado = Number(respuesta.headers["content-length"]);
+        if (Number.isFinite(declarado) && declarado > maximo) {
+          respuesta.destroy();
+          return rechazar(new ResponseTooLargeError(maximo));
+        }
         const trozos: Buffer[] = [];
         let total = 0;
-        const terminar = () => {
-          const cuerpo = Buffer.concat(trozos).subarray(0, CUERPO_MAXIMO_BYTES).toString("utf8");
+        respuesta.on("data", (trozo: Buffer) => {
+          total += trozo.byteLength;
+          if (total > maximo) {
+            respuesta.removeAllListeners("data");
+            respuesta.destroy();
+            return rechazar(new ResponseTooLargeError(maximo));
+          }
+          trozos.push(trozo);
+        });
+        respuesta.on("end", () => {
           const cabeceras = Object.fromEntries(
             Object.entries(respuesta.headers).map(([nombre, valor]) => [nombre, Array.isArray(valor) ? valor.join(", ") : (valor ?? "")]),
           );
-          resolver({ status: respuesta.statusCode ?? 0, headers: cabeceras, body: cuerpo });
-        };
-        respuesta.on("data", (trozo: Buffer) => {
-          trozos.push(trozo);
-          total += trozo.byteLength;
-          if (total >= CUERPO_MAXIMO_BYTES) {
-            respuesta.removeAllListeners("data");
-            respuesta.destroy();
-            terminar();
-          }
+          resolver({ status: respuesta.statusCode ?? 0, headers: cabeceras, body: Buffer.concat(trozos).toString("utf8") });
         });
-        respuesta.on("end", terminar);
-        respuesta.on("error", (error) => {
-          if (total < CUERPO_MAXIMO_BYTES) rechazar(error);
-        });
+        respuesta.on("error", rechazar);
       },
     );
     peticionHttp.on("error", rechazar);
-    peticionHttp.end();
+    peticionHttp.end(peticion.body);
   });
 };

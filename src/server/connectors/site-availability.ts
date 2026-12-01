@@ -9,6 +9,8 @@ export interface SiteAvailability {
 }
 
 const MAX_TITULO = 200;
+/** La respuesta no se trunca: una portada mayor que esto falla con `ResponseTooLargeError`. */
+const MAX_PORTADA_BYTES = 2 * 1024 * 1024;
 
 /** Saca el título del HTML, sin interpretarlo, y lo acota. */
 function extractTitle(html: string): string | null {
@@ -28,7 +30,7 @@ export function createSiteAvailabilityConnector(deps: { db: Database; transport:
     id: "disponibilidad-web",
     module: "seo" as const,
     async check(scope: ConnectorScope, domain: string): Promise<SiteAvailability> {
-      const respuesta = await pedir(scope, { url: `https://${domain}/`, method: "GET" });
+      const respuesta = await pedir(scope, { url: `https://${domain}/`, method: "GET", maxBytes: MAX_PORTADA_BYTES });
       return { status: respuesta.status, externalTitle: extractTitle(respuesta.body) };
     },
   };
