@@ -1,0 +1,101 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { crmdevAccountInputSchema } from "../../shared/crmdev-schema";
+import { esGestorDeEspacio } from "../../shared/roles";
+import type { CrmdevEstadoUi, CrmdevListadoUi, CrmdevVinculoUi } from "../../shared/ui-contract";
+import { getCrmdevState, listCrmdevClients, listCrmdevProjects, saveCrmdevAccount, setCrmdevEnabled } from "../connectors/crmdev/account";
+import { linkCrmdevProject, unlinkCrmdevProject, vinculoDe } from "../connectors/crmdev/link";
+import { getCrmdevDeps } from "../connectors/crmdev/runtime";
+import { runUi } from "./run-ui";
+import { requireSesionDePanel } from "./session";
+import { ConexionPermissionError } from "./ui-errors";
+
+const entradaWeb = z.object({ siteId: z.uuid() });
+const entradaVinculo = entradaWeb.extend({ projectId: z.string().trim().min(1, "Elige un proyecto de la lista.").max(128) });
+const entradaApagado = z.object({ enabled: z.boolean() });
+
+async function gestorDeEspacio() {
+  const sesion = await requireSesionDePanel();
+  if (!esGestorDeEspacio(sesion.role)) throw new ConexionPermissionError();
+  return sesion;
+}
+
+const aEstadoUi = (e: Awaited<ReturnType<typeof getCrmdevState>>, puedeGestionar: boolean): CrmdevEstadoUi => ({
+  configurada: e.configurada,
+  url: e.url,
+  enabled: e.enabled,
+  status: e.status,
+  puedeGestionar,
+});
+
+/** Estado de la cuenta de CRMDev del espacio. La clave nunca sale del servidor. */
+export const getCrmdevEstado = createServerFn({ method: "GET" }).handler(() =>
+  runUi<CrmdevEstadoUi>("crmdev.estado", {}, async () => {
+    const sesion = await requireSesionDePanel();
+    return aEstadoUi(await getCrmdevState(await getCrmdevDeps(), sesion.workspaceId), esGestorDeEspacio(sesion.role));
+  }),
+);
+
+/** Guarda la dirección y la clave tras comprobar que CRMDev las acepta. Cambiar la dirección exige pegar la clave de nuevo. */
+export const guardarCrmdev = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data }) =>
+    // La clave no entra en el contexto del registro: solo la dirección.
+    runUi<CrmdevEstadoUi>("crmdev.guardar", {}, async () => {
+      const entrada = crmdevAccountInputSchema.parse(data);
+      const sesion = await gestorDeEspacio();
+      const estado = await saveCrmdevAccount(await getCrmdevDeps(), { workspaceId: sesion.workspaceId, userId: sesion.userId, url: entrada.url, key: entrada.key });
+      return aEstadoUi(estado, true);
+    }),
+  );
+
+/** Enciende o apaga la cuenta; apagada, Atalaya no hace ninguna petición a CRMDev. */
+export const cambiarCrmdev = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entradaApagado.parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi<CrmdevEstadoUi>("crmdev.cambiar", entrada, async () => {
+      const sesion = await gestorDeEspacio();
+      return aEstadoUi(await setCrmdevEnabled(await getCrmdevDeps(), { workspaceId: sesion.workspaceId, enabled: entrada.enabled }), true);
+    }),
+  );
+
+/** Clientes y proyectos de CRMDev para los selectores. Datos de fuera: solo se muestran, nunca se interpretan. */
+export const listarCrmdev = createServerFn({ method: "GET" }).handler(() =>
+  runUi<CrmdevListadoUi>("crmdev.listar", {}, async () => {
+    const sesion = await requireSesionDePanel();
+    const deps = await getCrmdevDeps();
+    const [clientes, proyectos] = await Promise.all([listCrmdevClients(deps, sesion.workspaceId), listCrmdevProjects(deps, sesion.workspaceId)]);
+    return { clientes: clientes.items, proyectos: proyectos.items, posiblesMas: clientes.posiblesMas || proyectos.posiblesMas };
+  }),
+);
+
+/** Vínculo guardado de una web con CRMDev: no consulta a CRMDev, así que funciona con CRMDev caído. */
+export const getVinculoCrmdev = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entradaWeb.parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi<CrmdevVinculoUi | null>("crmdev.vinculo", entrada, async () => {
+      const { data } = await requireSesionDePanel();
+      const web = await data.sites.get(entrada.siteId);
+      return web ? vinculoDe(web.externalRefs) : null;
+    }),
+  );
+
+export const vincularCrmdev = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data }) =>
+    runUi<CrmdevVinculoUi>("crmdev.vincular", {}, async () => {
+      const entrada = entradaVinculo.parse(data);
+      const sesion = await gestorDeEspacio();
+      return linkCrmdevProject(await getCrmdevDeps(), { workspaceId: sesion.workspaceId, siteId: entrada.siteId, projectId: entrada.projectId });
+    }),
+  );
+
+export const desvincularCrmdev = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entradaWeb.parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi("crmdev.desvincular", entrada, async () => {
+      const sesion = await gestorDeEspacio();
+      await unlinkCrmdevProject(await getCrmdevDeps(), { workspaceId: sesion.workspaceId, siteId: entrada.siteId });
+      return { desvinculada: true };
+    }),
+  );

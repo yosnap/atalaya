@@ -11,6 +11,7 @@ export type CodigoErrorUi =
   | "dominio_duplicado"
   | "referencia_duplicada"
   | "no_encontrada"
+  | "crmdev_no_disponible"
   | "interno";
 
 /** Error que ve la interfaz: mensaje concreto para la persona; el detalle técnico va al registro. */
@@ -173,4 +174,39 @@ export interface AnaliticasUi {
   series: SerieMetricaUi[];
   desgloses: DesgloseUi[];
   anotaciones: { dia: string; texto: string }[];
+}
+
+/** Estado de la cuenta de CRMDev del espacio: la URL sí, la clave nunca. */
+export interface CrmdevEstadoUi {
+  configurada: boolean;
+  url: string | null;
+  enabled: boolean;
+  status: string | null;
+  puedeGestionar: boolean;
+}
+
+export interface CrmdevOpcionUi {
+  id: string;
+  name: string;
+}
+
+export interface CrmdevProyectoUi extends CrmdevOpcionUi {
+  status: string | null;
+  clientId: string | null;
+}
+
+/** Clientes y proyectos de CRMDev; `posiblesMas` avisa de que se llegó al tope pedido y puede haber más. */
+export interface CrmdevListadoUi {
+  clientes: CrmdevOpcionUi[];
+  proyectos: CrmdevProyectoUi[];
+  posiblesMas: boolean;
+}
+
+/** Vínculo guardado de una web con CRMDev: los nombres son los últimos leídos, con su fecha (ISO, UTC). */
+export interface CrmdevVinculoUi {
+  clientId: string | null;
+  clientName: string | null;
+  projectId: string;
+  projectName: string | null;
+  nameAt: string | null;
 }

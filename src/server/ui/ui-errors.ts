@@ -1,6 +1,9 @@
 import { ZodError } from "zod";
 import { ApiKeyNotFoundError, KeyPermissionError } from "../auth/api-keys";
-import { ModuleDisabledError } from "../connectors/connector";
+import { ConnectorInactiveError, ModuleDisabledError } from "../connectors/connector";
+import { CrmdevKeyRequiredError } from "../connectors/crmdev/account";
+import { CrmdevError } from "../connectors/crmdev/client";
+import { CrmdevSelectionError } from "../connectors/crmdev/link";
 import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError } from "../connectors/source-reader";
 import { ClarityError } from "../sources/clarity/link";
 import { CloudflareError } from "../sources/cloudflare/zones";
@@ -126,6 +129,21 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof GoogleResourceError || error instanceof CloudflareError || error instanceof ClarityError) {
     return { nivel: "warn", error: { code: "validacion", message: error.message } };
+  }
+  if (error instanceof CrmdevKeyRequiredError) {
+    return { nivel: "warn", error: { code: "validacion", message: "Revisa los campos marcados y vuelve a intentarlo.", fields: { key: ["Pega de nuevo la clave de CRMDev: al cambiar la dirección hay que volver a introducirla."] } } };
+  }
+  if (error instanceof CrmdevSelectionError) {
+    return { nivel: "warn", error: { code: "validacion", message: "Revisa los campos marcados y vuelve a intentarlo.", fields: { projectId: ["Ese proyecto ya no existe en CRMDev. Recarga la lista y elige otro."] } } };
+  }
+  if (error instanceof CrmdevError) {
+    if (error.code === "clave_invalida") {
+      return { nivel: "warn", error: { code: "validacion", message: "CRMDev ha rechazado la clave.", fields: { key: ["CRMDev ha rechazado la clave. Comprueba que es una clave de API vigente y vuelve a pegarla."] } } };
+    }
+    return { nivel: "warn", error: { code: "crmdev_no_disponible", message: "CRMDev no responde o ha devuelto algo inesperado. Inténtalo de nuevo en unos minutos." } };
+  }
+  if (error instanceof ConnectorInactiveError) {
+    return { nivel: "warn", error: { code: "crmdev_no_disponible", message: "CRMDev no está conectado o está apagado en este espacio. Configúralo en las conexiones." } };
   }
   if (error instanceof ModuleDisabledError) {
     return { nivel: "warn", error: { code: "validacion", message: "El módulo de analíticas está apagado en este espacio o en esta web. Actívalo para listar o enlazar recursos." } };
