@@ -7,6 +7,7 @@ import { CloudflareError } from "../sources/cloudflare/zones";
 import { GoogleResourceError } from "../sources/google/resources";
 import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "../db";
 import { ConnectionNotFoundError, ProviderAccountNotFoundError } from "../db/errors";
+import { AlertItemNotFoundError, BuiltinRuleError } from "../db/repositories/alerts";
 import { fieldsFromZod } from "../http/api-error";
 import type { ErrorUi } from "../../shared/ui-contract";
 
@@ -23,6 +24,22 @@ export class ConexionPermissionError extends Error {
   constructor() {
     super("Solo el propietario y los administradores pueden gestionar las conexiones.");
     this.name = "ConexionPermissionError";
+  }
+}
+
+/** El rol del usuario no permite escribir objetivos, reglas ni anotaciones. */
+export class AnaliticasPermissionError extends Error {
+  constructor() {
+    super("Solo el propietario y los administradores pueden cambiar objetivos, reglas y anotaciones.");
+    this.name = "AnaliticasPermissionError";
+  }
+}
+
+/** El módulo de analíticas está apagado: las lecturas salen vacías y no se escribe nada. */
+export class ModuloApagadoError extends Error {
+  constructor() {
+    super("El módulo de analíticas está apagado.");
+    this.name = "ModuloApagadoError";
   }
 }
 
@@ -94,6 +111,18 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
       nivel: "warn",
       error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden gestionar las conexiones." },
     };
+  }
+  if (error instanceof AnaliticasPermissionError) {
+    return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden cambiar objetivos, reglas y anotaciones." } };
+  }
+  if (error instanceof ModuloApagadoError) {
+    return { nivel: "warn", error: { code: "validacion", message: "El módulo de analíticas está apagado en esta web. Actívalo para guardar cambios." } };
+  }
+  if (error instanceof AlertItemNotFoundError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Ese elemento ya no existe en este espacio. Recarga la lista para ver el estado actual." } };
+  }
+  if (error instanceof BuiltinRuleError) {
+    return { nivel: "warn", error: { code: "validacion", message: "Una regla incorporada solo se puede pausar o reactivar." } };
   }
   if (error instanceof GoogleResourceError || error instanceof CloudflareError || error instanceof ClarityError) {
     return { nivel: "warn", error: { code: "validacion", message: error.message } };

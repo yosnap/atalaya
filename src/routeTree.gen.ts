@@ -21,8 +21,12 @@ import { Route as PanelWebsNuevaRouteImport } from './routes/_panel/webs/nueva'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
 import { Route as PanelWebsWebIdIndexRouteImport } from './routes/_panel/webs/$webId/index'
+import { Route as PanelWebsWebIdAlertasRouteImport } from './routes/_panel/webs/$webId/alertas'
 import { Route as PanelWebsWebIdAnaliticasRouteImport } from './routes/_panel/webs/$webId/analiticas'
+import { Route as PanelWebsWebIdAnotacionesRouteImport } from './routes/_panel/webs/$webId/anotaciones'
 import { Route as PanelWebsWebIdConexionesRouteImport } from './routes/_panel/webs/$webId/conexiones'
+import { Route as PanelWebsWebIdEtiquetasRouteImport } from './routes/_panel/webs/$webId/etiquetas'
+import { Route as PanelWebsWebIdObjetivosRouteImport } from './routes/_panel/webs/$webId/objetivos'
 import { Route as ApiConexionesGoogleCallbackRouteImport } from './routes/api/conexiones/google/callback'
 import { Route as ApiConexionesGoogleIniciarRouteImport } from './routes/api/conexiones/google/iniciar'
 
@@ -85,10 +89,21 @@ const PanelWebsWebIdIndexRoute = PanelWebsWebIdIndexRouteImport.update({
   path: '/',
   getParentRoute: () => PanelWebsWebIdRouteRoute,
 } as any)
+const PanelWebsWebIdAlertasRoute = PanelWebsWebIdAlertasRouteImport.update({
+  id: '/alertas',
+  path: '/alertas',
+  getParentRoute: () => PanelWebsWebIdRouteRoute,
+} as any)
 const PanelWebsWebIdAnaliticasRoute =
   PanelWebsWebIdAnaliticasRouteImport.update({
     id: '/analiticas',
     path: '/analiticas',
+    getParentRoute: () => PanelWebsWebIdRouteRoute,
+  } as any)
+const PanelWebsWebIdAnotacionesRoute =
+  PanelWebsWebIdAnotacionesRouteImport.update({
+    id: '/anotaciones',
+    path: '/anotaciones',
     getParentRoute: () => PanelWebsWebIdRouteRoute,
   } as any)
 const PanelWebsWebIdConexionesRoute =
@@ -97,6 +112,16 @@ const PanelWebsWebIdConexionesRoute =
     path: '/conexiones',
     getParentRoute: () => PanelWebsWebIdRouteRoute,
   } as any)
+const PanelWebsWebIdEtiquetasRoute = PanelWebsWebIdEtiquetasRouteImport.update({
+  id: '/etiquetas',
+  path: '/etiquetas',
+  getParentRoute: () => PanelWebsWebIdRouteRoute,
+} as any)
+const PanelWebsWebIdObjetivosRoute = PanelWebsWebIdObjetivosRouteImport.update({
+  id: '/objetivos',
+  path: '/objetivos',
+  getParentRoute: () => PanelWebsWebIdRouteRoute,
+} as any)
 const ApiConexionesGoogleCallbackRoute =
   ApiConexionesGoogleCallbackRouteImport.update({
     id: '/api/conexiones/google/callback',
@@ -121,8 +146,12 @@ export interface FileRoutesByFullPath {
   '/api/v1/$': typeof ApiV1SplatRoute
   '/claves-de-api/': typeof PanelClavesDeApiIndexRoute
   '/webs/': typeof PanelWebsIndexRoute
+  '/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
+  '/webs/$webId/anotaciones': typeof PanelWebsWebIdAnotacionesRoute
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
+  '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
+  '/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
   '/api/conexiones/google/callback': typeof ApiConexionesGoogleCallbackRoute
   '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
   '/webs/$webId/': typeof PanelWebsWebIdIndexRoute
@@ -137,8 +166,12 @@ export interface FileRoutesByTo {
   '/api/v1/$': typeof ApiV1SplatRoute
   '/claves-de-api': typeof PanelClavesDeApiIndexRoute
   '/webs': typeof PanelWebsIndexRoute
+  '/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
+  '/webs/$webId/anotaciones': typeof PanelWebsWebIdAnotacionesRoute
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
+  '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
+  '/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
   '/api/conexiones/google/callback': typeof ApiConexionesGoogleCallbackRoute
   '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
   '/webs/$webId': typeof PanelWebsWebIdIndexRoute
@@ -156,8 +189,12 @@ export interface FileRoutesById {
   '/api/v1/$': typeof ApiV1SplatRoute
   '/_panel/claves-de-api/': typeof PanelClavesDeApiIndexRoute
   '/_panel/webs/': typeof PanelWebsIndexRoute
+  '/_panel/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/_panel/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
+  '/_panel/webs/$webId/anotaciones': typeof PanelWebsWebIdAnotacionesRoute
   '/_panel/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
+  '/_panel/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
+  '/_panel/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
   '/api/conexiones/google/callback': typeof ApiConexionesGoogleCallbackRoute
   '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
   '/_panel/webs/$webId/': typeof PanelWebsWebIdIndexRoute
@@ -175,8 +212,12 @@ export interface FileRouteTypes {
     | '/api/v1/$'
     | '/claves-de-api/'
     | '/webs/'
+    | '/webs/$webId/alertas'
     | '/webs/$webId/analiticas'
+    | '/webs/$webId/anotaciones'
     | '/webs/$webId/conexiones'
+    | '/webs/$webId/etiquetas'
+    | '/webs/$webId/objetivos'
     | '/api/conexiones/google/callback'
     | '/api/conexiones/google/iniciar'
     | '/webs/$webId/'
@@ -191,8 +232,12 @@ export interface FileRouteTypes {
     | '/api/v1/$'
     | '/claves-de-api'
     | '/webs'
+    | '/webs/$webId/alertas'
     | '/webs/$webId/analiticas'
+    | '/webs/$webId/anotaciones'
     | '/webs/$webId/conexiones'
+    | '/webs/$webId/etiquetas'
+    | '/webs/$webId/objetivos'
     | '/api/conexiones/google/callback'
     | '/api/conexiones/google/iniciar'
     | '/webs/$webId'
@@ -209,8 +254,12 @@ export interface FileRouteTypes {
     | '/api/v1/$'
     | '/_panel/claves-de-api/'
     | '/_panel/webs/'
+    | '/_panel/webs/$webId/alertas'
     | '/_panel/webs/$webId/analiticas'
+    | '/_panel/webs/$webId/anotaciones'
     | '/_panel/webs/$webId/conexiones'
+    | '/_panel/webs/$webId/etiquetas'
+    | '/_panel/webs/$webId/objetivos'
     | '/api/conexiones/google/callback'
     | '/api/conexiones/google/iniciar'
     | '/_panel/webs/$webId/'
@@ -313,6 +362,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelWebsWebIdIndexRouteImport
       parentRoute: typeof PanelWebsWebIdRouteRoute
     }
+    '/_panel/webs/$webId/alertas': {
+      id: '/_panel/webs/$webId/alertas'
+      path: '/alertas'
+      fullPath: '/webs/$webId/alertas'
+      preLoaderRoute: typeof PanelWebsWebIdAlertasRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
     '/_panel/webs/$webId/analiticas': {
       id: '/_panel/webs/$webId/analiticas'
       path: '/analiticas'
@@ -320,11 +376,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelWebsWebIdAnaliticasRouteImport
       parentRoute: typeof PanelWebsWebIdRouteRoute
     }
+    '/_panel/webs/$webId/anotaciones': {
+      id: '/_panel/webs/$webId/anotaciones'
+      path: '/anotaciones'
+      fullPath: '/webs/$webId/anotaciones'
+      preLoaderRoute: typeof PanelWebsWebIdAnotacionesRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
     '/_panel/webs/$webId/conexiones': {
       id: '/_panel/webs/$webId/conexiones'
       path: '/conexiones'
       fullPath: '/webs/$webId/conexiones'
       preLoaderRoute: typeof PanelWebsWebIdConexionesRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
+    '/_panel/webs/$webId/etiquetas': {
+      id: '/_panel/webs/$webId/etiquetas'
+      path: '/etiquetas'
+      fullPath: '/webs/$webId/etiquetas'
+      preLoaderRoute: typeof PanelWebsWebIdEtiquetasRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
+    '/_panel/webs/$webId/objetivos': {
+      id: '/_panel/webs/$webId/objetivos'
+      path: '/objetivos'
+      fullPath: '/webs/$webId/objetivos'
+      preLoaderRoute: typeof PanelWebsWebIdObjetivosRouteImport
       parentRoute: typeof PanelWebsWebIdRouteRoute
     }
     '/api/conexiones/google/callback': {
@@ -345,14 +422,22 @@ declare module '@tanstack/react-router' {
 }
 
 interface PanelWebsWebIdRouteRouteChildren {
+  PanelWebsWebIdAlertasRoute: typeof PanelWebsWebIdAlertasRoute
   PanelWebsWebIdAnaliticasRoute: typeof PanelWebsWebIdAnaliticasRoute
+  PanelWebsWebIdAnotacionesRoute: typeof PanelWebsWebIdAnotacionesRoute
   PanelWebsWebIdConexionesRoute: typeof PanelWebsWebIdConexionesRoute
+  PanelWebsWebIdEtiquetasRoute: typeof PanelWebsWebIdEtiquetasRoute
+  PanelWebsWebIdObjetivosRoute: typeof PanelWebsWebIdObjetivosRoute
   PanelWebsWebIdIndexRoute: typeof PanelWebsWebIdIndexRoute
 }
 
 const PanelWebsWebIdRouteRouteChildren: PanelWebsWebIdRouteRouteChildren = {
+  PanelWebsWebIdAlertasRoute: PanelWebsWebIdAlertasRoute,
   PanelWebsWebIdAnaliticasRoute: PanelWebsWebIdAnaliticasRoute,
+  PanelWebsWebIdAnotacionesRoute: PanelWebsWebIdAnotacionesRoute,
   PanelWebsWebIdConexionesRoute: PanelWebsWebIdConexionesRoute,
+  PanelWebsWebIdEtiquetasRoute: PanelWebsWebIdEtiquetasRoute,
+  PanelWebsWebIdObjetivosRoute: PanelWebsWebIdObjetivosRoute,
   PanelWebsWebIdIndexRoute: PanelWebsWebIdIndexRoute,
 }
 

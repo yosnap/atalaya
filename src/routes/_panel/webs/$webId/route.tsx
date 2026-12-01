@@ -36,7 +36,7 @@ function FichaLayout() {
       )}
       {web ? (
         <>
-          <nav aria-label="Secciones de la web" className="mt-4 flex gap-1 border-b border-linea">
+          <nav aria-label="Secciones de la web" className="mt-4 flex gap-1 overflow-x-auto border-b border-linea">
             <Link to="/webs/$webId" params={{ webId }} search={{ fuente: undefined }} activeOptions={{ exact: true }} className={PESTANA}>
               Resumen
             </Link>
@@ -45,6 +45,18 @@ function FichaLayout() {
             </Link>
             <Link to="/webs/$webId/analiticas" params={{ webId }} search={{ periodo: undefined, fuente: undefined, comparar: undefined }} className={PESTANA}>
               Analíticas
+            </Link>
+            <Link to="/webs/$webId/etiquetas" params={{ webId }} search={{ pestana: undefined }} className={PESTANA}>
+              Etiquetas
+            </Link>
+            <Link to="/webs/$webId/alertas" params={{ webId }} search={{ estado: undefined }} className={PESTANA}>
+              Alertas
+            </Link>
+            <Link to="/webs/$webId/objetivos" params={{ webId }} className={PESTANA}>
+              Objetivos
+            </Link>
+            <Link to="/webs/$webId/anotaciones" params={{ webId }} className={PESTANA}>
+              Anotaciones
             </Link>
           </nav>
           <div className="mt-6">

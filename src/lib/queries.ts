@@ -1,5 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { unwrap } from "@/lib/app-error";
+import { getAlertasWeb, getAnotacionesWeb, getEtiquetasWeb, getObjetivosWeb } from "@/server/ui/alertas-functions";
+import type { EstadoAlertas } from "@/shared/alertas-ui";
 import { getAnaliticasWeb } from "@/server/ui/analiticas-functions";
 import { getConexionesWeb, getFichaWeb } from "@/server/ui/ficha-functions";
 import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
@@ -41,3 +43,15 @@ export const analiticasQuery = (siteId: string, periodo: Periodo, fuente: Fuente
     queryKey: ["analiticas", siteId, periodo, fuente, comparar],
     queryFn: async () => unwrap(await getAnaliticasWeb({ data: { siteId, periodo, fuente, comparar } })),
   });
+
+export const etiquetasQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["etiquetas", siteId], queryFn: async () => unwrap(await getEtiquetasWeb({ data: { siteId } })) });
+
+export const alertasQuery = (siteId: string, estado: EstadoAlertas) =>
+  queryOptions({ queryKey: ["alertas", siteId, estado], queryFn: async () => unwrap(await getAlertasWeb({ data: { siteId, estado } })) });
+
+export const objetivosQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["objetivos", siteId], queryFn: async () => unwrap(await getObjetivosWeb({ data: { siteId } })) });
+
+export const anotacionesQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["anotaciones", siteId], queryFn: async () => unwrap(await getAnotacionesWeb({ data: { siteId } })) });
