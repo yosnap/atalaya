@@ -34,6 +34,10 @@ export class NotFoundError extends SourceError {
 export class ApiDisabledError extends SourceError {
   readonly code = "api_desactivada";
 }
+/** Presupuesto diario de peticiones de la fuente agotado (Clarity): repetir hoy no lo arregla, así que no se reintenta. */
+export class DailyBudgetExhaustedError extends SourceError {
+  readonly code = "presupuesto_agotado";
+}
 /** La base de día de la fuente cambió (p. ej. zona horaria de GA4): no se mezclan días de bases distintas. */
 export class DayBasisChangedError extends SourceError {
   readonly code = "zona_horaria_cambiada";

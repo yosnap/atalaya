@@ -10,6 +10,7 @@ import { isoDay } from "../../../shared/sync-schema";
 import { crearDepurador } from "../../redact";
 import type { Database } from "../connection";
 import { SiteNotFoundError, findPgError } from "../errors";
+import { connection } from "../schema/core";
 import { syncJob } from "../schema/analytics";
 
 export interface SyncJobSummary {
@@ -74,7 +75,16 @@ export function createSyncJobsRepository(db: Database, workspaceId: string) {
         const [fila] = await db.insert(syncJob).values({ workspaceId, ...valido }).returning(columnas);
         return fila as SyncJobSummary;
       } catch (error) {
-        if (findPgError(error)?.code === "23503") throw new SiteNotFoundError();
+        const fallo = findPgError(error);
+        if (fallo?.code === "23503") throw new SiteNotFoundError();
+        // La foto diaria es única por web, fuente y día: repetir la lectura del día devuelve el registro que ya existe.
+        if (fallo?.code === "23505" && fallo.constraint === "sync_job_foto_dia_uq" && valido.kind === "foto") {
+          const [existente] = await db
+            .select(columnas)
+            .from(syncJob)
+            .where(and(eq(syncJob.workspaceId, workspaceId), eq(syncJob.siteId, valido.siteId), eq(syncJob.source, valido.source), eq(syncJob.kind, "foto"), eq(syncJob.rangeFrom, valido.rangeFrom)));
+          if (existente) return existente as SyncJobSummary;
+        }
         throw error;
       }
     },
@@ -98,6 +108,19 @@ export function createSyncJobsRepository(db: Database, workspaceId: string) {
         .orderBy(desc(syncJob.createdAt), asc(syncJob.id))
         .limit(filtro.limit ?? 100);
       return filas as SyncJobSummary[];
+    },
+
+    /**
+     * Intentos de lectura de Clarity iniciados desde `desde` por todas las webs del espacio que comparten el
+     * mismo proyecto (mismo `resource_id`): es el consumo de su cuota diaria de peticiones.
+     */
+    async clarityAttemptsSince(resourceId: string, desde: Date): Promise<number> {
+      const [fila] = await db
+        .select({ total: sql<number>`coalesce(sum(${syncJob.attempts}), 0)::int` })
+        .from(syncJob)
+        .innerJoin(connection, and(eq(connection.workspaceId, syncJob.workspaceId), eq(connection.siteId, syncJob.siteId), eq(connection.source, syncJob.source)))
+        .where(and(eq(syncJob.workspaceId, workspaceId), eq(syncJob.source, "clarity"), eq(connection.resourceId, resourceId), sql`${syncJob.startedAt} >= ${desde}`));
+      return fila?.total ?? 0;
     },
 
     /** Marca el intento en curso y cuenta el intento. Un trabajo ya completado no se reabre. */

@@ -6,6 +6,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ### Añadido
 
+- Lector diario de Clarity: una foto por web y día (ventana de 24 h por página y dispositivo) con clics muertos, clics de rabia, vueltas atrás rápidas, scroll y sesiones. La fecha es el día UTC anterior al de la lectura; sin historial previo. Presupuesto fijo de 8 intentos al día por proyecto, compartido entre webs, sin reintentos al agotarse. Alta y baja con token. Repetir el registro de la foto de un día devuelve el existente.
 - Esquema de conexiones y sincronización (migración `0005_esquema-conexiones-y-sincronizacion`): `provider_account`, `oauth_state`, `workspace_setting`, `sync_request` y `sync_job`, y `connection` ampliada con cuenta, recurso, base de día y estado de la última lectura. Unicidad `(site_id, source)` y lista cerrada de fuentes.
 - Cifrado con contexto de cuenta (AAD propio) y rotación de la clave maestra sobre conexiones y cuentas.
 - Permisos por rol de las tablas nuevas. El trabajador puede borrar y reemplazar filas de `metric_daily`. La web ya no puede borrar conexiones.

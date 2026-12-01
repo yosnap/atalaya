@@ -46,7 +46,7 @@ export const READ_ENDPOINTS: readonly ReadEndpoint[] = [
   endpoint("cloudflare.verify", "api.cloudflare.com", "GET", "/client/v4/user/tokens/verify", "/client/v4/user/tokens/verify", 10_000, 16 * KB),
   endpoint("cloudflare.zones", "api.cloudflare.com", "GET", "/client/v4/zones", "/client/v4/zones", 10_000, 512 * KB),
   endpoint("cloudflare.graphql", "api.cloudflare.com", "POST", "/client/v4/graphql", "/client/v4/graphql", 20_000, 2 * MB),
-  endpoint("clarity.liveInsights", "www.clarity.ms", "GET", "/export-data/api/v1/project-live-insights", "/export-data/api/v1/project-live-insights", 20_000, MB),
+  endpoint("clarity.liveInsights", "www.clarity.ms", "GET", "/export-data/api/v1/project-live-insights", "/export-data/api/v1/project-live-insights", 20_000, 4 * MB),
 ];
 
 /** Llamada de lectura que no está en la lista cerrada: no se hizo ninguna petición. */
