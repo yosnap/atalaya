@@ -6,12 +6,13 @@
 |---|---|
 | Versión | 0.1.0 (se sube al final de la rama, antes de integrar en `develop`) |
 | Rama | `feat/0.1.0-nucleo-api-claves-mcp` |
-| Estado | ✅ Terminada e integrada (sin la interfaz, que sale como 0.1.1) |
+| Estado | ✅ Terminada e integrada, sin la interfaz. La 0.1.1 salió como versión de correcciones, así que el número de versión de la interfaz está por decidir con Paulo |
 | Inicio | 30/11/2026 |
 | Fin | 01/12/2026 |
 | Commits | Rama `feat/0.1.0-nucleo-api-claves-mcp`; versión `5514453`; merge en `develop` `8cc701b`; merge en `main` `8b245f0`; tag `v0.1.0` |
 | Informes | [Red team del plan](../reports/261130-2245-redteam-plan-fase-0.md) (24 hallazgos; correcciones aplicadas al plan el 30/11/2026); [Predict del plan](../reports/261130-2330-predict-plan-fase-0.md) (veredicto CAUTION; cinco correcciones de especificación aplicadas el 30/11/2026); [Validación del plan](../reports/261130-2350-validacion-plan-fase-0.md) (sin afirmaciones fallidas; dos aclaraciones aplicadas el 30/11/2026) |
 | Revisión de código | [Revisión de la rama](../reports/261201-0115-revision-codigo-fase-0.md): aprobada con reservas, 1 hallazgo alto, 5 medios y 6 bajos. [Correcciones](../reports/261201-0145-correcciones-revision-fase-0.md) aplicadas el 01/12/2026: 12 puntos; quedan abiertos el alta real con Google y el runtime de los scripts. |
+| Correcciones 0.1.1 | Rama `fix/0.1.1-alta-por-comando-y-scripts-node`: primer usuario solo por comando, alta web cerrada siempre y scripts de servidor empaquetados para Node. Versión `fd53e53`; merge en `develop` `d3dce84`; merge en `main` `bd8b2ff`; tag `v0.1.1`. [Informe](../reports/261201-0215-alta-por-comando-y-scripts-node.md) y [revisión de código](../reports/261201-0230-revision-codigo-alta-por-comando-scripts-node.md): sin hallazgos críticos ni altos; aplicados el medio (el rescate de contraseña garantiza el espacio) y dos bajos. Verificación local: typecheck, lint, build y 269 pruebas |
 | Pendiente | Credenciales OAuth de Google para el login (las aporta Paulo). `DESIGN.md` y skill `impeccable` antes del tramo 6; si faltan al terminar el resto, la 0.1.0 se cierra sin ese tramo y la interfaz sale como 0.1.1. D1 se pregunta en el cierre, antes de abrir la fase 1. |
 
 ## Resultado y aceptación
