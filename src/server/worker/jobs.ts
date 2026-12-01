@@ -10,6 +10,7 @@ import { runSourceSync, markSyncDiscarded } from "../sync/engine";
 import { taskPayloadSchema } from "../../shared/tag-check";
 import { runGtmAuditTask } from "../sources/gtm/job";
 import type { createGtmAuditor } from "../sources/gtm/reader";
+import type { BrowserRunner } from "../sources/tag-check/browser-runner";
 import { runTagCheckTask } from "../sources/tag-check/job";
 import { QUEUE_NAMES } from "./queues";
 
@@ -25,6 +26,8 @@ export interface JobContext {
   readers?: ReadonlyMap<string, SourceReader<never>>;
   /** Auditor de GTM del trabajador; sin él (sin cliente OAuth de Google) la auditoría se anota como `sin_lector`. */
   gtmAuditor?: ReturnType<typeof createGtmAuditor>;
+  /** Navegador del comprobador de etiquetas; sin él (interruptor apagado o sin Chromium) solo se comprueba el HTML. */
+  browserRunner?: BrowserRunner;
 }
 
 /** Módulo del que depende un trabajo: fijo, o calculado con la carga (la fuente decide el módulo). */

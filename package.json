@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build && bun run build:scripts",
-    "build:scripts": "bun build scripts/migrate.ts scripts/worker.ts scripts/rotate-master-key.ts scripts/reset-password.ts scripts/create-admin.ts scripts/api-keys.ts --outdir .output/scripts --target=node --format=esm --external playwright-core --entry-naming '[name].mjs' && rm -rf .output/drizzle && cp -R drizzle .output/drizzle",
+    "build:scripts": "bun build scripts/migrate.ts scripts/worker.ts scripts/rotate-master-key.ts scripts/reset-password.ts scripts/create-admin.ts scripts/api-keys.ts src/server/sources/tag-check/browser-child.ts --outdir .output/scripts --target=node --format=esm --external playwright-core --entry-naming '[name].mjs' && rm -rf .output/drizzle && cp -R drizzle .output/drizzle",
     "start": "PORT=3060 node --env-file-if-exists=.env .output/server/index.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

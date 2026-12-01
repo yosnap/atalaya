@@ -1,7 +1,11 @@
 import { AVAILABILITY_METRIC, RESPONSE_TIME_METRIC, TAG_CHECK_SOURCE, type TaskPayload } from "../../../shared/tag-check";
 import type { MetricRowInput } from "../../db/repositories/metrics";
+import type { TagCheckMode } from "../../../shared/connection-sources";
+import type { TagFinding } from "../../../shared/tag-check";
+import { isModuleActive } from "../../db";
 import { registrarFallo, withSourceLock } from "../../sync/engine";
 import type { JobContext } from "../../worker/jobs";
+import { analyzeBrowserResult, BROWSER_UNCONFIRMED_FINDING } from "./browser-findings";
 import { createTagChecker, resolvePageUrl, type ExpectedTags, type PageResult } from "./checker";
 
 const diaUtc = (d: Date) => d.toISOString().slice(0, 10);
@@ -58,12 +62,28 @@ export async function runTagCheckTask(carga: TaskPayload, contexto: JobContext):
       const guardadas = (await data.siteKeyPages.list(carga.siteId)).map((p) => p.url);
       const urls = [...new Set((guardadas.length > 0 ? guardadas : ["/"]).flatMap((u) => resolvePageUrl(web.domain, u) ?? []))];
       const comprobador = createTagChecker({ db: contexto.db, transport: contexto.transport });
+      const alcance = { workspaceId: carga.workspaceId, siteId: carga.siteId };
       const resultados: PageResult[] = [];
-      for (const url of urls) resultados.push(await comprobador.checkPage({ workspaceId: carga.workspaceId, siteId: carga.siteId }, url, esperado));
-      const guardado = await data.tagChecks.record(
-        carga.siteId,
-        resultados.map((r) => ({ url: r.url, httpStatus: r.httpStatus, durationMs: r.durationMs, findings: r.findings, mode: "html" as const })),
-      );
+      const guardar: { url: string; httpStatus: number | null; durationMs: number | null; findings: TagFinding[]; mode: TagCheckMode }[] = [];
+      for (const url of urls) {
+        const r = await comprobador.checkPage(alcance, url, esperado);
+        resultados.push(r);
+        let hallazgos = r.findings;
+        let modo: TagCheckMode = "html";
+        // Con navegador solo si el HTML respondió bien y el módulo sigue activo; cualquier fallo cae al respaldo en HTML.
+        if (contexto.browserRunner && r.detected && (await isModuleActive(contexto.db, { ...alcance, module: "analiticas" }))) {
+          const visita = await contexto.browserRunner.run(r.url);
+          if (visita.ok) {
+            hallazgos = [...r.findings, ...analyzeBrowserResult(visita.result, r.detected, esperado)];
+            modo = "navegador";
+          } else {
+            hallazgos = [...r.findings, BROWSER_UNCONFIRMED_FINDING];
+            logger.warn({ ...base, causa: visita.code }, "El navegador no pudo comprobar la página: se queda el resultado por HTML");
+          }
+        }
+        guardar.push({ url: r.url, httpStatus: r.httpStatus, durationMs: r.durationMs, findings: hallazgos, mode: modo });
+      }
+      const guardado = await data.tagChecks.record(carga.siteId, guardar);
       if (guardado === undefined) {
         await data.syncJobs.markFailed(carga.syncJobId, "modulo_apagado", "El módulo de analíticas estaba apagado.");
         return;

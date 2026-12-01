@@ -59,6 +59,13 @@ const listaOrigenes = z.string().transform((valor, ctx) => {
 
 const listaProxies = z.string().transform(csv);
 
+/** Interruptor: `true`/`false` (también `1`/`0`, `si`/`no`, `on`/`off`). */
+const interruptor = z
+  .string()
+  .transform((valor) => valor.trim().toLowerCase())
+  .pipe(z.enum(["true", "false", "1", "0", "si", "no", "on", "off"], { error: "debe ser true o false" }))
+  .transform((valor) => ["true", "1", "si", "on"].includes(valor));
+
 const urlPostgres = z
   .string()
   .regex(/^postgres(ql)?:\/\//, "debe empezar por postgres:// o postgresql://");
@@ -81,6 +88,8 @@ const envSchema = z
     ATALAYA_MASTER_KEY_ACTIVE: z.coerce.number().int().min(1),
     ATALAYA_TRUSTED_ORIGINS: listaOrigenes.default([]),
     ATALAYA_TRUSTED_PROXIES: listaProxies.default([]),
+    // Comprobador de etiquetas con navegador sin interfaz en el trabajador; activo por defecto.
+    ATALAYA_BROWSER_CHECK: interruptor.default(true),
     GOOGLE_CLIENT_ID: z.string().min(1).optional(),
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
     // Cliente OAuth de solo lectura de analíticas (GA4, GTM, Search Console); distinto del del acceso.

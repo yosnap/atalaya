@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { BrowserOutcome } from "./browser-runner";
 import type { ConnectorRequest } from "../../connectors/connector";
 import { forWorkspace } from "../../db";
 import { closeDatabasesAfterAll, workerDb } from "../../db/test/helpers";
@@ -57,5 +58,53 @@ describe("trabajo del comprobador de etiquetas", () => {
     expect(await processJob(comprobarEtiquetasJob, s.carga, s.contexto)).toBe("modulo-apagado");
     expect(s.llamadas.length).toBe(0);
     expect((await s.data.syncJobs.get(s.registro.id))?.status).toBe("error");
+  });
+});
+
+const SALIDA_OK = {
+  ok: true as const,
+  finalStatus: 200,
+  durationMs: 1000,
+  consentBanner: false,
+  blockedRequests: 0,
+  tags: {
+    ga4: { fired: true, ids: ["G-ABCD1234"], consentDenied: false },
+    gtm: { fired: false, ids: [], consentDenied: false },
+    clarity: { fired: false, ids: [], consentDenied: false },
+  },
+};
+
+describe("comprobación con navegador", () => {
+  const conNavegador = (s: Awaited<ReturnType<typeof montar>>, resultado: BrowserOutcome) => {
+    const visitadas: string[] = [];
+    const browserRunner = { run: async (url: string) => (visitadas.push(url), resultado) };
+    return { contexto: { ...s.contexto, browserRunner }, visitadas };
+  };
+
+  it("guarda modo navegador cuando el navegador confirma", async () => {
+    const s = await montar();
+    const n = conNavegador(s, { ok: true, result: SALIDA_OK });
+    await processJob(comprobarEtiquetasJob, s.carga, n.contexto);
+    expect(n.visitadas.length).toBe(1);
+    const [c] = await s.data.tagChecks.latest(s.site.id);
+    expect(c?.mode).toBe("navegador");
+    expect(JSON.stringify(c?.findings)).toContain("etiqueta_dispara");
+  });
+
+  it("si el navegador falla cae al respaldo en HTML y avisa de que no se pudo confirmar", async () => {
+    const s = await montar();
+    const n = conNavegador(s, { ok: false, code: "tiempo_agotado" });
+    await processJob(comprobarEtiquetasJob, s.carga, n.contexto);
+    const [c] = await s.data.tagChecks.latest(s.site.id);
+    expect(c?.mode).toBe("html");
+    expect(JSON.stringify(c?.findings)).toContain("navegador_no_confirmado");
+  });
+
+  it("con el módulo apagado no sale a la red ni arranca el navegador", async () => {
+    const s = await montar({ modulo: false });
+    const n = conNavegador(s, { ok: true, result: SALIDA_OK });
+    expect(await processJob(comprobarEtiquetasJob, s.carga, n.contexto)).toBe("modulo-apagado");
+    expect(s.llamadas.length).toBe(0);
+    expect(n.visitadas.length).toBe(0);
   });
 });

@@ -25,6 +25,8 @@ export interface PageResult {
   /** La web respondió: aunque sea con un tamaño excesivo o una redirección a otro host. */
   available: boolean;
   findings: TagFinding[];
+  /** Lo detectado en el HTML; solo cuando la página respondió bien y se analizó. Lo usa la comprobación con navegador. */
+  detected?: DetectedTags;
 }
 
 const ids = (valores: string[]) => valores.slice(0, 20);
@@ -136,7 +138,8 @@ export function createTagChecker(deps: { db: Database; transport: ConnectorTrans
       if (respuesta.status >= 300) {
         return { url, httpStatus: respuesta.status, durationMs: duracion, available: true, findings: [{ codigo: "redireccion_sin_destino", gravedad: "aviso" }] };
       }
-      return { url, httpStatus: respuesta.status, durationMs: duracion, available: true, findings: analyzeTags(detectTags(respuesta.body), esperado) };
+      const detectadas = detectTags(respuesta.body);
+      return { url, httpStatus: respuesta.status, durationMs: duracion, available: true, findings: analyzeTags(detectadas, esperado), detected: detectadas };
     },
   };
 }
