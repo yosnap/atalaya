@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Logger } from "pino";
 import { AUTH_LIMITS, type RateLimiter } from "../http/rate-limiter";
 import { resolveRequestContext, type TransportConfig } from "../http/request-context";
+import { ApiError } from "../http/api-error";
 import { errorResponse } from "../http/responses";
 import { guardTransport, readLimitedBody, securityHeaders } from "../http/transport-guard";
 import { getLogger } from "../logger";
@@ -17,6 +18,19 @@ export interface AuthEndpointDeps {
 const PREFIJO_AUTH = "/api/auth";
 /** Rutas que abren sesión o crean usuarios: llevan el límite estricto por IP. */
 const RUTAS_LIMITADAS = ["/sign-in", "/sign-up", "/callback/"];
+
+/**
+ * Ruta canónica de Better Auth: sin barras repetidas, sin barra final, sin codificación por
+ * porcentaje, sin barras invertidas, sin segmentos `.` o `..` y sin mayúsculas. Better Auth
+ * normaliza por su cuenta lo que recibe, así que una variante no canónica podría llegar a un
+ * manejador de acceso sin coincidir con el prefijo limitado; se rechaza antes con 404.
+ */
+export const isCanonicalAuthPath = (pathname: string): boolean => {
+  if (pathname !== PREFIJO_AUTH && !pathname.startsWith(`${PREFIJO_AUTH}/`)) return false;
+  if (/[%\\]|\/\/|[A-Z]/.test(pathname)) return false;
+  if (pathname.length > 1 && pathname.endsWith("/")) return false;
+  return !pathname.split("/").some((segmento) => segmento === "." || segmento === "..");
+};
 
 export const isLimitedAuthPath = (pathname: string): boolean => {
   const relativa = pathname.startsWith(PREFIJO_AUTH) ? pathname.slice(PREFIJO_AUTH.length) : pathname;
@@ -36,6 +50,10 @@ export async function handleAuthRequest(request: Request, deps: AuthEndpointDeps
 
   try {
     guardTransport({ request, context: transporte, config: deps.config, scope: "auth", route: contexto.ruta, logger });
+
+    if (!isCanonicalAuthPath(url.pathname)) {
+      throw new ApiError(404, "no_encontrado", "La ruta no existe.");
+    }
 
     let entrante = request;
     if (request.body && !request.headers.has("content-length")) {
