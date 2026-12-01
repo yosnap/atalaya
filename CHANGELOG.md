@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+### Eliminado
+
+- Tabla `registration_state` (migración `0004_retirar-registration-state`), que ya no se escribía. Aplicada solo en desarrollo; en producción se aplicará tras desplegar el código que ya no la usa, con `pg_dump` previo y confirmación explícita.
+
 ## [0.1.2] - 2026-12-01
 
 ### Añadido

@@ -29,6 +29,13 @@
       "when": 1796081327525,
       "tag": "0003_sesion-caducidad-absoluta",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796114811539,
+      "tag": "0004_retirar-registration-state",
+      "breakpoints": true
     }
   ]
 }

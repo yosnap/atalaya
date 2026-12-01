@@ -5,7 +5,7 @@ import { pino, type Logger } from "pino";
 import { createAdmin } from "../create-admin";
 import { createAuth, type Auth } from "../create-auth";
 import { closeDatabasesAfterAll, ownerDb, webDb } from "../../db/test/helpers";
-import { registrationState, workspaceApiKey } from "../../db/schema/access";
+import { workspaceApiKey } from "../../db/schema/access";
 import { member, organization, user } from "../../db/schema/auth";
 
 export const TEST_ORIGIN = "https://atalaya.test";
@@ -80,7 +80,6 @@ export async function resetAccessState(): Promise<void> {
     await db.delete(organization).where(inArray(organization.id, ids));
   }
   await db.delete(user);
-  await db.delete(registrationState);
 }
 
 /** Inserta un usuario directamente (sin pasar por el alta) con un rol en un espacio propio. */

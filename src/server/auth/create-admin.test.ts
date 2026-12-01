@@ -3,7 +3,6 @@ import { eq, like } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ENTORNO_DE_PRUEBA } from "../../../vitest.config";
 import { buildScripts, builtScript, RAIZ } from "../cli/test/built-scripts";
-import { registrationState } from "../db/schema/access";
 import { account, member, organization, user } from "../db/schema/auth";
 import { CreateAdminError, createAdmin } from "./create-admin";
 import { ADMIN_EMAIL, STRONG_PASSWORD, buildAuth, closeDatabasesAfterAll, ownerDb, resetAccessState, seedAdmin, signInAdmin, webDb } from "./test/helpers";
@@ -23,8 +22,6 @@ describe("creación del administrador", () => {
     const [miembro] = await ownerDb().select().from(member).where(eq(member.userId, userId));
     expect(miembro).toMatchObject({ role: "owner", organizationId: workspaceId });
     expect(await ownerDb().select().from(organization).where(eq(organization.id, workspaceId))).toHaveLength(1);
-    // El cierre de registro ya no se escribe: el alta web está cerrada siempre.
-    expect(await ownerDb().select().from(registrationState)).toHaveLength(0);
   });
 
   it("el administrador creado puede iniciar sesión por HTTP con su contraseña", async () => {
