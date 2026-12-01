@@ -5,9 +5,10 @@ import { siteInputSchema } from "../../shared/site-schema";
 import pkg from "../../../package.json";
 import type { ApiKeyGrant } from "../auth/api-key-auth";
 import { MODULES, type WorkspaceData } from "../db";
-import type { Site } from "../db/repositories/sites";
+import type { CrmdevDeps } from "../connectors/crmdev/account";
 import { ANALYTICS_ROUTES } from "./routes-analytics";
-import { parse, queryOf, readJsonBody, requireSite } from "./route-kit";
+import { CRMDEV_ROUTES } from "./routes-crmdev";
+import { parse, queryOf, readJsonBody, requireSite, serializeSite } from "./route-kit";
 import { serializeMetric } from "./analytics-serializers";
 
 export const API_PREFIX = "/api/v1";
@@ -19,6 +20,8 @@ export interface RouteContext {
   grant: ApiKeyGrant;
   /** Acceso a los datos del espacio de la clave: la única vía para tocar datos. */
   data: WorkspaceData;
+  /** Dependencias del conector de CRMDev (cuenta cifrada del espacio de la clave y transporte). */
+  crmdev: CrmdevDeps;
   maxBodyBytes: number;
 }
 
@@ -44,15 +47,6 @@ export interface ApiRoute {
 
 /** Identificador estable de una ruta: método y ruta completa. */
 export const routeId = (ruta: Pick<ApiRoute, "method" | "path">): string => `${ruta.method} ${API_PREFIX}${ruta.path}`;
-
-const serializeSite = (web: Site) => ({
-  id: web.id,
-  name: web.name,
-  domain: web.domain,
-  externalRefs: web.externalRefs,
-  createdAt: web.createdAt.toISOString(),
-  updatedAt: web.updatedAt.toISOString(),
-});
 
 const listQuerySchema = z.object({ limit: limitSchema, cursor: cursorParamSchema });
 
@@ -123,6 +117,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
     },
   },
   ...ANALYTICS_ROUTES,
+  ...CRMDEV_ROUTES,
 ];
 
 export type RouteMatch =

@@ -49,3 +49,12 @@ export function requireSite(id: string | undefined, buscar: (id: string) => Prom
 export const isUuid = (valor: string | undefined): valor is string => valor !== undefined && uuid.safeParse(valor).success;
 
 export const queryOf = (url: URL) => Object.fromEntries(url.searchParams);
+
+export const serializeSite = (web: Site) => ({
+  id: web.id,
+  name: web.name,
+  domain: web.domain,
+  externalRefs: web.externalRefs,
+  createdAt: web.createdAt.toISOString(),
+  updatedAt: web.updatedAt.toISOString(),
+});
