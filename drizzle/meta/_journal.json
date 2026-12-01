@@ -43,6 +43,13 @@
       "when": 1796115416676,
       "tag": "0005_esquema-conexiones-y-sincronizacion",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796116121922,
+      "tag": "0006_hora-lectura-sin-cambio-de-hora",
+      "breakpoints": true
     }
   ]
 }

@@ -111,3 +111,16 @@ export async function claimPendingSyncRequests(db: Database, limit = 50): Promis
     return (filas as SyncRequestSummary[]).sort((a, b) => a.requestedAt.getTime() - b.requestedAt.getTime());
   });
 }
+
+/**
+ * Marca como atendidas las solicitudes `reprogramar`: la hora ya está guardada en los ajustes del espacio
+ * y el trabajador reconcilia los horarios con ella. Devuelve cuántas marcó.
+ */
+export async function claimRescheduleRequests(db: Database): Promise<number> {
+  const filas = await db
+    .update(syncRequest)
+    .set({ claimedAt: new Date() })
+    .where(and(isNull(syncRequest.claimedAt), eq(syncRequest.kind, "reprogramar")))
+    .returning({ id: syncRequest.id });
+  return filas.length;
+}

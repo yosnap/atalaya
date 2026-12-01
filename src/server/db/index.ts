@@ -18,5 +18,6 @@ export {
 export { MODULES, type ModuleName } from "./schema/core";
 export { findApiKeyByHash, touchApiKey, type ApiKeySummary, type StoredApiKey } from "./repositories/api-keys";
 export { consumeRateLimit, purgeRateLimits, windowStartFor } from "./repositories/rate-limit";
-export { claimPendingSyncRequests, type SyncRequestSummary } from "./repositories/sync-requests";
+export { claimPendingSyncRequests, claimRescheduleRequests, type SyncRequestSummary } from "./repositories/sync-requests";
 export { listWorkspacesWithStaleSyncJobs, type SyncJobSummary } from "./repositories/sync-jobs";
+export { listWorkspaceSchedules } from "./repositories/workspace-settings";

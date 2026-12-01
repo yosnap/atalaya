@@ -95,6 +95,16 @@ export function createMetricsRepository(db: Database, workspaceId: string) {
       return new Map(filas.map((fila) => [fila.siteId, fila.ultima]));
     },
 
+    /** Último día con datos de cada fuente de una web (`AAAA-MM-DD`); sin filas, la fuente no aparece. */
+    async lastDayBySource(siteId: string): Promise<Map<string, string>> {
+      const filas = await db
+        .select({ source: metricDaily.source, ultimo: sql<string>`max(${metricDaily.date})` })
+        .from(metricDaily)
+        .where(and(eq(metricDaily.workspaceId, workspaceId), eq(metricDaily.siteId, siteId)))
+        .groupBy(metricDaily.source);
+      return new Map(filas.map((fila) => [fila.source, fila.ultimo]));
+    },
+
     /**
      * Carga idempotente: repetir la misma carga deja la tabla igual. Las filas de un módulo
      * apagado no se escriben. Dentro de una carga, la última fila con la misma clave gana.

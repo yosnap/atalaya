@@ -50,3 +50,39 @@ export const syncSourcePayloadSchema = z
   .strict()
   .refine((c) => c.rangeFrom <= c.rangeTo, { message: "El rango empieza después de acabar.", path: ["rangeFrom"] });
 export type SyncSourcePayload = z.infer<typeof syncSourcePayloadSchema>;
+
+/** Hora de lectura `HH:MM` en Madrid. Las 02:00 a 02:59 se prohíben: no existen o se repiten en los cambios de hora. */
+export const SYNC_HOUR_PATTERN = /^(0[013-9]|1[0-9]|2[0-3]):[0-5][0-9]$/;
+export const syncHourSchema = z
+  .string()
+  .regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/, "La hora debe tener el formato HH:MM")
+  .regex(SYNC_HOUR_PATTERN, "Las 02:00 a 02:59 no se admiten: esa hora no existe o se repite en los cambios de hora de Madrid.");
+
+/** Retraso fijo, en días, con el que cada fuente publica un día completo. */
+export const SOURCE_LAG_DAYS = { ga4: 1, search_console: 3, cloudflare: 1, clarity: 1 } as const;
+export type LaggedSource = keyof typeof SOURCE_LAG_DAYS;
+export const isLaggedSource = (fuente: string): fuente is LaggedSource => Object.hasOwn(SOURCE_LAG_DAYS, fuente);
+
+/** Días que se vuelven a leer cada día por datos tardíos (incluido el último día esperado). */
+export const REREAD_DAYS: Record<LaggedSource, number> = { ga4: 3, search_console: 4, cloudflare: 1, clarity: 1 };
+
+/** Zona IANA de una base de día guardada (`ga4:<zona>`, `gsc:PT`, `cf:UTC`, `clarity:UTC`); sin base, UTC. */
+export function zoneOfDayBasis(dayBasis: string | null | undefined): string {
+  const zona = dayBasis?.split(":")[1];
+  if (!zona) return "UTC";
+  return zona === "PT" ? "America/Los_Angeles" : zona;
+}
+
+/** Día `AAAA-MM-DD` de un instante según una base de día; una zona desconocida cuenta como UTC. */
+export function dayInZone(instante: Date, dayBasis: string | null | undefined): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: zoneOfDayBasis(dayBasis), year: "numeric", month: "2-digit", day: "2-digit" }).format(instante);
+  } catch {
+    return instante.toISOString().slice(0, 10);
+  }
+}
+
+/** Suma (o resta) días a un día `AAAA-MM-DD`. */
+export function addDays(dia: string, dias: number): string {
+  return new Date(Date.parse(`${dia}T00:00:00Z`) + dias * DIA_MS).toISOString().slice(0, 10);
+}

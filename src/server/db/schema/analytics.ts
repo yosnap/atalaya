@@ -52,14 +52,14 @@ export const workspaceSetting = pgTable(
   "workspace_setting",
   {
     workspaceId: workspaceId().primaryKey(),
-    /** Hora de la lectura diaria, `HH:MM` en Europe/Madrid. */
+    /** Hora de la lectura diaria, `HH:MM` en Europe/Madrid; sin 02:00 a 02:59 (cambios de hora). */
     syncHourMadrid: text("sync_hour_madrid").notNull().default(DEFAULT_SYNC_HOUR_MADRID),
     updatedAt: fecha("updated_at")
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),
   },
-  (tabla) => [check("workspace_setting_sync_hour_ck", sql`${tabla.syncHourMadrid} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`)],
+  (tabla) => [check("workspace_setting_sync_hour_ck", sql`${tabla.syncHourMadrid} ~ '^(0[013-9]|1[0-9]|2[0-3]):[0-5][0-9]$'`)],
 );
 
 /** Canal de la web al trabajador: la web inserta y el trabajador recoge y marca. */

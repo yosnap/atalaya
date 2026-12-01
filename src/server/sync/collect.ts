@@ -3,7 +3,7 @@ import { splitRange, type SyncSourcePayload } from "../../shared/sync-schema";
 import type { JobContext } from "../worker/jobs";
 
 /** Encola un trabajo de lectura ya validado. Lo aporta el trabajador (pg-boss); aquí solo se llama. */
-export type EnqueueSync = (carga: SyncSourcePayload) => Promise<unknown>;
+export type EnqueueSync = (carga: SyncSourcePayload, opciones?: { startAfter?: number }) => Promise<unknown>;
 
 /** Un bloque sin atender por más de esto (pendiente) o sin terminar (en curso) se vuelve a encolar. */
 export const STALE_AFTER_SECONDS = 40 * 60;
