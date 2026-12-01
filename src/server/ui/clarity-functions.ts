@@ -35,9 +35,11 @@ async function gestorDeEspacio() {
 
 /** Enlaza el proyecto de Clarity de una web con el token pegado (verificado y cifrado en la conexión). */
 export const vincularProyectoClarity = createServerFn({ method: "POST" })
-  .validator((entrada: unknown) => entradaVinculo.parse(entrada))
-  .handler(({ data: entrada }) =>
-    runUi("clarity.vincular-proyecto", { siteId: entrada.siteId, projectId: entrada.projectId }, async () => {
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data }) =>
+    // Se valida dentro de runUi para que un campo inválido vuelva junto a su campo y quede registrado.
+    runUi("clarity.vincular-proyecto", {}, async () => {
+      const entrada = entradaVinculo.parse(data);
       const sesion = await gestorDeEspacio();
       const { connection } = await linkClarityProject(clarityDeps(), { ...entrada, workspaceId: sesion.workspaceId });
       return { connectionId: connection.id, label: connection.resourceLabel };

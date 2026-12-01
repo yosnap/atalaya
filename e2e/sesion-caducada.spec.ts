@@ -3,7 +3,7 @@ import { sufijo } from "./support";
 
 test("si la sesión caduca al guardar, avisa, lleva al acceso con la ruta de retorno y conserva lo escrito", async ({ page, context }) => {
   const dominio = `borrador-${sufijo()}.example.com`;
-  await page.goto("/webs/nueva");
+  await page.goto("/webs/nueva", { waitUntil: "networkidle" });
   await page.getByLabel("Nombre").fill("Web en borrador");
   await page.getByLabel("Dominio").fill(dominio);
 

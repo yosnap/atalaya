@@ -1,0 +1,54 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link, Outlet, createFileRoute } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import { ErrorPanel } from "@/components/error-panel";
+import { Skeleton } from "@/components/ui/skeleton";
+import { buttonVariants } from "@/components/ui/button";
+import { fichaQuery } from "@/lib/queries";
+
+export const Route = createFileRoute("/_panel/webs/$webId")({
+  component: FichaLayout,
+});
+
+const PESTANA = "inline-flex min-h-11 items-center px-3 text-tenue hover:bg-hover hover:text-texto aria-[current=page]:font-semibold aria-[current=page]:text-texto aria-[current=page]:underline aria-[current=page]:underline-offset-8";
+
+function FichaLayout() {
+  const { webId } = Route.useParams();
+  const consulta = useQuery(fichaQuery(webId));
+  const web = consulta.data?.web;
+  return (
+    <div>
+      <Link to="/webs" search={{ buscar: undefined }} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-3" })}>
+        <ArrowLeft aria-hidden="true" />
+        Webs
+      </Link>
+      {web ? (
+        <div className="mt-2">
+          <h1 className="text-3xl leading-tight font-semibold">{web.name}</h1>
+          <p className="font-mono text-tenue">{web.domain}</p>
+        </div>
+      ) : consulta.isError ? (
+        <div className="mt-4">
+          <ErrorPanel error={consulta.error} onRetry={() => void consulta.refetch()} titulo="No se ha podido cargar la web" />
+        </div>
+      ) : (
+        <Skeleton className="mt-3 h-14 w-72" role="status" aria-label="Cargando la web" />
+      )}
+      {web ? (
+        <>
+          <nav aria-label="Secciones de la web" className="mt-4 flex gap-1 border-b border-linea">
+            <Link to="/webs/$webId" params={{ webId }} search={{ fuente: undefined }} activeOptions={{ exact: true }} className={PESTANA}>
+              Resumen
+            </Link>
+            <Link to="/webs/$webId/conexiones" params={{ webId }} search={{ google: undefined }} className={PESTANA}>
+              Conexiones
+            </Link>
+          </nav>
+          <div className="mt-6">
+            <Outlet />
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}

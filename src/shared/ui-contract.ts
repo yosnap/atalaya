@@ -37,6 +37,92 @@ export interface WebUi {
   updatedAt: string;
   lastReadAt: string | null;
   modules: ModuloWeb[];
+  /** Peor estado de frescura entre sus fuentes; `sin_fuentes` si no tiene ninguna conectada. */
+  estado: EstadoWebUi;
+  /** Alertas abiertas que la persona aún no ha visto. */
+  alertasSinVer: number;
+}
+
+export type EstadoFuenteUi = "al_dia" | "desfasado" | "sin_datos" | "error" | "desconectada";
+export type EstadoWebUi = EstadoFuenteUi | "sin_fuentes";
+
+export const ETIQUETA_FUENTE: Record<string, string> = {
+  ga4: "Google Analytics 4",
+  gtm: "Google Tag Manager",
+  search_console: "Search Console",
+  cloudflare: "Cloudflare",
+  clarity: "Microsoft Clarity",
+};
+
+export const ETIQUETA_ALERTA: Record<string, string> = {
+  umbral_superado: "Un valor ha superado su umbral",
+  umbral_no_alcanzado: "Un valor no ha llegado a su umbral",
+  variacion_sube: "Una métrica ha subido más de lo esperado",
+  variacion_baja: "Una métrica ha bajado más de lo esperado",
+  objetivo_no_cumplido: "Un objetivo no se está cumpliendo",
+  fuente_desfasada: "Una fuente lleva días sin datos nuevos",
+  zona_horaria_cambiada: "Ha cambiado la zona horaria de la propiedad de GA4",
+};
+
+export interface FuenteFichaUi {
+  connectionId: string;
+  source: string;
+  label: string | null;
+  estado: EstadoFuenteUi;
+  ultimoDia: string | null;
+  ultimaLecturaOk: string | null;
+}
+
+export interface KpiUi {
+  id: string;
+  source: string;
+  nombre: string;
+  /** Suma de los últimos 30 días con datos. */
+  valor: number;
+  /** Zona del día de la fuente. */
+  baseDia: string;
+}
+
+export interface AlertaUi {
+  id: string;
+  code: string;
+  createdAt: string;
+  seen: boolean;
+}
+
+export interface FichaWebUi {
+  web: { id: string; name: string; domain: string };
+  desde: string;
+  hasta: string;
+  fuentes: FuenteFichaUi[];
+  kpis: KpiUi[];
+  alertas: AlertaUi[];
+  puedeGestionar: boolean;
+}
+
+export interface ConexionUi {
+  id: string;
+  source: string;
+  status: string;
+  label: string | null;
+  providerAccountId: string | null;
+  lastErrorCode: string | null;
+  lastOkAt: string | null;
+}
+
+export interface CuentaGoogleUi {
+  id: string;
+  label: string;
+  email: string | null;
+  status: string;
+}
+
+export interface ConexionesUi {
+  web: { id: string; name: string; domain: string };
+  conexiones: ConexionUi[];
+  cuentasGoogle: CuentaGoogleUi[];
+  googleConfigurado: boolean;
+  puedeGestionar: boolean;
 }
 
 export interface ClaveUi {

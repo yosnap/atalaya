@@ -16,9 +16,12 @@ import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as PanelClavesDeApiIndexRouteImport } from './routes/_panel/claves-de-api/index'
 import { Route as PanelClavesDeApiNuevaRouteImport } from './routes/_panel/claves-de-api/nueva'
 import { Route as PanelWebsIndexRouteImport } from './routes/_panel/webs/index'
+import { Route as PanelWebsWebIdRouteRouteImport } from './routes/_panel/webs/$webId/route'
 import { Route as PanelWebsNuevaRouteImport } from './routes/_panel/webs/nueva'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
+import { Route as PanelWebsWebIdIndexRouteImport } from './routes/_panel/webs/$webId/index'
+import { Route as PanelWebsWebIdConexionesRouteImport } from './routes/_panel/webs/$webId/conexiones'
 import { Route as ApiConexionesGoogleCallbackRouteImport } from './routes/api/conexiones/google/callback'
 import { Route as ApiConexionesGoogleIniciarRouteImport } from './routes/api/conexiones/google/iniciar'
 
@@ -56,6 +59,11 @@ const PanelWebsIndexRoute = PanelWebsIndexRouteImport.update({
   path: '/webs/',
   getParentRoute: () => PanelRoute,
 } as any)
+const PanelWebsWebIdRouteRoute = PanelWebsWebIdRouteRouteImport.update({
+  id: '/webs/$webId',
+  path: '/webs/$webId',
+  getParentRoute: () => PanelRoute,
+} as any)
 const PanelWebsNuevaRoute = PanelWebsNuevaRouteImport.update({
   id: '/webs/nueva',
   path: '/webs/nueva',
@@ -71,6 +79,17 @@ const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
   path: '/api/v1/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PanelWebsWebIdIndexRoute = PanelWebsWebIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PanelWebsWebIdRouteRoute,
+} as any)
+const PanelWebsWebIdConexionesRoute =
+  PanelWebsWebIdConexionesRouteImport.update({
+    id: '/conexiones',
+    path: '/conexiones',
+    getParentRoute: () => PanelWebsWebIdRouteRoute,
+  } as any)
 const ApiConexionesGoogleCallbackRoute =
   ApiConexionesGoogleCallbackRouteImport.update({
     id: '/api/conexiones/google/callback',
@@ -88,14 +107,17 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/acceder': typeof AccederRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
   '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
   '/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/claves-de-api/': typeof PanelClavesDeApiIndexRoute
   '/webs/': typeof PanelWebsIndexRoute
+  '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/api/conexiones/google/callback': typeof ApiConexionesGoogleCallbackRoute
   '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
+  '/webs/$webId/': typeof PanelWebsWebIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -107,8 +129,10 @@ export interface FileRoutesByTo {
   '/api/v1/$': typeof ApiV1SplatRoute
   '/claves-de-api': typeof PanelClavesDeApiIndexRoute
   '/webs': typeof PanelWebsIndexRoute
+  '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/api/conexiones/google/callback': typeof ApiConexionesGoogleCallbackRoute
   '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
+  '/webs/$webId': typeof PanelWebsWebIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,14 +140,17 @@ export interface FileRoutesById {
   '/_panel': typeof PanelRouteWithChildren
   '/acceder': typeof AccederRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/_panel/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
   '/_panel/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
   '/_panel/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/_panel/claves-de-api/': typeof PanelClavesDeApiIndexRoute
   '/_panel/webs/': typeof PanelWebsIndexRoute
+  '/_panel/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/api/conexiones/google/callback': typeof ApiConexionesGoogleCallbackRoute
   '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
+  '/_panel/webs/$webId/': typeof PanelWebsWebIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,14 +158,17 @@ export interface FileRouteTypes {
     | '/'
     | '/acceder'
     | '/api/mcp'
+    | '/webs/$webId'
     | '/claves-de-api/nueva'
     | '/webs/nueva'
     | '/api/auth/$'
     | '/api/v1/$'
     | '/claves-de-api/'
     | '/webs/'
+    | '/webs/$webId/conexiones'
     | '/api/conexiones/google/callback'
     | '/api/conexiones/google/iniciar'
+    | '/webs/$webId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -150,22 +180,27 @@ export interface FileRouteTypes {
     | '/api/v1/$'
     | '/claves-de-api'
     | '/webs'
+    | '/webs/$webId/conexiones'
     | '/api/conexiones/google/callback'
     | '/api/conexiones/google/iniciar'
+    | '/webs/$webId'
   id:
     | '__root__'
     | '/'
     | '/_panel'
     | '/acceder'
     | '/api/mcp'
+    | '/_panel/webs/$webId'
     | '/_panel/claves-de-api/nueva'
     | '/_panel/webs/nueva'
     | '/api/auth/$'
     | '/api/v1/$'
     | '/_panel/claves-de-api/'
     | '/_panel/webs/'
+    | '/_panel/webs/$webId/conexiones'
     | '/api/conexiones/google/callback'
     | '/api/conexiones/google/iniciar'
+    | '/_panel/webs/$webId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -230,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelWebsIndexRouteImport
       parentRoute: typeof PanelRoute
     }
+    '/_panel/webs/$webId': {
+      id: '/_panel/webs/$webId'
+      path: '/webs/$webId'
+      fullPath: '/webs/$webId'
+      preLoaderRoute: typeof PanelWebsWebIdRouteRouteImport
+      parentRoute: typeof PanelRoute
+    }
     '/_panel/webs/nueva': {
       id: '/_panel/webs/nueva'
       path: '/webs/nueva'
@@ -251,6 +293,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_panel/webs/$webId/': {
+      id: '/_panel/webs/$webId/'
+      path: '/'
+      fullPath: '/webs/$webId/'
+      preLoaderRoute: typeof PanelWebsWebIdIndexRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
+    '/_panel/webs/$webId/conexiones': {
+      id: '/_panel/webs/$webId/conexiones'
+      path: '/conexiones'
+      fullPath: '/webs/$webId/conexiones'
+      preLoaderRoute: typeof PanelWebsWebIdConexionesRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
     '/api/conexiones/google/callback': {
       id: '/api/conexiones/google/callback'
       path: '/api/conexiones/google/callback'
@@ -268,7 +324,21 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface PanelWebsWebIdRouteRouteChildren {
+  PanelWebsWebIdConexionesRoute: typeof PanelWebsWebIdConexionesRoute
+  PanelWebsWebIdIndexRoute: typeof PanelWebsWebIdIndexRoute
+}
+
+const PanelWebsWebIdRouteRouteChildren: PanelWebsWebIdRouteRouteChildren = {
+  PanelWebsWebIdConexionesRoute: PanelWebsWebIdConexionesRoute,
+  PanelWebsWebIdIndexRoute: PanelWebsWebIdIndexRoute,
+}
+
+const PanelWebsWebIdRouteRouteWithChildren =
+  PanelWebsWebIdRouteRoute._addFileChildren(PanelWebsWebIdRouteRouteChildren)
+
 interface PanelRouteChildren {
+  PanelWebsWebIdRouteRoute: typeof PanelWebsWebIdRouteRouteWithChildren
   PanelClavesDeApiNuevaRoute: typeof PanelClavesDeApiNuevaRoute
   PanelWebsNuevaRoute: typeof PanelWebsNuevaRoute
   PanelClavesDeApiIndexRoute: typeof PanelClavesDeApiIndexRoute
@@ -276,6 +346,7 @@ interface PanelRouteChildren {
 }
 
 const PanelRouteChildren: PanelRouteChildren = {
+  PanelWebsWebIdRouteRoute: PanelWebsWebIdRouteRouteWithChildren,
   PanelClavesDeApiNuevaRoute: PanelClavesDeApiNuevaRoute,
   PanelWebsNuevaRoute: PanelWebsNuevaRoute,
   PanelClavesDeApiIndexRoute: PanelClavesDeApiIndexRoute,

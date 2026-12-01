@@ -13,7 +13,7 @@ test("sin webs se explica y ofrece añadir la primera", async ({ page }) => {
 });
 
 test("el formulario valida en cliente y muestra el error junto al campo", async ({ page }) => {
-  await page.goto("/webs/nueva");
+  await page.goto("/webs/nueva", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Guardar web" }).click();
   await expect(page.locator("#name-error")).toBeVisible();
   await expect(page.locator("#domain-error")).toBeVisible();
@@ -22,7 +22,7 @@ test("el formulario valida en cliente y muestra el error junto al campo", async 
 
 test("alta de una web: vuelve al listado con aviso, encendida, y se apaga al marcarla como vista", async ({ page }) => {
   const dominio = `prueba-${sufijo()}.example.com`;
-  await page.goto("/webs/nueva");
+  await page.goto("/webs/nueva", { waitUntil: "networkidle" });
   await page.getByLabel("Nombre").fill("Web de prueba");
   await page.getByLabel("Dominio").fill(dominio);
   await page.getByRole("button", { name: "Guardar web" }).click();
@@ -51,7 +51,7 @@ test("alta de una web: vuelve al listado con aviso, encendida, y se apaga al mar
   await page.emulateMedia({ colorScheme: "light" });
 
   // Un dominio repetido se rechaza en el propio campo y no pierde lo escrito.
-  await page.goto("/webs/nueva");
+  await page.goto("/webs/nueva", { waitUntil: "networkidle" });
   await page.getByLabel("Nombre").fill("Otra");
   await page.getByLabel("Dominio").fill(dominio.toUpperCase());
   await page.getByRole("button", { name: "Guardar web" }).click();
@@ -69,7 +69,7 @@ test("la búsqueda vive en la URL y avisa cuando no hay resultados", async ({ pa
 
 test("marcar todas como vistas apaga todas las filas", async ({ page }) => {
   for (const n of ["uno", "dos"]) {
-    await page.goto("/webs/nueva");
+    await page.goto("/webs/nueva", { waitUntil: "networkidle" });
     await page.getByLabel("Nombre").fill(`Web ${n}`);
     await page.getByLabel("Dominio").fill(`${n}-${sufijo()}.example.com`);
     await page.getByRole("button", { name: "Guardar web" }).click();

@@ -32,9 +32,11 @@ async function gestorDeEspacio() {
 
 /** Verifica el token pegado y lista las zonas de Cloudflare que ve. El token no se guarda ni se registra. */
 export const listarZonasCloudflare = createServerFn({ method: "POST" })
-  .validator((entrada: unknown) => entradaListado.parse(entrada))
-  .handler(({ data: entrada }) =>
-    runUi("cloudflare.listar-zonas", { siteId: entrada.siteId }, async () => {
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data }) =>
+    // Se valida dentro de runUi para que un campo inválido vuelva junto a su campo y quede registrado.
+    runUi("cloudflare.listar-zonas", {}, async () => {
+      const entrada = entradaListado.parse(data);
       const sesion = await gestorDeEspacio();
       const zonas = await listCloudflareZones(cloudflareDeps(), { workspaceId: sesion.workspaceId, siteId: entrada.siteId, token: entrada.token });
       return { items: zonas.map((z) => ({ id: z.zoneId, label: z.name, detail: z.accountName })) };
@@ -43,9 +45,10 @@ export const listarZonasCloudflare = createServerFn({ method: "POST" })
 
 /** Enlaza una zona a una web con el token pegado (cifrado en la conexión) y pide el relleno inicial. */
 export const vincularZonaCloudflare = createServerFn({ method: "POST" })
-  .validator((entrada: unknown) => entradaVinculo.parse(entrada))
-  .handler(({ data: entrada }) =>
-    runUi("cloudflare.vincular-zona", { siteId: entrada.siteId, zoneId: entrada.zoneId }, async () => {
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data }) =>
+    runUi("cloudflare.vincular-zona", {}, async () => {
+      const entrada = entradaVinculo.parse(data);
       const sesion = await gestorDeEspacio();
       const { connection, backfillRequested } = await linkCloudflareZone(cloudflareDeps(), { ...entrada, workspaceId: sesion.workspaceId });
       return { connectionId: connection.id, label: connection.resourceLabel, backfillRequested };
