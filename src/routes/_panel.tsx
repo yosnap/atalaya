@@ -67,13 +67,13 @@ function Panel() {
             <Button
               variant="ghost"
               size="sm"
-              className="size-11 shrink-0 p-0 sm:size-auto sm:px-3 sm:py-1"
+              className="size-11 shrink-0 p-0"
               aria-label="Cerrar sesión"
+              title="Cerrar sesión"
               onClick={() => salir.mutate()}
               disabled={salir.isPending}
             >
               <LogOut aria-hidden="true" />
-              <span className="hidden sm:inline">Cerrar sesión</span>
             </Button>
           </div>
         </div>
