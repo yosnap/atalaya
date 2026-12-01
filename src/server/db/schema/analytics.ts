@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import { check, date, foreignKey, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { DEFAULT_SYNC_HOUR_MADRID, SYNC_JOB_KINDS, SYNC_JOB_STATUSES, SYNC_REQUEST_KINDS } from "../../../shared/connection-sources";
+import { boolean, check, date, foreignKey, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { DEFAULT_SYNC_HOUR_MADRID, FINDING_SEVERITIES, SYNC_JOB_KINDS, SYNC_JOB_STATUSES, SYNC_REQUEST_KINDS, TAG_CHECK_MODES } from "../../../shared/connection-sources";
 import { organization, user } from "./auth";
 import { site } from "./core";
 
@@ -128,3 +128,77 @@ export const syncJob = pgTable(
   ],
 );
 
+
+const FORMATO_CODIGO = "^[a-z][a-z0-9_]{1,63}$";
+
+/**
+ * Hallazgo de la auditoría de un contenedor de GTM. La identidad es `(web, código, elemento)`: la misma
+ * regla sobre el mismo elemento es siempre el mismo hallazgo entre lecturas. `element_name` es texto de
+ * GTM (dato externo, acotado y sin saltos de línea): nunca se interpola en frases del servidor.
+ */
+export const gtmFinding = pgTable(
+  "gtm_finding",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    code: text("code").notNull(),
+    element: text("element").notNull(),
+    elementName: text("element_name"),
+    severity: text("severity").notNull(),
+    firstDetectedAt: fecha("first_detected_at").defaultNow().notNull(),
+    lastDetectedAt: fecha("last_detected_at").defaultNow().notNull(),
+    resolved: boolean("resolved").notNull().default(false),
+    resolvedAt: fecha("resolved_at"),
+  },
+  (tabla) => [
+    foreignKey({ name: "gtm_finding_site_fk", columns: [tabla.siteId, tabla.workspaceId], foreignColumns: [site.id, site.workspaceId] }).onDelete("cascade"),
+    uniqueIndex("gtm_finding_identity_uq").on(tabla.siteId, tabla.code, tabla.element),
+    index("gtm_finding_site_open_idx").on(tabla.workspaceId, tabla.siteId, tabla.resolved),
+    check("gtm_finding_code_ck", sql`${tabla.code} ~ ${sql.raw(`'${FORMATO_CODIGO}'`)}`),
+    check("gtm_finding_severity_ck", enLista(tabla.severity, FINDING_SEVERITIES)),
+    check("gtm_finding_element_ck", sql`char_length(${tabla.element}) between 1 and 200`),
+    check("gtm_finding_name_ck", sql`${tabla.elementName} is null or (char_length(${tabla.elementName}) <= 200 and ${tabla.elementName} !~ '[\\r\\n]')`),
+  ],
+);
+
+/** Resultado de comprobar una página clave: respuesta de la web y etiquetas halladas. */
+export const tagCheck = pgTable(
+  "tag_check",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    url: text("url").notNull(),
+    checkedAt: fecha("checked_at").defaultNow().notNull(),
+    httpStatus: integer("http_status"),
+    durationMs: integer("duration_ms"),
+    /** Hallazgos por etiqueta (GA4, GTM, Clarity): presencia y detalle acotado. */
+    findings: jsonb("findings").notNull().default(sql`'[]'::jsonb`),
+    mode: text("mode").notNull(),
+  },
+  (tabla) => [
+    foreignKey({ name: "tag_check_site_fk", columns: [tabla.siteId, tabla.workspaceId], foreignColumns: [site.id, site.workspaceId] }).onDelete("cascade"),
+    index("tag_check_site_idx").on(tabla.workspaceId, tabla.siteId, tabla.checkedAt),
+    check("tag_check_mode_ck", enLista(tabla.mode, TAG_CHECK_MODES)),
+    check("tag_check_url_ck", sql`char_length(${tabla.url}) between 1 and 2048`),
+    check("tag_check_numbers_ck", sql`(${tabla.httpStatus} is null or ${tabla.httpStatus} between 100 and 599) and (${tabla.durationMs} is null or ${tabla.durationMs} >= 0)`),
+  ],
+);
+
+/** Páginas clave de una web que el comprobador revisa (las elige la persona usuaria). */
+export const siteKeyPage = pgTable(
+  "site_key_page",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    url: text("url").notNull(),
+    createdAt: fecha("created_at").defaultNow().notNull(),
+  },
+  (tabla) => [
+    foreignKey({ name: "site_key_page_site_fk", columns: [tabla.siteId, tabla.workspaceId], foreignColumns: [site.id, site.workspaceId] }).onDelete("cascade"),
+    uniqueIndex("site_key_page_url_uq").on(tabla.siteId, tabla.url),
+    check("site_key_page_url_ck", sql`char_length(${tabla.url}) between 1 and 2048`),
+  ],
+);

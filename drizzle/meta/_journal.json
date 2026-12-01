@@ -50,6 +50,13 @@
       "when": 1796116121922,
       "tag": "0006_hora-lectura-sin-cambio-de-hora",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796118259132,
+      "tag": "0007_etiquetas-y-auditoria-gtm",
+      "breakpoints": true
     }
   ]
 }

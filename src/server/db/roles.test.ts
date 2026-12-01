@@ -70,6 +70,9 @@ describe("roles de base de datos", () => {
       sync_request: { web: ["INSERT", "SELECT"], worker: ["SELECT", "UPDATE"] },
       sync_job: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
       metric_daily: { web: ["SELECT"], worker: ["DELETE", "INSERT", "SELECT", "UPDATE"] },
+      gtm_finding: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
+      tag_check: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
+      site_key_page: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
     };
 
     async function concedidos(rol: string, tabla: string): Promise<string[]> {

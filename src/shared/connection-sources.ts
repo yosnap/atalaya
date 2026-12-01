@@ -25,3 +25,11 @@ export type SyncJobStatus = (typeof SYNC_JOB_STATUSES)[number];
 
 /** Hora diaria de lectura en Madrid, por defecto las 04:00. */
 export const DEFAULT_SYNC_HOUR_MADRID = "04:00";
+
+/** Gravedad de un hallazgo de la auditoría de etiquetas. */
+export const FINDING_SEVERITIES = ["info", "aviso", "alto"] as const;
+export type FindingSeverity = (typeof FINDING_SEVERITIES)[number];
+
+/** Modo con el que se comprobó una página: lectura del HTML o navegador sin interfaz. */
+export const TAG_CHECK_MODES = ["html", "navegador"] as const;
+export type TagCheckMode = (typeof TAG_CHECK_MODES)[number];
