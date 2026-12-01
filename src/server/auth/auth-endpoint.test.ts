@@ -58,6 +58,31 @@ describe("rutas de Better Auth", () => {
     for (let i = 0; i < 10; i += 1) expect((await call(sesion, a)).status).toBe(200);
   });
 
+  it("rechaza el alta por contraseña con el formato de error único, la registra y no llega a Better Auth", async () => {
+    const { deps, lines } = buildApiDeps();
+    let llamadas = 0;
+    const handler = async () => {
+      llamadas += 1;
+      return ok();
+    };
+    const alta = (email: string) =>
+      new Request(`${SECURE_ORIGIN}/api/auth/sign-up/email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: SECURE_ORIGIN },
+        body: JSON.stringify({ email, password: "contrasena-secreta-larga", name: "X" }),
+      });
+    for (const email of ["admin@example.com", "otra@example.com"]) {
+      const respuesta = await handleAuthRequest(alta(email), { config: deps.config, limiter: deps.limiter, handler, logger: deps.logger }, uniqueIp());
+      expect(respuesta.status).toBe(403);
+      expect(await respuesta.json()).toMatchObject({ error: { code: "alta_cerrada", message: expect.stringContaining("auth:create-admin") } });
+    }
+    expect(llamadas).toBe(0);
+    const registro = lines().join("");
+    expect(registro).toContain("alta_cerrada");
+    expect(registro).not.toContain("admin@example.com");
+    expect(registro).not.toContain("contrasena-secreta-larga");
+  });
+
   it("aplica HTTPS, Origin y tamaño de cuerpo", async () => {
     const { call } = endpoint();
     const http = new Request("http://atalaya.test/api/auth/sign-in/email", { method: "POST", body: "{}" });

@@ -21,17 +21,24 @@ Los puertos son fijos: web, API REST y MCP en 3060; Postgres de desarrollo en 54
 | Script | Función |
 |--------|---------|
 | `bun run dev` | Servidor de desarrollo en 3060 |
-| `bun run build` | Construye en `.output/` |
+| `bun run build` | Construye la web en `.output/server` y los scripts de servidor en `.output/scripts` (ver «Scripts de servidor») |
 | `bun run start` | Sirve lo construido con Node en 3060 |
 | `bun run typecheck` | Comprobación de tipos |
 | `bun run lint` | ESLint |
 | `bun run test` | Pruebas con Vitest, sin fichero de entorno |
 | `bun run test:e2e` | Pruebas con Playwright (requiere `bun run build`) |
-| `bun run worker` | Trabajador de trabajos en segundo plano (sin puerto; ver más abajo) |
-| `bun run auth:reset-password` | Rescate de acceso: cambia una contraseña y cierra las sesiones (ver más abajo) |
+| `bun run db:migrate` | Aplica las migraciones, instala pg-boss y fija los permisos de los roles (requiere `bun run build`) |
+| `bun run db:reencrypt` | Re-cifra con la clave maestra activa los datos cifrados con claves anteriores (requiere `bun run build`) |
+| `bun run auth:create-admin` | Crea el primer usuario, el de `ATALAYA_ADMIN_EMAIL`, pidiendo la contraseña por terminal (ver más abajo) |
+| `bun run worker` | Trabajador de trabajos en segundo plano (sin puerto; ver más abajo; requiere `bun run build`) |
+| `bun run auth:reset-password` | Rescate de acceso: cambia una contraseña y cierra las sesiones (ver más abajo; requiere `bun run build`) |
 | `bun run auth:issue-key` | Emite una clave de espacio (ver «Recorrido completo sin interfaz») |
 | `bun run auth:list-keys` | Lista las claves del espacio sin la clave: prefijo, nombre, alcances y fechas |
 | `bun run auth:revoke-key` | Revoca una clave por su identificador o su prefijo visible |
+
+### Scripts de servidor
+
+`db:migrate`, `worker`, `db:reencrypt` y los comandos `auth:*` se ejecutan con Node, no con el runtime de Bun: Node es el único runtime de producción y Bun solo gestiona paquetes y lanza las herramientas de desarrollo. `bun run build` empaqueta sus puntos de entrada (`scripts/*.ts`) con el empaquetador de Bun, solo como herramienta de construcción, en ficheros ESM autosuficientes `.output/scripts/*.mjs` (alias `@/` resuelto y dependencias incluidas) y copia las migraciones a `.output/drizzle`. Cada script se lanza con `node --env-file-if-exists=.env .output/scripts/<nombre>.mjs`, igual que `bun run start`. Para desplegar basta con copiar `.output/` completo; no hace falta `node_modules` para los scripts. Hay que reconstruir (`bun run build`) tras cambiar su código, y `bun run build:scripts` reconstruye solo los scripts.
 
 ## Variables de entorno
 
@@ -52,11 +59,19 @@ Las credenciales de las integraciones se cifran con las claves del llavero. Guar
 
 ## Acceso y sesión
 
-El registro está cerrado: solo el correo de `ATALAYA_ADMIN_EMAIL` (sin distinguir mayúsculas; con Google, además verificado) puede crear el primer usuario, y se crea con su espacio de trabajo. Después no se puede dar de alta a nadie, tampoco con Google. No hay invitaciones. La contraseña mínima es de 12 caracteres.
+El alta por la web está cerrada siempre: ni `/api/auth/sign-up/*` (correo y contraseña) ni Google crean usuarios, haya o no usuarios y sea cual sea el correo; el rechazo usa el formato de error único (`alta_cerrada`, 403) y se registra sin datos personales. El primer usuario, el del correo de `ATALAYA_ADMIN_EMAIL`, se crea solo con el comando `auth:create-admin` en el servidor, con su cuenta de contraseña y su espacio de trabajo. No hay invitaciones. La contraseña mínima es de 12 caracteres.
 
-> **Aviso de seguridad: crea el primer usuario antes de exponer el dominio públicamente.** El alta por contraseña no verifica el correo, y `ATALAYA_ADMIN_EMAIL` es un valor fácil de adivinar: mientras no exista el primer usuario, cualquiera que llegue al servicio podría registrar ese correo con su propia contraseña, quedarse con el espacio y cerrar el registro. Haz el primer alta en el mismo despliegue, con el dominio todavía sin publicar o inaccesible desde fuera, y comprueba que el usuario existe antes de abrirlo.
+### Crear el primer usuario
 
-La sesión vive en una cookie `HttpOnly`, `Secure` y `SameSite=Lax` de 30 días que se renueva con el uso, con caducidad absoluta a los 90 días desde el inicio de sesión (la impone un disparador de la base de datos). Las rutas de Better Auth están en `/api/auth/*`. Con Google, solo se piden `openid`, `email` y `profile`, no se guardan sus tokens y no se enlazan cuentas.
+Con el entorno del servidor (`DATABASE_URL` y el resto de variables), la base migrada y los scripts construidos, ejecuta en un terminal interactivo:
+
+```bash
+bun run auth:create-admin
+```
+
+Pide la contraseña dos veces, sin eco. No acepta la contraseña ni el correo como argumento (el correo es siempre `ATALAYA_ADMIN_EMAIL`), así que no queda en el historial de la shell ni en los logs, y sin terminal interactivo termina con un mensaje claro. Si ya existe algún usuario, falla sin cambiar nada; dos ejecuciones simultáneas crean un único usuario. Para recuperar el acceso de un usuario existente usa `auth:reset-password`.
+
+La sesión vive en una cookie `HttpOnly`, `Secure` y `SameSite=Lax` de 30 días que se renueva con el uso, con caducidad absoluta a los 90 días desde el inicio de sesión (la impone un disparador de la base de datos). Las rutas de Better Auth están en `/api/auth/*`. Con Google, solo se piden `openid`, `email` y `profile`, no se guardan sus tokens y no se enlazan cuentas. Con Google solo puede entrar quien ya tiene usuario; un correo sin usuario se rechaza y no crea nada.
 
 ### Recuperar el acceso
 
@@ -87,14 +102,12 @@ Las claves de API pertenecen al espacio de trabajo, no a una persona. Tienen la 
 
 ### Recorrido completo sin interfaz
 
-Hasta que exista la interfaz, el servicio se opera con estos pasos. Todos los comandos necesitan el entorno del servidor (`DATABASE_URL` y el resto de variables) y la base migrada (`bun run db:migrate`).
+Hasta que exista la interfaz, el servicio se opera con estos pasos. Todos los comandos necesitan el entorno del servidor (`DATABASE_URL` y el resto de variables) la base migrada (`bun run db:migrate`) y los scripts construidos (`bun run build`).
 
-1. **Primer usuario.** Con el servicio en marcha, da de alta al administrador con el correo de `ATALAYA_ADMIN_EMAIL`. Se crea con su espacio de trabajo y el registro se cierra:
+1. **Primer usuario.** Crea al administrador con el correo de `ATALAYA_ADMIN_EMAIL` y su espacio de trabajo. Pide la contraseña por terminal, dos veces y sin eco:
 
    ```bash
-   curl -X POST "$BETTER_AUTH_URL/api/auth/sign-up/email" \
-     -H "content-type: application/json" -H "origin: $BETTER_AUTH_URL" \
-     -d '{"email":"tu@correo","password":"<mínimo 12 caracteres>","name":"Tu nombre"}'
+   bun run auth:create-admin
    ```
 
 2. **Clave de espacio.** El comando resuelve el espacio del que ese usuario es propietario, valida los alcances con el mismo esquema que la API y escribe la clave una sola vez por la salida estándar (en su última línea); no pasa por el logger. Cópiala en ese momento: no se puede recuperar.
@@ -155,7 +168,7 @@ Estados: 400 entrada o cursor no válidos, 401 clave ausente o inválida, 403 al
 - HTTPS obligatorio fuera de loopback: HTTP da 400 sin redirección. Si has enviado una clave por HTTP, revócala y emite otra. Detrás de un proxy, `X-Forwarded-Proto` solo cuenta si viene de `ATALAYA_TRUSTED_PROXIES`. En producción se envía HSTS.
 - CORS denegado: no se emite ninguna cabecera `Access-Control-*`. Una cabecera `Origin` fuera de la lista (`BETTER_AUTH_URL` más `ATALAYA_TRUSTED_ORIGINS`) da 403, y una mutación con cookie sin `Origin` permitido también.
 - Cuerpo máximo de 256 KiB.
-- Límites con contadores compartidos en Postgres (`rate_limit_counter`): login y alta, 5 por minuto y 20 por hora por IP; API, 120 por minuto por clave y 30 por minuto por IP sin clave válida. Al superarlos responde 429 con `Retry-After` y lo registra. Las rutas `/api/auth/sign-in`, `/sign-up` y `/callback` pasan por el mismo envoltorio.
+- Límites con contadores compartidos en Postgres (`rate_limit_counter`): login y alta, 5 por minuto y 20 por hora por IP; API, 120 por minuto por clave y 30 por minuto por IP sin clave válida. Al superarlos responde 429 con `Retry-After` y lo registra. Las rutas `/api/auth/sign-in`, `/sign-up` y `/callback` pasan por el mismo envoltorio; `/sign-up` se rechaza siempre con 403.
 
 ## Servidor MCP (`/api/mcp`)
 
@@ -181,8 +194,9 @@ Las herramientas salen de un registro cerrado (`src/server/mcp/tools.ts`) con su
 El trabajador es un proceso aparte, sin puerto, con el mismo código y pg-boss sobre Postgres:
 
 ```bash
+bun run build        # empaqueta los scripts de servidor en .output/scripts
 bun run db:migrate   # instala el esquema de pg-boss y crea las colas (rol propietario)
-bun run worker       # arranca el trabajador (rol DATABASE_WORKER_URL)
+bun run worker       # arranca el trabajador con Node (rol DATABASE_WORKER_URL)
 ```
 
 Usa el rol de permisos mínimos `DATABASE_WORKER_URL`, que no puede crear ni alterar tablas, así que el esquema de pg-boss y sus colas los crea la migración y el trabajador solo los verifica: si faltan, no arranca y dice que hay que ejecutar `bun run db:migrate`. Todo trabajo lleva el espacio de trabajo en su carga, validada con Zod; uno sin espacio o inválido se descarta y se registra. Un trabajo cuyo módulo está apagado se descarta, se registra y no hace ninguna petición. Los trabajos se reintentan con espera creciente y dos iguales encolados en la misma ventana se funden en uno. Con `SIGTERM` (o `SIGINT`) termina los trabajos en curso, cierra las conexiones y sale con código 0. Los trabajos están en `src/server/worker/jobs.ts`.

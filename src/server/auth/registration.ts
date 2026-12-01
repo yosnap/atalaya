@@ -1,39 +1,12 @@
-import { sql } from "drizzle-orm";
 import { APIError } from "better-auth/api";
 import type { Logger } from "pino";
-import { REGISTRATION_STATE_ID } from "../db";
-import { registrationState } from "../db/schema/access";
-import { currentTransaction } from "./transaction-context";
 
-export type RejectionReason = "registro-cerrado" | "correo-no-autorizado" | "correo-sin-verificar" | "contexto-desconocido";
-
-export type RegistrationDecision = { allow: true } | { allow: false; reason: RejectionReason; message: string };
-
-export interface RegistrationInput {
-  /** Ya existe la fila de cierre del registro. */
-  closed: boolean;
-  adminEmail: string;
-  email: string;
-  emailVerified: boolean;
-  /** El alta llega por un proveedor externo (Google) y no por correo y contraseña. */
-  viaSocial: boolean;
-}
+export type RejectionReason = "alta-web-cerrada" | "alta-google-cerrada";
 
 const MESSAGES: Record<RejectionReason, string> = {
-  "registro-cerrado": "El registro está cerrado: este espacio ya tiene su primer usuario.",
-  "correo-no-autorizado": "Este correo no está autorizado para crear la primera cuenta.",
-  "correo-sin-verificar": "Google no ha verificado este correo, así que no se puede crear la cuenta con él.",
-  "contexto-desconocido": "No se ha podido determinar cómo se solicita el alta, así que se rechaza por seguridad.",
+  "alta-web-cerrada": "El alta por la web está cerrada. El primer usuario se crea en el servidor con el comando auth:create-admin.",
+  "alta-google-cerrada": "Este correo no tiene cuenta en Atalaya y el alta por la web está cerrada: Google solo permite entrar a quien ya existe.",
 };
-
-/** Decisión pura de alta: sin acceso a la base de datos, para probarla de forma exhaustiva. */
-export function evaluateRegistration(input: RegistrationInput): RegistrationDecision {
-  const rechazo = (reason: RejectionReason): RegistrationDecision => ({ allow: false, reason, message: MESSAGES[reason] });
-  if (input.closed) return rechazo("registro-cerrado");
-  if (input.email.trim().toLowerCase() !== input.adminEmail.trim().toLowerCase()) return rechazo("correo-no-autorizado");
-  if (input.viaSocial && !input.emailVerified) return rechazo("correo-sin-verificar");
-  return { allow: true };
-}
 
 /** Rutas de Better Auth por las que se entra con un proveedor externo. */
 export function isSocialPath(path: string | undefined | null): boolean {
@@ -41,52 +14,23 @@ export function isSocialPath(path: string | undefined | null): boolean {
   return path.startsWith("/callback") || path.startsWith("/sign-in/social") || path.startsWith("/oauth2");
 }
 
+/** Motivo del rechazo según cómo llega el alta; no depende de los usuarios que haya ni del correo. */
+export function rejectionReason(path: string | undefined | null): RejectionReason {
+  return isSocialPath(path) ? "alta-google-cerrada" : "alta-web-cerrada";
+}
+
 export interface RegistrationGuardDeps {
-  adminEmail: string;
   logger: Logger;
 }
 
-interface NewUser {
-  email: string;
-  emailVerified?: boolean | null;
-}
-
 /**
- * Hook previo a crear un usuario. Corre dentro de la transacción del alta: toma un bloqueo
- * consultivo que serializa los altas simultáneas, comprueba la fila de cierre, aplica la
- * decisión y, si procede, escribe esa fila. Los demás altas esperan, ven la fila y se rechazan.
+ * Hook previo a crear un usuario: por HTTP nunca se crea ninguno, ni con correo y contraseña ni con
+ * Google, haya o no usuarios y sea cual sea el correo. El alta por contraseña no verifica el correo
+ * y el del administrador es adivinable, así que el primer usuario se crea solo con el comando
+ * `auth:create-admin`, que escribe en la base sin pasar por aquí. El log no lleva el correo.
  */
-export async function guardRegistration(
-  usuario: NewUser,
-  path: string | undefined | null,
-  deps: RegistrationGuardDeps,
-): Promise<void> {
-  const tx = currentTransaction();
-  const viaSocial = isSocialPath(path);
-  const rechazar = (reason: RejectionReason, message: string): never => {
-    deps.logger.warn(
-      { evento: "registro.rechazo", causa: reason, ruta: path ?? null, viaSocial },
-      "Alta rechazada",
-    );
-    throw new APIError("FORBIDDEN", { message });
-  };
-
-  if (!tx) {
-    deps.logger.error({ evento: "registro.sin-transaccion", ruta: path ?? null }, "El alta se ha lanzado fuera de una transacción");
-    return rechazar("contexto-desconocido", MESSAGES["contexto-desconocido"]);
-  }
-
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('atalaya.registro'))`);
-  const [fila] = await tx.select({ id: registrationState.id }).from(registrationState);
-  const decision = evaluateRegistration({
-    closed: Boolean(fila),
-    adminEmail: deps.adminEmail,
-    email: usuario.email,
-    emailVerified: usuario.emailVerified === true,
-    viaSocial,
-  });
-  if (!decision.allow) return rechazar(decision.reason, decision.message);
-
-  await tx.insert(registrationState).values({ id: REGISTRATION_STATE_ID, firstEmail: usuario.email.trim().toLowerCase() });
-  deps.logger.info({ evento: "registro.primer-usuario", viaSocial }, "Registro cerrado tras el primer alta");
+export function guardRegistration(path: string | undefined | null, deps: RegistrationGuardDeps): never {
+  const reason = rejectionReason(path);
+  deps.logger.warn({ evento: "registro.rechazo", causa: reason, ruta: path ?? null }, "Alta por la web rechazada");
+  throw new APIError("FORBIDDEN", { message: MESSAGES[reason] });
 }

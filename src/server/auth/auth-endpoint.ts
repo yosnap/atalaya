@@ -32,6 +32,9 @@ export const isCanonicalAuthPath = (pathname: string): boolean => {
   return !pathname.split("/").some((segmento) => segmento === "." || segmento === "..");
 };
 
+/** Rutas de alta de Better Auth: por HTTP no se crea ningún usuario; el primero lo crea `auth:create-admin`. */
+export const isSignUpPath = (pathname: string): boolean => pathname.startsWith(`${PREFIJO_AUTH}/sign-up/`);
+
 export const isLimitedAuthPath = (pathname: string): boolean => {
   const relativa = pathname.startsWith(PREFIJO_AUTH) ? pathname.slice(PREFIJO_AUTH.length) : pathname;
   return RUTAS_LIMITADAS.some((ruta) => relativa.startsWith(ruta));
@@ -64,6 +67,10 @@ export async function handleAuthRequest(request: Request, deps: AuthEndpointDeps
     if (isLimitedAuthPath(url.pathname)) {
       const decision = await deps.limiter.consume(`auth:ip:${transporte.ip}`, AUTH_LIMITS);
       if (!decision.ok) throw deps.limiter.exceeded(decision, { ruta: contexto.ruta, ip: transporte.ip, causa: "acceso-o-alta" });
+    }
+
+    if (isSignUpPath(url.pathname)) {
+      throw new ApiError(403, "alta_cerrada", "El alta por la web está cerrada. El primer usuario se crea en el servidor con el comando auth:create-admin.");
     }
 
     const respuesta = await deps.handler(entrante);
