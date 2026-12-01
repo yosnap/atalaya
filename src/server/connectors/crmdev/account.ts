@@ -121,7 +121,7 @@ export async function setCrmdevEnabled(deps: CrmdevDeps, input: { workspaceId: s
   return getCrmdevState(deps, input.workspaceId);
 }
 
-async function leer<T>(deps: CrmdevDeps, workspaceId: string, accion: "clientes" | "proyectos", op: (c: CrmdevClient) => Promise<T>): Promise<T> {
+async function leer<T>(deps: CrmdevDeps, workspaceId: string, accion: "clientes" | "proyectos" | "ambos", op: (c: CrmdevClient) => Promise<T>): Promise<T> {
   try {
     return await op(await getCrmdevClient(deps, workspaceId));
   } catch (error) {
@@ -131,6 +131,9 @@ async function leer<T>(deps: CrmdevDeps, workspaceId: string, accion: "clientes"
     throw error;
   }
 }
+
+/** Clientes y proyectos en una sola sesión con CRMDev. */
+export const listCrmdevAll = (deps: CrmdevDeps, workspaceId: string) => leer(deps, workspaceId, "ambos", (c) => c.listAll());
 
 export const listCrmdevClients = (deps: CrmdevDeps, workspaceId: string): Promise<CrmdevListado<CrmdevCliente>> => leer(deps, workspaceId, "clientes", (c) => c.listClients());
 export const listCrmdevProjects = (deps: CrmdevDeps, workspaceId: string): Promise<CrmdevListado<CrmdevProyecto>> => leer(deps, workspaceId, "proyectos", (c) => c.listProjects());

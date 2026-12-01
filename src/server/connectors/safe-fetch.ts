@@ -106,7 +106,7 @@ export const safeFetchTransport: ConnectorTransport = (peticion: ConnectorReques
   return new Promise((resolver, rechazar) => {
     const peticionHttp = request(
       url,
-      { method: peticion.method ?? "GET", lookup: lookupSeguro, signal: AbortSignal.timeout(tiempoMs), headers: cabecerasSalida },
+      { method: peticion.method ?? "GET", lookup: lookupSeguro, signal: peticion.signal ? AbortSignal.any([AbortSignal.timeout(tiempoMs), peticion.signal]) : AbortSignal.timeout(tiempoMs), headers: cabecerasSalida },
       (respuesta) => {
         if (peticion.onData) return leerFlujo(respuesta, peticion.onData, maximo, resolver, rechazar);
         const declarado = Number(respuesta.headers["content-length"]);

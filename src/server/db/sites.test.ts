@@ -98,4 +98,18 @@ describe("webs", () => {
   it("exige indicar el espacio de trabajo", async () => {
     expect(() => forWorkspace(webDb(), "  ")).toThrow(/espacio de trabajo/);
   });
+
+  it("dos fuentes que mezclan sus referencias a la vez no se pisan", async () => {
+    const espacio = await createWorkspace();
+    const web = await espacio.sites.create({ name: "Mezcla", domain: uniqueDomain() });
+    const sufijo = web.id.slice(0, 8);
+    await Promise.all([
+      espacio.sites.replaceExternalRefsOfSource(web.id, "crmdev", { source: "crmdev", id: `p-${sufijo}` }),
+      espacio.sites.replaceExternalRefsOfSource(web.id, "central", { source: "central", id: `c-${sufijo}` }),
+    ]);
+    const final = await espacio.sites.get(web.id);
+    expect(final?.externalRefs).toHaveLength(2);
+    await espacio.sites.replaceExternalRefsOfSource(web.id, "crmdev", null);
+    expect((await espacio.sites.get(web.id))?.externalRefs).toEqual([{ source: "central", id: `c-${sufijo}` }]);
+  });
 });

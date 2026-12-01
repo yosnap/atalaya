@@ -23,6 +23,8 @@ export interface ConnectorRequest {
    * `timeoutMs` (tiempo total) o al superar `maxBytes` en total (`ResponseTooLargeError`).
    */
   onData?: (trozo: string, parar: () => void) => void;
+  /** Permite al llamador cortar la petición (y su conexión) sin esperar a `timeoutMs`. */
+  signal?: AbortSignal;
 }
 
 /** La respuesta superó el tamaño máximo permitido: nunca se devuelve un cuerpo cortado. */

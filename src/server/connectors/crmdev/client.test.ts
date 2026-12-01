@@ -129,4 +129,29 @@ describe("cliente MCP de CRMDev por SSE", () => {
     await expect(t({ url: "https://otro.example/api/mcp/sse", method: "GET" })).rejects.toThrow();
     expect(doble.calls).toHaveLength(0);
   });
+
+  it("clientes y proyectos van en una sola sesión: un initialize y dos tools/call", async () => {
+    const { doble, cliente } = montar({ clients: [{ id: "c1", name: "Cliente Uno" }], projects: [{ id: 7, name: "Web", status: "active", clientId: "c1" }] });
+    const { clientes, proyectos } = await cliente.listAll();
+    expect(clientes.items).toEqual([{ id: "c1", name: "Cliente Uno" }]);
+    expect(proyectos.items).toEqual([{ id: "7", name: "Web", status: "active", clientId: "c1" }]);
+    expect(doble.rpc.map((x) => x.method)).toEqual(["initialize", "notifications/initialized", "tools/call", "tools/call"]);
+    expect(doble.cierres()).toBe(1);
+  });
+
+  it("si el flujo falla antes del primer trozo rechaza enseguida, sin esperar al plazo de la sesión", async () => {
+    const { doble, cliente } = montar({ streamStatus: 503 }, { timeoutMs: 10_000 });
+    const t0 = Date.now();
+    await expect(cliente.listClients()).rejects.toBeInstanceOf(CrmdevError);
+    expect(Date.now() - t0).toBeLessThan(2000);
+    expect(doble.cierres()).toBeLessThanOrEqual(1);
+  });
+
+  it("un flujo abierto que no envía ni el anuncio vence por el plazo y se corta la conexión", async () => {
+    const { doble, cliente } = montar({ mute: true }, { timeoutMs: 300 });
+    const t0 = Date.now();
+    await expect(cliente.listClients()).rejects.toBeInstanceOf(CrmdevError);
+    expect(Date.now() - t0).toBeLessThan(3000);
+    expect(doble.cierres()).toBe(1);
+  });
 });

@@ -80,13 +80,21 @@ export function createCrmdevClient(deps: CrmdevClientDeps) {
   const logger = () => deps.logger ?? getLogger();
   const timeoutMs = deps.timeoutMs ?? CRMDEV_SESSION_TIMEOUT_MS;
 
-  async function callTool(nombre: string, argumentos: Record<string, unknown>): Promise<unknown> {
-    try {
-      assertReadTool(nombre);
-    } catch (error) {
-      logger().warn({ evento: "crmdev.herramienta.rechazada", herramienta: nombre.slice(0, 80) }, "Herramienta de CRMDev fuera de la lista cerrada");
-      throw error;
+  /**
+   * Abre una sola sesión, hace `initialize` una vez y envía cada llamada por turnos. Las herramientas se
+   * comprueban todas contra la lista cerrada antes de abrir nada.
+   */
+  async function callTools(llamadas: { nombre: string; argumentos: Record<string, unknown> }[]): Promise<unknown[]> {
+    for (const { nombre } of llamadas) {
+      try {
+        assertReadTool(nombre);
+      } catch (error) {
+        logger().warn({ evento: "crmdev.herramienta.rechazada", herramienta: nombre.slice(0, 80) }, "Herramienta de CRMDev fuera de la lista cerrada");
+        throw error;
+      }
     }
+    const abortador = new AbortController();
+    let abortado = false;
     const analizar = createSseParser();
     const pendientes = new Map<number, Pendiente>();
     let parar: (() => void) | undefined;
@@ -101,6 +109,7 @@ export function createCrmdevClient(deps: CrmdevClientDeps) {
         headers: { accept: "text/event-stream" },
         timeoutMs,
         maxBytes: deps.maxStreamBytes ?? CRMDEV_STREAM_MAX_BYTES,
+        signal: abortador.signal,
         onData: (trozo, detener) => {
           parar = detener;
           for (const evento of analizar(trozo)) {
@@ -114,7 +123,8 @@ export function createCrmdevClient(deps: CrmdevClientDeps) {
       })
       .catch((error: unknown) => {
         causa = traducir(error);
-        if (causa === error) return;
+        // Un corte pedido por nosotros (fallo antes del primer trozo) no es un fallo del flujo que haya que anotar.
+        if (causa === error || abortado) return;
         logger().warn({ evento: "crmdev.flujo.fallo", causa: error instanceof Error ? error.name : "desconocido" }, "Fallo del flujo de CRMDev");
       })
       .finally(() => {
@@ -170,12 +180,23 @@ export function createCrmdevClient(deps: CrmdevClientDeps) {
       }
       await pedir("initialize", { protocolVersion: PROTOCOLO, capabilities: {}, clientInfo: { name: "atalaya", version: "1.0.0" } });
       await enviar({ method: "notifications/initialized" });
-      const resultado = await pedir("tools/call", { name: nombre, arguments: argumentos });
-      return resultado;
+      const resultados: unknown[] = [];
+      for (const { nombre, argumentos } of llamadas) resultados.push(await pedir("tools/call", { name: nombre, arguments: argumentos }));
+      return resultados;
     } finally {
-      parar?.();
+      // Con el flujo ya abierto se cierra con `parar`; si falló antes del primer trozo no hay `parar` y se corta la
+      // petición al momento, sin esperar al plazo de la sesión.
+      if (parar) parar();
+      else {
+        abortado = true;
+        abortador.abort();
+      }
       await flujo;
     }
+  }
+
+  async function callTool(nombre: string, argumentos: Record<string, unknown>): Promise<unknown> {
+    return (await callTools([{ nombre, argumentos }]))[0];
   }
 
   function textoDelResultado(resultado: unknown): unknown {
@@ -190,8 +211,8 @@ export function createCrmdevClient(deps: CrmdevClientDeps) {
     }
   }
 
-  async function leer<T>(herramienta: CrmdevReadTool, analizar: (json: unknown) => T): Promise<T> {
-    const json = textoDelResultado(await callTool(herramienta, { ...CRMDEV_TOOL_ARGS }));
+  function analizarResultado<T>(resultado: unknown, analizar: (json: unknown) => T): T {
+    const json = textoDelResultado(resultado);
     try {
       return analizar(json);
     } catch {
@@ -199,8 +220,22 @@ export function createCrmdevClient(deps: CrmdevClientDeps) {
     }
   }
 
+  async function leer<T>(herramienta: CrmdevReadTool, analizar: (json: unknown) => T): Promise<T> {
+    return analizarResultado(await callTool(herramienta, { ...CRMDEV_TOOL_ARGS }), analizar);
+  }
+
+  /** Clientes y proyectos en una sola sesión: un `initialize` y dos `tools/call`. */
+  async function listAll(): Promise<{ clientes: CrmdevListado<CrmdevCliente>; proyectos: CrmdevListado<CrmdevProyecto> }> {
+    const [clientes, proyectos] = await callTools([
+      { nombre: "list_clients", argumentos: { ...CRMDEV_TOOL_ARGS } },
+      { nombre: "list_projects", argumentos: { ...CRMDEV_TOOL_ARGS } },
+    ]);
+    return { clientes: analizarResultado(clientes, parseClients), proyectos: analizarResultado(proyectos, parseProjects) };
+  }
+
   return {
     callTool,
+    listAll,
     listClients: (): Promise<CrmdevListado<CrmdevCliente>> => leer("list_clients", parseClients),
     listProjects: (): Promise<CrmdevListado<CrmdevProyecto>> => leer("list_projects", parseProjects),
   };

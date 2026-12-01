@@ -16,6 +16,8 @@ export interface CrmdevDoubleOptions {
   flood?: number;
   /** El doble no responde nunca a `tools/call`: prueba el tiempo máximo. */
   silent?: boolean;
+  /** El flujo se abre (200) pero no envía ningún trozo: ni siquiera el anuncio del canal. */
+  mute?: boolean;
   /** El GET del flujo falla con este estado. */
   streamStatus?: number;
   /** Estado de los POST (por defecto 202). */
@@ -58,6 +60,13 @@ export function createCrmdevSseDouble(opciones: CrmdevDoubleOptions = {}) {
           clearTimeout(reloj);
           resolver({ status: 200, headers: {}, body: "" });
         };
+        peticion.signal?.addEventListener("abort", () => {
+          if (terminado) return;
+          terminado = true;
+          cierres += 1;
+          clearTimeout(reloj);
+          rechazar(new DOMException("Abortada", "AbortError"));
+        });
         const reloj = setTimeout(() => {
           if (terminado) return;
           terminado = true;
@@ -80,6 +89,7 @@ export function createCrmdevSseDouble(opciones: CrmdevDoubleOptions = {}) {
         ultima = empujar;
         const anuncio = `${opciones.announceOrigin ?? "http://localhost:3000"}${opciones.announcePath ?? `/api/mcp/message?sessionId=${idSesion}`}`;
         queueMicrotask(() => {
+          if (opciones.mute) return;
           empujar(evento("endpoint", anuncio));
           if (opciones.flood) empujar(`: ${"x".repeat(opciones.flood)}\n\n`);
         });

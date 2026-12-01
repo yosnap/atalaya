@@ -3,8 +3,9 @@ import { z } from "zod";
 import { crmdevAccountInputSchema } from "../../shared/crmdev-schema";
 import { esGestorDeEspacio } from "../../shared/roles";
 import type { CrmdevEstadoUi, CrmdevListadoUi, CrmdevProyectoVinculadoUi, CrmdevVinculoUi } from "../../shared/ui-contract";
-import { getCrmdevState, listCrmdevClients, listCrmdevProjects, saveCrmdevAccount, setCrmdevEnabled } from "../connectors/crmdev/account";
+import { getCrmdevState, listCrmdevAll, saveCrmdevAccount, setCrmdevEnabled } from "../connectors/crmdev/account";
 import { linkCrmdevProject, unlinkCrmdevProject, vinculoDe } from "../connectors/crmdev/link";
+import { crmdevListCache } from "../connectors/crmdev/list-cache";
 import { getCrmdevDeps } from "../connectors/crmdev/runtime";
 import { runUi } from "./run-ui";
 import { requireSesionDePanel } from "./session";
@@ -42,9 +43,11 @@ export const guardarCrmdev = createServerFn({ method: "POST" })
   .handler(({ data }) =>
     // La clave no entra en el contexto del registro: solo la dirección.
     runUi<CrmdevEstadoUi>("crmdev.guardar", {}, async () => {
-      const entrada = crmdevAccountInputSchema.parse(data);
+      // Primero la sesión y el rol: un usuario sin permiso no recibe pistas del formato esperado.
       const sesion = await gestorDeEspacio();
+      const entrada = crmdevAccountInputSchema.parse(data);
       const estado = await saveCrmdevAccount(await getCrmdevDeps(), { workspaceId: sesion.workspaceId, userId: sesion.userId, url: entrada.url, key: entrada.key });
+      crmdevListCache.invalidar(sesion.workspaceId);
       return aEstadoUi(estado, true);
     }),
   );
@@ -55,7 +58,9 @@ export const cambiarCrmdev = createServerFn({ method: "POST" })
   .handler(({ data: entrada }) =>
     runUi<CrmdevEstadoUi>("crmdev.cambiar", entrada, async () => {
       const sesion = await gestorDeEspacio();
-      return aEstadoUi(await setCrmdevEnabled(await getCrmdevDeps(), { workspaceId: sesion.workspaceId, enabled: entrada.enabled }), true);
+      const estado = await setCrmdevEnabled(await getCrmdevDeps(), { workspaceId: sesion.workspaceId, enabled: entrada.enabled });
+      crmdevListCache.invalidar(sesion.workspaceId);
+      return aEstadoUi(estado, true);
     }),
   );
 
@@ -64,8 +69,11 @@ export const listarCrmdev = createServerFn({ method: "GET" }).handler(() =>
   runUi<CrmdevListadoUi>("crmdev.listar", {}, async () => {
     const sesion = await requireSesionDePanel();
     const deps = await getCrmdevDeps();
-    const [clientes, proyectos] = await Promise.all([listCrmdevClients(deps, sesion.workspaceId), listCrmdevProjects(deps, sesion.workspaceId)]);
-    return { clientes: clientes.items, proyectos: proyectos.items, posiblesMas: clientes.posiblesMas || proyectos.posiblesMas };
+    // Una sola petición en vuelo por espacio y resultado reutilizado 60 s; se invalida al guardar o apagar la cuenta.
+    return crmdevListCache.obtener(sesion.workspaceId, async () => {
+      const { clientes, proyectos } = await listCrmdevAll(deps, sesion.workspaceId);
+      return { clientes: clientes.items, proyectos: proyectos.items, posiblesMas: clientes.posiblesMas || proyectos.posiblesMas };
+    });
   }),
 );
 
@@ -96,8 +104,8 @@ export const vincularCrmdev = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entrada)
   .handler(({ data }) =>
     runUi<CrmdevVinculoUi>("crmdev.vincular", {}, async () => {
-      const entrada = entradaVinculo.parse(data);
       const sesion = await gestorDeEspacio();
+      const entrada = entradaVinculo.parse(data);
       return linkCrmdevProject(await getCrmdevDeps(), { workspaceId: sesion.workspaceId, siteId: entrada.siteId, projectId: entrada.projectId });
     }),
   );
