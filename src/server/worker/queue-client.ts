@@ -4,7 +4,7 @@ import { collectSyncRequests, type EnqueueSync } from "../sync/collect";
 import { runDailyReads } from "../sync/daily";
 import { syncSchedules } from "../sync/schedule";
 import { z } from "zod";
-import { JOBS, auditarGtmJob, comprobarEtiquetasJob, processJob, syncFuenteJob, type JobContext, type JobDefinition } from "./jobs";
+import { JOBS, auditarGtmJob, comprobarEtiquetasJob, evaluarAlertasJob, processJob, syncFuenteJob, type JobContext, type JobDefinition } from "./jobs";
 import { ALL_QUEUES, QUEUE_NAMES } from "./queues";
 
 /** El esquema o las colas de pg-boss no existen: lo crea la migración con el rol propietario. */
@@ -44,7 +44,8 @@ export async function enqueueJob<S extends JobDefinition>(boss: PgBoss, definici
 const cargaDiaria = z.object({ workspaceId: z.string().trim().min(1) }).strict();
 
 /** Registra un manejador por cola. Cada trabajo del lote se procesa por separado. */
-export async function registerWorkers(boss: PgBoss, contexto: JobContext): Promise<void> {
+export async function registerWorkers(boss: PgBoss, base: JobContext): Promise<void> {
+  const contexto: JobContext = { ...base, enqueueEvaluation: base.enqueueEvaluation ?? ((carga) => enqueueJob(boss, evaluarAlertasJob, carga)) };
   for (const definicion of JOBS) {
     await boss.work(definicion.queue, { batchSize: 1 }, async (trabajos) => {
       for (const trabajo of trabajos) await processJob(definicion, trabajo.data, contexto, trabajo.id);

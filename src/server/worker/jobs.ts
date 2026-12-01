@@ -6,6 +6,7 @@ import type { Logger } from "pino";
 import type { SourceReader } from "../connectors/source-reader";
 import type { SendOptions } from "pg-boss";
 import { syncSourcePayloadSchema } from "../../shared/sync-schema";
+import { evaluateSiteAlerts } from "../alerts/evaluate";
 import { runSourceSync, markSyncDiscarded } from "../sync/engine";
 import { taskPayloadSchema } from "../../shared/tag-check";
 import { runGtmAuditTask } from "../sources/gtm/job";
@@ -28,6 +29,8 @@ export interface JobContext {
   gtmAuditor?: ReturnType<typeof createGtmAuditor>;
   /** Navegador del comprobador de etiquetas; sin él (interruptor apagado o sin Chromium) solo se comprueba el HTML. */
   browserRunner?: BrowserRunner;
+  /** Encola la evaluación de alertas de una web; el motor de lectura lo llama tras cada lectura. Sin él no se encola. */
+  enqueueEvaluation?: (carga: { workspaceId: string; siteId: string; trigger: string }) => Promise<unknown>;
 }
 
 /** Módulo del que depende un trabajo: fijo, o calculado con la carga (la fuente decide el módulo). */
@@ -121,7 +124,23 @@ export const auditarGtmJob = defineJob({
   run: runGtmAuditTask,
 });
 
-export const JOBS: readonly JobDefinition[] = [comprobacionJob, comprobarWebJob, syncFuenteJob, comprobarEtiquetasJob, auditarGtmJob] as readonly JobDefinition[];
+/**
+ * Evaluación de las reglas de alerta de una web tras una lectura. Solo lee la base de datos (módulo `analiticas`):
+ * no sale a la red. `trigger` distingue evaluaciones seguidas para que la deduplicación no se coma una lectura posterior.
+ */
+export const evaluarAlertasJob = defineJob({
+  queue: QUEUE_NAMES.evaluarAlertas,
+  schema: z.object({ workspaceId, siteId: z.uuid(), trigger: z.string().trim().min(1).max(80) }).strict(),
+  module: "analiticas",
+  dedupeKey: (c) => [c.workspaceId, c.siteId, c.trigger].join(":"),
+  options: () => ({ expireInSeconds: 300 }),
+  run: async (carga, { getData, logger }) => {
+    const informe = await evaluateSiteAlerts(getData(carga.workspaceId), carga.siteId);
+    logger.info({ evento: "alertas.evaluadas", espacio: carga.workspaceId, siteId: carga.siteId, reglas: informe.length, sinEvaluar: informe.filter((r) => r.reason).map((r) => `${r.kind}:${r.reason}`) }, "Reglas de alerta evaluadas");
+  },
+});
+
+export const JOBS: readonly JobDefinition[] = [comprobacionJob, comprobarWebJob, syncFuenteJob, comprobarEtiquetasJob, auditarGtmJob, evaluarAlertasJob] as readonly JobDefinition[];
 
 export type JobOutcome = "procesado" | "carga-invalida" | "modulo-apagado";
 

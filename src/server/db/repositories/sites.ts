@@ -4,6 +4,8 @@ import { z } from "zod";
 import { externalRefsSchema, siteInputSchema, type ExternalRef } from "../../../shared/site-schema";
 import type { Database } from "../connection";
 import { ExternalRefTakenError, InvalidCursorError, SiteDomainTakenError, SiteNotFoundError, findPgError } from "../errors";
+import { BUILTIN_RULES } from "../../../shared/alert-schema";
+import { alertRule } from "../schema/alerts";
 import { site, siteExternalRef } from "../schema/core";
 
 const cursorSchema = z.object({ d: z.string() });
@@ -42,6 +44,8 @@ export function createSitesRepository(db: Database, workspaceId: string) {
             .values({ workspaceId, name: datos.name, domain: datos.domain, externalRefs: datos.externalRefs })
             .returning();
           await writeRefs(tx, workspaceId, creada!.id, datos.externalRefs);
+          // Reglas incorporadas: las crea la web porque el trabajador no puede insertar reglas.
+          await tx.insert(alertRule).values(BUILTIN_RULES.map((regla) => ({ workspaceId, siteId: creada!.id, kind: regla.kind, source: regla.source, builtin: true })));
           return creada!;
         });
       } catch (error) {

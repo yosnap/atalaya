@@ -72,6 +72,10 @@ describe("roles de base de datos", () => {
       metric_daily: { web: ["SELECT"], worker: ["DELETE", "INSERT", "SELECT", "UPDATE"] },
       gtm_finding: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
       tag_check: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
+      goal: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
+      alert_rule: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
+      annotation: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
+      alert_event: { web: ["SELECT", "UPDATE"], worker: ["INSERT", "SELECT", "UPDATE"] },
       site_key_page: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
     };
 

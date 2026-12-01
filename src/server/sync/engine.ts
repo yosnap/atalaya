@@ -85,8 +85,21 @@ export async function runSourceSync(carga: SyncSourcePayload, contexto: JobConte
       await data.connections.recordReadResult(conexion.id, { ok: true });
       logger.info({ ...base, filas: escritas }, "Lectura completada");
     });
+    await requestEvaluation(contexto, carga, base);
   } catch (error) {
     await registrarFallo(error, carga, contexto, conexion.id, base);
+    // Un fallo que no se reintenta (zona horaria cambiada, credencial caducada) también puede disparar alertas.
+    await requestEvaluation(contexto, carga, base);
+  }
+}
+
+/** Pide evaluar las alertas de la web. Es secundario: si no se puede encolar, la lectura no falla por ello. */
+async function requestEvaluation(contexto: JobContext, carga: SyncSourcePayload, base: Record<string, unknown>): Promise<void> {
+  if (!contexto.enqueueEvaluation) return;
+  try {
+    await contexto.enqueueEvaluation({ workspaceId: carga.workspaceId, siteId: carga.siteId, trigger: carga.syncJobId });
+  } catch (error) {
+    contexto.logger.warn({ ...base, evento: "alertas.encolado_fallido", err: error }, "No se pudo encolar la evaluación de alertas");
   }
 }
 

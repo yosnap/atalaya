@@ -7,6 +7,7 @@ export const QUEUE_NAMES = {
   lecturaDiaria: "lectura-diaria",
   comprobarEtiquetas: "comprobar-etiquetas",
   auditarGtm: "auditar-gtm",
+  evaluarAlertas: "evaluar-alertas",
 } as const;
 
 export const ALL_QUEUES: readonly string[] = Object.values(QUEUE_NAMES);
