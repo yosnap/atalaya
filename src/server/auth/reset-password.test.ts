@@ -64,6 +64,16 @@ describe("rescate de la contraseña", () => {
     expect((await ownerDb().select().from(user).where(eq(user.id, admin!.id)))[0]!.emailVerified).toBe(true);
   });
 
+  it("con el correo del administrador vacío no marca como verificado a nadie", async () => {
+    await seedAdmin();
+    const [admin] = await ownerDb().select().from(user);
+    await ownerDb().update(user).set({ emailVerified: false }).where(eq(user.id, admin!.id));
+    for (const adminEmail of ["", "  "]) {
+      await resetPassword(webDb(), { email: ADMIN_EMAIL, password: NUEVA, adminEmail });
+      expect((await ownerDb().select().from(user).where(eq(user.id, admin!.id)))[0]!.emailVerified).toBe(false);
+    }
+  });
+
   it("rechaza contraseñas cortas y usuarios inexistentes con un mensaje claro", async () => {
     await seedAdmin();
     await expect(resetPassword(webDb(), { email: ADMIN_EMAIL, password: "corta" })).rejects.toThrow(/al menos 12/);

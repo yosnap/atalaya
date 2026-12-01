@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { account, user } from "../db/schema/auth";
+import { account, session, user } from "../db/schema/auth";
 import { assertGoogleProfile, guardAccountLinking } from "./google-linking";
 import { GOOGLE, entrarConGoogle, entrarConIdToken } from "./test/google-flow";
 import {
@@ -77,7 +77,7 @@ describe("control propio del perfil de Google", () => {
   const { logger, lines } = captureLogger();
 
   it("acepta el perfil verificado del administrador, sin distinguir mayúsculas", () => {
-    expect(() => assertGoogleProfile({ email: "  Admin@Example.COM ", email_verified: true }, { logger, adminEmail: ADMIN_EMAIL })).not.toThrow();
+    expect(() => assertGoogleProfile({ email: "Admin@Example.COM", email_verified: true }, { logger, adminEmail: ADMIN_EMAIL })).not.toThrow();
   });
 
   it("rechaza un correo no verificado aunque la librería lo hubiera aceptado", () => {
@@ -94,6 +94,8 @@ describe("control propio del perfil de Google", () => {
     ["sin campo de verificación", { email: ADMIN_EMAIL }, "correo-no-verificado"],
     ["sin correo", { email_verified: true }, "perfil-invalido"],
     ["correo vacío", { email: "", email_verified: true }, "perfil-invalido"],
+    ["correo con espacios al principio", { email: ` ${ADMIN_EMAIL}`, email_verified: true }, "perfil-invalido"],
+    ["correo con espacios al final", { email: `${ADMIN_EMAIL} `, email_verified: true }, "perfil-invalido"],
     ["perfil que no es un objeto", "texto", "perfil-invalido"],
     ["correo de otra persona", { email: "otra@example.com", email_verified: true }, "correo-no-administrador"],
   ])("rechaza el perfil %s con su causa", (_nombre, perfil, causa) => {
@@ -166,6 +168,25 @@ describe("enlace restringido de Google por el flujo HTTP real", () => {
     expect(await cuentasGoogle()).toHaveLength(1);
   });
 
+  it.each([
+    ["Google ya no da el correo por verificado", "mismo", false, "correo-no-verificado"],
+    ["la misma cuenta de Google llega con otro correo", "otra@example.com", true, "correo-no-administrador"],
+  ])("con el administrador ya enlazado, rechaza un nuevo inicio de sesión cuando %s", async (_nombre, correo, verificado, causa) => {
+    await seedAdmin();
+    const { logger, lines } = captureLogger();
+    const auth = buildAuth({ google: GOOGLE, logger });
+    expectAceptada(await entrarConGoogle(auth, { email: ADMIN_EMAIL, email_verified: true }));
+    const sesionesAntes = await ownerDb().select().from(session);
+    const email = correo === "mismo" ? ADMIN_EMAIL : correo;
+    await expectRechazo(await entrarConGoogle(auth, { email, email_verified: verificado }));
+    expect(causas(lines())).toEqual([causa]);
+    expect(lines().join("")).not.toContain("otra@example.com");
+    expect(await ownerDb().select().from(session)).toHaveLength(sesionesAntes.length);
+    const cuentas = await cuentasGoogle();
+    expect(cuentas).toHaveLength(1);
+    expect(cuentas[0]).toMatchObject({ accessToken: null, refreshToken: null, idToken: null });
+  });
+
   it("no enlaza Google a otro usuario existente aunque el correo venga verificado, y lo registra sin el correo", async () => {
     const { userId } = await seedMember("member");
     const [otro] = await ownerDb().select().from(user).where(eq(user.id, userId));
@@ -226,7 +247,7 @@ describe("enlace explícito con sesión iniciada (/link-social)", () => {
     expect(await cuentasGoogle()).toHaveLength(0);
   });
 
-  it("un miembro no administrador no enlaza la cuenta de Google del administrador: lo frena la librería por ser otro correo", async () => {
+  it("documenta el comportamiento de la librería: un miembro no administrador no enlaza la cuenta de Google del administrador (email_does_not_match)", async () => {
     await seedAdmin();
     const { logger, lines } = captureLogger();
     const auth = buildAuth({ google: GOOGLE, logger });
@@ -300,7 +321,7 @@ describe("inicio de sesión social con idToken directo (sin redirección)", () =
     expect(await ownerDb().select().from(account)).toHaveLength(0);
   });
 
-  it("rechaza un idToken sin firma válida de Google antes de llegar a nuestro control", async () => {
+  it("documenta el comportamiento de la librería: un idToken sin firma válida de Google se rechaza antes de llegar a nuestro control", async () => {
     await seedAdmin();
     const { logger, lines } = captureLogger();
     const respuesta = await entrarConIdToken(buildAuth({ google: GOOGLE, logger }), { email: ADMIN_EMAIL, email_verified: true }, { sinFirma: true });

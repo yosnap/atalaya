@@ -24,7 +24,14 @@ function reject(logger: Logger, causa: string, contexto: Record<string, unknown>
   throw new APIError("FORBIDDEN", { message: FORBIDDEN_MESSAGE });
 }
 
-const googleProfileSchema = z.object({ email: z.string().optional(), email_verified: z.unknown().optional() });
+/** El correo no admite espacios en los extremos: la librería busca al usuario sin recortarlos. */
+const googleProfileSchema = z.object({
+  email: z
+    .string()
+    .refine((correo) => correo === correo.trim())
+    .optional(),
+  email_verified: z.unknown().optional(),
+});
 
 /**
  * Control propio sobre el perfil que devuelve Google, antes de crear o enlazar nada: exige
@@ -38,7 +45,7 @@ export function assertGoogleProfile(perfil: unknown, deps: { logger: Logger; adm
   const crudo = googleProfileSchema.safeParse(perfil);
   if (!crudo.success || !crudo.data.email) reject(deps.logger, "perfil-invalido", { proveedor: "google" });
   if (crudo.data.email_verified !== true) reject(deps.logger, "correo-no-verificado", { proveedor: "google" });
-  if (crudo.data.email.trim().toLowerCase() !== admin) reject(deps.logger, "correo-no-administrador", { proveedor: "google", origen: "perfil" });
+  if (crudo.data.email.toLowerCase() !== admin) reject(deps.logger, "correo-no-administrador", { proveedor: "google", origen: "perfil" });
 }
 
 /**
