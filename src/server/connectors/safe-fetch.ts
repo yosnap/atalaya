@@ -1,62 +1,133 @@
-import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+import { lookup as resolverNombre } from "node:dns";
+import { request } from "node:https";
+import { BlockList, isIP, type LookupFunction } from "node:net";
 import type { ConnectorRequest, ConnectorResponse, ConnectorTransport } from "./connector";
 
 const TIEMPO_MAXIMO_MS = 5000;
 const CUERPO_MAXIMO_BYTES = 64 * 1024;
 
-/** Direcciones que nunca son un destino público: bucle local, redes privadas, enlace local y reservadas. */
-export function isPrivateAddress(direccion: string): boolean {
-  const ip = direccion.toLowerCase().replace(/^::ffff:/, "");
-  if (isIP(ip) === 4) {
-    const [a = 0, b = 0] = ip.split(".").map(Number);
-    return (
-      a === 0 || a === 10 || a === 127 || a >= 224 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168)
-    );
-  }
-  return ip === "::" || ip === "::1" || ip.startsWith("fc") || ip.startsWith("fd") || /^fe[89ab]/.test(ip);
+/**
+ * Redes que nunca son un destino público: «este equipo», privadas, bucle local, enlace local,
+ * CGNAT, rangos de documentación y de pruebas, reservados, multidifusión, y los prefijos IPv6 que
+ * encapsulan IPv4 (compatible, traducida, NAT64, 6to4, Teredo) porque esconden una dirección que
+ * habría que comprobar aparte. Una IPv4 mapeada en IPv6, en cualquier notación, se comprueba contra
+ * las redes IPv4 (así lo hace `BlockList`).
+ */
+const REDES_NO_PERMITIDAS = new BlockList();
+for (const [red, prefijo] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.88.99.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4],
+] as const) {
+  REDES_NO_PERMITIDAS.addSubnet(red, prefijo, "ipv4");
+}
+for (const [red, prefijo] of [
+  ["::", 96], // sin especificar, bucle local e IPv4 compatible
+  ["::ffff:0:0:0", 96], // IPv4 traducida (SIIT)
+  ["64:ff9b::", 96], // NAT64
+  ["64:ff9b:1::", 48], // NAT64 local
+  ["100::", 64], // descarte
+  ["2001::", 32], // Teredo
+  ["2001:db8::", 32], // documentación
+  ["2002::", 16], // 6to4
+  ["3fff::", 20], // documentación
+  ["fc00::", 7], // local única
+  ["fe80::", 10], // enlace local
+  ["fec0::", 10], // local de sitio (en desuso)
+  ["ff00::", 8], // multidifusión
+] as const) {
+  REDES_NO_PERMITIDAS.addSubnet(red, prefijo, "ipv6");
 }
 
 /**
- * Transporte real de los conectores: solo HTTPS, sin seguir redirecciones, con tiempo y tamaño
- * máximos, y sin llegar nunca a direcciones privadas. La dirección se resuelve y se comprueba antes
- * de pedir; un nombre que apunte a una red interna se rechaza.
+ * Direcciones que nunca son un destino público. Cualquier texto que no sea una IP válida cuenta
+ * como no permitido: ante la duda, se rechaza.
  */
-export const safeFetchTransport: ConnectorTransport = async (peticion: ConnectorRequest): Promise<ConnectorResponse> => {
-  const url = new URL(peticion.url);
-  if (url.protocol !== "https:") throw new Error("Solo se admiten destinos HTTPS.");
-  if (isIP(url.hostname.replace(/^\[|\]$/g, "")) !== 0 && isPrivateAddress(url.hostname.replace(/^\[|\]$/g, ""))) {
-    throw new Error("El destino es una dirección privada.");
-  }
-  const direcciones = await lookup(url.hostname, { all: true });
-  if (direcciones.length === 0 || direcciones.some((d) => isPrivateAddress(d.address))) {
-    throw new Error("El destino resuelve a una dirección privada.");
-  }
+export function isPrivateAddress(direccion: string): boolean {
+  const limpia = direccion.trim().replace(/^\[|\]$/g, "").replace(/%.*$/, "").toLowerCase();
+  const familia = isIP(limpia);
+  if (familia === 0) return true;
+  return REDES_NO_PERMITIDAS.check(limpia, familia === 4 ? "ipv4" : "ipv6");
+}
 
-  const respuesta = await fetch(url, {
-    method: peticion.method ?? "GET",
-    redirect: "manual",
-    signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
-    headers: { "user-agent": "Atalaya/1.0 (+comprobacion-de-disponibilidad)", accept: "text/html,*/*;q=0.5" },
-  });
-
-  const trozos: Uint8Array[] = [];
-  let total = 0;
-  const lector = respuesta.body?.getReader();
-  while (lector) {
-    const { done, value } = await lector.read();
-    if (done) break;
-    total += value.byteLength;
-    trozos.push(value.byteLength > CUERPO_MAXIMO_BYTES ? value.subarray(0, CUERPO_MAXIMO_BYTES) : value);
-    if (total >= CUERPO_MAXIMO_BYTES) {
-      await lector.cancel().catch(() => undefined);
-      break;
+/**
+ * Resolución de nombres que usa la propia conexión: valida todas las direcciones y entrega solo
+ * las ya comprobadas, así que no hay una segunda resolución entre la validación y la conexión que
+ * un DNS malicioso pueda cambiar.
+ */
+export const lookupSeguro: LookupFunction = (nombre, opciones, respuesta) => {
+  resolverNombre(nombre, { ...opciones, all: true }, (error, direcciones) => {
+    if (error) return respuesta(error, "", 4);
+    if (direcciones.length === 0 || direcciones.some((d) => isPrivateAddress(d.address))) {
+      return respuesta(Object.assign(new Error("El destino resuelve a una dirección privada."), { code: "EACCES" }), "", 4);
     }
+    if (opciones.all) return respuesta(null, direcciones);
+    return respuesta(null, direcciones[0]!.address, direcciones[0]!.family);
+  });
+};
+
+/**
+ * Transporte real de los conectores: solo HTTPS, sin seguir redirecciones (una respuesta 3xx se
+ * devuelve tal cual, así que ninguna redirección llega a un destino sin validar), con tiempo y
+ * tamaño máximos, y sin llegar nunca a direcciones privadas. La IP comprobada es la que se usa
+ * para conectar y el certificado se valida contra el nombre original.
+ */
+export const safeFetchTransport: ConnectorTransport = (peticion: ConnectorRequest): Promise<ConnectorResponse> => {
+  const url = new URL(peticion.url);
+  if (url.protocol !== "https:") return Promise.reject(new Error("Solo se admiten destinos HTTPS."));
+  const anfitrion = url.hostname.replace(/^\[|\]$/g, "");
+  // Una IP literal no pasa por la resolución de nombres: se comprueba aquí.
+  if (isIP(anfitrion) !== 0 && isPrivateAddress(anfitrion)) {
+    return Promise.reject(new Error("El destino es una dirección privada."));
   }
-  const cuerpo = new TextDecoder().decode(Buffer.concat(trozos)).slice(0, CUERPO_MAXIMO_BYTES);
-  return { status: respuesta.status, headers: Object.fromEntries(respuesta.headers), body: cuerpo };
+
+  return new Promise((resolver, rechazar) => {
+    const peticionHttp = request(
+      url,
+      {
+        method: peticion.method ?? "GET",
+        lookup: lookupSeguro,
+        signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
+        headers: { "user-agent": "Atalaya/1.0 (+comprobacion-de-disponibilidad)", accept: "text/html,*/*;q=0.5" },
+      },
+      (respuesta) => {
+        const trozos: Buffer[] = [];
+        let total = 0;
+        const terminar = () => {
+          const cuerpo = Buffer.concat(trozos).subarray(0, CUERPO_MAXIMO_BYTES).toString("utf8");
+          const cabeceras = Object.fromEntries(
+            Object.entries(respuesta.headers).map(([nombre, valor]) => [nombre, Array.isArray(valor) ? valor.join(", ") : (valor ?? "")]),
+          );
+          resolver({ status: respuesta.statusCode ?? 0, headers: cabeceras, body: cuerpo });
+        };
+        respuesta.on("data", (trozo: Buffer) => {
+          trozos.push(trozo);
+          total += trozo.byteLength;
+          if (total >= CUERPO_MAXIMO_BYTES) {
+            respuesta.removeAllListeners("data");
+            respuesta.destroy();
+            terminar();
+          }
+        });
+        respuesta.on("end", terminar);
+        respuesta.on("error", (error) => {
+          if (total < CUERPO_MAXIMO_BYTES) rechazar(error);
+        });
+      },
+    );
+    peticionHttp.on("error", rechazar);
+    peticionHttp.end();
+  });
 };
