@@ -20,7 +20,10 @@
     "db:migrate": "bun scripts/migrate.ts",
     "worker": "bun scripts/worker.ts",
     "db:reencrypt": "bun scripts/rotate-master-key.ts",
-    "auth:reset-password": "bun scripts/reset-password.ts"
+    "auth:reset-password": "bun scripts/reset-password.ts",
+    "auth:issue-key": "bun scripts/api-keys.ts issue",
+    "auth:list-keys": "bun scripts/api-keys.ts list",
+    "auth:revoke-key": "bun scripts/api-keys.ts revoke"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",

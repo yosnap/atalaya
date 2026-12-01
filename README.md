@@ -29,6 +29,9 @@ Los puertos son fijos: web, API REST y MCP en 3060; Postgres de desarrollo en 54
 | `bun run test:e2e` | Pruebas con Playwright (requiere `bun run build`) |
 | `bun run worker` | Trabajador de trabajos en segundo plano (sin puerto; ver más abajo) |
 | `bun run auth:reset-password` | Rescate de acceso: cambia una contraseña y cierra las sesiones (ver más abajo) |
+| `bun run auth:issue-key` | Emite una clave de espacio (ver «Recorrido completo sin interfaz») |
+| `bun run auth:list-keys` | Lista las claves del espacio sin la clave: prefijo, nombre, alcances y fechas |
+| `bun run auth:revoke-key` | Revoca una clave por su identificador o su prefijo visible |
 
 ## Variables de entorno
 
@@ -79,6 +82,50 @@ Devuelve el usuario y la sesión, o `null` si la cookie no es válida. La cabece
 ### Claves de espacio
 
 Las claves de API pertenecen al espacio de trabajo, no a una persona. Tienen la forma `atl_` más 43 caracteres, se muestran completas una sola vez al crearlas y solo se guardan su hash SHA-256 y los 8 primeros caracteres. Se presentan con `Authorization: Bearer atl_...`. Solo el propietario y los administradores del espacio pueden emitirlas y revocarlas. Alcances: `lectura`, `escritura:nucleo`, `escritura:seo`, `escritura:campanas` y `escritura:analiticas`; ninguno implica a otro. Los tipos de alcance están en `src/shared/scopes.ts`, la matriz de alcances por ruta sale del registro de rutas (`accessMatrix()` en `src/server/api/routes.ts`) y la autenticación única está en `src/server/auth/api-key-auth.ts`.
+
+### Recorrido completo sin interfaz
+
+Hasta que exista la interfaz, el servicio se opera con estos pasos. Todos los comandos necesitan el entorno del servidor (`DATABASE_URL` y el resto de variables) y la base migrada (`bun run db:migrate`).
+
+1. **Primer usuario.** Con el servicio en marcha, da de alta al administrador con el correo de `ATALAYA_ADMIN_EMAIL`. Se crea con su espacio de trabajo y el registro se cierra:
+
+   ```bash
+   curl -X POST "$BETTER_AUTH_URL/api/auth/sign-up/email" \
+     -H "content-type: application/json" -H "origin: $BETTER_AUTH_URL" \
+     -d '{"email":"tu@correo","password":"<mínimo 12 caracteres>","name":"Tu nombre"}'
+   ```
+
+2. **Clave de espacio.** El comando resuelve el espacio del que ese usuario es propietario, valida los alcances con el mismo esquema que la API y escribe la clave una sola vez por la salida estándar (en su última línea); no pasa por el logger. Cópiala en ese momento: no se puede recuperar.
+
+   ```bash
+   bun run auth:issue-key --correo tu@correo --nombre "Primera clave" --alcances lectura,escritura:nucleo
+   # opcional: --caduca 2027-06-30T00:00:00Z
+   ```
+
+   Con ella en una variable (`ATALAYA_API_KEY`), sin escribirla en el historial de la shell:
+
+3. **Crear una web.**
+
+   ```bash
+   curl -X POST "$BETTER_AUTH_URL/api/v1/sites" \
+     -H "authorization: Bearer $ATALAYA_API_KEY" -H "content-type: application/json" \
+     -d '{"name":"Mi web","domain":"ejemplo.com"}'
+   ```
+
+4. **Comprobar la clave.** Devuelve la versión del servicio y los alcances de la clave:
+
+   ```bash
+   curl "$BETTER_AUTH_URL/api/v1/health" -H "authorization: Bearer $ATALAYA_API_KEY"
+   ```
+
+5. **Listar y revocar.** El listado nunca incluye la clave ni su hash. Para revocar sirve el identificador o el prefijo visible (`atl_xxxx`); si dos claves activas comparten prefijo, usa el identificador. Tras revocarla, las peticiones con ella dan 401:
+
+   ```bash
+   bun run auth:list-keys --correo tu@correo
+   bun run auth:revoke-key --correo tu@correo --clave atl_xxxx
+   ```
+
+Los comandos terminan con código 1 y un mensaje claro si falta un dato, un alcance no es válido o el correo no es de un propietario. Los errores inesperados van al log estructurado.
 
 ## API REST (`/api/v1`)
 
