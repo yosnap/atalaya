@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796080612298,
+      "tag": "0000_nucleo-inicial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796081315287,
+      "tag": "0001_retirar-clave-api-complemento",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796081324483,
+      "tag": "0002_registro-cerrado-y-claves-de-espacio",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796081327525,
+      "tag": "0003_sesion-caducidad-absoluta",
+      "breakpoints": true
+    }
+  ]
+}

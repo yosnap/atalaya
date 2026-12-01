@@ -1,0 +1,45 @@
+# Registro de cambios
+
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
+
+## [Sin publicar]
+
+## [0.1.0] - 2026-12-01
+
+### Añadido
+
+- Andamiaje del proyecto: TanStack Start sobre Vite con servidor Nitro para Node, Tailwind CSS 4 y TypeScript estricto.
+- Validación de la configuración de entorno con Zod: si falta una variable obligatoria, el arranque aborta nombrándola, sin mostrar valores.
+- Registro estructurado con pino que redacta cabeceras de autorización, cookies, campos sensibles, claves `atl_...` (también dentro de un texto) y claves maestras.
+- `compose.yaml` con Postgres 17 de desarrollo en el puerto 5460 y volumen con nombre.
+- Pruebas con Vitest (sin fichero de entorno real) y Playwright, y reglas de ESLint que prohíben `useEffect` directo y los diálogos nativos.
+- Capa de datos con Drizzle y Postgres: tablas de Better Auth, contadores de límites de peticiones, webs, conexiones, métricas diarias e interruptores de módulo (apagados por defecto), con claves foráneas compuestas que impiden mezclar espacios de trabajo.
+- Normalizador de dominios (punycode, sin `www.`, rechazo de IP, `localhost` y nombres sin punto) y referencias externas validadas con Zod, con unicidad por espacio.
+- Cifrado AES-256-GCM de credenciales de conexión con datos asociados al espacio, la web y la conexión, llavero de claves maestras con versión y `bun run db:reencrypt` para rotarlas.
+- Capa de acceso `forWorkspace` que obliga a indicar el espacio; la conexión a la base de datos es privada y una regla de lint impide importarla desde fuera.
+- Tres roles de base de datos (web, trabajador y propietario del esquema) con permisos mínimos; `bun run db:generate` y `bun run db:migrate` (idempotente, crea también el esquema de pg-boss).
+- Variables `DATABASE_WORKER_URL` y `DATABASE_OWNER_URL` en la validación de entorno y en la plantilla de variables.
+- Autenticación con Better Auth: correo y contraseña (mínimo 12 caracteres) y Google (solo `openid`, `email` y `profile`; sin guardar sus tokens ni enlazar cuentas; desactivado y anotado en el log si faltan sus credenciales). Cookie `HttpOnly`, `Secure` y `SameSite=Lax` de 30 días con renovación por uso y caducidad absoluta a los 90 días impuesta en la base de datos.
+- Registro cerrado: solo el correo de `ATALAYA_ADMIN_EMAIL` crea el primer usuario, junto con su espacio de trabajo; una fila de cierre escrita en la misma transacción lo cierra para siempre, también con Google y con altas simultáneas.
+- Claves de espacio `atl_` (32 bytes aleatorios, solo hash SHA-256 y prefijo de 8 caracteres guardados, comparación en tiempo constante, clave completa visible una sola vez), alcances como dato y módulo único de autenticación por `Authorization: Bearer` que registra cada rechazo sin secretos. Solo propietario y administradores emiten y revocan.
+- `bun run auth:reset-password`: rescate de acceso con contraseña leída sin eco, solo en terminal interactivo; cambia la contraseña y cierra las sesiones.
+- API REST `/api/v1` con `health`, `sites` (listado paginado y alta) y `sites/:id/metrics`: un despachador único autentica la clave, aplica límites y alcance, y solo sirve las rutas del registro, del que salen la matriz de 403 y la prueba de aislamiento entre espacios. Formato de error único con `requestId`, errores registrados con ruta, clave y espacio, y 500 sin detalle interno.
+- Política de transporte común a API y acceso: HTTPS obligatorio fuera de loopback (400 sin redirección), proxies de confianza para `X-Forwarded-*`, HSTS en producción, CORS denegado, validación de `Origin` y tamaño máximo de cuerpo.
+- Límites de peticiones con contadores compartidos en Postgres: login y alta 5 por minuto y 20 por hora por IP; API 120 por minuto por clave y 30 por minuto por IP sin clave válida, con 429 y `Retry-After`.
+- Servidor MCP por HTTP en `/api/mcp`, en el mismo servicio: autenticación con las claves de espacio, mismos transporte y límites que la API y registro cerrado de herramientas con alcance y módulo (`atalaya_ping` y `seo_comprobar_web`). `tools/list` no muestra las de un módulo apagado y llamarlas se rechaza sin peticiones salientes.
+- Interfaz de conector que comprueba el interruptor de módulo (espacio y web) antes de cada petición, con un conector de ejemplo y un transporte HTTPS que rechaza destinos privados, redirecciones y cuerpos grandes.
+- Trabajador (`bun run worker`): proceso aparte con pg-boss, con el rol de permisos mínimos, que no arranca si falta el esquema, valida con Zod el espacio de cada carga, descarta y registra los trabajos de un módulo apagado y se apaga limpio con `SIGTERM`. Las colas las crea `bun run db:migrate` con el rol propietario.
+- `bun run auth:issue-key`, `auth:list-keys` y `auth:revoke-key`: emiten, listan y revocan claves de espacio sin interfaz; la clave sale una sola vez por la salida estándar. El README describe el recorrido completo sin interfaz.
+
+### Cambiado
+
+- Se retira la tabla `apikey` del plugin de claves de Better Auth y su dependencia: las claves viven en `workspace_api_key`, ligadas al espacio y no a un usuario.
+- Las pruebas de Vitest se ejecutan fichero a fichero porque el cierre del registro es estado global de la base.
+- La matriz de alcances por ruta deja de ser una constante y se genera desde el registro de rutas (`accessMatrix()`).
+- El límite propio de Better Auth sigue apagado: los límites de acceso y alta los aplica el envoltorio de `/api/auth`.
+- Los errores de base de datos ya no registran la consulta, sus parámetros ni el detalle del servidor; solo el código, la restricción y la tabla.
+- `/api/auth` rechaza con 404 las rutas no canónicas (mayúsculas, `%`, `\\`, `//`, barra final o segmentos `.`) antes de aplicar los límites, para que no se salten el contador.
+- El transporte de los conectores rechaza todas las redes no públicas (IPv4 mapeada en cualquier notación, NAT64, 6to4, Teredo, enlace local, documentación y reservadas) y conecta a la IP ya validada, con el certificado comprobado contra el nombre original.
+- Un carácter NUL en un cuerpo, una consulta o un cursor devuelve 400 con el formato de error único en lugar de un error de base de datos.
+- `db:migrate` falla con un mensaje claro si el rol web o el del trabajador coincide con el propietario.
+- El trabajador procesa un trabajo por lote de forma explícita.

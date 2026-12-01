@@ -1,0 +1,87 @@
+import type { Logger } from "pino";
+import { consumeRateLimit, purgeRateLimits, type Database } from "../db";
+import { getLogger } from "../logger";
+import { ApiError } from "./api-error";
+
+/** Una ventana fija: como mucho `max` golpes cada `seconds` segundos. */
+export interface RateWindow {
+  seconds: number;
+  max: number;
+}
+
+/** Reglas de la fase 0, compartidas por el acceso, la API REST y el MCP. */
+export const AUTH_LIMITS: readonly RateWindow[] = [
+  { seconds: 60, max: 5 },
+  { seconds: 3600, max: 20 },
+];
+export const API_KEY_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 120 }];
+export const API_ANONYMOUS_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 30 }];
+
+export interface RateLimiterDeps {
+  db: Database;
+  logger?: Logger;
+  /** Reloj inyectable para simular el paso del tiempo en las pruebas. */
+  now?: () => Date;
+}
+
+export type RateDecision = { ok: true } | { ok: false; retryAfterSeconds: number; window: RateWindow };
+
+const PURGA_CADA_MS = 5 * 60 * 1000;
+const RETENCION_MS = 2 * 3600 * 1000;
+let ultimaPurga = 0;
+
+/**
+ * Limitador de ventana fija con contadores en Postgres: se comparte entre procesos y sobrevive
+ * a los reinicios. Consume todas las ventanas de la regla; basta una superada para rechazar.
+ */
+export function createRateLimiter(deps: RateLimiterDeps) {
+  const reloj = deps.now ?? (() => new Date());
+  const log = () => deps.logger ?? getLogger();
+
+  /** Borra contadores de ventanas ya cerradas, como mucho una vez cada cinco minutos por proceso. */
+  async function purgeIfDue(ahora: Date): Promise<void> {
+    if (ahora.getTime() - ultimaPurga < PURGA_CADA_MS) return;
+    ultimaPurga = ahora.getTime();
+    await purgeRateLimits(deps.db, new Date(ahora.getTime() - RETENCION_MS)).catch((error: unknown) =>
+      log().error({ err: error }, "No se pudieron purgar los contadores de límites"),
+    );
+  }
+
+  return {
+    async consume(bucket: string, windows: readonly RateWindow[]): Promise<RateDecision> {
+      const ahora = reloj();
+      let superada: { window: RateWindow; retryAfterSeconds: number } | undefined;
+      for (const window of windows) {
+        const { hits, windowStart } = await consumeRateLimit(deps.db, bucket, window.seconds, ahora);
+        if (hits > window.max) {
+          const reinicio = windowStart.getTime() + window.seconds * 1000;
+          const retryAfterSeconds = Math.max(1, Math.ceil((reinicio - ahora.getTime()) / 1000));
+          if (!superada || retryAfterSeconds > superada.retryAfterSeconds) superada = { window, retryAfterSeconds };
+        }
+      }
+      await purgeIfDue(ahora);
+      return superada ? { ok: false, ...superada } : { ok: true };
+    },
+
+    /** Convierte el rechazo en el 429 del formato único y lo deja en el log. */
+    exceeded(decision: Extract<RateDecision, { ok: false }>, contexto: Record<string, unknown>): ApiError {
+      log().warn(
+        {
+          evento: "http.limite",
+          causa: "limite-superado",
+          ventanaSegundos: decision.window.seconds,
+          maximo: decision.window.max,
+          reintentarEnSegundos: decision.retryAfterSeconds,
+          ...contexto,
+        },
+        "Petición rechazada por límite de peticiones",
+      );
+      return new ApiError(429, "demasiadas_peticiones", `Has superado el límite de peticiones. Vuelve a intentarlo en ${decision.retryAfterSeconds} segundos.`, {
+        headers: { "retry-after": String(decision.retryAfterSeconds) },
+        logged: true,
+      });
+    },
+  };
+}
+
+export type RateLimiter = ReturnType<typeof createRateLimiter>;
