@@ -60,13 +60,13 @@ describe("formato de error y autenticación", () => {
 });
 
 describe("matriz de 403 por alcance", () => {
-  it.each(accessMatrix().filter((c) => c.scope !== "lectura").map((c) => [c.id, c] as const))("%s exige su alcance", async (id) => {
+  it.each(accessMatrix().filter((c) => c.scope !== "lectura").map((c) => [c.id, c] as const))("%s exige su alcance", async (id, celda) => {
     const { deps, lines } = buildApiDeps();
     const { key } = await seedSpace(["lectura"]);
     const [metodo, ruta] = id.split(" ") as [string, string];
-    const r = await callApi(deps, apiRequest(ruta.replace(":id", "x"), { key, method: metodo, body: {} }));
+    const r = await callApi(deps, apiRequest(ruta.replace(/:\w+/g, "x"), { key, method: metodo, body: {} }));
     expect(r.status).toBe(403);
-    expect(lines().join("")).toContain("escritura:nucleo");
+    expect(lines().join("")).toContain(celda.scope);
   });
 
   it("una clave solo con escritura no puede leer", async () => {
@@ -164,8 +164,9 @@ describe("métricas y aislamiento entre espacios", () => {
 
   it("cada ruta del registro da 404 con un id de otro espacio, también para un miembro de ambos", async () => {
     const { deps } = buildApiDeps();
-    const a = await seedSpace();
-    const b = await seedSpace();
+    const todos = ["lectura", "escritura:nucleo", "escritura:analiticas"] as const;
+    const a = await seedSpace([...todos]);
+    const b = await seedSpace([...todos]);
     const webB = await seedSite(b.workspaceId);
     // Un usuario miembro de los dos espacios no cambia lo que ve cada clave.
     await seedMember("member", a.workspaceId).then(async ({ userId }) => {
@@ -175,7 +176,7 @@ describe("métricas y aislamiento entre espacios", () => {
     const conId = API_ROUTES.filter((r) => r.path.includes(":id"));
     expect(conId.length).toBeGreaterThan(0);
     for (const ruta of conId) {
-      const url = ruta.path.replace(":id", webB.id);
+      const url = ruta.path.replace(":id", webB.id).replace(/:\w+/g, webB.id);
       const r = await callApi(deps, apiRequest(`/api/v1${url}?module=seo`, { key: a.key, method: ruta.method }));
       expect(r.status, routeId(ruta)).toBe(404);
     }
