@@ -7,7 +7,7 @@ import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { formatearFechaHora } from "@/lib/format";
-import { fichaQuery } from "@/lib/queries";
+import { crmdevVinculoQuery, fichaQuery } from "@/lib/queries";
 import { CONNECTION_SOURCES } from "@/shared/connection-sources";
 import { ETIQUETA_ALERTA, ETIQUETA_FUENTE } from "@/shared/ui-contract";
 
@@ -26,6 +26,7 @@ function Resumen() {
   const { fuente } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const consulta = useQuery(fichaQuery(webId));
+  const vinculo = useQuery(crmdevVinculoQuery(webId));
 
   if (consulta.isPending) return <Skeleton className="h-40 w-full" role="status" aria-label="Cargando el resumen" />;
   if (consulta.isError) return <ErrorPanel error={consulta.error} onRetry={() => void consulta.refetch()} titulo="No se ha podido cargar el resumen" />;
@@ -35,6 +36,13 @@ function Resumen() {
 
   return (
     <div className="flex flex-col gap-8">
+      {vinculo.data ? (
+        <p className="text-tenue" data-testid="ficha-crmdev">
+          CRMDev: <span className="font-medium text-texto">{vinculo.data.projectName ?? vinculo.data.projectId}</span>
+          {vinculo.data.clientName ? <> · {vinculo.data.clientName}</> : null}
+          {vinculo.data.nameAt ? <>, nombre leído el {formatearFechaHora(vinculo.data.nameAt, "Europe/Madrid")}</> : null}
+        </p>
+      ) : null}
       <section aria-labelledby="titulo-kpis">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>

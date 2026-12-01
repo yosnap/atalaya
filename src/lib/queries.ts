@@ -5,6 +5,7 @@ import type { EstadoAlertas } from "@/shared/alertas-ui";
 import { getAnaliticasWeb } from "@/server/ui/analiticas-functions";
 import { getConexionesWeb, getFichaWeb } from "@/server/ui/ficha-functions";
 import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
+import { getCrmdevEstado, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
 import { getEspacio, listClaves, listWebs } from "@/server/ui/ui-functions";
 
 export const espacioQuery = () =>
@@ -55,3 +56,24 @@ export const objetivosQuery = (siteId: string) =>
 
 export const anotacionesQuery = (siteId: string) =>
   queryOptions({ queryKey: ["anotaciones", siteId], queryFn: async () => unwrap(await getAnotacionesWeb({ data: { siteId } })) });
+
+export const crmdevEstadoQuery = () =>
+  queryOptions({
+    queryKey: ["crmdev", "estado"],
+    queryFn: async () => unwrap(await getCrmdevEstado()),
+  });
+
+/** Clientes y proyectos de CRMDev; un fallo no se reintenta solo para no frenar el formulario. */
+export const crmdevListadoQuery = () =>
+  queryOptions({
+    queryKey: ["crmdev", "listado"],
+    queryFn: async () => unwrap(await listarCrmdev()),
+    retry: false,
+    staleTime: 60_000,
+  });
+
+export const crmdevVinculoQuery = (siteId: string) =>
+  queryOptions({
+    queryKey: ["crmdev", "vinculo", siteId],
+    queryFn: async () => unwrap(await getVinculoCrmdev({ data: { siteId } })),
+  });

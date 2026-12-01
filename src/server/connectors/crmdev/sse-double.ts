@@ -30,7 +30,10 @@ export function createCrmdevSseDouble(opciones: CrmdevDoubleOptions = {}) {
   const host = opciones.host ?? "crm.ejemplo.com";
   const calls: ConnectorRequest[] = [];
   const rpc: { method: string; params?: Record<string, unknown> }[] = [];
-  let empujar: ((texto: string) => void) | undefined;
+  // Una sesión por flujo abierto: permite sesiones simultáneas, como el servidor real.
+  const sesiones = new Map<string, (texto: string) => void>();
+  let ultima: ((texto: string) => void) | undefined;
+  let contador = 0;
   let cierres = 0;
 
   const evento = (nombre: string, datos: string) => `event: ${nombre}\ndata: ${datos}\n\n`;
@@ -61,7 +64,8 @@ export function createCrmdevSseDouble(opciones: CrmdevDoubleOptions = {}) {
           cierres += 1;
           rechazar(new Error("timeout"));
         }, peticion.timeoutMs ?? 5000);
-        empujar = (texto) => {
+        const idSesion = `s${(contador += 1)}`;
+        const empujar = (texto: string) => {
           if (terminado) return;
           total += Buffer.byteLength(texto);
           if (total > maximo) {
@@ -72,10 +76,12 @@ export function createCrmdevSseDouble(opciones: CrmdevDoubleOptions = {}) {
           }
           peticion.onData?.(texto, cerrar);
         };
-        const anuncio = `${opciones.announceOrigin ?? "http://localhost:3000"}${opciones.announcePath ?? "/api/mcp/message?sessionId=abc"}`;
+        sesiones.set(idSesion, empujar);
+        ultima = empujar;
+        const anuncio = `${opciones.announceOrigin ?? "http://localhost:3000"}${opciones.announcePath ?? `/api/mcp/message?sessionId=${idSesion}`}`;
         queueMicrotask(() => {
-          empujar?.(evento("endpoint", anuncio));
-          if (opciones.flood) empujar?.(`: ${"x".repeat(opciones.flood)}\n\n`);
+          empujar(evento("endpoint", anuncio));
+          if (opciones.flood) empujar(`: ${"x".repeat(opciones.flood)}\n\n`);
         });
       });
     }
@@ -84,6 +90,7 @@ export function createCrmdevSseDouble(opciones: CrmdevDoubleOptions = {}) {
       const mensaje = JSON.parse(peticion.body ?? "{}") as { id?: number; method: string; params?: Record<string, unknown> };
       rpc.push({ method: mensaje.method, params: mensaje.params });
       if (opciones.postStatus && opciones.postStatus !== 202) return { status: opciones.postStatus, headers: {}, body: "" };
+      const empujar = sesiones.get(url.searchParams.get("sessionId") ?? "") ?? ultima;
       queueMicrotask(() => {
         if (mensaje.id === undefined) return;
         if (mensaje.method === "initialize") {

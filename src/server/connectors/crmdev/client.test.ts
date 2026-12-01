@@ -72,7 +72,7 @@ describe("cliente MCP de CRMDev por SSE", () => {
     await cliente.listClients();
     const posts = doble.calls.filter((c) => c.method === "POST").map((c) => c.url);
     expect(posts.length).toBe(3);
-    for (const u of posts) expect(u).toBe("https://crm.ejemplo.com/api/mcp/message?sessionId=abc");
+    for (const u of posts) expect(u).toBe("https://crm.ejemplo.com/api/mcp/message?sessionId=s1");
     expect(doble.urls().some((u) => u.includes("malicioso") || u.includes("localhost"))).toBe(false);
   });
 

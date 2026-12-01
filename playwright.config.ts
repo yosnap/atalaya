@@ -11,6 +11,8 @@ const entornoDelServidor = {
   ATALAYA_ADMIN_EMAIL: "admin@example.com",
   ATALAYA_MASTER_KEYS: `1:${Buffer.alloc(32, 1).toString("base64")}`,
   ATALAYA_MASTER_KEY_ACTIVE: "1",
+  // Solo con la base `_test`: CRMDev responde con un doble en memoria, sin red.
+  ATALAYA_E2E_CRMDEV_DOBLE: "1",
 };
 
 export default defineConfig({
