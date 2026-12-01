@@ -6,6 +6,8 @@ import { createMetricsRepository } from "./repositories/metrics";
 import { createModulesRepository } from "./repositories/modules";
 import { createProviderAccountsRepository } from "./repositories/provider-accounts";
 import { createSitesRepository } from "./repositories/sites";
+import { createSyncJobsRepository } from "./repositories/sync-jobs";
+import { createSyncRequestsRepository } from "./repositories/sync-requests";
 import { createWorkspaceSettingsRepository } from "./repositories/workspace-settings";
 
 /**
@@ -22,6 +24,8 @@ export function forWorkspace(db: Database, workspaceId: string, keyring: () => K
     connections: createConnectionsRepository(db, workspaceId, keyring),
     providerAccounts: createProviderAccountsRepository(db, workspaceId, keyring),
     settings: createWorkspaceSettingsRepository(db, workspaceId),
+    syncJobs: createSyncJobsRepository(db, workspaceId),
+    syncRequests: createSyncRequestsRepository(db, workspaceId),
     metrics: createMetricsRepository(db, workspaceId),
     modules: createModulesRepository(db, workspaceId),
     apiKeys: createApiKeysRepository(db, workspaceId),

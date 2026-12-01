@@ -32,6 +32,7 @@ export async function startWorker(contexto?: Partial<JobContext>): Promise<Runni
       getData: (espacio) => forWorkspace(db, espacio),
       transport: contexto?.transport ?? safeFetchTransport,
       logger,
+      readers: contexto?.readers ?? new Map(),
     });
   } catch (error) {
     await closeDatabases();

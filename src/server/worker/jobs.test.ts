@@ -80,6 +80,8 @@ describe("ejecución con el rol del trabajador", () => {
   });
 
   it("las colas de los trabajos existen tras la migración", () => {
-    expect(JOBS.map((t) => t.queue).sort()).toEqual(Object.values(QUEUE_NAMES).sort());
+    // La recogida de solicitudes no es un trabajo por espacio: se registra aparte en queue-client.
+    const sinRecogida = Object.values(QUEUE_NAMES).filter((cola) => cola !== QUEUE_NAMES.recogerSolicitudes);
+    expect(JOBS.map((t) => t.queue).sort()).toEqual(sinRecogida.sort());
   });
 });

@@ -1,6 +1,7 @@
 import type { PgBoss } from "pg-boss";
-import { JOBS, processJob, type JobContext, type JobDefinition } from "./jobs";
-import { ALL_QUEUES } from "./queues";
+import { collectSyncRequests, type EnqueueSync } from "../sync/collect";
+import { JOBS, processJob, syncFuenteJob, type JobContext, type JobDefinition } from "./jobs";
+import { ALL_QUEUES, QUEUE_NAMES } from "./queues";
 
 /** El esquema o las colas de pg-boss no existen: lo crea la migración con el rol propietario. */
 export class QueueSchemaMissingError extends Error {
@@ -33,7 +34,7 @@ const RETRY = { retryLimit: 3, retryDelay: 30, retryBackoff: true, expireInSecon
 /** Encola un trabajo validando su carga. Dos trabajos iguales dentro de la ventana se funden en uno. */
 export async function enqueueJob<S extends JobDefinition>(boss: PgBoss, definicion: S, carga: unknown): Promise<string | null> {
   const valida = definicion.schema.parse(carga);
-  return boss.send(definicion.queue, valida, { ...RETRY, singletonKey: definicion.dedupeKey(valida) });
+  return boss.send(definicion.queue, valida, { ...RETRY, ...definicion.options?.(valida), singletonKey: definicion.dedupeKey(valida) });
 }
 
 /** Registra un manejador por cola. Cada trabajo del lote se procesa por separado. */
@@ -44,4 +45,16 @@ export async function registerWorkers(boss: PgBoss, contexto: JobContext): Promi
     });
     contexto.logger.info({ cola: definicion.queue }, "Cola registrada en el trabajador");
   }
+  const encolar: EnqueueSync = (carga) => enqueueJob(boss, syncFuenteJob, carga);
+  await boss.work(QUEUE_NAMES.recogerSolicitudes, { batchSize: 1 }, async () => {
+    try {
+      await collectSyncRequests(contexto, encolar);
+    } catch (error) {
+      contexto.logger.error({ evento: "sync.recogida_fallida", err: error }, "La recogida de solicitudes ha fallado");
+      throw error;
+    }
+  });
+  contexto.logger.info({ cola: QUEUE_NAMES.recogerSolicitudes }, "Cola registrada en el trabajador");
+  // Cada minuto; `key` evita duplicar el horario al reiniciar.
+  await boss.schedule(QUEUE_NAMES.recogerSolicitudes, "* * * * *", {}, { key: "recoger-solicitudes" });
 }

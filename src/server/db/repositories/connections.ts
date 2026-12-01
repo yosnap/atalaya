@@ -137,6 +137,18 @@ export function createConnectionsRepository(db: Database, workspaceId: string, k
       await db.update(connection).set({ credentialsEncrypted: sellado }).where(scope(id));
     },
 
+    /**
+     * Resultado de la última lectura. Una lectura correcta anota la fecha y limpia el código; un fallo
+     * guarda su código y, solo si es de autorización, deja la conexión en `error`.
+     */
+    async recordReadResult(id: string, resultado: { ok: true } | { ok: false; errorCode: string; authFailure: boolean }): Promise<void> {
+      const cambios = resultado.ok
+        ? { lastOkAt: new Date(), lastErrorCode: null }
+        : { lastErrorCode: resultado.errorCode, ...(resultado.authFailure ? { status: "error" as const } : {}) };
+      const filas = await db.update(connection).set(cambios).where(scope(id)).returning({ id: connection.id });
+      if (filas.length === 0) throw new ConnectionNotFoundError();
+    },
+
     async setStatus(id: string, status: ConnectionStatus): Promise<void> {
       const filas = await db.update(connection).set({ status }).where(scope(id)).returning({ id: connection.id });
       if (filas.length === 0) throw new ConnectionNotFoundError();

@@ -10,6 +10,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Cifrado con contexto de cuenta (AAD propio) y rotación de la clave maestra sobre conexiones y cuentas.
 - Permisos por rol de las tablas nuevas. El trabajador puede borrar y reemplazar filas de `metric_daily`. La web ya no puede borrar conexiones.
 
+- Motor de sincronización: trabajo `sync-fuente` (una web, una fuente y un rango, con caducidad de 900 s la diaria y 1800 s el bloque de relleno) y trabajo `recoger-solicitudes` cada minuto, que convierte las solicitudes que inserta la web en bloques de relleno de 5 días o lecturas bajo demanda y retoma los bloques pendientes tras un reinicio. Exclusión por web y fuente con bloqueo consultivo de Postgres, reemplazo transaccional por día, errores por fuente en `sync_job` (redactados) y la conexión pasa a `error` solo ante un fallo de autorización. Las colas nuevas las crea la migración.
+
 ### Eliminado
 
 - Tabla `registration_state` (migración `0004_retirar-registration-state`), que ya no se escribía. Aplicada solo en desarrollo; en producción se aplicará tras desplegar el código que ya no la usa, con `pg_dump` previo y confirmación explícita.

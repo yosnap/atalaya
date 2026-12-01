@@ -3,6 +3,10 @@ import { ModuleDisabledError, type ConnectorTransport } from "../connectors/conn
 import { createSiteAvailabilityConnector } from "../connectors/site-availability";
 import { isModuleActive, type Database, type ModuleName, type WorkspaceData } from "../db";
 import type { Logger } from "pino";
+import type { SourceReader } from "../connectors/source-reader";
+import type { SendOptions } from "pg-boss";
+import { syncSourcePayloadSchema } from "../../shared/sync-schema";
+import { runSourceSync, markSyncDiscarded } from "../sync/engine";
 import { QUEUE_NAMES } from "./queues";
 
 /** Todo trabajo lleva el espacio de trabajo en su carga: sin él no se procesa. */
@@ -13,13 +17,22 @@ export interface JobContext {
   getData: (workspaceId: string) => WorkspaceData;
   transport: ConnectorTransport;
   logger: Logger;
+  /** Lectores de fuente por nombre de fuente. Una fuente sin lector registrado no se lee. */
+  readers?: ReadonlyMap<string, SourceReader<never>>;
 }
+
+/** Módulo del que depende un trabajo: fijo, o calculado con la carga (la fuente decide el módulo). */
+export type JobModule<C> = ModuleName | ((carga: C, contexto: JobContext) => ModuleName | undefined);
 
 export interface JobDefinition<S extends z.ZodType<{ workspaceId: string; siteId?: string }> = z.ZodType<{ workspaceId: string; siteId?: string }>> {
   queue: string;
   schema: S;
   /** Módulo que debe estar activo en el espacio (y en la web, si la carga la lleva) para ejecutar. */
-  module?: ModuleName;
+  module?: JobModule<z.output<S>>;
+  /** Opciones de pg-boss propias del trabajo (caducidad, reintentos); mandan sobre las comunes. */
+  options?: (carga: z.output<S>) => Pick<SendOptions, "expireInSeconds" | "retryLimit" | "retryDelay">;
+  /** Se llama cuando el trabajo se descarta por módulo apagado, para dejar constancia en su registro. */
+  onDiscard?: (carga: z.output<S>, contexto: JobContext, causa: "modulo-apagado") => Promise<void>;
   /** Clave que evita encolar dos veces el mismo trabajo mientras el anterior sigue reciente. */
   dedupeKey: (carga: z.output<S>) => string;
   run: (carga: z.output<S>, contexto: JobContext) => Promise<void>;
@@ -56,7 +69,22 @@ export const comprobarWebJob = defineJob({
   },
 });
 
-export const JOBS: readonly JobDefinition[] = [comprobacionJob, comprobarWebJob] as readonly JobDefinition[];
+/**
+ * Lectura de una fuente de una web en un rango. El módulo es el del lector de la fuente. La clave de
+ * deduplicación incluye tipo y rango: una relectura no se descarta por coincidir con la diaria. La
+ * exclusión de un solo trabajo activo por web y fuente la da un bloqueo consultivo dentro del motor.
+ */
+export const syncFuenteJob = defineJob({
+  queue: QUEUE_NAMES.syncFuente,
+  schema: syncSourcePayloadSchema,
+  module: (carga, contexto) => contexto.readers?.get(carga.source)?.module,
+  dedupeKey: (c) => [c.workspaceId, c.siteId, c.source, c.kind, c.rangeFrom, c.rangeTo].join(":"),
+  options: (c) => ({ expireInSeconds: c.kind === "relleno" ? 1800 : 900 }),
+  onDiscard: markSyncDiscarded,
+  run: runSourceSync,
+});
+
+export const JOBS: readonly JobDefinition[] = [comprobacionJob, comprobarWebJob, syncFuenteJob] as readonly JobDefinition[];
 
 export type JobOutcome = "procesado" | "carga-invalida" | "modulo-apagado";
 
@@ -77,9 +105,13 @@ export async function processJob(definicion: JobDefinition, datos: unknown, cont
   }
   const espacio = carga.data.workspaceId;
   try {
-    if (definicion.module) {
-      const activo = await isModuleActive(contexto.db, { workspaceId: espacio, siteId: carga.data.siteId, module: definicion.module });
-      if (!activo) return descartar(contexto, { ...base, espacio }, definicion.module);
+    const modulo = typeof definicion.module === "function" ? definicion.module(carga.data, contexto) : definicion.module;
+    if (modulo) {
+      const activo = await isModuleActive(contexto.db, { workspaceId: espacio, siteId: carga.data.siteId, module: modulo });
+      if (!activo) {
+        await definicion.onDiscard?.(carga.data, contexto, "modulo-apagado");
+        return descartar(contexto, { ...base, espacio }, modulo);
+      }
     }
     await definicion.run(carga.data, contexto);
     return "procesado";

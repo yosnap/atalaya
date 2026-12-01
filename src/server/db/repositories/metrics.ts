@@ -145,6 +145,42 @@ export function createMetricsRepository(db: Database, workspaceId: string) {
       return { written: aEscribir.length, skipped };
     },
 
+    /**
+     * Reemplaza en una transacción el conjunto de un día de una fuente: borra lo que había (de esa web,
+     * módulo, fuente y día) y reinserta lo leído, de modo que un top-N distinto no deja filas viejas.
+     * Con el módulo apagado no escribe ni borra. Cada fila debe pertenecer a la web, fuente y día indicados.
+     */
+    async replaceDay(alcance: { siteId: string; module: ModuleName; source: string; date: string }, input: MetricRowInput[]): Promise<UpsertResult> {
+      const filas = input.map((fila) => metricRowSchema.parse(fila));
+      for (const fila of filas) {
+        if (fila.siteId !== alcance.siteId || fila.module !== alcance.module || fila.source !== alcance.source || fila.date !== alcance.date) {
+          throw new Error("Una fila leída no corresponde a la web, el módulo, la fuente o el día que se está reemplazando.");
+        }
+      }
+      if (!(await isModuleActive(db, { workspaceId, siteId: alcance.siteId, module: alcance.module }))) {
+        return { written: 0, skipped: filas.length };
+      }
+      const unicas = new Map(filas.map((fila) => [[fila.metric, fila.dimensionKey, fila.dimensionValue].join("|"), fila]));
+      await db.transaction(async (tx) => {
+        await tx
+          .delete(metricDaily)
+          .where(
+            and(
+              eq(metricDaily.workspaceId, workspaceId),
+              eq(metricDaily.siteId, alcance.siteId),
+              eq(metricDaily.module, alcance.module),
+              eq(metricDaily.source, alcance.source),
+              eq(metricDaily.date, alcance.date),
+            ),
+          );
+        const aEscribir = [...unicas.values()];
+        for (let inicio = 0; inicio < aEscribir.length; inicio += BATCH_SIZE) {
+          await tx.insert(metricDaily).values(aEscribir.slice(inicio, inicio + BATCH_SIZE).map((fila) => ({ ...fila, workspaceId })));
+        }
+      });
+      return { written: unicas.size, skipped: 0 };
+    },
+
     async query(consulta: MetricQuery): Promise<MetricReadResult> {
       const moduleActive = await isModuleActive(db, {
         workspaceId,
