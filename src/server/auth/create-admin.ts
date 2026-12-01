@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { count, sql } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
-import { REGISTRATION_STATE_ID, type Database } from "../db";
-import { registrationState } from "../db/schema/access";
+import type { Database } from "../db";
 import { account, user } from "../db/schema/auth";
 import { ensureOwnerWorkspace } from "./owner-workspace";
 import { passwordLengthProblem } from "./password-policy";
@@ -55,7 +54,6 @@ export async function createAdmin(db: Database, entrada: CreateAdminInput): Prom
       updatedAt: ahora,
     });
     const workspaceId = await ensureOwnerWorkspace(tx as unknown as Database, { id: userId, name: NOMBRE_ADMINISTRADOR });
-    await tx.insert(registrationState).values({ id: REGISTRATION_STATE_ID, firstEmail: email }).onConflictDoNothing();
     if (!workspaceId) throw new CreateAdminError("No se pudo crear el espacio de trabajo del administrador; no se ha guardado nada.");
     return { userId, workspaceId };
   });

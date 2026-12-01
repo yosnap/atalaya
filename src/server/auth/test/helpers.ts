@@ -33,6 +33,7 @@ export function buildAuth(opciones: { google?: { clientId: string; clientSecret:
       baseURL: TEST_ORIGIN,
       trustedOrigins: [TEST_ORIGIN],
       google: opciones.google,
+      adminEmail: ADMIN_EMAIL,
       logger: opciones.logger ?? pino({ level: "silent" }),
     },
     webDb(),

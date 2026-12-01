@@ -76,12 +76,14 @@ describe("alta por Google", () => {
     expect(await ownerDb().select().from(account)).toHaveLength(0);
   });
 
-  it("no almacena tokens de Google y no enlaza cuentas", async () => {
+  it("no almacena tokens de Google y solo permite enlazar al administrador", async () => {
+    await seedAdmin();
+    const [admin] = await ownerDb().select().from(user);
     const conGoogle = buildAuth({ google: { clientId: "id-de-prueba", clientSecret: "secreto-de-prueba" } });
     const contexto = await conGoogle.$context;
-    expect(contexto.options.account?.accountLinking?.enabled).toBe(false);
+    expect(contexto.options.account?.accountLinking?.enabled).toBe(true);
     const hooks = contexto.options.databaseHooks?.account;
-    const creada = await hooks!.create!.before!({ accessToken: "a", refreshToken: "r", idToken: "i" } as never);
+    const creada = await hooks!.create!.before!({ providerId: "google", userId: admin!.id, accessToken: "a", refreshToken: "r", idToken: "i" } as never);
     expect(creada).toMatchObject({ data: { accessToken: null, refreshToken: null, idToken: null } });
   });
 

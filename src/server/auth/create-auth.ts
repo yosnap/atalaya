@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { Logger } from "pino";
 import type { Database } from "../db";
 import { account, session, user, verification } from "../db/schema/auth";
+import { guardAccountLinking } from "./google-linking";
 import { guardRegistration } from "./registration";
 
 export const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 30;
@@ -17,6 +18,8 @@ export interface AuthConfig {
   baseURL: string;
   trustedOrigins: string[];
   google?: { clientId: string; clientSecret: string };
+  /** Correo de `ATALAYA_ADMIN_EMAIL`: el único usuario al que puede enlazarse Google. */
+  adminEmail: string;
   logger: Logger;
 }
 
@@ -64,7 +67,9 @@ export function createAuth(config: AuthConfig, db: Database) {
           },
         }
       : {},
-    account: { accountLinking: { enabled: false } },
+    // Enlace implícito de Google al usuario existente: Better Auth exige correo verificado por Google y
+    // por el usuario local; el correo del administrador se comprueba en `guardAccountLinking`.
+    account: { accountLinking: { enabled: true, requireLocalEmailVerified: false, trustedProviders: [] } },
     session: { expiresIn: SESSION_DURATION_SECONDS, updateAge: SESSION_RENEWAL_SECONDS },
     advanced: {
       useSecureCookies: secure,
@@ -81,7 +86,12 @@ export function createAuth(config: AuthConfig, db: Database) {
         },
       },
       account: {
-        create: { before: async (cuenta) => ({ data: { ...cuenta, ...NO_TOKENS } }) },
+        create: {
+          before: async (cuenta) => {
+            await guardAccountLinking(cuenta, { db, logger: log, adminEmail: config.adminEmail });
+            return { data: { ...cuenta, ...NO_TOKENS } };
+          },
+        },
         update: { before: async (cuenta) => ({ data: { ...cuenta, ...NO_TOKENS } }) },
       },
     },
