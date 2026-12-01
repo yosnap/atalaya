@@ -6,10 +6,10 @@
 |---|---|
 | Versión | 0.1.0 (se sube al final de la rama, antes de integrar en `develop`) |
 | Rama | `feat/0.1.0-nucleo-api-claves-mcp` |
-| Estado | 🟡 En curso: correcciones aplicadas |
+| Estado | ✅ Terminada e integrada (sin la interfaz, que sale como 0.1.1) |
 | Inicio | 30/11/2026 |
-| Fin | — |
-| Commits | — |
+| Fin | 01/12/2026 |
+| Commits | Rama `feat/0.1.0-nucleo-api-claves-mcp`; versión `5514453`; merge en `develop` `8cc701b`; merge en `main` `8b245f0`; tag `v0.1.0` |
 | Informes | [Red team del plan](../reports/261130-2245-redteam-plan-fase-0.md) (24 hallazgos; correcciones aplicadas al plan el 30/11/2026); [Predict del plan](../reports/261130-2330-predict-plan-fase-0.md) (veredicto CAUTION; cinco correcciones de especificación aplicadas el 30/11/2026); [Validación del plan](../reports/261130-2350-validacion-plan-fase-0.md) (sin afirmaciones fallidas; dos aclaraciones aplicadas el 30/11/2026) |
 | Revisión de código | [Revisión de la rama](../reports/261201-0115-revision-codigo-fase-0.md): aprobada con reservas, 1 hallazgo alto, 5 medios y 6 bajos. [Correcciones](../reports/261201-0145-correcciones-revision-fase-0.md) aplicadas el 01/12/2026: 12 puntos; quedan abiertos el alta real con Google y el runtime de los scripts. |
 | Pendiente | Credenciales OAuth de Google para el login (las aporta Paulo). `DESIGN.md` y skill `impeccable` antes del tramo 6; si faltan al terminar el resto, la 0.1.0 se cierra sin ese tramo y la interfaz sale como 0.1.1. D1 se pregunta en el cierre, antes de abrir la fase 1. |
