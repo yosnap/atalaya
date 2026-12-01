@@ -71,7 +71,19 @@ bun run auth:create-admin
 
 Pide la contraseña dos veces, sin eco. No acepta la contraseña ni el correo como argumento (el correo es siempre `ATALAYA_ADMIN_EMAIL`), así que no queda en el historial de la shell ni en los logs, y sin terminal interactivo termina con un mensaje claro. Si ya existe algún usuario, falla sin cambiar nada; dos ejecuciones simultáneas crean un único usuario. Para recuperar el acceso de un usuario existente usa `auth:reset-password`.
 
-La sesión vive en una cookie `HttpOnly`, `Secure` y `SameSite=Lax` de 30 días que se renueva con el uso, con caducidad absoluta a los 90 días desde el inicio de sesión (la impone un disparador de la base de datos). Las rutas de Better Auth están en `/api/auth/*`. Con Google, solo se piden `openid`, `email` y `profile`, no se guardan sus tokens y no se enlazan cuentas. Con Google solo puede entrar quien ya tiene usuario; un correo sin usuario se rechaza y no crea nada.
+La sesión vive en una cookie `HttpOnly`, `Secure` y `SameSite=Lax` de 30 días que se renueva con el uso, con caducidad absoluta a los 90 días desde el inicio de sesión (la impone un disparador de la base de datos). Las rutas de Better Auth están en `/api/auth/*`. Con Google, solo se piden `openid`, `email` y `profile`, no se guardan sus tokens y solo se enlaza a la cuenta del administrador (el correo de `ATALAYA_ADMIN_EMAIL`, verificado por Google). Con Google solo puede entrar el administrador ya creado; cualquier otro correo, verificado o no, se rechaza, se registra sin el correo y no crea ni enlaza nada.
+
+El acceso con Google es solo por redirección: cualquier petición a `/api/auth/sign-in/social` o `/api/auth/link-social` que traiga `idToken` en el cuerpo se rechaza con 403 (`id_token_no_permitido`) y se registra como `auth.id-token-rechazado`, sin el token ni el correo.
+
+### Cambiar `ATALAYA_ADMIN_EMAIL`
+
+Cada acceso con Google vuelve a comprobar el correo de Google contra `ATALAYA_ADMIN_EMAIL`. Si cambias esa variable, la cuenta de Google enlazada al correo anterior deja de poder entrar. Para retirarla, haz antes una copia de seguridad (`pg_dump`) y borra su fila de la tabla `account`, que enlaza cada usuario con su proveedor:
+
+```sql
+DELETE FROM account WHERE provider_id = 'google' AND user_id = '<id del usuario>';
+```
+
+Después, el administrador puede enlazar de nuevo su cuenta de Google desde la sesión.
 
 ### Recuperar el acceso
 
@@ -81,7 +93,7 @@ Si pierdes la contraseña del administrador, ejecuta en un terminal interactivo,
 bun run auth:reset-password
 ```
 
-Pide el correo y la contraseña nueva (dos veces, sin eco). La contraseña no se acepta como argumento, así que no queda en el historial de la shell ni en los logs, y sin terminal interactivo el comando termina con un mensaje claro. Cambia la contraseña y cierra todas las sesiones de esa persona.
+Pide el correo y la contraseña nueva (dos veces, sin eco). La contraseña no se acepta como argumento, así que no queda en el historial de la shell ni en los logs, y sin terminal interactivo el comando termina con un mensaje claro. Cambia la contraseña y cierra todas las sesiones de esa persona. Si el usuario es el de `ATALAYA_ADMIN_EMAIL`, además lo deja con el correo verificado (necesario para enlazar Google en instalaciones creadas antes de este cambio); `auth:create-admin` ya lo crea verificado.
 
 ### Obtener una sesión sin navegador
 

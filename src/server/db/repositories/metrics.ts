@@ -4,7 +4,7 @@ import { decodeCursor, encodeCursor } from "../../../shared/pagination";
 import { getLogger } from "../../logger";
 import { InvalidCursorError } from "../errors";
 import type { Database } from "../connection";
-import { MODULES, metricDaily, type ModuleName } from "../schema/core";
+import { MODULES, metricDaily, siteModule, workspaceModule, type ModuleName } from "../schema/core";
 import { isModuleActive } from "./modules";
 
 const BATCH_SIZE = 1000;
@@ -65,6 +65,36 @@ export interface UpsertResult {
 
 export function createMetricsRepository(db: Database, workspaceId: string) {
   return {
+    /**
+     * Fecha de la última carga por web, contando solo los módulos que hoy siguen activos para el
+     * espacio y la web: un módulo apagado no se lee ni se muestra.
+     */
+    async lastLoadedBySite(): Promise<Map<string, Date>> {
+      const filas = await db
+        .select({ siteId: metricDaily.siteId, ultima: sql<Date>`max(${metricDaily.loadedAt})`.mapWith(metricDaily.loadedAt) })
+        .from(metricDaily)
+        .innerJoin(
+          siteModule,
+          and(
+            eq(siteModule.workspaceId, metricDaily.workspaceId),
+            eq(siteModule.siteId, metricDaily.siteId),
+            eq(siteModule.module, metricDaily.module),
+            eq(siteModule.enabled, true),
+          ),
+        )
+        .innerJoin(
+          workspaceModule,
+          and(
+            eq(workspaceModule.workspaceId, metricDaily.workspaceId),
+            eq(workspaceModule.module, metricDaily.module),
+            eq(workspaceModule.enabled, true),
+          ),
+        )
+        .where(eq(metricDaily.workspaceId, workspaceId))
+        .groupBy(metricDaily.siteId);
+      return new Map(filas.map((fila) => [fila.siteId, fila.ultima]));
+    },
+
     /**
      * Carga idempotente: repetir la misma carga deja la tabla igual. Las filas de un módulo
      * apagado no se escriben. Dentro de una carga, la última fila con la misma clave gana.

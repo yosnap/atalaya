@@ -4,6 +4,35 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+## [0.1.2] - 2026-12-01
+
+### Añadido
+
+- Interfaz mínima: acceso (`/acceder`, con correo y contraseña o con Google), listado y alta de webs, y listado, emisión y revocación de claves de API. Tema claro y oscuro según el sistema, accesible con teclado y verificada con axe.
+- Caducidad de la clave al final del día elegido en hora de Madrid (23:59:59.999 de Europe/Madrid, guardada en UTC), con selector de fecha propio en formato dd/mm/aaaa (`react-day-picker`). El contrato de la API REST y del MCP no cambia.
+- `DESIGN.md` con el sistema visual y auditorías antislop en `anti-slop/`.
+
+### Seguridad
+
+- `volver` rechaza destinos que no sean rutas internas (cierre de una redirección abierta tras el acceso).
+- Las pruebas e2e se niegan a correr contra una base que no sea la de pruebas y no reutilizan servidores ya arrancados.
+- El estado de «visto» se guarda por espacio de trabajo y la clave emitida no se conserva en la caché de mutaciones.
+- Los errores de las funciones de interfaz se registran.
+- El diálogo de confirmación atrapa el foco con el teclado.
+- El acceso con Google es solo por redirección: `/sign-in/social` y `/link-social` rechazan con 403 (`id_token_no_permitido`) cualquier cuerpo que traiga `idToken`, antes de llegar a Better Auth y sin contactar con Google. El rechazo se registra (`auth.id-token-rechazado`) sin token ni correo.
+
+### Documentación
+
+- Nota de operación en el README sobre el cambio de `ATALAYA_ADMIN_EMAIL` y cómo retirar la cuenta de Google enlazada al correo anterior.
+
+### Cambiado
+
+- Google puede enlazarse al administrador: solo al usuario del correo de `ATALAYA_ADMIN_EMAIL` y con el correo verificado por Google. Google sigue sin crear usuarios, no se guardan sus tokens y los rechazos se registran sin el correo.
+- El control del enlace de Google vive en código propio: se comprueba el perfil de Google (`email_verified` verdadero y correo del administrador) antes de crear o enlazar nada, en todos los caminos (inicio de sesión y enlace con sesión), y el hook previo a crear la cuenta queda como segunda barrera. Los rechazos (`auth.enlace-rechazado`) llevan una causa por motivo, el `userId` y la ruta, nunca el correo.
+- Un perfil de Google con espacios al principio o al final del correo se rechaza con la causa `perfil-invalido`, en lugar de acabar en `alta-google-cerrada`.
+- `auth:create-admin` crea al administrador con el correo verificado y `auth:reset-password` lo marca como verificado si el usuario rescatado es el de `ATALAYA_ADMIN_EMAIL`; se retira la opción obsoleta `requireLocalEmailVerified` y se fija `allowDifferentEmails: false`.
+- `auth:create-admin` deja de escribir `registration_state`; la tabla se retirará con una migración posterior.
+
 ## [0.1.1] - 2026-12-01
 
 ### Seguridad
