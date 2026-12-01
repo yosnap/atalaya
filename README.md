@@ -71,7 +71,7 @@ bun run auth:create-admin
 
 Pide la contraseña dos veces, sin eco. No acepta la contraseña ni el correo como argumento (el correo es siempre `ATALAYA_ADMIN_EMAIL`), así que no queda en el historial de la shell ni en los logs, y sin terminal interactivo termina con un mensaje claro. Si ya existe algún usuario, falla sin cambiar nada; dos ejecuciones simultáneas crean un único usuario. Para recuperar el acceso de un usuario existente usa `auth:reset-password`.
 
-La sesión vive en una cookie `HttpOnly`, `Secure` y `SameSite=Lax` de 30 días que se renueva con el uso, con caducidad absoluta a los 90 días desde el inicio de sesión (la impone un disparador de la base de datos). Las rutas de Better Auth están en `/api/auth/*`. Con Google, solo se piden `openid`, `email` y `profile`, no se guardan sus tokens y no se enlazan cuentas. Con Google solo puede entrar quien ya tiene usuario; un correo sin usuario se rechaza y no crea nada.
+La sesión vive en una cookie `HttpOnly`, `Secure` y `SameSite=Lax` de 30 días que se renueva con el uso, con caducidad absoluta a los 90 días desde el inicio de sesión (la impone un disparador de la base de datos). Las rutas de Better Auth están en `/api/auth/*`. Con Google, solo se piden `openid`, `email` y `profile`, no se guardan sus tokens y solo se enlaza a la cuenta del administrador (el correo de `ATALAYA_ADMIN_EMAIL`, verificado por Google). Con Google solo puede entrar el administrador ya creado; cualquier otro correo, verificado o no, se rechaza, se registra sin el correo y no crea ni enlaza nada.
 
 ### Recuperar el acceso
 

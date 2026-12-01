@@ -4,6 +4,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Google puede enlazarse al administrador: solo al usuario del correo de `ATALAYA_ADMIN_EMAIL` y con el correo verificado por Google. Google sigue sin crear usuarios, no se guardan sus tokens y los rechazos se registran sin el correo.
+- `auth:create-admin` deja de escribir `registration_state`; la tabla se retirará con una migración posterior.
+
 ## [0.1.1] - 2026-12-01
 
 ### Seguridad
