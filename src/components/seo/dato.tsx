@@ -6,7 +6,7 @@ export function Dato({ titulo, children, nota }: { titulo: string; children: Rea
     <div className="rounded-md border border-linea bg-panel p-4">
       <dt className="text-tenue">{titulo}</dt>
       <dd className="mt-1 text-2xl leading-tight font-semibold">{children}</dd>
-      {nota ? <p className="mt-1 text-tenue">{nota}</p> : null}
+      {nota ? <dd className="mt-1 text-tenue">{nota}</dd> : null}
     </div>
   );
 }
