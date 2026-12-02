@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { decryptCredentials, encryptCredentials } from "../../crypto/credential-cipher";
 import type { Keyring } from "../../crypto/keyring";
 import type { Database } from "../connection";
@@ -25,6 +25,16 @@ export function createOauthStatesRepository(db: Database, workspaceId: string, k
         returnTo: input.returnTo,
         expiresAt: input.expiresAt,
       });
+    },
+
+    /** Borra los flujos ya usados o caducados hace más de un día (el margen deja ver «caducado» en el callback). Devuelve cuántos. */
+    async purgeStale(now: Date = new Date()): Promise<number> {
+      const limite = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      const filas = await db
+        .delete(oauthState)
+        .where(and(eq(oauthState.workspaceId, workspaceId), or(isNotNull(oauthState.usedAt), lt(oauthState.expiresAt, limite))))
+        .returning({ id: oauthState.id });
+      return filas.length;
     },
 
     /**

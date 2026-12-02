@@ -189,10 +189,14 @@ describe("lectura de una fuente", () => {
         return filas;
       },
     };
-    const { contexto } = contextoCon([apagaTrasPrimera]);
+    const { contexto: base } = contextoCon([apagaTrasPrimera]);
+    const evaluaciones: unknown[] = [];
+    const contexto: JobContext = { ...base, enqueueEvaluation: async (e) => void evaluaciones.push(e) };
     const carga = await cargaDe(s, "ga4", "2026-11-01", "2026-11-03");
     await processJob(syncFuenteJob, carga, contexto);
     expect(llamadas).toEqual(["2026-11-01"]);
+    // Con el módulo apagado no hay nada que evaluar: no se encola ninguna evaluación de alertas.
+    expect(evaluaciones).toEqual([]);
     expect((await workerData(s).syncJobs.get(carga.syncJobId))?.errorCode).toBe("modulo_apagado");
   });
 

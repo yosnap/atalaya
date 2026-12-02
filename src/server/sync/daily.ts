@@ -20,12 +20,18 @@ export async function runDailyReads(workspaceId: string, contexto: JobContext, e
   const data = contexto.getData(workspaceId);
   const resultado: DailyResult = { webs: 0, bloques: 0, fallidas: 0 };
   const analiticasActivo = await data.modules.isActive("analiticas");
+  // Limpieza de flujos OAuth viejos; si falla, la lectura diaria sigue.
+  try {
+    await data.oauthStates.purgeStale(ahora);
+  } catch (error) {
+    logger.error({ evento: "oauth.purga_fallida", workspaceId, err: error }, "No se pudieron depurar los flujos OAuth antiguos");
+  }
   let cursor: string | undefined;
   do {
     const pagina = await data.sites.listPage({ limit: 100, cursor });
     for (const web of pagina.items) {
       resultado.webs += 1;
-      const conexiones = (await data.connections.list(web.id)).filter((c) => c.status === "active" && contexto.readers?.has(c.source));
+      const conexiones = (await data.connections.list(web.id)).filter((c) => c.status === "active" && contexto.readers?.has(c.source) && (analiticasActivo || contexto.readers.get(c.source)?.module !== "analiticas"));
       let orden = 0;
       for (const conexion of conexiones) {
         const plan = planDailyRead(conexion.source, conexion.dayBasis, ahora);

@@ -89,7 +89,9 @@ export async function runSourceSync(carga: SyncSourcePayload, contexto: JobConte
   } catch (error) {
     await registrarFallo(error, carga, contexto, conexion.id, base);
     // Un fallo que no se reintenta (zona horaria cambiada, credencial caducada) también puede disparar alertas.
-    await requestEvaluation(contexto, carga, base);
+    // Con el módulo apagado no hay nada que evaluar: no se encola.
+    const moduloApagado = error instanceof ModuleDisabledError || (error instanceof SyncAbortedError && error.code === "modulo_apagado");
+    if (!moduloApagado) await requestEvaluation(contexto, carga, base);
   }
 }
 
