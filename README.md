@@ -51,6 +51,9 @@ Si falta una obligatoria, el arranque aborta y nombra la variable, sin mostrar v
 - `GOOGLE_READ_CLIENT_ID` y `GOOGLE_READ_CLIENT_SECRET`: opcionales, cliente de la lectura de analíticas (ver «Conexión de Google para analíticas»).
 - `GOOGLE_PUBLIC_DATA_API_KEY`: opcional, clave de API de Google para CrUX y PageSpeed (Core Web Vitals del módulo SEO). Sin ella esas dos fuentes quedan desactivadas y no se hace ninguna petición.
 - `GOOGLE_ADS_DEVELOPER_TOKEN`, `GOOGLE_ADS_LOGIN_CUSTOMER_ID`, `META_APP_ID`, `META_APP_SECRET`, `TIKTOK_APP_ID` y `TIKTOK_APP_SECRET`: opcionales, para las cuentas de anuncios del módulo `campanas` (ver «Anuncios: Google Ads, Meta y TikTok»). Cada plataforma se activa solo con las suyas.
+- `RESEND_API_KEY` y `RESEND_FROM`: opcionales, para el envío de informes por correo (ver `docs/informes-correo.md`). Sin ellas el envío queda desactivado; los informes y sus enlaces funcionan igual.
+- `AI_PROVIDER`, `AI_MODEL`, `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` y `OPENAI_BASE_URL`: opcionales, para el resumen por IA de los informes. `AI_PROVIDER` vale `claude-agent-sdk` (por defecto, con `CLAUDE_CODE_OAUTH_TOKEN`), `anthropic` o `openai` (API compatible). Sin las credenciales del proveedor elegido el resumen queda apagado y el informe sale sin él.
+- `MAIL_TRANSPORT` y `MAILPIT_URL`: opcionales, solo para desarrollo y pruebas, para probar el correo en local con Mailpit (por defecto `MAIL_TRANSPORT=resend`; `mailpit` se rechaza en producción).
 
 ### Proxies de confianza
 
@@ -341,3 +344,4 @@ Pendiente en Coolify, a cargo de Paulo (no se ha tocado ningún servidor): hoy n
   HAVING count(*) > 1;
   ```
 - Las migraciones `0013` a `0016` añaden el módulo de campañas: cuentas publicitarias, campañas y tipos de cambio (0013), la base de día de Google Ads en la conexión (0014), las alertas por campaña y de caducidad de token (0015) y el identificador del proveedor para reconectar Meta y TikTok sin duplicar cuentas (0016). Ninguna borra tablas, columnas ni filas; 0013, 0014 y 0015 sustituyen restricciones `CHECK` y 0016 añade una columna nueva con índice parcial. Antes de aplicarlas en producción, haz una copia con `pg_dump` y confirma el paso explícitamente. Las conexiones de Meta y TikTok que existieran antes de `0016` no tienen identificador del proveedor: hay que volver a vincularlas.
+- Las migraciones `0017` a `0019` añaden el esquema de informes: las tablas de informe, enlace, código, sesión, estado del destinatario, envío, resumen por IA y marca (0017), el PDF (0018) y el interruptor de resúmenes por IA en `workspace_setting` (0019). Ninguna borra tablas, columnas ni filas; `0017` sustituye la restricción `CHECK` de proveedores de `provider_account` para admitir `resend`, `anthropic` y `openai`. Antes de aplicarlas en producción, haz una copia con `pg_dump` y confirma el paso explícitamente.

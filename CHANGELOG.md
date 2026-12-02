@@ -2,6 +2,44 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.5.0] - 2026-12-02
+
+### Añadido
+
+- Informes por web, de marca blanca, con las secciones elegidas en cada informe: analíticas, SEO, campañas y estado técnico (ver `docs/informes-correo.md`).
+- Enlace secreto de acceso sin cuenta: caduca a los 90 días y se revoca y se regenera desde la web; al regenerar, el anterior deja de valer. El token se deriva del llavero y en la base solo se guarda su hash.
+- Acceso con código de un solo uso enviado al correo del contacto del cliente en CRMDev (leído por su MCP): caduca a los 10 minutos, con límite de intentos por código, por enlace y por día. El navegador lo recuerda 7 días con una cookie propia del informe, separada de Better Auth.
+- Envío programado del enlace por correo (semanal, mensual o personalizado) por Resend, tras la interfaz de conector con interruptor por espacio. El envío es idempotente y los reintentos reutilizan el enlace si le quedan más de 14 días.
+- Marca blanca por espacio (nombre y logo de la empresa); el logo viaja en el correo como imagen en línea, sin URL externa.
+- PDF del informe, generado por el trabajador en un navegador aislado (`playwright-core`): red bloqueada, sandbox y sin privilegios, 30 s y 10 MB, sin guardarlo en disco. La descarga pública exige la sesión del informe y tiene un límite de 5 por minuto por sesión.
+- Resumen por IA opcional con interruptor por espacio: proveedor configurable (`claude-agent-sdk` por defecto con la suscripción de Claude, o `anthropic` u API compatible con OpenAI). Solo cifras agregadas como entrada, texto de hasta 1500 caracteres sin URLs ni Markdown, y límite de 30 resúmenes al día por espacio.
+- Interfaz del panel en `/informes`: crear y editar informes, secciones, programación, historial de envíos y avisos; y la vista pública del informe tras introducir el código.
+- API REST de gestión de informes y herramientas MCP, sin exponer nunca el enlace en claro ni el correo; emitir y regenerar enlaces solo desde la web.
+- Transporte de correo local con Mailpit, solo para desarrollo y pruebas (`MAIL_TRANSPORT=mailpit`); la configuración lo rechaza en producción.
+- Pruebas e2e del flujo completo con dobles de Resend y CRMDev, fuerza bruta del código, enumeración, fugas y módulos/conectores apagados sin peticiones.
+
+### Seguridad
+
+- El enlace solo no basta: hace falta el código del correo del contacto. 5 intentos por código, un código nuevo anula el anterior y 20 fallos al día bloquean el enlace; el consumo del código es atómico (`UPDATE ... RETURNING`).
+- El correo del destinatario nunca se guarda: se lee al enviar y al pedir código, y solo se persiste su huella HMAC.
+- Los enlaces, sesiones y códigos se derivan del llavero y se guardan como hash; retirar esa versión del llavero los revoca.
+- La clave de Resend y las credenciales de IA se redactan en logs, errores y respuestas. El subproceso del SDK de Claude se monta con un entorno mínimo (sin los secretos de Atalaya y sin ajustes del disco) y el token no se registra.
+- Los textos que vienen de fuera (nombres, resumen) se tratan como dato, nunca como instrucciones; el bloque de datos va delimitado y el mensaje de sistema lo declara.
+
+### Configuración
+
+- Variables nuevas, todas opcionales: `RESEND_API_KEY` y `RESEND_FROM` (envío de informes por Resend).
+- Resumen por IA: `AI_PROVIDER` (`claude-agent-sdk` por defecto, `anthropic` u `openai`), `AI_MODEL` (`claude-sonnet-5-5` por defecto) y las credenciales del proveedor elegido: `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY`, o `OPENAI_API_KEY` + `OPENAI_BASE_URL`. Sin las credenciales del proveedor el resumen queda apagado y el informe sale sin él.
+- Correo local de desarrollo: `MAIL_TRANSPORT=mailpit` y `MAILPIT_URL` (por defecto `MAIL_TRANSPORT=resend`; mailpit no se admite en producción).
+
+### Migraciones
+
+Las migraciones `0017` a `0019` añaden el esquema de informes: las tablas de informe, enlace, código, sesión, estado del destinatario, envío, resumen por IA y marca (0017), el PDF (0018) y el interruptor de resúmenes por IA en `workspace_setting` (0019). Ninguna borra tablas, columnas ni filas; `0017` sustituye la restricción `CHECK` de proveedores de `provider_account` para admitir `resend`, `anthropic` y `openai`. Antes de aplicarlas en producción, haz una copia con `pg_dump` y confirma el paso explícitamente.
+
+### Pendiente de verificar
+
+- Verificación real (tramo 23): envío real mensual al contacto de prueba, apertura con código, descarga del PDF, resumen por IA y regeneración. Depende de una cuenta de Resend con dominio verificado (SPF/DKIM) y de una credencial de IA (suscripción de Claude o alternativa).
+
 ## [0.4.0] - 2026-12-02
 
 ### Añadido

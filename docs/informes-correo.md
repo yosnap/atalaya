@@ -12,8 +12,8 @@ Evidencia fijada el 02/12/2026 con la documentación vigente (context7: `/websit
 
 ## Contacto del cliente en CRMDev
 
-- Hoy Atalaya solo usa `list_clients` y `list_projects` (`src/server/connectors/crmdev/read-tools.ts`), que no devuelven contactos.
-- No se ha podido listar el catálogo de herramientas del MCP de CRMDev desde el entorno de desarrollo (sin acceso a la instancia real): **P2 sigue abierto**. Hasta que exista la herramienta de contacto, el tramo de lectura de contacto se construye con una fixture (`fixtures/informes/crmdev/`) cuyo nombre de herramienta y forma son una suposición (`get_client_contact`, `{ clientId }` y `{ contacts: [{ email, primary }] }`) y se ajustan al confirmar CRMDev.
+- Atalaya usa `list_clients`, `list_projects` y `get_client_contact` (`src/server/connectors/crmdev/read-tools.ts`), todas de solo lectura. `get_client_contact(clientId)` devuelve el contacto del cliente, de donde sale el correo del destinatario.
+- **P2 cerrado (02/12/2026):** se verificó el catálogo real del MCP de CRMDev y expone `get_client_contact` como herramienta de lectura, que es la que usa Atalaya (junto a `list_clients` y `list_projects`). La forma exacta de la respuesta se confirma contra un contacto real en la verificación (tramo 23); hasta entonces la fixture (`fixtures/informes/crmdev/`) modela `{ contacts: [{ email, primary }] }`.
 - El correo no se guarda nunca: se lee al enviar y al pedir código, y solo se persiste su huella HMAC.
 
 ## Anthropic (resumen por IA)

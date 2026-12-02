@@ -295,6 +295,14 @@ Ajustes de cierre del tramo 21:
 - Pasos: con P1 a P3 y P2b, envío real mensual al contacto de prueba, apertura con código, descarga del PDF, resumen por IA y regeneración; repaso de la aceptación punto por punto; CHANGELOG, README (variables `RESEND_*` y `AI_*`), `docs/informes-correo.md`; versión 0.5.0.
 - Riesgo: medio. Rollback: no publicar; `git revert`.
 
+Progreso (02/12/2026):
+
+- [x] Documentación de cierre: CHANGELOG 0.5.0, README (variables `RESEND_*`, `AI_*` y `MAIL_*`, y migraciones `0017`–`0019`), `.env.example` y `docs/informes-correo.md` (P2 cerrado: el MCP real de CRMDev expone `get_client_contact`).
+- [x] Verificación local: e2e de informes (pública, panel, enlace emitir/regenerar/revocar, sesión y cookie, interruptor de IA) y test del PDF con Chromium real (HTML que sí pide recursos → 0 peticiones de red). Los resúmenes por IA están verificados con doble: selección de proveedor, apagado sin credenciales, generación, códigos de error y canario de inyección.
+- [x] Repaso de la aceptación punto por punto: 6 de 8 criterios verificados con pruebas reales y con dobles. Los 2 que piden un llamamiento real (envío mensual real al cliente real por Resend, y resumen por IA en un informe real) dependen de P1 (Resend con dominio verificado) y P2b (token de la suscripción de Claude).
+- [ ] Verificación real (P1 + P2b): envío real mensual al contacto de prueba, generación real de IA, y cierre de los 2 criterios que quedan.
+- [ ] Versión 0.5.0: push a `main`, tag y release — a la confirmación explícita del usuario.
+
 ## Red team (resumen)
 
 Informe completo en `plans/reports/261202-1645-GH-0-planner-fase-4-red-team.md`. Todo lo marcado como «incorporado» ya está en los tramos.
