@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { like } from "drizzle-orm";
+import { and, eq, like } from "drizzle-orm";
 import config from "../playwright.config";
 import { sinErroresDeAccesibilidad, sufijo } from "./support";
 
@@ -25,6 +25,10 @@ async function sembrar(): Promise<Sembrado> {
     const [espacio] = await getAuthDatabase().select({ id: organization.id }).from(organization).where(like(organization.name, "Espacio de %"));
     if (!espacio) throw new Error("No hay espacio de pruebas.");
     const data = getWorkspaceData(espacio.id);
+    // Limpieza idempotente: quita las webs «Ficha %» de ejecuciones anteriores para que la lista parta limpia.
+    const { site } = await import("../src/server/db/schema/core");
+    const previas = await getAuthDatabase().select({ id: site.id }).from(site).where(and(eq(site.workspaceId, espacio.id), like(site.name, "Ficha %")));
+    for (const previa of previas) await data.sites.remove(previa.id);
     await data.modules.setForWorkspace("analiticas", true);
     const s = sufijo();
     const crear = async (nombre: string) => {
@@ -34,8 +38,8 @@ async function sembrar(): Promise<Sembrado> {
     };
     const filas = (siteId: string, source: string, dias: number[], base: Date) =>
       dias.flatMap((n) => [
-        { siteId, module: "analiticas" as const, source, metric: "sesiones", date: addDays(dayInZone(base, "Europe/Madrid"), -n), value: 100 + n },
-        { siteId, module: "analiticas" as const, source, metric: "eventos_clave", date: addDays(dayInZone(base, "Europe/Madrid"), -n), value: 5 },
+        { siteId, module: "analiticas" as const, source, metric: "sesiones", date: addDays(dayInZone(base, `${source}:Europe/Madrid`), -n), value: 100 + n },
+        { siteId, module: "analiticas" as const, source, metric: "eventos_clave", date: addDays(dayInZone(base, `${source}:Europe/Madrid`), -n), value: 5 },
       ]);
     const ahora = new Date();
     const cuenta = await data.providerAccounts.create({ provider: "google", label: "Cuenta e2e", accountEmail: "e2e@example.com" });
