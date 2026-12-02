@@ -16,6 +16,7 @@ import { createSeoIssuesRepository } from "./repositories/seo-issues";
 import { createSeoRanksRepository } from "./repositories/seo-ranks";
 import { createSeoKeywordsRepository } from "./repositories/seo-keywords";
 import { createSiteKeyPagesRepository } from "./repositories/site-key-pages";
+import { createReportsRepository } from "./repositories/reports";
 import { createSitesRepository } from "./repositories/sites";
 import { createSyncJobsRepository } from "./repositories/sync-jobs";
 import { createSyncRequestsRepository } from "./repositories/sync-requests";
@@ -52,6 +53,7 @@ export function forWorkspace(db: Database, workspaceId: string, keyring: () => K
     alerts: createAlertsRepository(db, workspaceId),
     adAccounts: createAdAccountsRepository(db, workspaceId),
     adCampaigns: createAdCampaignsRepository(db, workspaceId),
+    reports: createReportsRepository(db, workspaceId),
     /** Tipos de cambio del BCE: datos públicos, sin espacio de trabajo. Solo lectura. */
     fx: createFxRatesRepository(db),
   };

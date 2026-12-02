@@ -158,7 +158,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: CRMDev apagado sin peticiones; el correo no aparece en logs; texto del cliente tratado como dato.
 - Riesgo: alto (depende de P2). Rollback: `git revert`.
 
-## 6. Repositorio y servicio de informes
+## 6. Repositorio y servicio de informes (hecho)
 
 - Ficheros: `src/server/db/repositories/reports.ts`, `src/server/reports/service.ts` y pruebas.
 - Pasos: crear, editar, activar y desactivar (sin borrado: `active = false`); cálculo de `next_send_at` en Madrid evitando 02:00 a 02:59 (reutiliza `madridInstant`, `src/server/sync/schedule.ts:94`); listado por web con columnas públicas explícitas.

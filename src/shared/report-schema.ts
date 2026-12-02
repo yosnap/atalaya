@@ -64,7 +64,15 @@ export const reportInputSchema = z.object({
 });
 export type ReportInput = z.infer<typeof reportInputSchema>;
 
-export const reportUpdateSchema = reportInputSchema.partial().extend({ active: z.boolean().optional() });
+/** Cambios parciales: sin valores por defecto, para que lo no enviado no se pise. */
+export const reportUpdateSchema = z.object({
+  name: reportNameSchema.optional(),
+  sections: reportSectionsSchema.optional(),
+  period: reportPeriodSchema.optional(),
+  schedule: reportScheduleSchema.optional(),
+  aiSummary: z.boolean().optional(),
+  active: z.boolean().optional(),
+});
 export type ReportUpdate = z.infer<typeof reportUpdateSchema>;
 
 export const REPORT_LINK_VALID_DAYS = 90;
