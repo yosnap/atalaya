@@ -24,6 +24,7 @@ import { Route as PanelWebsWebIdRouteRouteImport } from './routes/_panel/webs/$w
 import { Route as PanelWebsNuevaRouteImport } from './routes/_panel/webs/nueva'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
+import { Route as InformeTokenAccionRouteImport } from './routes/informe/$token.$accion'
 import { Route as PanelWebsWebIdIndexRouteImport } from './routes/_panel/webs/$webId/index'
 import { Route as PanelWebsWebIdAlertasRouteImport } from './routes/_panel/webs/$webId/alertas'
 import { Route as PanelWebsWebIdAnaliticasRouteImport } from './routes/_panel/webs/$webId/analiticas'
@@ -126,6 +127,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
   id: '/api/v1/$',
   path: '/api/v1/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InformeTokenAccionRoute = InformeTokenAccionRouteImport.update({
+  id: '/informe/$token/$accion',
+  path: '/informe/$token/$accion',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PanelWebsWebIdIndexRoute = PanelWebsWebIdIndexRouteImport.update({
@@ -297,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/informe/$token/$accion': typeof InformeTokenAccionRoute
   '/claves-de-api/': typeof PanelClavesDeApiIndexRoute
   '/integraciones/': typeof PanelIntegracionesIndexRoute
   '/webs/': typeof PanelWebsIndexRoute
@@ -338,6 +345,7 @@ export interface FileRoutesByTo {
   '/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/informe/$token/$accion': typeof InformeTokenAccionRoute
   '/claves-de-api': typeof PanelClavesDeApiIndexRoute
   '/integraciones': typeof PanelIntegracionesIndexRoute
   '/webs': typeof PanelWebsIndexRoute
@@ -381,6 +389,7 @@ export interface FileRoutesById {
   '/_panel/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/informe/$token/$accion': typeof InformeTokenAccionRoute
   '/_panel/claves-de-api/': typeof PanelClavesDeApiIndexRoute
   '/_panel/integraciones/': typeof PanelIntegracionesIndexRoute
   '/_panel/webs/': typeof PanelWebsIndexRoute
@@ -426,6 +435,7 @@ export interface FileRouteTypes {
     | '/webs/nueva'
     | '/api/auth/$'
     | '/api/v1/$'
+    | '/informe/$token/$accion'
     | '/claves-de-api/'
     | '/integraciones/'
     | '/webs/'
@@ -467,6 +477,7 @@ export interface FileRouteTypes {
     | '/webs/nueva'
     | '/api/auth/$'
     | '/api/v1/$'
+    | '/informe/$token/$accion'
     | '/claves-de-api'
     | '/integraciones'
     | '/webs'
@@ -509,6 +520,7 @@ export interface FileRouteTypes {
     | '/_panel/webs/nueva'
     | '/api/auth/$'
     | '/api/v1/$'
+    | '/informe/$token/$accion'
     | '/_panel/claves-de-api/'
     | '/_panel/integraciones/'
     | '/_panel/webs/'
@@ -548,6 +560,7 @@ export interface RootRouteChildren {
   ApiMcpRoute: typeof ApiMcpRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
+  InformeTokenAccionRoute: typeof InformeTokenAccionRoute
   ApiConexionesGoogleAdsCallbackRoute: typeof ApiConexionesGoogleAdsCallbackRoute
   ApiConexionesGoogleAdsIniciarRoute: typeof ApiConexionesGoogleAdsIniciarRoute
   ApiConexionesGoogleCallbackRoute: typeof ApiConexionesGoogleCallbackRoute
@@ -661,6 +674,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/$'
       fullPath: '/api/v1/$'
       preLoaderRoute: typeof ApiV1SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/informe/$token/$accion': {
+      id: '/informe/$token/$accion'
+      path: '/informe/$token/$accion'
+      fullPath: '/informe/$token/$accion'
+      preLoaderRoute: typeof InformeTokenAccionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_panel/webs/$webId/': {
@@ -978,6 +998,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMcpRoute: ApiMcpRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,
+  InformeTokenAccionRoute: InformeTokenAccionRoute,
   ApiConexionesGoogleAdsCallbackRoute: ApiConexionesGoogleAdsCallbackRoute,
   ApiConexionesGoogleAdsIniciarRoute: ApiConexionesGoogleAdsIniciarRoute,
   ApiConexionesGoogleCallbackRoute: ApiConexionesGoogleCallbackRoute,

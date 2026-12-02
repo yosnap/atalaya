@@ -193,7 +193,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: la cookie de Better Auth no abre el informe y la del informe no abre el panel ni la API; sesión de otro enlace rechazada; cambio de contacto la invalida.
 - Riesgo: medio. Rollback: `git revert`.
 
-## 11. Ruta pública y cabeceras
+## 11. Ruta pública y cabeceras (hecho)
 
 - Ficheros: `src/routes/informe/$token.tsx`, `src/routes/informe/$token/codigo.tsx` (o search param `?paso=codigo`), server functions en `src/server/reports/public-handlers.ts`, cabeceras en `src/server/http/`.
 - Pasos: cabeceras de la sección de seguridad; errores uniformes; registro con id de enlace y sin token.
