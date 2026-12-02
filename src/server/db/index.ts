@@ -8,7 +8,7 @@ export { getWorkerConnectionUrl, getWorkerDatabase } from "./worker-database";
 export type { Database } from "./connection";
 export { forWorkspace, getWorkspaceData, type WorkspaceData } from "./workspace-data";
 export { isModuleActive } from "./repositories/modules";
-export { AlertItemNotFoundError, BuiltinRuleError } from "./repositories/alerts";
+export { AlertItemNotFoundError, ArchivedGoalRuleError, BuiltinRuleError } from "./repositories/alerts";
 export {
   ConnectionNotFoundError,
   ExternalRefTakenError,

@@ -10,7 +10,7 @@ import { CloudflareError } from "../sources/cloudflare/zones";
 import { GoogleResourceError } from "../sources/google/resources";
 import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "../db";
 import { ConnectionNotFoundError, ProviderAccountNotFoundError } from "../db/errors";
-import { AlertItemNotFoundError, BuiltinRuleError } from "../db/repositories/alerts";
+import { AlertItemNotFoundError, ArchivedGoalRuleError, BuiltinRuleError } from "../db/repositories/alerts";
 import { fieldsFromZod } from "../http/api-error";
 import type { ErrorUi } from "../../shared/ui-contract";
 
@@ -123,6 +123,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof AlertItemNotFoundError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Ese elemento ya no existe en este espacio. Recarga la lista para ver el estado actual." } };
+  }
+  if (error instanceof ArchivedGoalRuleError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message } };
   }
   if (error instanceof BuiltinRuleError) {
     return { nivel: "warn", error: { code: "validacion", message: "Una regla incorporada solo se puede pausar o reactivar." } };

@@ -31,6 +31,13 @@ export class BuiltinRuleError extends Error {
   }
 }
 
+export class ArchivedGoalRuleError extends Error {
+  constructor() {
+    super("La regla pertenece a un objetivo archivado: reactiva primero el objetivo.");
+    this.name = "ArchivedGoalRuleError";
+  }
+}
+
 /** Las claves foráneas compuestas rechazan una web de otro espacio: se traduce a «la web no existe». */
 function translate(error: unknown): never {
   if (findPgError(error)?.code === "23503") throw new SiteNotFoundError();
@@ -72,7 +79,14 @@ export function createAlertsRepository(db: Database, workspaceId: string) {
           await tx
             .update(alertRule)
             .set({ state: state === "activo" ? "activa" : "archivada" })
-            .where(and(eq(alertRule.workspaceId, workspaceId), eq(alertRule.goalId, goalId)));
+            .where(
+              and(
+                eq(alertRule.workspaceId, workspaceId),
+                eq(alertRule.goalId, goalId),
+                // Al reactivar solo vuelve la regla archivada: una que el usuario pausó sigue pausada.
+                state === "activo" ? eq(alertRule.state, "archivada") : undefined,
+              ),
+            );
           return fila;
         });
       },
@@ -112,6 +126,10 @@ export function createAlertsRepository(db: Database, workspaceId: string) {
         const actual = await this.get(ruleId);
         if (!actual) throw new AlertItemNotFoundError();
         if (actual.builtin && state === "archivada") throw new BuiltinRuleError();
+        if (actual.goalId && state !== "archivada") {
+          const [objetivo] = await db.select({ state: goal.state }).from(goal).where(and(eq(goal.workspaceId, workspaceId), eq(goal.id, actual.goalId)));
+          if (objetivo?.state === "archivado") throw new ArchivedGoalRuleError();
+        }
         const [fila] = await db.update(alertRule).set({ state }).where(and(eq(alertRule.workspaceId, workspaceId), eq(alertRule.id, ruleId))).returning();
         return fila!;
       },
