@@ -26,6 +26,11 @@ export async function generarResumenDeInforme(deps: { db: Database; getData: (w:
     const data = deps.getData(entrada.workspaceId);
     const informe = await data.reports.get(entrada.reportId);
     if (!informe?.active || !informe.aiSummary) return;
+    // El interruptor del espacio se comprueba antes de crear el proveedor: apagado, no hay ninguna petición.
+    if (!(await data.settings.get()).aiSummariesEnabled) {
+      logger.info({ evento: "informe.resumen", informe: informe.id }, "Resumen por IA apagado en el espacio");
+      return;
+    }
     const provider = createSummaryProvider(getEnv(), { fetch: aiFetch });
     if (!provider) {
       logger.info({ evento: "informe.resumen", informe: informe.id }, "Resumen por IA apagado: el proveedor no tiene credenciales");
