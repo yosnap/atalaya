@@ -34,12 +34,18 @@ Fecha: 02/12/2026. Plan revisado: `plans/261130-1939-atalaya-v1/phase-04-tramos.
 | 20 | Datos viejos presentados como actuales al cliente | Media | Frescura por sección; módulo apagado omitido | 8 |
 | 21 | Cambio de hora en la programación | Baja | Cálculo en Madrid, sin franja 02:00 a 02:59; pruebas de marzo y octubre | 6, 12 |
 | 22 | Cruce de espacios | Alta | FK compuestas y filtro por `workspace_id`; pruebas | 2, 6 |
+| 23 | IA: instrucciones escondidas en nombres de campaña, títulos o datos de CRMDev que alteran el resumen (p. ej. insertar un enlace de phishing) | Alta | Datos agregados en JSON delimitado, mensaje de sistema fijo que los declara dato, nombres truncados, salida en texto plano de 1500 caracteres sin URLs ni HTML, marcada como automática; canario | 22 |
+| 24 | IA: coste desbocado por visitas, reintentos o bucles | Media | Resumen solo en el trabajador, uno por informe, periodo y huella de datos; `max_tokens`; 30 al día por espacio; tokens registrados | 22 |
+| 25 | IA: clave del proveedor en logs, errores o respuestas | Alta | Clave cifrada o en el entorno, añadida solo por el requester, canario en `redact.ts` | 22 |
+| 26 | IA: datos personales enviados al proveedor | Media | Sin correo, ids ni tokens en la entrada; solo cifras y etiquetas | 22 |
+| 27 | PDF: el HTML del informe carga recursos externos o ejecuta scripts en el Chromium del trabajador | Alta | Red bloqueada, escapado, proceso hijo aislado, límites de tiempo y tamaño | 21 |
+| 28 | Logo malicioso (SVG con script) en la marca blanca | Media | Solo PNG o JPEG comprobados por firma, tamaño máximo, servido como `data:` | 20 |
 
 ## Riesgos aceptados
 
 - Quien controle el buzón del contacto controla el acceso: es el modelo decidido por Paulo.
 - Un envío en estado `incierto` exige intervención manual; se prefiere a arriesgar un duplicado.
 
-## Pendiente de Paulo
+## Decisiones
 
-Las 11 decisiones abiertas del final de `phase-04-tramos.md`.
+Las 11 decisiones abiertas se resolvieron el 02/12/2026 (ver `phase-04-informes.md`). Los riesgos 16 (regeneración automática a menos de 14 días) y 23 a 28 (PDF, IA y marca) se añadieron tras ellas.
