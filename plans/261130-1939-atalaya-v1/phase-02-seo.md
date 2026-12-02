@@ -4,15 +4,15 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.3.0 (se sube al final de la rama, antes de integrar en `develop`) |
+| Versión | 0.3.0 (subida en `package.json`; integración en `develop` pendiente de la verificación con datos reales) |
 | Rama | `feat/0.3.0-modulo-seo` |
-| Estado | ⚪ Pendiente |
-| Inicio | — |
+| Estado | 🟡 En curso: correcciones aplicadas |
+| Inicio | 02/12/2026 |
 | Fin | — |
-| Commits | — |
-| Informes | — |
-| Revisión de código | — |
-| Pendiente | Aceptación de la fase 1. Cuenta y presupuesto de DataForSEO. |
+| Commits | `316af88` a `f1ecb38` (`git log develop..HEAD`) |
+| Informes | [Tramos 1 a 6](../reports/261202-0415-stack-coder-seo-tramos-1-6.md), [tramos 7 a 13](../reports/261202-1147-GH-0-stack-coder-seo-tramos-7-13.md), [tramos 14 a 18](../reports/261202-1215-GH-0-stack-coder-seo-tramos-14-18.md), [verificación local](../reports/261202-1245-GH-0-stack-coder-seo-verificacion-local.md), [correcciones](../reports/261202-1300-GH-0-stack-coder-seo-correcciones.md) |
+| Revisión de código | [Informe](../reports/261202-1232-GH-0-code-reviewer-seo.md): 12 hallazgos, todos corregidos |
+| Pendiente | Verificación con datos reales, abierta: P1 cuenta de DataForSEO con saldo y P2 clave de Google Cloud. Sin comprobar contra la API real: código de ubicación 2724 (España) y rutas de On-Page. |
 
 ## Alcance
 
@@ -23,7 +23,7 @@
 
 ## Aceptación
 
-Posiciones de 20 palabras y una auditoría de una web real. La lista de problemas sale por la API.
+Posiciones de 20 palabras y una auditoría de una web real. La lista de problemas sale por la API. Pendiente de comprobar con datos reales (ver Seguimiento).
 
 Detalle por tramos, prerrequisitos, red team y decisiones pendientes: [`phase-02-tramos.md`](phase-02-tramos.md).
 
