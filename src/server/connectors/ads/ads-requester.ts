@@ -118,7 +118,7 @@ export function safeNextUrl(actual: string, siguiente: string): string {
   return next.toString();
 }
 
-function sinSecretos(error: unknown, secretos: string[]): unknown {
+export function sinSecretos(error: unknown, secretos: string[]): unknown {
   if (!(error instanceof Error)) return error;
   let mensaje = error.message;
   for (const secreto of secretos) if (secreto && mensaje.includes(secreto)) mensaje = mensaje.split(secreto).join("[REDACTADO]");

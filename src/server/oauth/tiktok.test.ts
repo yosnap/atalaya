@@ -124,7 +124,10 @@ describe("vuelta de TikTok", () => {
       const inicio = await iniciar(s);
       await completeTikTokConnection(s.deps, { userId: s.userId, workspaceId: s.workspaceId, state: estadoDe(inicio.url), authCode: codigo, error: null });
     }
-    expect(await s.data.providerAccounts.list("tiktok")).toHaveLength(1);
+    const cuentas = await s.data.providerAccounts.list("tiktok");
+    expect(cuentas).toHaveLength(1);
+    // La conexión se identifica por su anunciante, no por la etiqueta.
+    expect(cuentas[0]?.externalId).toBe("7100000000001");
     const rota = await montar({ respuesta: { body: "no es json" } });
     const inicio = await iniciar(rota);
     expect((await completeTikTokConnection(rota.deps, { userId: rota.userId, workspaceId: rota.workspaceId, state: estadoDe(inicio.url), authCode: "c", error: null })).result).toBe("error");

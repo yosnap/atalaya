@@ -1,6 +1,6 @@
 import type { Logger } from "pino";
 import { z } from "zod";
-import { classifyAdsResponse, parseJson } from "../connectors/ads/ads-requester";
+import { classifyAdsResponse, parseJson, sinSecretos } from "../connectors/ads/ads-requester";
 import { ModuleDisabledError, createGuardedRequester, type ConnectorTransport } from "../connectors/connector";
 import { withReadAllowlist } from "../connectors/read-endpoints";
 import { AuthExpiredError } from "../connectors/source-reader";
@@ -98,7 +98,9 @@ export async function completeTikTokConnection(
         headers: { "content-type": "application/json", accept: "application/json" },
         body: JSON.stringify({ app_id: deps.config.appId, secret: deps.config.appSecret, auth_code: input.authCode }),
       },
-    );
+    ).catch((error: unknown) => {
+      throw sinSecretos(error, [deps.config?.appSecret ?? ""]);
+    });
     const fallo = classifyAdsResponse("tiktok_ads", respuesta.status, respuesta.body);
     if (fallo) {
       log.warn({ evento: "oauth.tiktok.intercambio_fallido", estado: respuesta.status, causa: fallo.name, ...contexto }, "TikTok rechazó el intercambio del código");
@@ -116,14 +118,20 @@ export async function completeTikTokConnection(
     const etiqueta = "TikTok Ads";
     const credentials = JSON.stringify({ access_token: token });
     const alcances = scope.map(String);
-    const previa = (await data.providerAccounts.list("tiktok")).find((c) => c.label === etiqueta);
+    // TikTok no da un identificador de usuario: la conexión se identifica por su primer anunciante, y la previa es
+    // la que ya tenga como identificador alguno de los anunciantes concedidos. La etiqueta no sirve: no es única.
+    let previa;
+    for (const anunciante of anunciantes) {
+      previa = await data.providerAccounts.findByExternalId("tiktok", anunciante);
+      if (previa) break;
+    }
     let accountId: string;
     if (previa) {
       // El token de la API de marketing no caduca ni se refresca: no hay fecha de caducidad que guardar.
       await data.providerAccounts.reconnect(previa.id, { credentials, scopesGranted: alcances, tokenExpiresAt: null });
       accountId = previa.id;
     } else {
-      accountId = (await data.providerAccounts.create({ provider: "tiktok", label: etiqueta, scopesGranted: alcances, createdBy: input.userId, credentials })).id;
+      accountId = (await data.providerAccounts.create({ provider: "tiktok", label: etiqueta, scopesGranted: alcances, createdBy: input.userId, credentials, externalId: [...anunciantes].sort()[0]! })).id;
     }
     log.info({ evento: "oauth.tiktok.conectada", accountId, anunciantes: anunciantes.length, ...contexto }, "TikTok Ads conectado");
     return { result: "conectada", returnTo, accountId, advertiserIds: anunciantes };

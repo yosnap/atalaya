@@ -113,6 +113,13 @@
       "when": 1796220712368,
       "tag": "0015_public_daimon_hellstrom",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796223645497,
+      "tag": "0016_chubby_chamber",
+      "breakpoints": true
     }
   ]
 }

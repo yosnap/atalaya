@@ -19,6 +19,11 @@ describe("redacción de formatos de token", () => {
     expect(salida).not.toContain(valor.replace("Bearer ", ""));
     expect(salida).toContain(REDACTADO);
   });
+  it("redacta el secreto de TikTok en un cuerpo JSON y en una URL", () => {
+    const salida = JSON.stringify(depurar({ cuerpo: '{"app_id":"1","secret":"valor-del-secreto-tiktok","auth_code":"x"}', url: "https://x.test/a?secret=otro-secreto-tiktok&b=1" }));
+    expect(salida).not.toContain("valor-del-secreto-tiktok");
+    expect(salida).not.toContain("otro-secreto-tiktok");
+  });
   it("no toca texto normal", () => {
     expect(depurar("sincronización de GA4 completada, 30 filas")).toBe("sincronización de GA4 completada, 30 filas");
   });

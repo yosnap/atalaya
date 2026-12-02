@@ -68,13 +68,15 @@ export async function connectMetaSystemUser(
   const data = deps.getData(input.workspaceId);
   const etiqueta = (input.label?.trim() || `Meta Ads (usuario ${datos.user_id ?? "del sistema"})`).slice(0, 120);
   const credentials = JSON.stringify({ access_token: token });
-  const previa = (await data.providerAccounts.list("meta")).find((c) => c.label === etiqueta);
+  // El usuario del sistema es la identidad de la conexión: la etiqueta la edita el usuario y puede repetirse.
+  const externalId = datos.user_id ? String(datos.user_id) : undefined;
+  const previa = externalId ? await data.providerAccounts.findByExternalId("meta", externalId) : undefined;
   let accountId: string;
   if (previa) {
     await data.providerAccounts.reconnect(previa.id, { credentials, scopesGranted: alcances, tokenExpiresAt: null });
     accountId = previa.id;
   } else {
-    const creada = await data.providerAccounts.create({ provider: "meta", label: etiqueta, scopesGranted: alcances, createdBy: input.userId, credentials });
+    const creada = await data.providerAccounts.create({ provider: "meta", label: etiqueta, scopesGranted: alcances, createdBy: input.userId, credentials, ...(externalId ? { externalId } : {}) });
     accountId = creada.id;
   }
   log.info({ evento: "oauth.meta.conectada", accountId, ...contexto }, "Meta Ads conectado con un usuario del sistema");

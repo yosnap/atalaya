@@ -50,6 +50,15 @@ describe("conexión de Meta con usuario del sistema", () => {
     expect(await s.data.providerAccounts.list("meta")).toHaveLength(1);
   });
 
+  it("la conexión previa se identifica por el usuario del sistema, no por la etiqueta", async () => {
+    const s = await montar();
+    await connectMetaSystemUser(s.deps, { userId: s.userId, workspaceId: s.workspaceId, token: TOKEN, label: "Una etiqueta" });
+    await connectMetaSystemUser(s.deps, { userId: s.userId, workspaceId: s.workspaceId, token: TOKEN, label: "Otra etiqueta" });
+    const cuentas = await s.data.providerAccounts.list("meta");
+    expect(cuentas).toHaveLength(1);
+    expect(cuentas[0]?.externalId).toBeTruthy();
+  });
+
   it("rechaza un token caducado, sin ads_read, personal o de otra app, sin guardar nada", async () => {
     const caducado = await montar({ fixture: "meta/debug-token-caducado.json" });
     expect((await connectMetaSystemUser(caducado.deps, { userId: caducado.userId, workspaceId: caducado.workspaceId, token: TOKEN })).result).toBe("token_caducado");
