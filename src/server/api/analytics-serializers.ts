@@ -124,6 +124,7 @@ export const serializeRule = (r: AlertRule) => ({
   percent: r.percent,
   windowDays: r.windowDays,
   goalId: r.goalId,
+  campaignId: r.campaignId,
   createdAt: r.createdAt.toISOString(),
   updatedAt: r.updatedAt.toISOString(),
 });
