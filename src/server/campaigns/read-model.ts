@@ -3,6 +3,7 @@ import { AD_PLATFORMS, type AdPlatform } from "../../shared/campaigns";
 import type { WorkspaceData } from "../db";
 import type { AdAccountRow } from "../db/repositories/ad-accounts";
 import type { AdCampaignRow } from "../db/repositories/ad-campaigns";
+import { accountsWithExpiringToken } from "../oauth/token-lifecycle";
 import { getSiteFreshness, type Freshness } from "../sync/freshness";
 import { loadCampaignFigures, loadRateLookup } from "./figures";
 import { crossWithGa4 } from "./ga4-cross";
@@ -171,7 +172,7 @@ export async function campaignAccounts(data: WorkspaceData, siteId: string) {
       timeZone: c.timeZone,
       status: c.status,
       checkedAt: c.checkedAt ? c.checkedAt.toISOString() : null,
-      connection: proveedor ? { status: proveedor.status, tokenExpiresAt: proveedor.tokenExpiresAt ? proveedor.tokenExpiresAt.toISOString() : null } : null,
+      connection: proveedor ? { status: proveedor.status, tokenPorCaducar: accountsWithExpiringToken([proveedor], new Date()).length > 0, tokenExpiresAt: proveedor.tokenExpiresAt ? proveedor.tokenExpiresAt.toISOString() : null } : null,
     });
   }
   return out;

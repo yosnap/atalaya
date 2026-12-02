@@ -1,8 +1,6 @@
 import { AlertTriangle, CircleCheck, Clock, Unplug } from "lucide-react";
-import { Link } from "@tanstack/react-router";
 import { InlineNotice } from "@/components/inline-notice";
 import { EstadoVacio } from "@/components/seo/dato";
-import { buttonVariants } from "@/components/ui/button";
 import { formatearFecha, formatearFechaHora } from "@/lib/format";
 import type { AdPlatform } from "@/shared/campaigns";
 import { ETIQUETA_ESTADO_CUENTA, ETIQUETA_PLATAFORMA } from "@/shared/campanas-ui";
@@ -15,13 +13,13 @@ interface Cuenta {
   timeZone: string;
   status: string;
   checkedAt: string | Date | null;
-  connection: { status: string; tokenExpiresAt: string | Date | null } | null;
+  connection: { status: string; tokenExpiresAt: string | Date | null; tokenPorCaducar: boolean } | null;
   datosExternos: { displayName: string | null };
 }
 
 /** Estado de la cuenta con texto e icono: activa, con error, revocada o con la fecha en que caduca su token. */
 function Estado({ c }: { c: Cuenta }) {
-  const caduca = c.connection?.tokenExpiresAt ? new Date(c.connection.tokenExpiresAt) : null;
+  const caduca = c.connection?.tokenPorCaducar && c.connection.tokenExpiresAt ? new Date(c.connection.tokenExpiresAt) : null;
   if (c.connection?.status === "revocada" || c.status === "revocada") return <span className="inline-flex items-center gap-1.5 font-medium text-error"><Unplug className="size-4" aria-hidden="true" />Revocada</span>;
   if (c.connection?.status === "error" || c.status === "error") return <span className="inline-flex items-center gap-1.5 font-medium text-error"><AlertTriangle className="size-4" aria-hidden="true" />Con error</span>;
   if (caduca) {
@@ -31,16 +29,15 @@ function Estado({ c }: { c: Cuenta }) {
 }
 
 /** Cuentas de anuncios ligadas a la web, con moneda, zona del día y estado de la conexión. */
-export function CuentasCampanas({ webId, cuentas }: { webId: string; cuentas: Cuenta[] }) {
+export function CuentasCampanas({ cuentas }: { cuentas: Cuenta[] }) {
   return (
     <div className="flex flex-col gap-4">
       <InlineNotice nivel="info">
-        Las cuentas se conectan y se ligan a la web desde Conexiones. Aquí ves su estado; los importes se leen en la moneda de cada cuenta y los totales se convierten a euros con el tipo del BCE.
+        Los importes se leen en la moneda de cada cuenta y los totales se convierten a euros con el tipo del BCE.
       </InlineNotice>
       {cuentas.length === 0 ? (
         <EstadoVacio titulo="Esta web no tiene cuentas de anuncios">
-          <p>Conecta Google Ads, Meta o TikTok y liga la cuenta a esta web para ver sus campañas.</p>
-          <Link to="/webs/$webId/conexiones" params={{ webId }} search={{ google: undefined }} className={buttonVariants({ variant: "secondary", size: "sm", className: "mt-3" })}>Ir a Conexiones</Link>
+          <p>Conecta Google Ads, Meta o TikTok más abajo y liga una cuenta a esta web para ver sus campañas.</p>
         </EstadoVacio>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">

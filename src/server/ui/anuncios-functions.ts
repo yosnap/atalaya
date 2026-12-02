@@ -3,6 +3,10 @@ import { z } from "zod";
 import { esGestorDeEspacio } from "../../shared/roles";
 import { AdAccountsError, discoverAdAccounts, linkAdAccount } from "../campaigns/accounts";
 import { AD_PLATFORMS } from "../../shared/campaigns";
+import type { AnunciosWebUi } from "../../shared/anuncios-ui";
+import { adsConnectionsView } from "../campaigns/ads-connections";
+import { SiteNotFoundError } from "../db";
+import { tiktokConfigFromEnv } from "../oauth/tiktok-config";
 import { getWorkspaceData } from "../db";
 import { connectMetaSystemUser, revokeMetaAccount } from "../oauth/meta";
 import { META_RESULT_MESSAGES } from "../oauth/meta-config";
@@ -107,5 +111,26 @@ export const vincularCuentaAds = createServerFn({ method: "POST" })
       const sesion = await gestorDeEspacio();
       const r = await linkAdAccount(getAdAccountsDeps(), { workspaceId: sesion.workspaceId, siteId: entrada.siteId, adAccountId: entrada.adAccountId });
       return { adAccount: cuentaVista(r.adAccount), connectionId: r.connectionId };
+    }),
+  );
+
+/** Conexiones de anuncios y cuentas publicitarias de una web, sin credenciales de ningún tipo. */
+export const getAnunciosWeb = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => z.object({ siteId: z.uuid() }).parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi<AnunciosWebUi>("anuncios.leer", { siteId: entrada.siteId }, async () => {
+      const sesion = await requireSesionDePanel();
+      const web = await sesion.data.sites.get(entrada.siteId);
+      if (!web) throw new SiteNotFoundError();
+      const google = getGoogleDeps().oauth;
+      return adsConnectionsView(
+        sesion.data,
+        { id: web.id, name: web.name, domain: web.domain },
+        {
+          moduloActivo: await sesion.data.modules.isActive("campanas", web.id),
+          puedeGestionar: esGestorDeEspacio(sesion.role),
+          configurado: { google_ads: google.config !== undefined && google.adsEnabled === true, meta_ads: getMetaDeps().app !== undefined, tiktok_ads: tiktokConfigFromEnv() !== undefined },
+        },
+      );
     }),
   );
