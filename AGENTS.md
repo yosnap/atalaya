@@ -150,11 +150,9 @@ Se concreta con los entornos de la capa 3: desarrollo sobre Postgres propio en D
 - Observabilidad: sin servicio externo de errores; logs JSON estructurados (pino) que se leen en los logs del contenedor en Coolify. Los errores por fuente se registran además en `sync_job`.
 - Despliegue: Docker en servidor propio con Coolify (contenedor web, contenedor trabajador y Postgres). Build en el servidor. Sin CI remoto.
 - Git: skill `branching-avanzado`. Rama principal `main` más `develop`. Ramas por fase del PRD con versión semántica y tag por versión. Versiones: fase 0 = 0.1.0, fase 1 = 0.2.0, fase 2 = 0.3.0, fase 3 = 0.4.0, fase 4 = 0.5.0, fase 5 = 0.6.0; correcciones como PATCH; la 1.0.0 se decide aparte. Remoto privado en GitHub: se crea al cerrar la fase 0 verificada, confirmando antes nombre y cuenta. Push de `main`, `develop` y el tag al cerrar cada fase verificada. Sin pull requests, sin CI remoto y sin releases de GitHub.
-- Decisiones del PRD todavía abiertas (`docs/atalaya-prd.md`, sección 3):
-  - Detalle del enlace compartido de D5 (caducidad, revocación y qué datos incluye un informe): se pregunta antes de la fase 4.
 - Decisiones del PRD ya tomadas:
   - D1, registro maestro de clientes y proyectos: CRMDev (01/12/2026). Atalaya lo lee por su MCP; las webs siguen con `external_refs`.
-  - D5, acceso de clientes finales: solo Paulo tiene cuenta en la versión 1; los clientes ven informes de marca blanca por enlace compartible, sin cuenta.
+  - D5, acceso de clientes finales: solo Paulo tiene cuenta en la versión 1; los clientes ven informes de marca blanca por enlace compartible, sin cuenta. Detalle (02/12/2026): enlace secreto que caduca a los 90 días, se revoca y se regenera desde la web; las secciones del informe (analíticas, SEO, campañas, estado técnico) se eligen por informe; envío programado por correo (semanal, mensual o por cliente) al contacto del cliente en CRMDev; el acceso pide un código de un solo uso enviado a ese correo (caduca a los 10 minutos) y el navegador lo recuerda 7 días. Correo saliente con Resend.
 - Contexto de producto para el diseño: `PRODUCT.md` en la raíz. La identidad visual se recoge en `DESIGN.md` cuando se diseñe la primera pantalla.
 
 ## Registro de decisiones
@@ -175,3 +173,4 @@ Se concreta con los entornos de la capa 3: desarrollo sobre Postgres propio en D
 - 01/12/2026 — Fase 1: el trabajador recibe `DELETE` sobre `metric_daily` y reemplaza en una transacción las filas de la web y la fuente que relee (excepción a «nada borra», que se refiere a plataformas externas); el relleno de 30 días va en trabajos de 5 días.
 - 01/12/2026 — Fase 1: gráficas con Recharts 3 y tabla alternativa accesible; `registration_state` se retira con migración generada y copia previa, aplicada solo en local en esta fase; todo se desarrolla y verifica en local (Postgres 5460) y las solicitudes de acceso de Ads, Meta y TikTok van a nombre de la empresa de Paulo tras publicar una política de privacidad.
 - 01/12/2026 — Google en lectura reutiliza el cliente OAuth del acceso (`GOOGLE_CLIENT_*`) si no hay `GOOGLE_READ_*`; el consentimiento de GA4, GTM y Search Console sigue siendo aparte, con su propio callback, y el acceso sigue sin guardar tokens. Sustituye a «cliente OAuth propio distinto del del acceso».
+- 02/12/2026 — Se cierra y publica la 0.4.0. D5 detallada para la fase 4: enlace de 90 días con revocación y regeneración, secciones configurables por informe, envío programado por correo con Resend al contacto de CRMDev y acceso con código de un solo uso por correo y sesión de 7 días.
