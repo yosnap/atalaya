@@ -144,7 +144,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: longitud y alfabeto; HMAC distinto por enlace; canarios redactados en logs y errores; el path del informe nunca aparece en logs.
 - Riesgo: bajo. Rollback: `git revert`.
 
-## 4. Conector de Resend
+## 4. Conector de Resend (hecho)
 
 - Ficheros: `src/server/connectors/resend/` (cliente, cuenta, runtime), `src/server/connectors/read-endpoints.ts` (entrada cerrada solo para `POST /emails` de Resend) y su prueba, `src/server/env.ts` (`RESEND_API_KEY` opcional, `RESEND_FROM`).
 - Pasos: credencial de la `provider_account` `resend` cifrada o, si no hay, la del entorno; cerrojo `isActive` (cuenta activa e interruptor) antes de cada salida, como CRMDev (`ConnectorInactiveError`); envío de texto y HTML escapado; `Idempotency-Key` obligatorio en la firma.

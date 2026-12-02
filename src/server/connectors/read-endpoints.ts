@@ -96,6 +96,9 @@ export const READ_ENDPOINTS: readonly ReadEndpoint[] = [
   endpoint("tiktok.campaigns", TIKTOK_HOST, "GET", `${TIKTOK}/campaign/get/`, `/open_api/${TIKTOK_API_VERSION}/campaign/get/`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
   // Excepción comentada: intercambia el `auth_code` del consentimiento por el token del anunciante. No lee ni escribe datos de la cuenta.
   endpoint("tiktok.accessToken", TIKTOK_HOST, "POST", `${TIKTOK}/oauth2/access_token/`, `/open_api/${TIKTOK_API_VERSION}/oauth2/access_token/`, ADS_REST_TIMEOUT_MS, 64 * KB),
+  // Excepción comentada: es la única llamada que escribe hacia fuera. Envía el correo de un informe por Resend a quien
+  // ya está configurado como contacto del cliente; no lee ni modifica nada de la cuenta. Solo `POST /emails`.
+  endpoint("resend.sendEmail", "api.resend.com", "POST", "/emails", "/emails", 15_000, 64 * KB),
   // Tipos de cambio públicos del BCE (XML, sin credenciales).
   endpoint("ecb.rates90d", ECB_HOST, "GET", "/stats/eurofxref/eurofxref-hist-90d\\.xml", "/stats/eurofxref/eurofxref-hist-90d.xml", ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
   endpoint("ecb.ratesDaily", ECB_HOST, "GET", "/stats/eurofxref/eurofxref-daily\\.xml", "/stats/eurofxref/eurofxref-daily.xml", ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),

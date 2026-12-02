@@ -108,6 +108,9 @@ const envSchema = z
     META_APP_SECRET: z.string().min(1).optional(),
     TIKTOK_APP_ID: z.string().min(1).optional(),
     TIKTOK_APP_SECRET: z.string().min(1).optional(),
+    // Correo saliente de los informes (Resend). Sin clave de la cuenta ni del entorno, el envío queda desactivado.
+    RESEND_API_KEY: z.string().min(1).optional(),
+    RESEND_FROM: z.string().min(3).max(320).optional(),
   })
   .superRefine((env, ctx) => {
     if (!env.ATALAYA_MASTER_KEYS.has(env.ATALAYA_MASTER_KEY_ACTIVE)) {
