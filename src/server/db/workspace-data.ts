@@ -9,6 +9,7 @@ import { createMetricsRepository } from "./repositories/metrics";
 import { createModulesRepository } from "./repositories/modules";
 import { createProviderAccountsRepository } from "./repositories/provider-accounts";
 import { createSeoRepository } from "./repositories/seo";
+import { createSeoKeywordsRepository } from "./repositories/seo-keywords";
 import { createSiteKeyPagesRepository } from "./repositories/site-key-pages";
 import { createSitesRepository } from "./repositories/sites";
 import { createSyncJobsRepository } from "./repositories/sync-jobs";
@@ -38,6 +39,7 @@ export function forWorkspace(db: Database, workspaceId: string, keyring: () => K
     tagChecks: createTagChecksRepository(db, workspaceId),
     siteKeyPages: createSiteKeyPagesRepository(db, workspaceId),
     seo: createSeoRepository(db, workspaceId),
+    seoKeywords: createSeoKeywordsRepository(db, workspaceId),
     modules: createModulesRepository(db, workspaceId),
     apiKeys: createApiKeysRepository(db, workspaceId),
     alerts: createAlertsRepository(db, workspaceId),
