@@ -11,7 +11,9 @@ import { SiteNotFoundError } from "../db/errors";
 import type { AdAccountRow } from "../db/repositories/ad-accounts";
 import { getLogger } from "../logger";
 import { BACKFILL_DAYS } from "../sources/google/resources";
-import { REPORTING_CURRENCY, currencyCodeSchema, type AdPlatform } from "../../shared/campaigns";
+import { REPORTING_CURRENCY, adsDayBasis, currencyCodeSchema, type AdPlatform } from "../../shared/campaigns";
+
+export { adsDayBasis, parseAdsDayBasis } from "../../shared/campaigns";
 
 export type AdAccountsErrorCode = "modulo_apagado" | "sin_acceso" | "limite" | "no_disponible" | "respuesta_no_valida" | "cuenta_no_valida" | "plataforma_no_configurada";
 
@@ -32,16 +34,6 @@ export interface AdAccountsDeps {
   /** Parte de la aplicación de TikTok que exige su endpoint de anunciantes autorizados. */
   tiktokApp?: { appId: string; appSecret: string } | undefined;
   auth?: AdsAuth;
-}
-
-/** Base de día de una cuenta de anuncios: los días siguen la zona de la cuenta y la lectura distingue su moneda. */
-export const adsDayBasis = (zona: string, moneda: string): string => `ads:${zona}:${moneda}`;
-
-/** Zona y moneda de una base de día de anuncios; `undefined` si no tiene ese formato. */
-export function parseAdsDayBasis(base: string | null | undefined): { timeZone: string; currency: string } | undefined {
-  const partes = base?.split(":");
-  if (partes?.length !== 3 || partes[0] !== "ads" || !partes[1] || !partes[2]) return undefined;
-  return { timeZone: partes[1], currency: partes[2] };
 }
 
 /** Una zona horaria IANA que el motor sabe usar. */

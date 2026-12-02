@@ -52,6 +52,9 @@ function classifyGoogle(status: number, cuerpo: unknown): Error | undefined {
   const bruto = Array.isArray(cuerpo) ? asRecord(cuerpo[0]) : asRecord(cuerpo);
   const estado = asRecord(bruto?.error)?.status;
   if (estado === "UNAUTHENTICATED") return new AuthExpiredError("La credencial de Google Ads ha caducado o fue revocada.", status);
+  if (estado === "PERMISSION_DENIED" && JSON.stringify(bruto).includes("DEVELOPER_TOKEN_NOT_APPROVED")) {
+    return new PermissionDeniedError("El token de desarrollador de Google Ads no está aprobado para cuentas reales: solicita el acceso básico en Google Ads.", status);
+  }
   if (estado === "PERMISSION_DENIED") return new PermissionDeniedError("Google Ads rechazó el permiso (token de desarrollador o acceso a la cuenta).", status);
   if (estado === "RESOURCE_EXHAUSTED") return new QuotaExceededError("Cuota de Google Ads agotada.", status);
   if (status === 403) return new PermissionDeniedError("Google Ads rechazó el permiso.", status);
@@ -118,9 +121,10 @@ function sinSecretos(error: unknown, secretos: string[]): unknown {
   let mensaje = error.message;
   for (const secreto of secretos) if (secreto && mensaje.includes(secreto)) mensaje = mensaje.split(secreto).join("[REDACTADO]");
   if (mensaje === error.message) return error;
-  const limpio = new Error(mensaje);
-  limpio.name = error.name;
-  return limpio;
+  // Se limpia el propio error para no perder su clase (los lectores deciden por ella).
+  error.message = mensaje;
+  error.stack = `${error.name}: ${mensaje}`;
+  return error;
 }
 
 /**

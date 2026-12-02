@@ -39,3 +39,13 @@ export function boundExternalName(valor: string): string {
   }
   return limpio.replace(/ {2,}/g, " ").trim().slice(0, EXTERNAL_NAME_MAX);
 }
+
+/** Base de día de una cuenta de anuncios: los días siguen la zona de la cuenta y la lectura distingue su moneda. */
+export const adsDayBasis = (zona: string, moneda: string): string => `ads:${zona}:${moneda}`;
+
+/** Zona y moneda de una base de día de anuncios; `undefined` si no tiene ese formato. */
+export function parseAdsDayBasis(base: string | null | undefined): { timeZone: string; currency: string } | undefined {
+  const partes = base?.split(":");
+  if (partes?.length !== 3 || partes[0] !== "ads" || !partes[1] || !partes[2]) return undefined;
+  return { timeZone: partes[1], currency: partes[2] };
+}
