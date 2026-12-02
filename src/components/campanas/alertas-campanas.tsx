@@ -107,7 +107,7 @@ export function AlertasCampanas({ siteId, datos }: { siteId: string; datos: Dato
             {datos.alertas.events.map((ev) => (
               <li key={ev.id} className="rounded-md border border-linea p-3">
                 <p className="font-medium">{ev.code} · {ev.state === "abierta" ? "Abierto" : "Resuelto"}</p>
-                <p className="text-tenue">Periodo {ev.periodEvaluated} · {formatearFechaHora(ev.createdAt)}{ev.values && typeof ev.values === "object" && "value" in ev.values ? ` · ${formatearDinero(Number((ev.values as { value: number }).value), "EUR")}` : ""}</p>
+                <p className="text-tenue">Periodo {ev.periodEvaluated} · {formatearFechaHora(ev.createdAt)}{ev.values && typeof ev.values === "object" && "valor" in ev.values ? ` · ${formatearDinero(Number((ev.values as { valor: number }).valor), "EUR")}` : ""}</p>
               </li>
             ))}
           </ul>
