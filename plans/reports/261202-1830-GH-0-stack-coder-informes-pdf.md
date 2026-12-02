@@ -16,3 +16,10 @@ Propuesta: derivar el token como HMAC de una clave del servidor y el id del enla
 - El PDF tarda hasta un minuto en estar listo por el cron del trabajador.
 - No hay control del interruptor de IA en la pantalla de ajustes.
 - Hay que aplicar las migraciones 0018 y 0019 en producción tras `pg_dump`.
+
+## Ampliación (02/12/2026): token derivado e interruptor de IA
+
+- Token del enlace derivado: HMAC-SHA256 del id del enlace con una subclave HKDF del llavero (etiqueta `atalaya-enlaces-v1`, sin variable de entorno nueva). En la base solo se guarda el hash. `ensureLink` reutiliza el enlace activo si le quedan más de 14 días y su token recomputado coincide con el hash; si no, lo regenera con `issueLink`. `deliverReport` usa `ensureLink`, así que un reintento tras la llamada a Resend no revoca el enlace ya enviado. Consecuencia documentada en el README: retirar la versión más baja del llavero revoca todos los enlaces.
+- Pruebas: derivación y hash, reutilización, regeneración a 14 días y con caducidad, reentrada tras caída sin revocar, y que el token no aparece en los logs.
+- Interruptor de IA: pantalla `/ajustes/resumenes-ia` (enlace en la barra lateral), con `Checkbox` de `@/components/ui`, TanStack Query, sin `useEffect`, cursor `pointer`, solo gestores. Prueba e2e con teclado y accesibilidad.
+- Verificación: suite completa 1205 pruebas en verde, typecheck, lint, build y e2e de informes y marca en el puerto 3061.
