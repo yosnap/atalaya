@@ -32,6 +32,7 @@ import { Route as PanelWebsWebIdAnotacionesRouteImport } from './routes/_panel/w
 import { Route as PanelWebsWebIdCampanasRouteRouteImport } from './routes/_panel/webs/$webId/campanas/route'
 import { Route as PanelWebsWebIdConexionesRouteImport } from './routes/_panel/webs/$webId/conexiones'
 import { Route as PanelWebsWebIdEtiquetasRouteImport } from './routes/_panel/webs/$webId/etiquetas'
+import { Route as PanelWebsWebIdInformesRouteRouteImport } from './routes/_panel/webs/$webId/informes/route'
 import { Route as PanelWebsWebIdObjetivosRouteImport } from './routes/_panel/webs/$webId/objetivos'
 import { Route as PanelWebsWebIdSeoRouteRouteImport } from './routes/_panel/webs/$webId/seo/route'
 import { Route as ApiConexionesGoogleAdsCallbackRouteImport } from './routes/api/conexiones/google-ads/callback'
@@ -45,6 +46,9 @@ import { Route as PanelWebsWebIdCampanasPlataformaRouteImport } from './routes/_
 import { Route as PanelWebsWebIdCampanasAlertasRouteImport } from './routes/_panel/webs/$webId/campanas/alertas'
 import { Route as PanelWebsWebIdCampanasCruceGa4RouteImport } from './routes/_panel/webs/$webId/campanas/cruce-ga4'
 import { Route as PanelWebsWebIdCampanasCuentasRouteImport } from './routes/_panel/webs/$webId/campanas/cuentas'
+import { Route as PanelWebsWebIdInformesIndexRouteImport } from './routes/_panel/webs/$webId/informes/index'
+import { Route as PanelWebsWebIdInformesInformeIdRouteImport } from './routes/_panel/webs/$webId/informes/$informeId'
+import { Route as PanelWebsWebIdInformesNuevoRouteImport } from './routes/_panel/webs/$webId/informes/nuevo'
 import { Route as PanelWebsWebIdSeoIndexRouteImport } from './routes/_panel/webs/$webId/seo/index'
 import { Route as PanelWebsWebIdSeoAuditoriaRouteImport } from './routes/_panel/webs/$webId/seo/auditoria'
 import { Route as PanelWebsWebIdSeoCoreWebVitalsRouteImport } from './routes/_panel/webs/$webId/seo/core-web-vitals'
@@ -173,6 +177,12 @@ const PanelWebsWebIdEtiquetasRoute = PanelWebsWebIdEtiquetasRouteImport.update({
   path: '/etiquetas',
   getParentRoute: () => PanelWebsWebIdRouteRoute,
 } as any)
+const PanelWebsWebIdInformesRouteRoute =
+  PanelWebsWebIdInformesRouteRouteImport.update({
+    id: '/informes',
+    path: '/informes',
+    getParentRoute: () => PanelWebsWebIdRouteRoute,
+  } as any)
 const PanelWebsWebIdObjetivosRoute = PanelWebsWebIdObjetivosRouteImport.update({
   id: '/objetivos',
   path: '/objetivos',
@@ -249,6 +259,24 @@ const PanelWebsWebIdCampanasCuentasRoute =
     path: '/cuentas',
     getParentRoute: () => PanelWebsWebIdCampanasRouteRoute,
   } as any)
+const PanelWebsWebIdInformesIndexRoute =
+  PanelWebsWebIdInformesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => PanelWebsWebIdInformesRouteRoute,
+  } as any)
+const PanelWebsWebIdInformesInformeIdRoute =
+  PanelWebsWebIdInformesInformeIdRouteImport.update({
+    id: '/$informeId',
+    path: '/$informeId',
+    getParentRoute: () => PanelWebsWebIdInformesRouteRoute,
+  } as any)
+const PanelWebsWebIdInformesNuevoRoute =
+  PanelWebsWebIdInformesNuevoRouteImport.update({
+    id: '/nuevo',
+    path: '/nuevo',
+    getParentRoute: () => PanelWebsWebIdInformesRouteRoute,
+  } as any)
 const PanelWebsWebIdSeoIndexRoute = PanelWebsWebIdSeoIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -308,6 +336,7 @@ export interface FileRoutesByFullPath {
   '/integraciones/': typeof PanelIntegracionesIndexRoute
   '/webs/': typeof PanelWebsIndexRoute
   '/webs/$webId/campanas': typeof PanelWebsWebIdCampanasRouteRouteWithChildren
+  '/webs/$webId/informes': typeof PanelWebsWebIdInformesRouteRouteWithChildren
   '/webs/$webId/seo': typeof PanelWebsWebIdSeoRouteRouteWithChildren
   '/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
@@ -326,12 +355,15 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/campanas/alertas': typeof PanelWebsWebIdCampanasAlertasRoute
   '/webs/$webId/campanas/cruce-ga4': typeof PanelWebsWebIdCampanasCruceGa4Route
   '/webs/$webId/campanas/cuentas': typeof PanelWebsWebIdCampanasCuentasRoute
+  '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
+  '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/webs/$webId/seo/auditoria': typeof PanelWebsWebIdSeoAuditoriaRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
   '/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
   '/webs/$webId/seo/search-console': typeof PanelWebsWebIdSeoSearchConsoleRoute
   '/webs/$webId/campanas/': typeof PanelWebsWebIdCampanasIndexRoute
+  '/webs/$webId/informes/': typeof PanelWebsWebIdInformesIndexRoute
   '/webs/$webId/seo/': typeof PanelWebsWebIdSeoIndexRoute
   '/webs/$webId/campanas/campana/$plataforma/$campanaId': typeof PanelWebsWebIdCampanasCampanaPlataformaCampanaIdRoute
 }
@@ -366,12 +398,15 @@ export interface FileRoutesByTo {
   '/webs/$webId/campanas/alertas': typeof PanelWebsWebIdCampanasAlertasRoute
   '/webs/$webId/campanas/cruce-ga4': typeof PanelWebsWebIdCampanasCruceGa4Route
   '/webs/$webId/campanas/cuentas': typeof PanelWebsWebIdCampanasCuentasRoute
+  '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
+  '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/webs/$webId/seo/auditoria': typeof PanelWebsWebIdSeoAuditoriaRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
   '/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
   '/webs/$webId/seo/search-console': typeof PanelWebsWebIdSeoSearchConsoleRoute
   '/webs/$webId/campanas': typeof PanelWebsWebIdCampanasIndexRoute
+  '/webs/$webId/informes': typeof PanelWebsWebIdInformesIndexRoute
   '/webs/$webId/seo': typeof PanelWebsWebIdSeoIndexRoute
   '/webs/$webId/campanas/campana/$plataforma/$campanaId': typeof PanelWebsWebIdCampanasCampanaPlataformaCampanaIdRoute
 }
@@ -394,6 +429,7 @@ export interface FileRoutesById {
   '/_panel/integraciones/': typeof PanelIntegracionesIndexRoute
   '/_panel/webs/': typeof PanelWebsIndexRoute
   '/_panel/webs/$webId/campanas': typeof PanelWebsWebIdCampanasRouteRouteWithChildren
+  '/_panel/webs/$webId/informes': typeof PanelWebsWebIdInformesRouteRouteWithChildren
   '/_panel/webs/$webId/seo': typeof PanelWebsWebIdSeoRouteRouteWithChildren
   '/_panel/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/_panel/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
@@ -412,12 +448,15 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/campanas/alertas': typeof PanelWebsWebIdCampanasAlertasRoute
   '/_panel/webs/$webId/campanas/cruce-ga4': typeof PanelWebsWebIdCampanasCruceGa4Route
   '/_panel/webs/$webId/campanas/cuentas': typeof PanelWebsWebIdCampanasCuentasRoute
+  '/_panel/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
+  '/_panel/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/_panel/webs/$webId/seo/auditoria': typeof PanelWebsWebIdSeoAuditoriaRoute
   '/_panel/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
   '/_panel/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/_panel/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
   '/_panel/webs/$webId/seo/search-console': typeof PanelWebsWebIdSeoSearchConsoleRoute
   '/_panel/webs/$webId/campanas/': typeof PanelWebsWebIdCampanasIndexRoute
+  '/_panel/webs/$webId/informes/': typeof PanelWebsWebIdInformesIndexRoute
   '/_panel/webs/$webId/seo/': typeof PanelWebsWebIdSeoIndexRoute
   '/_panel/webs/$webId/campanas/campana/$plataforma/$campanaId': typeof PanelWebsWebIdCampanasCampanaPlataformaCampanaIdRoute
 }
@@ -440,6 +479,7 @@ export interface FileRouteTypes {
     | '/integraciones/'
     | '/webs/'
     | '/webs/$webId/campanas'
+    | '/webs/$webId/informes'
     | '/webs/$webId/seo'
     | '/webs/$webId/alertas'
     | '/webs/$webId/analiticas'
@@ -458,12 +498,15 @@ export interface FileRouteTypes {
     | '/webs/$webId/campanas/alertas'
     | '/webs/$webId/campanas/cruce-ga4'
     | '/webs/$webId/campanas/cuentas'
+    | '/webs/$webId/informes/$informeId'
+    | '/webs/$webId/informes/nuevo'
     | '/webs/$webId/seo/auditoria'
     | '/webs/$webId/seo/core-web-vitals'
     | '/webs/$webId/seo/palabras-clave'
     | '/webs/$webId/seo/problemas'
     | '/webs/$webId/seo/search-console'
     | '/webs/$webId/campanas/'
+    | '/webs/$webId/informes/'
     | '/webs/$webId/seo/'
     | '/webs/$webId/campanas/campana/$plataforma/$campanaId'
   fileRoutesByTo: FileRoutesByTo
@@ -498,12 +541,15 @@ export interface FileRouteTypes {
     | '/webs/$webId/campanas/alertas'
     | '/webs/$webId/campanas/cruce-ga4'
     | '/webs/$webId/campanas/cuentas'
+    | '/webs/$webId/informes/$informeId'
+    | '/webs/$webId/informes/nuevo'
     | '/webs/$webId/seo/auditoria'
     | '/webs/$webId/seo/core-web-vitals'
     | '/webs/$webId/seo/palabras-clave'
     | '/webs/$webId/seo/problemas'
     | '/webs/$webId/seo/search-console'
     | '/webs/$webId/campanas'
+    | '/webs/$webId/informes'
     | '/webs/$webId/seo'
     | '/webs/$webId/campanas/campana/$plataforma/$campanaId'
   id:
@@ -525,6 +571,7 @@ export interface FileRouteTypes {
     | '/_panel/integraciones/'
     | '/_panel/webs/'
     | '/_panel/webs/$webId/campanas'
+    | '/_panel/webs/$webId/informes'
     | '/_panel/webs/$webId/seo'
     | '/_panel/webs/$webId/alertas'
     | '/_panel/webs/$webId/analiticas'
@@ -543,12 +590,15 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/campanas/alertas'
     | '/_panel/webs/$webId/campanas/cruce-ga4'
     | '/_panel/webs/$webId/campanas/cuentas'
+    | '/_panel/webs/$webId/informes/$informeId'
+    | '/_panel/webs/$webId/informes/nuevo'
     | '/_panel/webs/$webId/seo/auditoria'
     | '/_panel/webs/$webId/seo/core-web-vitals'
     | '/_panel/webs/$webId/seo/palabras-clave'
     | '/_panel/webs/$webId/seo/problemas'
     | '/_panel/webs/$webId/seo/search-console'
     | '/_panel/webs/$webId/campanas/'
+    | '/_panel/webs/$webId/informes/'
     | '/_panel/webs/$webId/seo/'
     | '/_panel/webs/$webId/campanas/campana/$plataforma/$campanaId'
   fileRoutesById: FileRoutesById
@@ -732,6 +782,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelWebsWebIdEtiquetasRouteImport
       parentRoute: typeof PanelWebsWebIdRouteRoute
     }
+    '/_panel/webs/$webId/informes': {
+      id: '/_panel/webs/$webId/informes'
+      path: '/informes'
+      fullPath: '/webs/$webId/informes'
+      preLoaderRoute: typeof PanelWebsWebIdInformesRouteRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
     '/_panel/webs/$webId/objetivos': {
       id: '/_panel/webs/$webId/objetivos'
       path: '/objetivos'
@@ -822,6 +879,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/webs/$webId/campanas/cuentas'
       preLoaderRoute: typeof PanelWebsWebIdCampanasCuentasRouteImport
       parentRoute: typeof PanelWebsWebIdCampanasRouteRoute
+    }
+    '/_panel/webs/$webId/informes/': {
+      id: '/_panel/webs/$webId/informes/'
+      path: '/'
+      fullPath: '/webs/$webId/informes/'
+      preLoaderRoute: typeof PanelWebsWebIdInformesIndexRouteImport
+      parentRoute: typeof PanelWebsWebIdInformesRouteRoute
+    }
+    '/_panel/webs/$webId/informes/$informeId': {
+      id: '/_panel/webs/$webId/informes/$informeId'
+      path: '/$informeId'
+      fullPath: '/webs/$webId/informes/$informeId'
+      preLoaderRoute: typeof PanelWebsWebIdInformesInformeIdRouteImport
+      parentRoute: typeof PanelWebsWebIdInformesRouteRoute
+    }
+    '/_panel/webs/$webId/informes/nuevo': {
+      id: '/_panel/webs/$webId/informes/nuevo'
+      path: '/nuevo'
+      fullPath: '/webs/$webId/informes/nuevo'
+      preLoaderRoute: typeof PanelWebsWebIdInformesNuevoRouteImport
+      parentRoute: typeof PanelWebsWebIdInformesRouteRoute
     }
     '/_panel/webs/$webId/seo/': {
       id: '/_panel/webs/$webId/seo/'
@@ -919,6 +997,24 @@ const PanelWebsWebIdCampanasRouteRouteWithChildren =
     PanelWebsWebIdCampanasRouteRouteChildren,
   )
 
+interface PanelWebsWebIdInformesRouteRouteChildren {
+  PanelWebsWebIdInformesInformeIdRoute: typeof PanelWebsWebIdInformesInformeIdRoute
+  PanelWebsWebIdInformesNuevoRoute: typeof PanelWebsWebIdInformesNuevoRoute
+  PanelWebsWebIdInformesIndexRoute: typeof PanelWebsWebIdInformesIndexRoute
+}
+
+const PanelWebsWebIdInformesRouteRouteChildren: PanelWebsWebIdInformesRouteRouteChildren =
+  {
+    PanelWebsWebIdInformesInformeIdRoute: PanelWebsWebIdInformesInformeIdRoute,
+    PanelWebsWebIdInformesNuevoRoute: PanelWebsWebIdInformesNuevoRoute,
+    PanelWebsWebIdInformesIndexRoute: PanelWebsWebIdInformesIndexRoute,
+  }
+
+const PanelWebsWebIdInformesRouteRouteWithChildren =
+  PanelWebsWebIdInformesRouteRoute._addFileChildren(
+    PanelWebsWebIdInformesRouteRouteChildren,
+  )
+
 interface PanelWebsWebIdSeoRouteRouteChildren {
   PanelWebsWebIdSeoAuditoriaRoute: typeof PanelWebsWebIdSeoAuditoriaRoute
   PanelWebsWebIdSeoCoreWebVitalsRoute: typeof PanelWebsWebIdSeoCoreWebVitalsRoute
@@ -945,6 +1041,7 @@ const PanelWebsWebIdSeoRouteRouteWithChildren =
 
 interface PanelWebsWebIdRouteRouteChildren {
   PanelWebsWebIdCampanasRouteRoute: typeof PanelWebsWebIdCampanasRouteRouteWithChildren
+  PanelWebsWebIdInformesRouteRoute: typeof PanelWebsWebIdInformesRouteRouteWithChildren
   PanelWebsWebIdSeoRouteRoute: typeof PanelWebsWebIdSeoRouteRouteWithChildren
   PanelWebsWebIdAlertasRoute: typeof PanelWebsWebIdAlertasRoute
   PanelWebsWebIdAnaliticasRoute: typeof PanelWebsWebIdAnaliticasRoute
@@ -958,6 +1055,8 @@ interface PanelWebsWebIdRouteRouteChildren {
 const PanelWebsWebIdRouteRouteChildren: PanelWebsWebIdRouteRouteChildren = {
   PanelWebsWebIdCampanasRouteRoute:
     PanelWebsWebIdCampanasRouteRouteWithChildren,
+  PanelWebsWebIdInformesRouteRoute:
+    PanelWebsWebIdInformesRouteRouteWithChildren,
   PanelWebsWebIdSeoRouteRoute: PanelWebsWebIdSeoRouteRouteWithChildren,
   PanelWebsWebIdAlertasRoute: PanelWebsWebIdAlertasRoute,
   PanelWebsWebIdAnaliticasRoute: PanelWebsWebIdAnaliticasRoute,

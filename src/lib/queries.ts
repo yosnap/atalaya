@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { unwrap } from "@/lib/app-error";
 import { getAlertasWeb, getAnotacionesWeb, getEtiquetasWeb, getObjetivosWeb } from "@/server/ui/alertas-functions";
 import type { EstadoAlertas } from "@/shared/alertas-ui";
+import { getInformeWeb, getInformesWeb } from "@/server/ui/informes-functions";
 import { getAnunciosWeb } from "@/server/ui/anuncios-functions";
 import { getCampanaDetalle, getCampanasCruce, getCampanasCuentas, getCampanasResumen } from "@/server/ui/campanas-functions";
 import type { RangoCampanas } from "@/shared/campanas-ui";
@@ -126,3 +127,9 @@ export const campanasCuentasQuery = (siteId: string) =>
 
 export const anunciosWebQuery = (siteId: string) =>
   queryOptions({ queryKey: ["campanas", siteId, "anuncios"], queryFn: async () => unwrap(await getAnunciosWeb({ data: { siteId } })) });
+
+export const informesQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["informes", siteId], queryFn: async () => unwrap(await getInformesWeb({ data: { siteId } })) });
+
+export const informeQuery = (siteId: string, reportId: string) =>
+  queryOptions({ queryKey: ["informe", siteId, reportId], queryFn: async () => unwrap(await getInformeWeb({ data: { siteId, reportId } })) });

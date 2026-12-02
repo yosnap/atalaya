@@ -228,7 +228,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: canario de inyección; sin token ni correo.
 - Riesgo: bajo. Rollback: `git revert`.
 
-## 16. Interfaz del panel: informes, secciones y programación
+## 16. Interfaz del panel: informes, secciones y programación (hecho)
 
 - Ficheros: `src/routes/_panel/webs/$webId/informes/{route,index,nuevo,$informeId}.tsx`, componentes en `src/components/informes/`.
 - Pasos: listado y formulario con `Select`, casillas de secciones y programación; errores junto al campo; URL por vista (`?pestana=envios`).

@@ -12,7 +12,7 @@ import { ClarityError } from "../sources/clarity/link";
 import { CloudflareError } from "../sources/cloudflare/zones";
 import { GoogleResourceError } from "../sources/google/resources";
 import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "../db";
-import { ConnectionNotFoundError, ProviderAccountNotFoundError } from "../db/errors";
+import { ConnectionNotFoundError, ProviderAccountNotFoundError, ReportNotFoundError } from "../db/errors";
 import { AlertItemNotFoundError, ArchivedGoalRuleError, BuiltinRuleError, CampaignRuleError } from "../db/repositories/alerts";
 import { fieldsFromZod } from "../http/api-error";
 import type { ErrorUi } from "../../shared/ui-contract";
@@ -218,6 +218,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof ConnectionNotFoundError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Esa conexión ya no existe en este espacio. Recarga la lista para ver el estado actual." } };
+  }
+  if (error instanceof ReportNotFoundError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Ese informe ya no existe en este espacio. Recarga la lista para ver el estado actual." } };
   }
   if (error instanceof ProviderAccountNotFoundError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Esa cuenta ya no existe en este espacio. Recarga la lista para ver el estado actual." } };
