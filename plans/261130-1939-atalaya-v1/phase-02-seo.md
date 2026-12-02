@@ -25,7 +25,7 @@
 
 Posiciones de 20 palabras y una auditoría de una web real. La lista de problemas sale por la API.
 
-El detalle por tramos se escribe y se valida al aceptar la fase anterior.
+Detalle por tramos, prerrequisitos, red team y decisiones pendientes: [`phase-02-tramos.md`](phase-02-tramos.md).
 
 ## Decisiones
 
