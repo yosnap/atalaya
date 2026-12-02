@@ -12,6 +12,10 @@ const PATRON_CLAVE_API = /atl_[A-Za-z0-9_-]+/g;
  */
 const PATRONES_TOKEN: RegExp[] = [
   /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi,
+  // Plataformas de anuncios: tokens en parámetros de URL, cabeceras `developer-token` y `Access-Token`, y el secreto de la app de Meta.
+  /(?<=[?&](?:access_token|appsecret_proof|client_secret|refresh_token|fb_exchange_token|app_secret|auth_code)=)[^&\s"'#]+/gi,
+  /(?<=\b(?:developer-token|access-token)["'\s:=]{1,6})[A-Za-z0-9_-]{16,}/gi,
+  /\bEAA[A-Za-z0-9]{20,}/g,
   /\bBasic\s+[A-Za-z0-9+/]{16,}={0,2}/g,
   /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/g,
   /(?<=[?&]key=)[^&\s"'#]+/gi,
@@ -46,6 +50,9 @@ export const RUTAS_REDACTADAS = [
   "*.params",
   "err.params",
   "*.clientSecret",
+  "*.developerToken",
+  "*.appSecret",
+  "*.appsecretProof",
   "*.credentials",
 ];
 
