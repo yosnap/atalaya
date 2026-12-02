@@ -40,7 +40,7 @@ export function VinculoCrmdev({ siteId, puedeGestionar }: { siteId: string; pued
 
   const guardado = vinculo.data;
   return (
-    <div className="mt-3 flex max-w-xl flex-col gap-4">
+    <div className="mt-3 flex flex-col gap-4">
       {guardado ? (
         <div className="flex flex-wrap items-start justify-between gap-3" data-testid="vinculo-crmdev">
           <p>
@@ -59,7 +59,7 @@ export function VinculoCrmdev({ siteId, puedeGestionar }: { siteId: string; pued
       )}
       {puedeGestionar ? (
         <>
-          <SelectorCrmdev idBase="vinculo" clienteId={clienteId} proyectoId={proyectoId} onClienteChange={setClienteId} onProyectoChange={setProyectoId} errores={errores} />
+          <SelectorCrmdev idBase="vinculo" horizontal clienteId={clienteId} proyectoId={proyectoId} onClienteChange={setClienteId} onProyectoChange={setProyectoId} errores={errores} />
           <div>
             <Button disabled={!proyectoId || vincular.isPending} onClick={() => proyectoId && vincular.mutate(proyectoId)}>
               {vincular.isPending ? "Vinculando…" : guardado ? "Cambiar vínculo" : "Vincular con CRMDev"}

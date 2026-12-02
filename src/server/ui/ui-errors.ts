@@ -33,6 +33,14 @@ export class ConexionPermissionError extends Error {
   }
 }
 
+/** El rol del usuario no permite editar los datos de una web. */
+export class WebPermissionError extends Error {
+  constructor() {
+    super("Solo el propietario y los administradores pueden editar una web.");
+    this.name = "WebPermissionError";
+  }
+}
+
 /** El rol del usuario no permite escribir objetivos, reglas ni anotaciones. */
 export class AnaliticasPermissionError extends Error {
   constructor() {
@@ -158,6 +166,12 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
         code: "sin_permiso",
         message: "Solo el propietario y los administradores del espacio pueden gestionar las claves de API.",
       },
+    };
+  }
+  if (error instanceof WebPermissionError) {
+    return {
+      nivel: "warn",
+      error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden editar una web." },
     };
   }
   if (error instanceof ConexionPermissionError) {

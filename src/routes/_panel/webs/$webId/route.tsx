@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+import { EditarWeb } from "@/components/webs/editar-web";
 import { ErrorPanel } from "@/components/error-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
@@ -23,9 +24,12 @@ function FichaLayout() {
         Webs
       </Link>
       {web ? (
-        <div className="mt-2">
-          <h1 className="text-2xl leading-tight font-semibold">{web.name}</h1>
-          <p className="font-mono text-tenue">{web.domain}</p>
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl leading-tight font-semibold">{web.name}</h1>
+            <p className="font-mono text-tenue">{web.domain}</p>
+          </div>
+          {consulta.data?.puedeGestionar ? <EditarWeb web={web} /> : null}
         </div>
       ) : consulta.isError ? (
         <div className="mt-4">

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { issueApiKey, listApiKeys, revokeApiKey } from "../auth/api-keys";
 import type { ApiKeySummary } from "../db";
+import { esGestorDeEspacio } from "../../shared/roles";
 import { siteInputSchema } from "../../shared/site-schema";
 import { finDeDia } from "../../shared/caducidad";
 import { scopeListSchema } from "../../shared/scopes";
@@ -10,6 +11,7 @@ import { getSiteFreshness } from "../sync/freshness";
 import { estadoDeWeb } from "./ficha-functions";
 import { runUi } from "./run-ui";
 import { requireSesionDePanel } from "./session";
+import { WebPermissionError } from "./ui-errors";
 
 const aIso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() : null);
 
@@ -82,6 +84,20 @@ export const createWeb = createServerFn({ method: "POST" })
       const { data } = await requireSesionDePanel();
       const web = await data.sites.create(siteInputSchema.parse({ name: entrada.name, domain: entrada.domain }));
       return { id: web.id, domain: web.domain };
+    }),
+  );
+
+const entradaEdicionWeb = z.object({ siteId: z.uuid(), name: z.string(), domain: z.string() });
+
+/** Edición del nombre y el dominio de una web: solo gestores, con el mismo esquema y la misma normalización que el alta. */
+export const updateWeb = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entradaEdicionWeb.parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi<{ id: string; name: string; domain: string }>("webs.editar", { siteId: entrada.siteId, dominio: entrada.domain }, async () => {
+      const sesion = await requireSesionDePanel();
+      if (!esGestorDeEspacio(sesion.role)) throw new WebPermissionError();
+      const web = await sesion.data.sites.update(entrada.siteId, { name: entrada.name, domain: entrada.domain });
+      return { id: web.id, name: web.name, domain: web.domain };
     }),
   );
 
