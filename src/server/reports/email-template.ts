@@ -6,13 +6,19 @@ export interface ReportEmailInput {
   informe: string;
   periodo: { desde: string; hasta: string };
   enlace: string;
+  /** Logo del espacio como `data:` PNG o JPEG. Va adjunto en línea (`cid:`), nunca como URL externa. */
+  logo?: string | null;
 }
 
 export interface ReportEmail {
   subject: string;
   text: string;
   html: string;
+  attachments?: { filename: string; content: string; contentType: "image/png" | "image/jpeg"; contentId: string }[];
 }
+
+const LOGO_CID = "logo-marca";
+const DATA_LOGO = /^data:(image\/(?:png|jpeg));base64,([A-Za-z0-9+/]+={0,2})$/;
 
 /** Quita saltos de línea y caracteres de control: un asunto nunca debe poder abrir otra cabecera. */
 const lineaUnica = (texto: string): string => Array.from(texto, (c) => (/\p{Cc}|\p{Zl}|\p{Zp}/u.test(c) ? " " : c)).join("").replace(/\s+/g, " ").trim();
@@ -32,11 +38,14 @@ export function buildReportEmail(entrada: ReportEmailInput): ReportEmail {
     "Para entrar te pediremos un código de un solo uso que te enviaremos a este mismo correo. El enlace es personal: no lo reenvíes.",
     marca,
   ].join("\n\n");
+  const logo = entrada.logo ? DATA_LOGO.exec(entrada.logo) : null;
   const html = [
+    ...(logo ? [`<p><img src="cid:${LOGO_CID}" alt="${escapeHtml(marca)}" style="max-height:48px;max-width:200px" /></p>`] : []),
     `<p>Ya está disponible el informe «${escapeHtml(informe)}», ${escapeHtml(periodo)}.</p>`,
     `<p><a href="${escapeHtml(entrada.enlace)}" rel="noreferrer noopener">Abrir el informe</a></p>`,
     `<p>Para entrar te pediremos un código de un solo uso que te enviaremos a este mismo correo. El enlace es personal: no lo reenvíes.</p>`,
     `<p>${escapeHtml(marca)}</p>`,
   ].join("");
-  return { subject, text, html };
+  const attachments = logo ? [{ filename: logo[1] === "image/png" ? "logo.png" : "logo.jpg", content: logo[2]!, contentType: logo[1] as "image/png" | "image/jpeg", contentId: LOGO_CID }] : undefined;
+  return { subject, text, html, ...(attachments ? { attachments } : {}) };
 }

@@ -71,7 +71,7 @@ export function createResendClient(deps: ResendClientDeps): ResendClient {
   return {
     async send(entrada) {
       const correo = resendEmailSchema.parse(entrada);
-      const cuerpo = JSON.stringify({ from: deps.from, to: [correo.to], subject: correo.subject, text: correo.text, ...(correo.html ? { html: correo.html } : {}) });
+      const cuerpo = JSON.stringify({ from: deps.from, to: [correo.to], subject: correo.subject, text: correo.text, ...(correo.html ? { html: correo.html } : {}), ...(correo.attachments?.length ? { attachments: correo.attachments.map((a) => ({ filename: a.filename, content: a.content, content_type: a.contentType, content_id: a.contentId })) } : {}) });
       let ultimo: ResendError | undefined;
       for (let intento = 1; intento <= intentos; intento++) {
         let respuesta: ConnectorResponse;

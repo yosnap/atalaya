@@ -27,8 +27,8 @@ export interface DeliverDeps {
   resend: ResendDeps;
   /** Origen público de Atalaya, sin barra final (`https://atalaya.ejemplo.com`). */
   publicOrigin: string;
-  /** Nombre de marca del espacio; sin él, Atalaya. */
-  marca?: (workspaceId: string) => Promise<string | undefined>;
+  /** Marca del espacio (nombre y logo como `data:`); sin ella, Atalaya sin logo. */
+  marca?: (workspaceId: string) => Promise<{ nombre: string; logo: string | null } | undefined>;
   /** Genera el resumen por IA del informe antes de enviarlo. Nunca debe lanzar: sin resumen el informe sale igual. */
   resumen?: (input: { workspaceId: string; reportId: string }) => Promise<void>;
   now?: () => Date;
@@ -102,8 +102,10 @@ export async function deliverReport(deps: DeliverDeps, input: { workspaceId: str
   if (informe.aiSummary) await deps.resumen?.({ workspaceId, reportId: envio.reportId });
 
   const enlace = await issueLink(deps.db, { workspaceId, reportId: envio.reportId, now: ahora });
+  const marca = await deps.marca?.(workspaceId);
   const correo = buildReportEmail({
-    marca: (await deps.marca?.(workspaceId)) ?? "Atalaya",
+    marca: marca?.nombre || "Atalaya",
+    logo: marca?.logo,
     informe: informe.name,
     periodo: periodRange(informe.period as ReportPeriod, ahora),
     enlace: `${deps.publicOrigin}/informe/${enlace.token}`,

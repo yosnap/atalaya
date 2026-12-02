@@ -141,3 +141,23 @@ describe("plantilla del correo", () => {
     expect(e.text).toContain("https://atalaya.ejemplo.com/informe/abc");
   });
 });
+
+describe("logo en el correo", () => {
+  const PNG = `data:image/png;base64,${Buffer.from("png-falso").toString("base64")}`;
+  const base = { marca: "Estudio", informe: "Mensual", periodo: { desde: "2026-11-01", hasta: "2026-11-30" }, enlace: "https://atalaya.ejemplo.com/informe/abc" };
+
+  it("va adjunto en línea con cid y el HTML no lleva ninguna imagen externa", () => {
+    const e = buildReportEmail({ ...base, logo: PNG });
+    expect(e.html).toContain('src="cid:logo-marca"');
+    expect(e.html).not.toMatch(/src="https?:/);
+    expect(e.attachments).toEqual([{ filename: "logo.png", content: Buffer.from("png-falso").toString("base64"), contentType: "image/png", contentId: "logo-marca" }]);
+  });
+
+  it("sin logo, o con algo que no es un PNG o JPEG en data:, no hay imagen ni adjunto", () => {
+    for (const logo of [null, undefined, "https://evil.test/logo.png", "data:image/svg+xml;base64,PHN2Zz4="]) {
+      const e = buildReportEmail({ ...base, logo });
+      expect(e.html).not.toContain("<img");
+      expect(e.attachments).toBeUndefined();
+    }
+  });
+});

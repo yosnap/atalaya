@@ -250,7 +250,7 @@ export const informeEnviarJob = defineJob({
         crmdev: { db, getData, transport, logger },
         resend: { db, getData, transport, logger },
         publicOrigin: new URL(getEnv().BETTER_AUTH_URL).origin,
-        marca: async (espacio) => (await resolveBranding(db, getData(espacio), espacio)).nombre,
+        marca: async (espacio) => resolveBranding(db, getData(espacio), espacio),
         resumen: (entrada) => generarResumenDeInforme({ db, getData, logger }, entrada),
         logger,
       },

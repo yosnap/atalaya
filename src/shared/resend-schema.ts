@@ -18,6 +18,18 @@ export const resendEmailSchema = z.strictObject({
   subject: z.string().trim().min(1).max(200).regex(/^[^\r\n]+$/, "El asunto no puede tener saltos de línea."),
   text: z.string().min(1).max(100_000),
   html: z.string().min(1).max(200_000).optional(),
+  /** Imágenes en línea (logo de marca): se referencian en el HTML con `cid:<contentId>`, sin URL externa. */
+  attachments: z
+    .array(
+      z.strictObject({
+        filename: z.string().min(1).max(100).regex(/^[\w.-]+$/),
+        content: z.string().min(1).max(400_000).regex(/^[A-Za-z0-9+/]+={0,2}$/),
+        contentType: z.enum(["image/png", "image/jpeg"]),
+        contentId: z.string().min(1).max(60).regex(/^[\w.-]+$/),
+      }),
+    )
+    .max(1)
+    .optional(),
   idempotencyKey: z.string().min(1).max(256).regex(/^[\x21-\x7e]+$/, "La clave de idempotencia solo admite caracteres visibles."),
 });
 export type ResendEmail = z.input<typeof resendEmailSchema>;
