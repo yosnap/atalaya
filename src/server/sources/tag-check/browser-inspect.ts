@@ -111,7 +111,7 @@ export async function inspectPage(entrada: BrowserInput, pruebas: InspectTesting
         headless: true,
         chromiumSandbox: true,
         timeout: 20_000,
-        args: [`--host-resolver-rules=${buildHostResolverRules(hostPagina, entrada.ip, pruebas.hostMap)}`, "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
+        args: [`--host-resolver-rules=${buildHostResolverRules(hostPagina, entrada.ip, pruebas.hostMap, entrada.variantIp)}`, "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
       });
     } catch {
       throw new BrowserInspectError("navegador_no_arranca");

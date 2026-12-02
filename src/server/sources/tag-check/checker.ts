@@ -2,6 +2,7 @@ import { createGuardedRequester, ModuleDisabledError, ResponseTooLargeError, typ
 import type { Database } from "../../db";
 import { CHECKED_TAGS, type CheckedTag, type TagFinding } from "../../../shared/tag-check";
 import { detectTags, type DetectedTags } from "./detect";
+import { wwwVariant } from "./browser-protocol";
 
 /** Una página mayor que esto no se trunca ni se da por «sin etiquetas»: se anota como demasiado grande. */
 export const MAX_PAGE_BYTES = 2 * 1024 * 1024;
@@ -104,7 +105,7 @@ export function createTagChecker(deps: { db: Database; transport: ConnectorTrans
       } catch {
         return { respuesta, duracion: Math.round(duracion) };
       }
-      if (siguiente.protocol !== "https:" || siguiente.hostname.toLowerCase() !== host) {
+      if (siguiente.protocol !== "https:" || ![host, wwwVariant(host)].includes(siguiente.hostname.toLowerCase())) {
         return { respuesta, duracion: Math.round(duracion), otroHost: siguiente.hostname.slice(0, 255) };
       }
       url = siguiente.href;

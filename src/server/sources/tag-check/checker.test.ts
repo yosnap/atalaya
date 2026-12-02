@@ -61,6 +61,30 @@ describe("comprobador de etiquetas", () => {
     expect(r.findings[0]?.datosExternos).toEqual({ host: "otro.example.org" });
   });
 
+  it.each([
+    ["el dominio pelado salta a su www.", false],
+    ["el www. salta al dominio pelado", true],
+  ])("%s y se analiza sin aviso de otro host", async (_nombre, empiezaEnWww) => {
+    const s = await montar((p) => {
+      const enWww = new URL(p.url).hostname.startsWith("www.");
+      if (enWww !== empiezaEnWww) return html(CON_TODO);
+      const destino = new URL(p.url);
+      destino.hostname = enWww ? destino.hostname.slice(4) : `www.${destino.hostname}`;
+      return { status: 301, headers: { location: destino.href }, body: "" };
+    });
+    const inicio = empiezaEnWww ? `https://www.${s.site.domain}/` : s.url;
+    const r = await s.checker.checkPage(s.alcance, inicio, todas);
+    expect(s.llamadas.length).toBe(2);
+    expect(r.findings.map((f) => f.codigo)).not.toContain("redireccion_otro_host");
+    expect(r.detected).toBeDefined();
+  });
+
+  it("un subdominio distinto del www. sigue siendo otro host", async () => {
+    const s = await montar((p) => ({ status: 301, headers: { location: `https://blog.${new URL(p.url).hostname}/` }, body: "" }));
+    const r = await s.checker.checkPage(s.alcance, s.url, todas);
+    expect(r.findings.map((f) => f.codigo)).toEqual(["redireccion_otro_host"]);
+  });
+
   it("una redirección dentro del mismo host se sigue", async () => {
     const s = await montar((p) => (p.url.endsWith("/inicio") ? html(CON_TODO) : { status: 302, headers: { location: "/inicio" }, body: "" }));
     const r = await s.checker.checkPage(s.alcance, s.url, todas);

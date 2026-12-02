@@ -32,13 +32,29 @@ describe("lanzador del navegador", () => {
     expect(r).toEqual({ ok: false, code: "limpio" });
   });
 
-  it("le pasa solo la URL y la IP ya validada", async () => {
+  it("le pasa solo la URL, la IP ya validada y la de la variante con o sin www.", async () => {
     const ruta = hijo(
       "eco.mjs",
-      `let d = ""; process.stdin.on("data", (c) => (d += c)).on("end", () => { const e = JSON.parse(d); process.stdout.write(JSON.stringify({ ok: false, code: Object.keys(e).sort().join("_") + "_" + e.ip.replaceAll(".", "x") })); });`,
+      `let d = ""; process.stdin.on("data", (c) => (d += c)).on("end", () => { const e = JSON.parse(d); process.stdout.write(JSON.stringify({ ok: false, code: (Object.keys(e).sort().join("_") + "_" + e.ip.replaceAll(".", "x")).toLowerCase() })); });`,
     );
     const r = await createBrowserRunner({ ...base, childPath: ruta }).run(URL_OK);
-    expect(r).toEqual({ ok: false, code: "ip_url_203x0x113x7" });
+    expect(r).toEqual({ ok: false, code: "ip_url_variantip_203x0x113x7" });
+  });
+
+  it("si la variante con o sin www. no resuelve, el hijo recibe solo la IP de la página", async () => {
+    const ruta = hijo(
+      "eco-sin-variante.mjs",
+      `let d = ""; process.stdin.on("data", (c) => (d += c)).on("end", () => { process.stdout.write(JSON.stringify({ ok: false, code: Object.keys(JSON.parse(d)).sort().join("_").toLowerCase() })); });`,
+    );
+    const hosts: string[] = [];
+    const resolveIp = async (host: string) => {
+      hosts.push(host);
+      if (host.startsWith("www.")) throw new Error("sin direcciones");
+      return "203.0.113.7";
+    };
+    const r = await createBrowserRunner({ ...base, resolveIp, childPath: ruta }).run(URL_OK);
+    expect(r).toEqual({ ok: false, code: "ip_url" });
+    expect(hosts).toHaveLength(2);
   });
 
   it("se niega a lanzar con privilegios", async () => {

@@ -23,10 +23,16 @@ export const TAG_HOST_PATTERNS = [
   "*.clarity.ms",
 ] as const;
 
+/** El mismo sitio con o sin `www.`: `ejemplo.com` da `www.ejemplo.com` y al revés. Es el único otro host que se admite. */
+export function wwwVariant(host: string): string {
+  const h = host.toLowerCase();
+  return h.startsWith("www.") ? h.slice(4) : `www.${h}`;
+}
+
 /** `true` si el host es el de la página o encaja con la lista de hosts de etiquetas. Lista de permitidos, no de bloqueo. */
 export function isAllowedHost(host: string, pageHost: string): boolean {
   const h = host.toLowerCase().replace(/\.$/, "");
-  if (h === pageHost.toLowerCase()) return true;
+  if (h === pageHost.toLowerCase() || h === wwwVariant(pageHost)) return true;
   return TAG_HOST_PATTERNS.some((patron) => (patron.startsWith("*.") ? h.endsWith(patron.slice(1)) && h.length > patron.length - 1 : h === patron));
 }
 
@@ -35,11 +41,12 @@ export function isAllowedHost(host: string, pageHost: string): boolean {
  * etiquetas resuelven con normalidad y cualquier otro nombre no se resuelve. El orden importa: la primera regla que
  * encaja decide. Una IP literal no pasa por el resolutor; esa la corta la interceptación de peticiones.
  */
-export function buildHostResolverRules(pageHost: string, ip: string, extra: Record<string, string> = {}): string {
+export function buildHostResolverRules(pageHost: string, ip: string, extra: Record<string, string> = {}, variantIp?: string): string {
   const asignaciones = Object.entries(extra).map(([host, destino]) => `MAP ${host} ${destino}`);
   const excluidos = TAG_HOST_PATTERNS.map((p) => `EXCLUDE ${p}`);
   const destino = ip.includes(":") ? `[${ip}]` : ip;
-  return [...asignaciones, ...excluidos, `MAP ${pageHost} ${destino}`, "MAP * ~NOTFOUND"].join(", ");
+  const variante = variantIp ? [`MAP ${wwwVariant(pageHost)} ${variantIp.includes(":") ? `[${variantIp}]` : variantIp}`] : [];
+  return [...asignaciones, ...excluidos, `MAP ${pageHost} ${destino}`, ...variante, "MAP * ~NOTFOUND"].join(", ");
 }
 
 export const browserInputSchema = z
@@ -48,6 +55,8 @@ export const browserInputSchema = z
     url: z.url().max(2048).refine((u) => u.startsWith("https://"), "solo HTTPS"),
     /** IP pública ya validada con `lookupSeguro`; el navegador no resuelve el nombre de la página. */
     ip: z.string().min(2).max(45).regex(/^[0-9a-fA-F:.]+$/),
+    /** IP pública ya validada de la variante con o sin `www.` de la página; sin ella, esa variante no se resuelve. */
+    variantIp: z.string().min(2).max(45).regex(/^[0-9a-fA-F:.]+$/).optional(),
   });
 export type BrowserInput = z.infer<typeof browserInputSchema>;
 

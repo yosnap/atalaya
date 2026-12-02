@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { lookupSeguro } from "../../connectors/safe-fetch";
 import {
   BROWSER_PROCESS_TIMEOUT_MS,
+  wwwVariant,
   MAX_CHILD_OUTPUT_BYTES,
   browserResultSchema,
   type BrowserInput,
@@ -73,7 +74,11 @@ export function createBrowserRunner(opciones: BrowserRunnerOptions = {}) {
     if (privilegiado()) return { ok: false, code: "usuario_con_privilegios" };
     let entrada: BrowserInput;
     try {
-      entrada = { url, ip: await resolver(new URL(url).hostname) };
+      const host = new URL(url).hostname;
+      entrada = { url, ip: await resolver(host) };
+      // La variante con o sin `www.` también se valida; si no resuelve, el salto hacia ella no se permite.
+      const variantIp = await resolver(wwwVariant(host)).catch(() => undefined);
+      if (variantIp) entrada.variantIp = variantIp;
     } catch {
       return { ok: false, code: "resolucion_fallida" };
     }
