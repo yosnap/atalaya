@@ -12,7 +12,7 @@ import type { Database, WorkspaceData } from "../../db";
 import type { MetricRowInput } from "../../db/repositories/metrics";
 import type { GoogleTokenManager } from "../../oauth/google-tokens";
 import { errorFromGoogleResponse } from "../google/errors";
-import { DEFAULT_TOP_N, GA4_DIMENSIONS, GA4_METRICS, OTHERS_LABEL, dimensionQuery, reportSchema, totalsQuery, type Ga4Query, type Ga4Report } from "./queries";
+import { DEFAULT_TOP_N, GA4_DIMENSIONS, GA4_METRICS, ORGANIC_LANDING_DIMENSION, ORGANIC_LANDING_METRICS, OTHERS_LABEL, dimensionQuery, organicLandingQuery, reportSchema, totalsQuery, type Ga4Query, type Ga4Report } from "./queries";
 
 export interface Ga4ReaderDeps {
   db: Database;
@@ -128,6 +128,12 @@ export function createGa4Reader(deps: Ga4ReaderDeps): SourceReader<never> {
           const resto = valoresTotales[i]! - sumas[i]!;
           if (m.additive && resto > 1e-9 && r.rows.length >= topN) salida.push(fila(m.metric, dim.key, OTHERS_LABEL, resto));
         });
+      }
+      // Páginas de entrada del tráfico orgánico con sus conversiones: alimentan el cruce de SEO con GA4.
+      const organico = await informe(scope, cuenta, propiedad, organicLandingQuery(day, topN));
+      for (const f of organico.rows) {
+        const pagina = f.dimensionValues[0]?.value || "(not set)";
+        ORGANIC_LANDING_METRICS.forEach((m, i) => salida.push(fila(m.metric, ORGANIC_LANDING_DIMENSION, pagina, numero(f.metricValues[i]?.value))));
       }
       return salida;
     },
