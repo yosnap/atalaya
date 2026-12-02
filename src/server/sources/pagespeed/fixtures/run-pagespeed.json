@@ -1,0 +1,10 @@
+{
+  "lighthouseResult": {
+    "categories": { "performance": { "score": 0.87 } },
+    "audits": {
+      "largest-contentful-paint": { "numericValue": 2450.5 },
+      "cumulative-layout-shift": { "numericValue": 0.05 },
+      "total-blocking-time": { "numericValue": 120 }
+    }
+  }
+}

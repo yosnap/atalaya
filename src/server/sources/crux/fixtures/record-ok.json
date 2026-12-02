@@ -1,0 +1,10 @@
+{
+  "record": {
+    "key": { "origin": "https://ejemplo.com", "formFactor": "PHONE" },
+    "metrics": {
+      "largest_contentful_paint": { "percentiles": { "p75": 2300 } },
+      "interaction_to_next_paint": { "percentiles": { "p75": 180 } },
+      "cumulative_layout_shift": { "percentiles": { "p75": "0.08" } }
+    }
+  }
+}
