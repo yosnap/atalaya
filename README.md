@@ -26,7 +26,7 @@ Los puertos son fijos: web, API REST y MCP en 3060; Postgres de desarrollo en 54
 | `bun run typecheck` | Comprobación de tipos |
 | `bun run lint` | ESLint |
 | `bun run test` | Pruebas con Vitest, sin fichero de entorno |
-| `bun run test:e2e` | Pruebas con Playwright (requiere `bun run build`) |
+| `bun run test:e2e` | Pruebas con Playwright (requiere `bun run build`). Sirve la web en el 3060 o en `ATALAYA_E2E_PORT` si lo defines; no cambia el puerto del proyecto |
 | `bun run db:migrate` | Aplica las migraciones, instala pg-boss y fija los permisos de los roles (requiere `bun run build`) |
 | `bun run db:reencrypt` | Re-cifra con la clave maestra activa los datos cifrados con claves anteriores (requiere `bun run build`) |
 | `bun run auth:create-admin` | Crea el primer usuario, el de `ATALAYA_ADMIN_EMAIL`, pidiendo la contraseña por terminal (ver más abajo) |
@@ -277,6 +277,20 @@ Para apagarlo, repite el paso con `enabled` en `false`. En producción, antes de
 
 Usa el rol de permisos mínimos `DATABASE_WORKER_URL`, que no puede crear ni alterar tablas, así que el esquema de pg-boss y sus colas los crea la migración y el trabajador solo los verifica: si faltan, no arranca y dice que hay que ejecutar `bun run db:migrate`. Todo trabajo lleva el espacio de trabajo en su carga, validada con Zod; uno sin espacio o inválido se descarta y se registra. Un trabajo cuyo módulo está apagado se descarta, se registra y no hace ninguna petición. Los trabajos se reintentan con espera creciente y dos iguales encolados en la misma ventana se funden en uno. Con `SIGTERM` (o `SIGINT`) termina los trabajos en curso, cierra las conexiones y sale con código 0. Los trabajos están en `src/server/worker/jobs.ts`.
 
+### Módulo SEO
+
+Para poner en marcha el módulo en una web:
+
+1. Enciende `seo` en el espacio de trabajo y en la web con el SQL de arriba (`module` = `'seo'`). La interfaz todavía no tiene interruptor.
+2. En Integraciones > DataForSEO, guarda el login y la contraseña de la API de DataForSEO. Se comprueban contra DataForSEO, se muestran el saldo y el estado, y la contraseña no vuelve a mostrarse.
+3. En la misma pantalla, fija el presupuesto mensual del espacio. Por defecto son 15 USD. Cada llamada de pago reserva su coste antes de salir y, si no cabe en el presupuesto del mes, no sale.
+4. Palabras clave: se leen cada día en España, en español, para escritorio o móvil (móvil por defecto), hasta el puesto 20. Máximo 100 activas por web.
+5. Auditoría: en la sección Auditoría de la web eliges «A demanda» (por defecto) o «Mensual», el tope de páginas (500 por defecto, 1000 como máximo) y si se ejecuta JavaScript. Apagado por defecto; con JavaScript, cada página cuesta unas diez veces más.
+6. Core Web Vitals: en el mismo proyecto de Google Cloud, habilita «Chrome UX Report API» y «PageSpeed Insights API», crea una clave de API restringida a esas dos APIs y defínela como `GOOGLE_PUBLIC_DATA_API_KEY`. Sin ella, CrUX y PageSpeed quedan desactivados y no sale ninguna petición.
+7. Search Console: la conexión de Google de la web se comparte entre Analíticas y SEO. No hace falta conectarla dos veces.
+
+Pendiente de verificar con datos reales: el código de ubicación 2724 (España) y las rutas de On-Page de DataForSEO.
+
 ### Imágenes de despliegue (Dockerfile)
 
 El `Dockerfile` multietapa tiene dos objetivos, ambos con Node 22 como runtime y usuario sin privilegios (`node`):
@@ -296,3 +310,14 @@ Pendiente en Coolify, a cargo de Paulo (no se ha tocado ningún servidor): hoy n
 
 - `0004_retirar-registration-state` elimina la tabla `registration_state`, que ya no escribe ningún código. Está aplicada solo en desarrollo y en producción queda pendiente. Es destructiva: antes de aplicarla en producción, haz una copia con `pg_dump` y confirma el paso explícitamente. `bun run db:migrate` aplica todas las migraciones pendientes a la vez, así que sin un paso previo se ejecutaría también con el primer despliegue de esta versión.
 - Las migraciones `0005` a `0008` no borran tablas ni columnas: añaden el esquema de conexiones y sincronización (0005), la hora de lectura (0006), las etiquetas y la auditoría de GTM (0007) y los objetivos, alertas y anotaciones (0008).
+- Las migraciones `0009` a `0012` añaden el módulo SEO: tablas y restricciones (0009), presupuesto, saldo y libro de costes de DataForSEO (0010), presupuesto por defecto de 15 USD para las filas nuevas (0011) e índice único parcial que impide dos reservas vivas para la misma referencia (0012). Ninguna borra tablas, columnas ni filas. Antes de aplicarlas en producción, haz una copia con `pg_dump` y confirma el paso explícitamente.
+- Las filas de `workspace_setting` que ya existían reciben 10 USD con `0010`, y `0011` no las cambia. Para subir el presupuesto de un espacio existente, cámbialo en Integraciones > DataForSEO.
+- Antes de aplicar `0012`, comprueba que no hay reservas duplicadas. La consulta debe devolver cero filas; si devuelve alguna, no apliques la migración hasta resolverlas:
+
+  ```sql
+  SELECT workspace_id, reference_id, count(*)
+  FROM seo_cost_ledger
+  WHERE status IN ('reservado', 'confirmado')
+  GROUP BY workspace_id, reference_id
+  HAVING count(*) > 1;
+  ```
