@@ -42,9 +42,9 @@ export function computeFreshness(entrada: FreshnessInput): Freshness {
   return { ...base, estado: entrada.lastDay >= esperado ? "al_dia" : "desfasado" };
 }
 
-/** Frescura de cada fuente conectada de una web. */
-export async function getSiteFreshness(data: WorkspaceData, siteId: string, now = new Date()): Promise<Record<string, Freshness>> {
-  const [conexiones, ultimosDias] = await Promise.all([data.connections.list(siteId), data.metrics.lastDayBySource(siteId)]);
+type Conexiones = Awaited<ReturnType<WorkspaceData["connections"]["list"]>>;
+
+function freshnessOfConnections(conexiones: Conexiones, ultimosDias: Map<string, string>, now: Date): Record<string, Freshness> {
   return Object.fromEntries(
     conexiones.map((c) => [
       c.source,
@@ -59,4 +59,24 @@ export async function getSiteFreshness(data: WorkspaceData, siteId: string, now 
       }),
     ]),
   );
+}
+
+/** Frescura de cada fuente conectada de una web. */
+export async function getSiteFreshness(data: WorkspaceData, siteId: string, now = new Date()): Promise<Record<string, Freshness>> {
+  const [conexiones, ultimosDias] = await Promise.all([data.connections.list(siteId), data.metrics.lastDayBySource(siteId)]);
+  return freshnessOfConnections(conexiones, ultimosDias, now);
+}
+
+/** Frescura de varias webs con dos consultas en total, sin importar cuántas sean. Las webs sin conexiones salen vacías. */
+export async function getSitesFreshness(data: WorkspaceData, siteIds: string[], now = new Date()): Promise<Map<string, Record<string, Freshness>>> {
+  const resultado = new Map<string, Record<string, Freshness>>(siteIds.map((id) => [id, {}]));
+  if (siteIds.length === 0) return resultado;
+  const [conexiones, ultimosDias] = await Promise.all([data.connections.list(), data.metrics.lastDayBySites(siteIds)]);
+  const porWeb = new Map<string, Conexiones>();
+  for (const c of conexiones) {
+    if (!resultado.has(c.siteId)) continue;
+    porWeb.set(c.siteId, [...(porWeb.get(c.siteId) ?? []), c]);
+  }
+  for (const [siteId, lista] of porWeb) resultado.set(siteId, freshnessOfConnections(lista, ultimosDias.get(siteId) ?? new Map(), now));
+  return resultado;
 }

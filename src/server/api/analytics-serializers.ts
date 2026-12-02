@@ -5,7 +5,7 @@ import type { ConnectionSummary } from "../db/repositories/connections";
 import type { GtmFindingSummary } from "../db/repositories/gtm-findings";
 import type { SiteKeyPageSummary } from "../db/repositories/site-key-pages";
 import type { TagCheckSummary } from "../db/repositories/tag-checks";
-import { getSiteFreshness, type Freshness } from "../sync/freshness";
+import { getSiteFreshness, getSitesFreshness, type Freshness } from "../sync/freshness";
 
 /**
  * Cómo salen los datos del módulo de analíticas por la API REST y el MCP. Un solo sitio para ambos: lo que
@@ -20,9 +20,17 @@ export function serializeFreshness(frescura: Freshness) {
   return { ultimoDia: frescura.ultimoDia, ultimaLecturaOk: iso(frescura.ultimaLecturaOk), estado: frescura.estado };
 }
 
+const serializeSiteFreshness = (porFuente: Record<string, Freshness>) =>
+  Object.fromEntries(Object.entries(porFuente).map(([fuente, frescura]) => [fuente, serializeFreshness(frescura)]));
+
 export async function freshnessOf(data: WorkspaceData, siteId: string, ahora?: Date) {
-  const porFuente = await getSiteFreshness(data, siteId, ahora);
-  return Object.fromEntries(Object.entries(porFuente).map(([fuente, frescura]) => [fuente, serializeFreshness(frescura)]));
+  return serializeSiteFreshness(await getSiteFreshness(data, siteId, ahora));
+}
+
+/** Frescura serializada de varias webs en dos consultas; las webs sin conexiones salen con un objeto vacío. */
+export async function freshnessOfSites(data: WorkspaceData, siteIds: string[], ahora?: Date): Promise<Map<string, ReturnType<typeof serializeSiteFreshness>>> {
+  const porWeb = await getSitesFreshness(data, siteIds, ahora);
+  return new Map([...porWeb].map(([id, porFuente]) => [id, serializeSiteFreshness(porFuente)]));
 }
 
 interface MetricLike {

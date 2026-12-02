@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { decodeCursor, encodeCursor } from "../../../shared/pagination";
 import { getLogger } from "../../logger";
@@ -103,6 +103,23 @@ export function createMetricsRepository(db: Database, workspaceId: string) {
         .where(and(eq(metricDaily.workspaceId, workspaceId), eq(metricDaily.siteId, siteId)))
         .groupBy(metricDaily.source);
       return new Map(filas.map((fila) => [fila.source, fila.ultimo]));
+    },
+
+    /** Lo mismo que `lastDayBySource` para varias webs en una sola consulta: web, fuente y último día. */
+    async lastDayBySites(siteIds: string[]): Promise<Map<string, Map<string, string>>> {
+      const porWeb = new Map<string, Map<string, string>>();
+      if (siteIds.length === 0) return porWeb;
+      const filas = await db
+        .select({ siteId: metricDaily.siteId, source: metricDaily.source, ultimo: sql<string>`max(${metricDaily.date})` })
+        .from(metricDaily)
+        .where(and(eq(metricDaily.workspaceId, workspaceId), inArray(metricDaily.siteId, siteIds)))
+        .groupBy(metricDaily.siteId, metricDaily.source);
+      for (const fila of filas) {
+        const fuentes = porWeb.get(fila.siteId) ?? new Map<string, string>();
+        fuentes.set(fila.source, fila.ultimo);
+        porWeb.set(fila.siteId, fuentes);
+      }
+      return porWeb;
     },
 
     /**

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { alertsQuerySchema, metricsToolInputSchema, MODULE_OFF_WARNING } from "../../shared/analytics-api-schema";
-import { buildSummary, freshnessOf, serializeEvent, serializeMetric } from "../api/analytics-serializers";
+import { buildSummary, freshnessOf, freshnessOfSites, serializeEvent, serializeMetric } from "../api/analytics-serializers";
 import { defineTool, ToolFailure, type McpTool, type ToolContext } from "./tool-kit";
 
 /**
@@ -34,18 +34,12 @@ export const ANALYTICS_TOOLS: readonly McpTool[] = [
     }),
     run: async ({ limit, cursor }, { data }) => {
       const [pagina, activas] = await Promise.all([data.sites.listPage({ limit, cursor }), data.modules.listActiveBySite()]);
-      const webs = await Promise.all(
-        pagina.items.map(async (web) => {
-          const activo = activas.get(web.id)?.includes("analiticas") ?? false;
-          return {
-            id: web.id,
-            name: web.name,
-            domain: web.domain,
-            moduleActive: activo,
-            freshness: activo ? await freshnessOf(data, web.id) : {},
-          };
-        }),
-      );
+      const activasIds = pagina.items.filter((w) => activas.get(w.id)?.includes("analiticas")).map((w) => w.id);
+      const frescuras = await freshnessOfSites(data, activasIds);
+      const webs = pagina.items.map((web) => {
+        const activo = activasIds.includes(web.id);
+        return { id: web.id, name: web.name, domain: web.domain, moduleActive: activo, freshness: activo ? (frescuras.get(web.id) ?? {}) : {} };
+      });
       return { data: webs, nextCursor: pagina.nextCursor };
     },
   }),
