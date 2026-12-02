@@ -17,6 +17,9 @@ import { runRanksTask } from "../sources/dataforseo/ranks-job";
 import { runFxRatesTask } from "../sources/fx/job";
 import { runAuditJob, runCruxTask, runSeoSearchConsole } from "../seo/seo-tasks";
 import type { GscSeoDeps } from "../sources/search-console/seo-client";
+import { Keyring } from "../crypto/keyring";
+import { getEnv } from "../env";
+import { deliverReport, DELIVERY_MAX_ATTEMPTS } from "../reports/deliver";
 import { QUEUE_NAMES } from "./queues";
 
 /** Todo trabajo lleva el espacio de trabajo en su carga: sin él no se procesa. */
@@ -228,6 +231,27 @@ export const seoAuditoriaSondearJob = defineJob({
   },
 });
 
+/** Envía un informe ya planificado. La lógica de idempotencia vive en `deliverReport`. */
+export const informeEnviarJob = defineJob({
+  queue: QUEUE_NAMES.informeEnviar,
+  schema: z.object({ workspaceId, deliveryId: z.string().trim().min(1) }).strict(),
+  options: () => ({ expireInSeconds: 300, retryLimit: DELIVERY_MAX_ATTEMPTS - 1, retryDelay: 60 }),
+  dedupeKey: (carga) => carga.deliveryId,
+  run: async (carga, { db, getData, transport, logger }) => {
+    await deliverReport(
+      {
+        db,
+        keyring: () => Keyring.fromEnv(),
+        crmdev: { db, getData, transport, logger },
+        resend: { db, getData, transport, logger },
+        publicOrigin: new URL(getEnv().BETTER_AUTH_URL).origin,
+        logger,
+      },
+      carga,
+    );
+  },
+});
+
 export const JOBS: readonly JobDefinition[] = [
   comprobacionJob,
   comprobarWebJob,
@@ -241,6 +265,7 @@ export const JOBS: readonly JobDefinition[] = [
   seoSearchConsoleJob,
   seoAuditoriaLanzarJob,
   seoAuditoriaSondearJob,
+  informeEnviarJob,
 ] as readonly JobDefinition[];
 
 export type JobOutcome = "procesado" | "carga-invalida" | "modulo-apagado";

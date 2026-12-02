@@ -207,7 +207,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: dos planificadores a la vez crean un solo `report_delivery`; reinicio no duplica; periodo correcto en cambio de hora.
 - Riesgo: medio. Rollback: `git revert`.
 
-## 13. Envío por correo idempotente
+## 13. Envío por correo idempotente (hecho)
 
 - Ficheros: `src/server/reports/deliver.ts`, `src/server/reports/email-template.ts` y pruebas.
 - Pasos: pasos 2 a 6 del envío idempotente; plantilla de marca blanca (nombre y logo del espacio, tramo 20; remitente del dominio verificado en `RESEND_FROM`) con texto plano y HTML escapado, solo con el enlace; avisos en el panel para `sin_destinatario`, `fallido` e `incierto`.

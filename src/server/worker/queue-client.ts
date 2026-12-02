@@ -22,6 +22,7 @@ import {
   type JobDefinition,
 } from "./jobs";
 import { purgeReportAccess } from "../reports/links";
+import { markStaleDeliveries } from "../reports/deliver";
 import { planDueReports } from "../reports/scheduler";
 import { ALL_QUEUES, QUEUE_NAMES } from "./queues";
 
@@ -155,6 +156,8 @@ export async function registerWorkers(boss: PgBoss, base: JobContext): Promise<v
  */
 export async function registerReportJobs(boss: PgBoss, contexto: JobContext): Promise<void> {
   await boss.work(QUEUE_NAMES.informesPlanificar, { batchSize: 1 }, async () => {
+    const incierto = await markStaleDeliveries(contexto.db);
+    if (incierto > 0) contexto.logger.warn({ evento: "informes.envios_inciertos", total: incierto }, "Envíos de informe sin confirmar tras 23 horas");
     const envios = await planDueReports(contexto.db, new Date(), contexto.logger);
     for (const envio of envios) {
       await boss.send(QUEUE_NAMES.informeEnviar, { workspaceId: envio.workspaceId, deliveryId: envio.id }, { ...RETRY, singletonKey: envio.id });
