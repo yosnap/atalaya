@@ -5,8 +5,8 @@ import { ReportNotFoundError } from "../db/errors";
 import { reportAccessCode, reportLink, reportSession } from "../db/schema/reports";
 import { closeDatabasesAfterAll, ownerDb, testKeyring, webDb, workerDb } from "../db/test/helpers";
 import { seedSpaceWithSite } from "../worker/test/helpers";
-import { activeLinkInfo, issueLink, purgeReportAccess, resolveLink, revokeLink } from "./links";
-import { hashToken } from "./secrets";
+import { activeLinkInfo, ensureLink, issueLink, purgeReportAccess, resolveLink, revokeLink } from "./links";
+import { deriveLinkToken, hashToken } from "./secrets";
 import { createReport } from "./service";
 
 closeDatabasesAfterAll();
@@ -53,6 +53,30 @@ describe("enlaces de informe", () => {
     expect(anterior).toMatchObject({ revokedReason: "regenerado" });
     const [revocada] = await ownerDb().select().from(reportSession).where(eq(reportSession.id, sesion.id));
     expect(revocada!.revokedAt).not.toBeNull();
+  });
+
+  it("con llavero el token se deriva del id, se guarda solo su hash y ensureLink lo reutiliza", async () => {
+    const s = await montar();
+    const a = await issueLink(ownerDb(), { workspaceId: s.workspaceId, reportId: s.informe.id, keyring: testKeyring });
+    expect(a.token).toBe(deriveLinkToken(testKeyring, a.id));
+    const [fila] = await ownerDb().select().from(reportLink).where(eq(reportLink.id, a.id));
+    expect(fila!.tokenHash).toBe(hashToken(a.token));
+    expect(JSON.stringify(fila)).not.toContain(a.token);
+    const b = await ensureLink(ownerDb(), { workspaceId: s.workspaceId, reportId: s.informe.id, keyring: testKeyring });
+    expect(b).toMatchObject({ id: a.id, token: a.token, reused: true });
+    expect(await resolveLink(webDb(), a.token)).toBeDefined();
+  });
+
+  it("ensureLink regenera con 14 días o menos, con enlace caducado y si no hay ninguno", async () => {
+    const s = await montar();
+    const primero = await ensureLink(ownerDb(), { workspaceId: s.workspaceId, reportId: s.informe.id, keyring: testKeyring });
+    expect(primero.reused).toBe(false);
+    const justo = await ensureLink(ownerDb(), { workspaceId: s.workspaceId, reportId: s.informe.id, keyring: testKeyring, now: new Date(primero.expiresAt.getTime() - 14 * DIA) });
+    expect(justo.reused).toBe(false);
+    expect(await resolveLink(webDb(), primero.token)).toBeUndefined();
+    const caducado = await ensureLink(ownerDb(), { workspaceId: s.workspaceId, reportId: s.informe.id, keyring: testKeyring, now: new Date(justo.expiresAt.getTime() + DIA) });
+    expect(caducado.reused).toBe(false);
+    expect(caducado.id).not.toBe(justo.id);
   });
 
   it("dos regeneraciones concurrentes dejan un único enlace activo", async () => {

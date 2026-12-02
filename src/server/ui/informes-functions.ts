@@ -1,3 +1,4 @@
+import { Keyring } from "../crypto/keyring";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { reportInputSchema, reportUpdateSchema } from "../../shared/report-schema";
@@ -139,7 +140,7 @@ export const emitirEnlaceInforme = createServerFn({ method: "POST" })
       const { siteId, reportId } = entradaInforme.parse(bruto);
       const sesion = await gestor();
       await informeDe(sesion, siteId, reportId);
-      const emitido = await issueLink(getAuthDatabase(), { workspaceId: sesion.workspaceId, reportId });
+      const emitido = await issueLink(getAuthDatabase(), { workspaceId: sesion.workspaceId, reportId, keyring: () => Keyring.fromEnv() });
       return { url: `${new URL(getEnv().BETTER_AUTH_URL).origin}/informe/${emitido.token}`, expiresAt: emitido.expiresAt.toISOString() };
     }),
   );

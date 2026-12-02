@@ -11,6 +11,7 @@ import { saveResendAccount, setResendEnabled } from "../connectors/resend/accoun
 import { crearLogger } from "../logger";
 import { seedSpaceWithSite } from "../worker/test/helpers";
 import { deliverReport, markStaleDeliveries } from "./deliver";
+import { resolveLink } from "./links";
 import { buildReportEmail } from "./email-template";
 import { createReport } from "./service";
 
@@ -79,6 +80,32 @@ describe("envío del informe", () => {
     expect(await s.llamar()).toBe("enviado");
     expect(new Set(s.resend.calls.map((c) => c.headers!["idempotency-key"])).size).toBe(1);
     expect((await s.estado()).attempts).toBe(2);
+  });
+
+  it("el reintento tras la caída reutiliza el mismo enlace y no revoca el ya enviado", async () => {
+    const s = await montar();
+    await s.llamar();
+    const enlaceDe = (i: number) => (JSON.parse(s.resend.calls[i]!.body!) as { text: string }).text.match(/\/informe\/([A-Za-z0-9_-]{43})/)![1]!;
+    await ownerDb().update(reportDelivery).set({ status: "enviando", providerMessageId: null, sentAt: null, startedAt: new Date(Date.now() - 3_600_000) }).where(eq(reportDelivery.id, s.envio.id));
+    await s.llamar();
+    expect(enlaceDe(1)).toBe(enlaceDe(0));
+    const enlaces = await ownerDb().select().from(reportLink).where(eq(reportLink.reportId, s.informe.id));
+    expect(enlaces).toHaveLength(1);
+    expect(enlaces[0]!.revokedAt).toBeNull();
+    expect(await resolveLink(workerDb(), enlaceDe(0))).toBeDefined();
+    expect(s.lineas.join("")).not.toContain(enlaceDe(0));
+  });
+
+  it("regenera el enlace si le quedan 14 días o menos y revoca el anterior", async () => {
+    const s = await montar();
+    await s.llamar();
+    await ownerDb().update(reportLink).set({ expiresAt: new Date(Date.now() + 10 * 86_400_000) }).where(eq(reportLink.reportId, s.informe.id));
+    await ownerDb().update(reportDelivery).set({ status: "fallido", startedAt: null }).where(eq(reportDelivery.id, s.envio.id));
+    await s.llamar();
+    const enlaces = await ownerDb().select().from(reportLink).where(eq(reportLink.reportId, s.informe.id));
+    expect(enlaces).toHaveLength(2);
+    expect(enlaces.filter((l) => !l.revokedAt)).toHaveLength(1);
+    expect(enlaces.find((l) => l.revokedAt)!.revokedReason).toBe("regenerado");
   });
 
   it("una fila en enviando reciente no se retoma y pasa a incierto a las 23 horas", async () => {

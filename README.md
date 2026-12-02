@@ -60,6 +60,8 @@ Si falta una obligatoria, el arranque aborta y nombra la variable, sin mostrar v
 
 Las credenciales de las integraciones se cifran con las claves del llavero. Guarda una copia del llavero fuera del servidor y del repositorio: sin ella, los datos cifrados no se pueden recuperar. Para rotar, añade una versión nueva al llavero, activa esa versión y conserva las anteriores mientras queden datos cifrados con ellas.
 
+Los enlaces de los informes se derivan del llavero: el token es un HMAC del id del enlace con una subclave HKDF de la versión más baja del llavero (no hay variable de entorno aparte), y en la base solo se guarda su hash. Así un reintento de envío reutiliza el enlace si le quedan más de 14 días. Consecuencia: retirar esa versión del llavero hace que los tokens dejen de coincidir y revoca todos los enlaces de informe (las sesiones y los códigos de acceso también se piden de nuevo); hay que regenerar los enlaces.
+
 ### Custodia de las credenciales de integraciones
 
 - Los secretos de cliente de Google (`GOOGLE_CLIENT_SECRET` y `GOOGLE_READ_CLIENT_SECRET`) van solo en `.env`, nunca en el repositorio ni en la interfaz.

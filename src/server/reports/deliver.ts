@@ -12,7 +12,7 @@ import { report, reportDelivery } from "../db/schema/reports";
 import { getLogger } from "../logger";
 import { periodRange } from "./compose";
 import { buildReportEmail } from "./email-template";
-import { issueLink } from "./links";
+import { ensureLink } from "./links";
 
 /** Una fila `enviando` más vieja que esto se considera un proceso muerto y puede retomarse con la misma clave. */
 const RETOMAR_TRAS_MS = 10 * 60_000;
@@ -39,8 +39,8 @@ export type DeliverOutcome = "enviado" | "omitido" | "sin_destinatario" | "falli
 
 /**
  * Envía un informe planificado. Pasos: toma la fila (solo desde `pendiente` o `fallido`, o `enviando` abandonada);
- * lee el contacto de CRMDev; emite un enlace nuevo (el token solo existe al emitirlo, así que cada envío programado
- * regenera el enlace y revoca el anterior); envía con la clave `report-delivery-<id>` y guarda el resultado.
+ * lee el contacto de CRMDev; reutiliza o emite el enlace (el token se deriva del id con una subclave del llavero, así que se puede recomputar;
+ * reutiliza el enlace si le quedan más de 14 días y, si no, lo regenera); envía con la clave `report-delivery-<id>` y guarda el resultado.
  * Un error transitorio deja la fila en `fallido` y se relanza para que la cola reintente; uno definitivo no.
  */
 export async function deliverReport(deps: DeliverDeps, input: { workspaceId: string; deliveryId: string }): Promise<DeliverOutcome> {
@@ -101,7 +101,7 @@ export async function deliverReport(deps: DeliverDeps, input: { workspaceId: str
 
   if (informe.aiSummary) await deps.resumen?.({ workspaceId, reportId: envio.reportId });
 
-  const enlace = await issueLink(deps.db, { workspaceId, reportId: envio.reportId, now: ahora });
+  const enlace = await ensureLink(deps.db, { workspaceId, reportId: envio.reportId, keyring: deps.keyring, now: ahora });
   const marca = await deps.marca?.(workspaceId);
   const correo = buildReportEmail({
     marca: marca?.nombre || "Atalaya",

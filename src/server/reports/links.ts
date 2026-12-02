@@ -3,7 +3,8 @@ import { REPORT_LINK_VALID_DAYS, REPORT_PURGE_AFTER_DAYS, type ReportLinkRevoked
 import type { Database } from "../db";
 import { ReportNotFoundError } from "../db/errors";
 import { report, reportAccessCode, reportLink, reportSession } from "../db/schema/reports";
-import { hashToken, newLinkToken } from "./secrets";
+import type { Keyring } from "../crypto/keyring";
+import { deriveLinkToken, hashToken, newLinkToken } from "./secrets";
 
 const DIA_MS = 86_400_000;
 
@@ -26,9 +27,11 @@ export interface LinkOwner {
  * como `regenerado`, revoca las sesiones de ese enlace e inserta el nuevo con caducidad a 90 días. El bloqueo hace
  * que dos regeneraciones simultáneas se encadenen y quede un único enlace activo.
  */
-export async function issueLink(db: Database, input: { workspaceId: string; reportId: string; now?: Date }): Promise<IssuedLink> {
+export async function issueLink(db: Database, input: { workspaceId: string; reportId: string; now?: Date; keyring?: () => Keyring }): Promise<IssuedLink> {
   const ahora = input.now ?? new Date();
-  const token = newLinkToken();
+  // Con llavero el token se deriva del id (recomputable, así se puede reutilizar); sin él es aleatorio y de un solo uso.
+  const id = crypto.randomUUID();
+  const token = input.keyring ? deriveLinkToken(input.keyring, id) : newLinkToken();
   const expiresAt = new Date(ahora.getTime() + REPORT_LINK_VALID_DAYS * DIA_MS);
   return db.transaction(async (tx) => {
     const [informe] = await tx
@@ -40,10 +43,40 @@ export async function issueLink(db: Database, input: { workspaceId: string; repo
     await revokeActive(tx, input.workspaceId, input.reportId, "regenerado", ahora);
     const [fila] = await tx
       .insert(reportLink)
-      .values({ workspaceId: input.workspaceId, reportId: input.reportId, tokenHash: hashToken(token), expiresAt })
+      .values({ id, workspaceId: input.workspaceId, reportId: input.reportId, tokenHash: hashToken(token), expiresAt })
       .returning({ id: reportLink.id });
     return { id: fila!.id, token, expiresAt };
   });
+}
+
+/** Días de vida que debe quedarle a un enlace para reutilizarlo en un envío. */
+export const LINK_REUSE_MIN_DAYS = 14;
+
+/**
+ * Enlace para un envío: reutiliza el activo si le quedan más de 14 días y su token derivado coincide con el hash
+ * guardado; si no, emite uno nuevo. El informe se bloquea durante la decisión, así que dos envíos no se pisan.
+ * Reintentar un envío nunca revoca un enlace que aún vale.
+ */
+export async function ensureLink(db: Database, input: { workspaceId: string; reportId: string; keyring: () => Keyring; now?: Date }): Promise<IssuedLink & { reused: boolean }> {
+  const ahora = input.now ?? new Date();
+  const minimo = ahora.getTime() + LINK_REUSE_MIN_DAYS * DIA_MS;
+  const reutilizado = await db.transaction(async (tx) => {
+    const [informe] = await tx
+      .select({ id: report.id })
+      .from(report)
+      .where(and(eq(report.workspaceId, input.workspaceId), eq(report.id, input.reportId)))
+      .for("update");
+    if (!informe) throw new ReportNotFoundError();
+    const [activo] = await tx
+      .select({ id: reportLink.id, tokenHash: reportLink.tokenHash, expiresAt: reportLink.expiresAt })
+      .from(reportLink)
+      .where(and(eq(reportLink.workspaceId, input.workspaceId), eq(reportLink.reportId, input.reportId), isNull(reportLink.revokedAt)));
+    if (!activo || activo.expiresAt.getTime() <= minimo) return undefined;
+    const token = deriveLinkToken(input.keyring, activo.id);
+    return hashToken(token) === activo.tokenHash ? { id: activo.id, token, expiresAt: activo.expiresAt, reused: true } : undefined;
+  });
+  if (reutilizado) return reutilizado;
+  return { ...(await issueLink(db, { ...input, now: ahora })), reused: false };
 }
 
 /** Revoca el enlace activo del informe y sus sesiones. Devuelve si había uno. */

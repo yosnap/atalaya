@@ -8,7 +8,19 @@ export const REPORT_KEY_LABEL = "atalaya-informes-v1";
 type KeyringProvider = () => Keyring;
 const claveDe = (keyring: KeyringProvider): Buffer => keyring().derive(REPORT_KEY_LABEL);
 
-/** Token del enlace: 32 bytes aleatorios en base64url (256 bits). */
+/** Etiqueta HKDF de la clave que deriva los tokens de enlace. */
+export const REPORT_LINK_KEY_LABEL = "atalaya-enlaces-v1";
+
+/**
+ * Token del enlace derivado: HMAC-SHA256 del id del enlace con una subclave HKDF del llavero (256 bits, base64url).
+ * No se guarda en claro en ningún sitio: se recomputa cuando hace falta reutilizar el enlace. Si se retira la versión
+ * más baja del llavero, los tokens derivados dejan de coincidir con su hash y todos los enlaces quedan revocados.
+ */
+export function deriveLinkToken(keyring: KeyringProvider, linkId: string): string {
+  return createHmac("sha256", keyring().derive(REPORT_LINK_KEY_LABEL)).update(`link\u0000${linkId}`).digest("base64url");
+}
+
+/** Token del enlace aleatorio (enlaces antiguos y pruebas): 32 bytes aleatorios en base64url (256 bits). */
 export function newLinkToken(): string {
   return randomBytes(32).toString("base64url");
 }
