@@ -200,7 +200,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: cabeceras presentes; ningún recurso de terceros; `no-store`; el token no sale en logs.
 - Riesgo: medio. Rollback: `git revert`.
 
-## 12. Planificador de envíos
+## 12. Planificador de envíos (hecho)
 
 - Ficheros: `src/server/reports/scheduler.ts`, `src/server/worker/jobs.ts` (registro de la cola) y pruebas.
 - Pasos: paso 1 del envío idempotente; un informe desactivado no planifica; reloj inyectable.

@@ -21,6 +21,8 @@ import {
   type JobContext,
   type JobDefinition,
 } from "./jobs";
+import { purgeReportAccess } from "../reports/links";
+import { planDueReports } from "../reports/scheduler";
 import { ALL_QUEUES, QUEUE_NAMES } from "./queues";
 
 /** El esquema o las colas de pg-boss no existen: lo crea la migración con el rol propietario. */
@@ -140,7 +142,29 @@ export async function registerWorkers(boss: PgBoss, base: JobContext): Promise<v
     }
   });
   contexto.logger.info({ cola: QUEUE_NAMES.lecturaDiaria }, "Cola registrada en el trabajador");
+  await registerReportJobs(boss, contexto);
   await syncSchedules(boss, contexto.db, contexto.logger);
   // Cada minuto; `key` evita duplicar el horario al reiniciar.
   await boss.schedule(QUEUE_NAMES.recogerSolicitudes, "* * * * *", {}, { key: "recoger-solicitudes" });
+}
+
+/**
+ * Planificador de informes (cada minuto) y purga de accesos caducados (cada día a las 03:30 de Madrid). Ninguna de
+ * las dos lleva espacio en la carga: recorren todos los espacios con el rol del trabajador y cada informe se trata
+ * dentro de su propio espacio. El envío de cada informe es un trabajo aparte con su `workspaceId`.
+ */
+export async function registerReportJobs(boss: PgBoss, contexto: JobContext): Promise<void> {
+  await boss.work(QUEUE_NAMES.informesPlanificar, { batchSize: 1 }, async () => {
+    const envios = await planDueReports(contexto.db, new Date(), contexto.logger);
+    for (const envio of envios) {
+      await boss.send(QUEUE_NAMES.informeEnviar, { workspaceId: envio.workspaceId, deliveryId: envio.id }, { ...RETRY, singletonKey: envio.id });
+    }
+  });
+  await boss.work(QUEUE_NAMES.informesPurgar, { batchSize: 1 }, async () => {
+    const purgados = await purgeReportAccess(contexto.db);
+    contexto.logger.info({ evento: "informes.purga", ...purgados }, "Accesos de informe caducados purgados");
+  });
+  contexto.logger.info({ colas: [QUEUE_NAMES.informesPlanificar, QUEUE_NAMES.informesPurgar] }, "Colas de informes registradas en el trabajador");
+  await boss.schedule(QUEUE_NAMES.informesPlanificar, "* * * * *", {}, { key: "informes-planificar" });
+  await boss.schedule(QUEUE_NAMES.informesPurgar, "30 3 * * *", {}, { key: "informes-purgar", tz: "Europe/Madrid" });
 }

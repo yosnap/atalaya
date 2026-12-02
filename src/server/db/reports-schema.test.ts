@@ -84,9 +84,11 @@ describe("esquema de informes", () => {
     await expectPgError(webDb().execute(sql`delete from report where id = ${informe.id}`), "42501");
     await expectPgError(workerDb().execute(sql`delete from report_delivery`), "42501");
     await expectPgError(webDb().execute(sql`insert into report_delivery (workspace_id, report_id, period_key, scheduled_for) values ('x', ${informe.id}, 'p', now())`), "42501");
-    await expectPgError(workerDb().execute(sql`select * from report_access_code limit 1`), "42501");
-    await expectPgError(workerDb().execute(sql`delete from report_session`), "42501");
-    // La purga de códigos y sesiones es la única excepción con DELETE para la web.
+    await expectPgError(workerDb().execute(sql`insert into report_access_code (workspace_id, link_id, code_hash, recipient_hash, expires_at) values ('x', gen_random_uuid(), 'x', 'y', now())`), "42501");
+    await expectPgError(workerDb().execute(sql`delete from report_link`), "42501");
+    // La purga de códigos y sesiones es la única excepción con DELETE, para la web y para el trabajador.
+    await workerDb().execute(sql`delete from report_access_code where expires_at < now() - interval '7 days'`);
+    await workerDb().execute(sql`delete from report_session where expires_at < now() - interval '7 days'`);
     await webDb().execute(sql`delete from report_access_code where expires_at < now() - interval '7 days'`);
     await webDb().execute(sql`delete from report_session where expires_at < now() - interval '7 days'`);
   });
