@@ -146,7 +146,6 @@ export async function unlinkCloudflareZone(deps: CloudflareZoneDeps, input: { wo
   const data = deps.getData(input.workspaceId);
   const conexion = await data.connections.get(input.connectionId);
   if (!conexion || conexion.source !== "cloudflare") throw new ConnectionNotFoundError();
-  await data.connections.setStatus(conexion.id, "revoked");
-  await data.connections.clearCredentials(conexion.id);
+  await data.connections.revokeAndClearCredentials(conexion.id);
   (deps.logger ?? getLogger()).info({ evento: "cloudflare.zona.desvinculada", workspaceId: input.workspaceId, siteId: conexion.siteId, connectionId: conexion.id }, "Cloudflare desvinculado");
 }

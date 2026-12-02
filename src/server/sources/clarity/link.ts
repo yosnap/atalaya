@@ -66,7 +66,6 @@ export async function unlinkClarityProject(deps: ClarityLinkDeps, input: { works
   const data = deps.getData(input.workspaceId);
   const conexion = await data.connections.get(input.connectionId);
   if (!conexion || conexion.source !== "clarity") throw new ConnectionNotFoundError();
-  await data.connections.setStatus(conexion.id, "revoked");
-  await data.connections.clearCredentials(conexion.id);
+  await data.connections.revokeAndClearCredentials(conexion.id);
   (deps.logger ?? getLogger()).info({ evento: "clarity.proyecto.desvinculado", workspaceId: input.workspaceId, siteId: conexion.siteId, connectionId: conexion.id }, "Clarity desvinculado");
 }

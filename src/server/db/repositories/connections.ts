@@ -160,21 +160,40 @@ export function createConnectionsRepository(db: Database, workspaceId: string, k
       dayBasis: string;
     }): Promise<ConnectionSummary> {
       const source = connectionSourceSchema.parse(input.source);
-      const [existente] = await db
-        .select({ id: connection.id })
-        .from(connection)
-        .where(and(eq(connection.workspaceId, workspaceId), eq(connection.siteId, input.siteId), eq(connection.source, source)));
-      if (!existente) {
+      const reenlazar = async (): Promise<ConnectionSummary | undefined> => {
+        const [existente] = await db
+          .select({ id: connection.id, siteId: connection.siteId })
+          .from(connection)
+          .where(and(eq(connection.workspaceId, workspaceId), eq(connection.siteId, input.siteId), eq(connection.source, source)));
+        if (!existente) return undefined;
+        const sellado = encryptCredentials(input.credentials, { tipo: "conexion", workspaceId, siteId: existente.siteId, connectionId: existente.id }, keyring());
+        // Una sola sentencia: el token nuevo y el recurso nuevo se guardan juntos o no se guarda ninguno.
+        await db
+          .update(connection)
+          .set({ credentialsEncrypted: sellado, providerAccountId: null, resourceId: input.resourceId, resourceLabel: input.resourceLabel, resourceMeta: input.resourceMeta, dayBasis: input.dayBasis, status: "active", lastErrorCode: null })
+          .where(scope(existente.id));
+        return (await this.get(existente.id))!;
+      };
+      const reenlazada = await reenlazar();
+      if (reenlazada) return reenlazada;
+      try {
         const creada = await this.create({ ...input, source });
         await db.update(connection).set({ status: "active" }).where(scope(creada.id));
         return (await this.get(creada.id))!;
+      } catch (error) {
+        // Otro enlace simultáneo de la misma web y fuente ganó la carrera: se reenlaza sobre la conexión que creó.
+        if (error instanceof ConnectionSourceTakenError) {
+          const tras = await reenlazar();
+          if (tras) return tras;
+        }
+        throw error;
       }
-      await this.replaceCredentials(existente.id, input.credentials);
-      await db
-        .update(connection)
-        .set({ providerAccountId: null, resourceId: input.resourceId, resourceLabel: input.resourceLabel, resourceMeta: input.resourceMeta, dayBasis: input.dayBasis, status: "active", lastErrorCode: null })
-        .where(scope(existente.id));
-      return (await this.get(existente.id))!;
+    },
+
+    /** Revoca la conexión y descarta su token propio en una sola sentencia (al desvincularla); conserva todo lo demás. */
+    async revokeAndClearCredentials(id: string): Promise<void> {
+      const filas = await db.update(connection).set({ status: "revoked", credentialsEncrypted: null }).where(scope(id)).returning({ id: connection.id });
+      if (filas.length === 0) throw new ConnectionNotFoundError();
     },
 
     /** Descarta el token propio de la conexión (al desvincularla); conserva todo lo demás. */
