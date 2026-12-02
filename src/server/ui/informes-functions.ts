@@ -1,11 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { reportInputSchema, reportUpdateSchema } from "../../shared/report-schema";
-import type { InformeDetalleUi, InformesUi, InformeUi } from "../../shared/informes-ui";
+import type { EnlaceEmitidoUi, EnlaceInformeUi, EnvioUi, InformeDetalleUi, InformesUi, InformeUi } from "../../shared/informes-ui";
 import { esGestorDeEspacio } from "../../shared/roles";
-import { SiteNotFoundError } from "../db";
+import { getAuthDatabase, SiteNotFoundError } from "../db";
 import { ReportNotFoundError } from "../db/errors";
 import type { Report } from "../db/repositories/reports";
+import { getEnv } from "../env";
+import { activeLinkInfo, issueLink, revokeLink } from "../reports/links";
 import { createReport, updateReport } from "../reports/service";
 import { runUi } from "./run-ui";
 import { requireSesionDePanel, type SesionDePanel } from "./session";
@@ -92,5 +94,61 @@ export const editarInforme = createServerFn({ method: "POST" })
       await informeDe(sesion, siteId, reportId);
       await updateReport(deps(sesion), { workspaceId: sesion.workspaceId, reportId, cambios });
       return { id: reportId };
+    }),
+  );
+
+export const getEnlaceInforme = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<EnlaceInformeUi>("informes.enlace", {}, async () => {
+      const { siteId, reportId } = entradaInforme.parse(bruto);
+      const sesion = await requireSesionDePanel();
+      await informeDe(sesion, siteId, reportId);
+      const info = await activeLinkInfo(getAuthDatabase(), sesion.workspaceId, reportId);
+      return info ? { activo: true, createdAt: info.createdAt.toISOString(), expiresAt: info.expiresAt.toISOString() } : { activo: false, createdAt: null, expiresAt: null };
+    }),
+  );
+
+export const getEnviosInforme = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<EnvioUi[]>("informes.envios", {}, async () => {
+      const { siteId, reportId } = entradaInforme.parse(bruto);
+      const sesion = await requireSesionDePanel();
+      await informeDe(sesion, siteId, reportId);
+      const envios = await sesion.data.reports.listDeliveries(reportId);
+      return envios.map((e) => ({
+        id: e.id,
+        periodKey: e.periodKey,
+        scheduledFor: e.scheduledFor.toISOString(),
+        status: e.status as EnvioUi["status"],
+        attempts: e.attempts,
+        errorCode: e.errorCode,
+        sentAt: e.sentAt ? e.sentAt.toISOString() : null,
+      }));
+    }),
+  );
+
+/** Emite un enlace nuevo (revoca el anterior). La URL con el token solo viaja en esta respuesta y no se registra. */
+export const emitirEnlaceInforme = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<EnlaceEmitidoUi>("informes.enlace.emitir", {}, async () => {
+      const { siteId, reportId } = entradaInforme.parse(bruto);
+      const sesion = await gestor();
+      await informeDe(sesion, siteId, reportId);
+      const emitido = await issueLink(getAuthDatabase(), { workspaceId: sesion.workspaceId, reportId });
+      return { url: `${new URL(getEnv().BETTER_AUTH_URL).origin}/informe/${emitido.token}`, expiresAt: emitido.expiresAt.toISOString() };
+    }),
+  );
+
+export const revocarEnlaceInforme = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<{ revocado: boolean }>("informes.enlace.revocar", {}, async () => {
+      const { siteId, reportId } = entradaInforme.parse(bruto);
+      const sesion = await gestor();
+      await informeDe(sesion, siteId, reportId);
+      return { revocado: await revokeLink(getAuthDatabase(), { workspaceId: sesion.workspaceId, reportId }) };
     }),
   );

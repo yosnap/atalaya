@@ -235,7 +235,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: Playwright del alta y edición; axe sin errores.
 - Riesgo: bajo. Rollback: `git revert`.
 
-## 17. Interfaz del panel: enlace, envíos y avisos
+## 17. Interfaz del panel: enlace, envíos y avisos (hecho)
 
 - Ficheros: `src/routes/_panel/webs/$webId/informes/$informeId.tsx` (pestañas), `src/components/informes/link-panel.tsx`, `deliveries-table.tsx`.
 - Pasos: emitir, revocar y regenerar con `AlertDialog`; el enlace se muestra una vez con botón de copiar; fecha de caducidad en Madrid; historial de envíos con estados y avisos.

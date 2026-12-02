@@ -47,4 +47,39 @@ test.describe("informes del panel", () => {
     await expect(page.getByText("Informe de noviembre")).toBeVisible();
     await expect(page.getByText("Analíticas, SEO")).toBeVisible();
   });
+
+  test("enlace: se emite, se ve una sola vez, se regenera y se revoca con confirmación y foco devuelto", async ({ page }) => {
+    const webId = await sembrarWeb();
+    await page.goto(`/webs/${webId}/informes/nuevo`);
+    await page.getByLabel("Nombre").fill("Informe con enlace");
+    await page.getByRole("button", { name: "Crear informe" }).click();
+    await expect(page).toHaveURL(new RegExp(`/webs/${webId}/informes/[0-9a-f-]{36}$`));
+
+    await page.getByRole("link", { name: "Enlace", exact: true }).click();
+    await expect(page).toHaveURL(/\?pestana=enlace$/);
+    await expect(page.getByText("Este informe no tiene ningún enlace activo.")).toBeVisible();
+    await page.getByRole("button", { name: "Emitir enlace" }).click();
+    const campo = page.getByLabel("Enlace nuevo (solo se muestra ahora)");
+    await expect(campo).toHaveValue(/\/informe\/[A-Za-z0-9_-]{20,}$/);
+    await expect(page.getByText(/Caduca el/)).toBeVisible();
+    await sinErroresDeAccesibilidad(page);
+
+    const disparador = page.getByRole("button", { name: "Regenerar enlace" });
+    await disparador.click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("alertdialog")).toBeHidden();
+    await expect(disparador).toBeFocused();
+
+    await page.reload();
+    await expect(page.getByLabel("Enlace nuevo (solo se muestra ahora)")).toHaveCount(0);
+    await page.getByRole("button", { name: "Revocar enlace" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Revocar" }).click();
+    await expect(page.getByText("Este informe no tiene ningún enlace activo.")).toBeVisible();
+
+    await page.getByRole("link", { name: "Envíos", exact: true }).click();
+    await expect(page).toHaveURL(/\?pestana=envios$/);
+    await expect(page.getByText("Todavía no se ha enviado este informe.")).toBeVisible();
+    await sinErroresDeAccesibilidad(page);
+  });
 });

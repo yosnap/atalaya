@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ReportPeriod, ReportSchedule, ReportSection } from "./report-schema";
+import type { ReportDeliveryStatus, ReportPeriod, ReportSchedule, ReportSection } from "./report-schema";
 
 /** Informe tal como lo ve la interfaz: sin token, correo ni huella. Instantes en ISO 8601 (UTC). */
 export interface InformeUi {
@@ -46,3 +46,35 @@ export function describirProgramacion(p: ReportSchedule): string {
       return `Cada ${p.cadaDias} días desde el ${p.desde} a las ${p.hora}`;
   }
 }
+
+/** Estado del enlace de un informe. Nunca lleva el token: este solo se ve al emitirlo. */
+export interface EnlaceInformeUi {
+  activo: boolean;
+  createdAt: string | null;
+  expiresAt: string | null;
+}
+
+/** Enlace recién emitido: la URL completa solo existe en esta respuesta. */
+export interface EnlaceEmitidoUi {
+  url: string;
+  expiresAt: string;
+}
+
+export interface EnvioUi {
+  id: string;
+  periodKey: string;
+  scheduledFor: string;
+  status: ReportDeliveryStatus;
+  attempts: number;
+  errorCode: string | null;
+  sentAt: string | null;
+}
+
+export const ESTADO_ENVIO: Record<ReportDeliveryStatus, { etiqueta: string; aviso: string | null }> = {
+  pendiente: { etiqueta: "Pendiente", aviso: null },
+  enviando: { etiqueta: "Enviando", aviso: null },
+  enviado: { etiqueta: "Enviado", aviso: null },
+  sin_destinatario: { etiqueta: "Sin destinatario", aviso: "No se pudo enviar porque el cliente no tiene un contacto utilizable en CRMDev. Revisa el contacto del cliente." },
+  fallido: { etiqueta: "Fallido", aviso: "El envío ha fallado y no se ha reintentado más. Comprueba la cuenta de Resend en los ajustes." },
+  incierto: { etiqueta: "Incierto", aviso: "No se pudo confirmar si el correo salió. No se reenvía solo para no duplicarlo; revísalo antes de enviarlo a mano." },
+};
