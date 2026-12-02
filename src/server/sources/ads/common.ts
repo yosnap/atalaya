@@ -48,7 +48,8 @@ export interface CampaignDayStats {
   impresiones: number;
   clics: number;
   conversiones: number;
-  valorConversiones: number;
+  /** `undefined` si la plataforma no lo da: no se escribe una fila a cero que parezca un dato. */
+  valorConversiones?: number;
 }
 
 /** Micros a decimal sin pasar por coma flotante intermedia: `12345678` son `12.345678`. */
@@ -85,7 +86,7 @@ export async function recordCampaignDay(
     unidas.set(
       e.externalId,
       previa
-        ? { ...e, gasto: previa.gasto + e.gasto, impresiones: previa.impresiones + e.impresiones, clics: previa.clics + e.clics, conversiones: previa.conversiones + e.conversiones, valorConversiones: previa.valorConversiones + e.valorConversiones }
+        ? { ...e, gasto: previa.gasto + e.gasto, impresiones: previa.impresiones + e.impresiones, clics: previa.clics + e.clics, conversiones: previa.conversiones + e.conversiones, valorConversiones: previa.valorConversiones === undefined && e.valorConversiones === undefined ? undefined : (previa.valorConversiones ?? 0) + (e.valorConversiones ?? 0) }
         : e,
     );
   }
@@ -93,9 +94,11 @@ export async function recordCampaignDay(
   const filas: MetricRowInput[] = [];
   for (const e of unidas.values()) {
     await data.adCampaigns.upsertSeen(cuenta.id, { externalId: e.externalId, name: e.name, status: e.status ?? conocidas.get(e.externalId) ?? "otra" }, ahora);
-    const valores: Record<(typeof CAMPAIGN_METRICS)[number], number> = { gasto: e.gasto, impresiones: e.impresiones, clics: e.clics, conversiones: e.conversiones, valor_conversiones: e.valorConversiones };
+    const valores: Record<(typeof CAMPAIGN_METRICS)[number], number | undefined> = { gasto: e.gasto, impresiones: e.impresiones, clics: e.clics, conversiones: e.conversiones, valor_conversiones: e.valorConversiones };
     for (const metric of CAMPAIGN_METRICS) {
-      filas.push({ siteId, module: "campanas", source: platform, metric, dimensionKey: CAMPAIGN_DIMENSION_KEY, dimensionValue: e.externalId, date: day, value: valores[metric] });
+      const value = valores[metric];
+      if (value === undefined) continue;
+      filas.push({ siteId, module: "campanas", source: platform, metric, dimensionKey: CAMPAIGN_DIMENSION_KEY, dimensionValue: e.externalId, date: day, value });
     }
   }
   return filas;
