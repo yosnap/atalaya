@@ -200,7 +200,7 @@ test("las alertas muestran la regla de umbral, el aviso y el formulario de nuevo
   await expect(page.getByText("Token a punto de caducar")).toBeVisible();
   await expect(page.getByText(/Campaña Marca USD e2e/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Avisos recientes" })).toBeVisible();
-  await expect(page.getByText(/Abierto/)).toBeVisible();
+  await expect(page.getByText(/Un valor ha superado su umbral · Abierto/)).toBeVisible();
   await expect(page.getByText(/103,00/)).toBeVisible();
   const formulario = page.getByRole("form", { name: "Nuevo umbral de campañas" });
   // Un umbral vacío se rechaza junto al campo, sin salir de la pantalla.

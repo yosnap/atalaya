@@ -27,12 +27,12 @@ function Pantalla() {
   return (
     <div className="flex flex-col gap-6">
       {aviso ? <InlineNotice nivel={aviso.nivel}>{aviso.texto}</InlineNotice> : null}
-    <SeccionCampanas
-      consulta={consulta}
-      cargando="Cargando las cuentas de anuncios"
-      error="No se han podido cargar las cuentas de anuncios"
-      hijos={(datos) => <CuentasCampanas cuentas={datos.cuentas} />}
-    />
+      <SeccionCampanas
+        consulta={consulta}
+        cargando="Cargando las cuentas de anuncios"
+        error="No se han podido cargar las cuentas de anuncios"
+        hijos={(datos) => <CuentasCampanas cuentas={datos.cuentas} />}
+      />
       <section aria-labelledby="conexiones-ads" className="flex flex-col gap-3">
         <h2 id="conexiones-ads" className="text-lg font-semibold">Conexiones de anuncios</h2>
         <ConexionesAnuncios siteId={webId} />

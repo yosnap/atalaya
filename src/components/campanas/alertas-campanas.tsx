@@ -12,6 +12,7 @@ import { formatearFechaHora } from "@/lib/format";
 import { camposDeZod } from "@/lib/zod-fields";
 import { alertRuleInputSchema } from "@/shared/alert-schema";
 import { ETIQUETA_PLATAFORMA } from "@/shared/campanas-ui";
+import { ETIQUETA_ALERTA } from "@/shared/ui-contract";
 import { AD_PLATFORMS, type AdPlatform } from "@/shared/campaigns";
 import { cambiarEstadoUmbralCampana, crearUmbralCampana, type getCampanasCuentas } from "@/server/ui/campanas-functions";
 import { formatearDinero } from "./formato";
@@ -106,7 +107,7 @@ export function AlertasCampanas({ siteId, datos }: { siteId: string; datos: Dato
           <ul className="flex flex-col gap-2">
             {datos.alertas.events.map((ev) => (
               <li key={ev.id} className="rounded-md border border-linea p-3">
-                <p className="font-medium">{ev.code} · {ev.state === "abierta" ? "Abierto" : "Resuelto"}</p>
+                <p className="font-medium">{ETIQUETA_ALERTA[ev.code] ?? ev.code} · {ev.state === "abierta" ? "Abierto" : "Resuelto"}</p>
                 <p className="text-tenue">Periodo {ev.periodEvaluated} · {formatearFechaHora(ev.createdAt)}{ev.values && typeof ev.values === "object" && "valor" in ev.values ? ` · ${formatearDinero(Number((ev.values as { valor: number }).valor), "EUR")}` : ""}</p>
               </li>
             ))}

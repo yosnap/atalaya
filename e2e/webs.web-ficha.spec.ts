@@ -87,7 +87,7 @@ test("web con datos: KPIs reales sumados y fuente al día", async ({ page }) => 
 
 test("fuente desfasada y fuente con error se distinguen en la ficha y en la lista", async ({ page }) => {
   await page.goto(`/webs/${ids.desfasada}`);
-  await expect(page.getByText("Desfasado").first()).toBeVisible();
+  await expect(page.getByText("Con retraso").first()).toBeVisible();
   await page.goto(`/webs/${ids.conError}`);
   await expect(page.getByText("Con error").first()).toBeVisible();
   await page.goto("/webs");
