@@ -30,6 +30,13 @@ export function VistaInforme({ informe, saliendo, onSalir }: { informe: ReportVi
           Secciones no disponibles ahora: {informe.omitidas.map((o) => REPORT_SECTION_LABELS[o as keyof typeof REPORT_SECTION_LABELS] ?? o).join(", ")}.
         </p>
       ) : null}
+      {informe.resumen ? (
+        <section aria-labelledby="resumen-titulo" className="rounded-lg border border-borde p-4">
+          <h2 id="resumen-titulo" className="font-semibold">Resumen</h2>
+          <p className="mt-2 whitespace-pre-line">{informe.resumen}</p>
+          <p className="mt-2 text-sm text-tenue">Resumen generado automáticamente.</p>
+        </section>
+      ) : null}
       {informe.secciones.length === 0 ? <p className="text-tenue">Este informe no tiene secciones con datos todavía.</p> : null}
       {informe.secciones.map((s) => (
         <SeccionInforme key={s.seccion} seccion={s} />

@@ -101,7 +101,7 @@ export async function handleReportRequest(request: Request, deps: ReportPublicDe
     if (!informe?.active) throw SIN_SESION;
     const vista = await composeReport(
       data,
-      { marca: await resolveBranding(deps.db, data, sesion.workspaceId), nombre: informe.name, periodo: reportPeriodSchema.parse(informe.period), siteId: informe.siteId, secciones: z.array(reportSectionSchema).parse(informe.sections) },
+      { marca: await resolveBranding(deps.db, data, sesion.workspaceId), nombre: informe.name, periodo: reportPeriodSchema.parse(informe.period), siteId: informe.siteId, secciones: z.array(reportSectionSchema).parse(informe.sections), resumen: informe.aiSummary ? async (r) => (await data.reportAiSummaries.latest(informe.id, `${r.desde}_${r.hasta}`))?.text : undefined },
       ahora,
     );
     return salida(200, vista);

@@ -91,8 +91,8 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 |---|---|---|---|
 | P1 | Cuenta de Resend con dominio de envío verificado (SPF, DKIM) y remitente | Paulo | Tramo 20 |
 | P2 | El MCP de CRMDev expone el contacto del cliente (correo) en una herramienta de lectura | Paulo / CRMDev | Tramos 5 y 20 (el 5 se construye con fixture si falta) |
-| P2b | Clave de la API de Anthropic (y, si se quiere, de OpenAI) | Paulo | Tramo 23 |
-| P3 | Un cliente real en CRMDev con contacto y una web vinculada con datos de las tres fases | Paulo | Tramo 20 |
+| P2b | Token de la suscripción de Claude (`claude setup-token`, variable `CLAUDE_CODE_OAUTH_TOKEN`); sustituye a la clave de API de Anthropic (decisión del 02/12/2026). La clave de Anthropic o de un proveedor compatible con OpenAI quedan como alternativas por configuración | Paulo | Tramo 23 |
+| P3 (cumplido) | Un cliente real en CRMDev con contacto y una web vinculada con datos de las tres fases | Paulo | Tramo 20 |
 | P4 | Decisiones | Paulo | Resueltas el 02/12/2026 |
 
 ## Mapa
@@ -270,7 +270,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: el hijo no hace ninguna petición de red; texto externo con `<script>` o `<img src=http…>` sale escapado y no carga nada; sin sesión, 404 uniforme; módulo apagado sin sección en el PDF; límites de tiempo y tamaño.
 - Riesgo: medio (carga del trabajador; un navegador a la vez). Rollback: `git revert`; la vista web sigue sin PDF.
 
-## 22. Resumen por IA
+## 22. Resumen por IA (hecho)
 
 - Modelo por defecto: `claude-sonnet-5-5` [UNVERIFIED: el tramo 1 lo contrasta con la documentación actual de Anthropic vía context7 y anota fuente y fecha en `docs/informes-correo.md`]. El modelo vive en una sola constante configurable (`AI_MODEL`).
 - Ficheros: `src/server/connectors/ai/provider.ts` (interfaz `SummaryProvider`), `src/server/connectors/ai/anthropic.ts` (SDK de Claude, `@anthropic-ai/sdk`), `src/server/connectors/ai/openai.ts` (API compatible con OpenAI y URL base configurable), `src/server/connectors/read-endpoints.ts` (solo las rutas de generación), `src/shared/connection-sources.ts` (`PROVIDERS` admite `anthropic` y `openai`), `src/server/env.ts` (`AI_PROVIDER`, `AI_MODEL`, claves opcionales), `src/server/reports/ai-summary.ts`, `src/server/redact.ts`, pruebas.

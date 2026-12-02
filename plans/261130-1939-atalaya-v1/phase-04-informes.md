@@ -12,7 +12,7 @@
 | Commits | — |
 | Informes | [Red team del plan](../reports/261202-1645-GH-0-planner-fase-4-red-team.md) |
 | Revisión de código | — |
-| Pendiente | Prerrequisitos P1 a P3 y P2b (dominio verificado en Resend, herramienta de contacto en el MCP de CRMDev, clave de Anthropic y un cliente real con contacto). Modelo por defecto `claude-sonnet-5-5` por contrastar en el tramo 1. |
+| Pendiente | Prerrequisitos P1 a P3 y P2b (dominio verificado en Resend, herramienta de contacto en el MCP de CRMDev, token de la suscripción de Claude (P2b) y un cliente real con contacto). Modelo por defecto `claude-sonnet-5-5` por contrastar en el tramo 1. |
 
 ## Alcance
 

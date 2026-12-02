@@ -34,6 +34,8 @@ export interface ComposeInput {
   periodo: ReportPeriod;
   siteId: string;
   secciones: readonly ReportSection[];
+  /** Resumen por IA ya generado para ese rango; nunca se genera aquí (la composición también la usan las visitas públicas). */
+  resumen?: (rango: { desde: string; hasta: string }) => Promise<string | undefined>;
 }
 
 /**
@@ -50,5 +52,5 @@ export async function composeReport(data: WorkspaceData, input: ComposeInput, ah
     if (vista) secciones.push(vista);
     else omitidas.push(s);
   }
-  return reportViewSchema.parse({ marca: input.marca, nombre: input.nombre, periodo: input.periodo, rango, generadoEl: ahora.toISOString(), secciones, omitidas });
+  return reportViewSchema.parse({ marca: input.marca, nombre: input.nombre, periodo: input.periodo, rango, generadoEl: ahora.toISOString(), resumen: (await input.resumen?.(rango)) ?? null, secciones, omitidas });
 }

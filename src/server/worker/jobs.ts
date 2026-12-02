@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { generarResumenDeInforme } from "../reports/ai-summary-job";
 import { resolveBranding } from "../reports/branding";
 import { ModuleDisabledError, type ConnectorTransport } from "../connectors/connector";
 import { createSiteAvailabilityConnector } from "../connectors/site-availability";
@@ -247,6 +248,7 @@ export const informeEnviarJob = defineJob({
         resend: { db, getData, transport, logger },
         publicOrigin: new URL(getEnv().BETTER_AUTH_URL).origin,
         marca: async (espacio) => (await resolveBranding(db, getData(espacio), espacio)).nombre,
+        resumen: (entrada) => generarResumenDeInforme({ db, getData, logger }, entrada),
         logger,
       },
       carga,

@@ -77,6 +77,8 @@ export const reportViewSchema = z.strictObject({
   periodo: z.enum(REPORT_PERIODS),
   rango: z.strictObject({ desde: dia, hasta: dia }),
   generadoEl: z.string(),
+  /** Resumen redactado por IA, ya sin URLs ni marcas; la página lo muestra como texto y con su aviso. */
+  resumen: z.string().min(1).max(1500).nullable().optional(),
   secciones: z.array(reportSectionViewSchema),
   /** Secciones pedidas cuyo módulo está apagado: se omiten, no se calculan. */
   omitidas: z.array(z.string()),

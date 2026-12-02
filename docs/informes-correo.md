@@ -20,3 +20,13 @@ Evidencia fijada el 02/12/2026 con la documentación vigente (context7: `/websit
 
 - Modelo por defecto verificado: `claude-sonnet-5-5` (Claude Sonnet 5.5, ID de la API sin sufijo de fecha). Fuentes: https://platform.claude.com/docs/en/models/sonnet-5-5/overview y la lista de IDs recomendados de la guía de la API. Consultado el 02/12/2026.
 - Se mantiene en la constante configurable `AI_MODEL`.
+
+## Resumen por IA
+
+El resumen lo redacta un proveedor configurable (`AI_PROVIDER`): `claude-agent-sdk` (por defecto, con la suscripción de Claude mediante `CLAUDE_CODE_OAUTH_TOKEN`), `anthropic` (`ANTHROPIC_API_KEY`) u `openai` (`OPENAI_API_KEY` y `OPENAI_BASE_URL`, API compatible). Sin las credenciales del proveedor elegido el resumen queda apagado y el informe sale sin él.
+
+- Lo genera solo el trabajador al enviar el informe (`aiSummary` activo); una visita pública solo lee el texto guardado.
+- Entrada: únicamente cifras agregadas y etiquetas acotadas a 120 caracteres, dentro de un bloque delimitado que el mensaje de sistema declara como dato.
+- Salida: texto plano de hasta 1500 caracteres, sin URLs, Markdown ni HTML. Se guarda por informe, periodo y huella de los datos (mismos datos, una sola llamada). Límite de 30 resúmenes al día por espacio; los tokens se registran en el log y en `report_ai_summary`.
+- El proveedor `claude-agent-sdk` va sin herramientas (`allowedTools` vacío), un solo turno, sin ajustes del disco y con un entorno mínimo para el subproceso; el token no se registra.
+- Modelo por defecto `claude-sonnet-5-5` (`AI_MODEL`). Contraste a 02/12/2026: es el identificador del modelo que expone el propio entorno de Claude Code; falta confirmarlo en la documentación pública de Anthropic antes de la verificación real (tramo 23). La API del SDK (`query`, `allowedTools`, `maxTurns`, `settingSources`) se verificó con la documentación en https://code.claude.com/docs/en/agent-sdk/typescript.

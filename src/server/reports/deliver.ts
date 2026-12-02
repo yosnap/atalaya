@@ -29,6 +29,8 @@ export interface DeliverDeps {
   publicOrigin: string;
   /** Nombre de marca del espacio; sin él, Atalaya. */
   marca?: (workspaceId: string) => Promise<string | undefined>;
+  /** Genera el resumen por IA del informe antes de enviarlo. Nunca debe lanzar: sin resumen el informe sale igual. */
+  resumen?: (input: { workspaceId: string; reportId: string }) => Promise<void>;
   now?: () => Date;
   logger?: Logger;
 }
@@ -69,7 +71,7 @@ export async function deliverReport(deps: DeliverDeps, input: { workspaceId: str
   };
 
   const [informe] = await deps.db
-    .select({ siteId: report.siteId, name: report.name, period: report.period, active: report.active })
+    .select({ siteId: report.siteId, name: report.name, period: report.period, active: report.active, aiSummary: report.aiSummary })
     .from(report)
     .where(and(eq(report.workspaceId, workspaceId), eq(report.id, envio.reportId)));
   if (!informe || !informe.active) {
@@ -96,6 +98,8 @@ export async function deliverReport(deps: DeliverDeps, input: { workspaceId: str
   } catch (error) {
     return fallo(error, "resend_apagado", "resend_no_disponible");
   }
+
+  if (informe.aiSummary) await deps.resumen?.({ workspaceId, reportId: envio.reportId });
 
   const enlace = await issueLink(deps.db, { workspaceId, reportId: envio.reportId, now: ahora });
   const correo = buildReportEmail({
