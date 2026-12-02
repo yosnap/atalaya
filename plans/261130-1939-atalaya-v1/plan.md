@@ -14,7 +14,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 0 | [Núcleo, API con claves y MCP](phase-00-nucleo-api-mcp.md) | 0.1.0 | `feat/0.1.0-nucleo-api-claves-mcp` | ✅ Terminada e integrada | — |
 | 0 | Correcciones: alta solo por comando y scripts de servidor con Node | 0.1.1 | `fix/0.1.1-alta-por-comando-y-scripts-node` | ✅ Terminada e integrada | 0 |
 | 0 | Interfaz mínima y acceso con Google por enlace restringido | 0.1.2 | `feat/0.1.2-interfaz-minima-y-acceso-google` | ✅ Terminada e integrada (01/12/2026) | 0 |
-| 1 | [Analíticas en lectura](phase-01-analiticas-lectura.md) | 0.2.0 | `feat/0.2.0-analiticas-lectura` | ✅ Terminada (02/12/2026), integración pendiente | 0 |
+| 1 | [Analíticas en lectura](phase-01-analiticas-lectura.md) | 0.2.0 | `feat/0.2.0-analiticas-lectura` | ✅ Terminada e integrada (02/12/2026) | 0 |
 | 2 | [SEO](phase-02-seo.md) | 0.3.0 | `feat/0.3.0-modulo-seo` | ⚪ Pendiente | 1 |
 | 3 | [Campañas en lectura](phase-03-campanas-lectura.md) | 0.4.0 | `feat/0.4.0-campanas-lectura` | ⚪ Pendiente | 1 |
 | 4 | [Informes](phase-04-informes.md) | 0.5.0 | `feat/0.5.0-informes` | ⚪ Pendiente | 1, 2, 3 |

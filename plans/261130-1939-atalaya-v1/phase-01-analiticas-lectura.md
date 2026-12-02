@@ -6,7 +6,7 @@
 |---|---|
 | Versión | 0.2.0 |
 | Rama | `feat/0.2.0-analiticas-lectura` |
-| Estado | ✅ Terminada (02/12/2026), integración pendiente. Detalle por tramos en `phase-01-tramos.md` |
+| Estado | ✅ Terminada e integrada (02/12/2026). Detalle por tramos en `phase-01-tramos.md` |
 | Inicio | 01/12/2026 |
 | Fin | 02/12/2026 |
 | Commits | Tramos de implementación y correcciones de la revisión (`c8c6c8c` a `37ddda3`). Lista completa: `git log develop..feat/0.2.0-analiticas-lectura --oneline` |
