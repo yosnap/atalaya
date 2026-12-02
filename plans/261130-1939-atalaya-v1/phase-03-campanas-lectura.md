@@ -12,7 +12,7 @@
 | Commits | — |
 | Informes | [Plan y red team](../reports/261202-1300-GH-0-planner-fase-3-plan.md) |
 | Revisión de código | — |
-| Pendiente | Accesos aprobados de Google Ads (token de desarrollador y MCC), Meta (`ads_read`) y TikTok for Business: sin ellos la aceptación con datos reales queda pendiente. Decisiones de producto del final de [los tramos](phase-03-tramos.md). |
+| Pendiente | Accesos de Google Ads (token de desarrollador y MCC, proyecto sin verificar con Paulo de usuario de prueba), Meta (usuario del sistema con `ads_read`) y TikTok for Business (estado de cada solicitud en [la guía](../../docs/solicitudes-acceso-plataformas.md)): sin ellos la aceptación con datos reales queda pendiente. Decisiones de producto del final de [los tramos](phase-03-tramos.md). |
 
 ## Alcance
 
