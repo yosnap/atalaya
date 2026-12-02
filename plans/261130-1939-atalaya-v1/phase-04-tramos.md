@@ -137,7 +137,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas (Postgres de pruebas): FK compuestas que impiden cruzar espacios; único parcial de enlace activo; único `(report_id, period_key)`; permisos «falta y sobra»; migración sobre datos de la 0.4.0 sin pérdida.
 - Riesgo: medio. Rollback: migración aditiva; revertir y restaurar el `pg_dump`.
 
-## 3. Secretos de informes
+## 3. Secretos de informes (hecho)
 
 - Ficheros: `src/server/reports/secrets.ts` y su prueba, `src/server/crypto/keyring.ts` (derivación HKDF), `src/server/redact.ts`, `src/server/logger.ts` (redacción de `/informe/<token>`).
 - Pasos: `newLinkToken`, `hashToken`, `newAccessCode`, `hashCode(linkId, code)`, `verifyCode` en tiempo constante, `recipientHash(correo)` con normalización (minúsculas, recorte).
