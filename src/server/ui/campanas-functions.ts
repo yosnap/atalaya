@@ -1,13 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { SeccionUi } from "../../shared/alertas-ui";
-import { alertRuleInputSchema, type AlertValues } from "../../shared/alert-schema";
+import type { AlertValues } from "../../shared/alert-schema";
 import { adPlatformSchema } from "../../shared/campaigns";
 import { CAMPAIGN_ORDERS, resolveCampaignRange } from "../../shared/campaigns-api-schema";
 import { DIAS_RANGO, RANGOS_CAMPANAS } from "../../shared/campanas-ui";
 import { esGestorDeEspacio } from "../../shared/roles";
 import { serializeAccount, serializeAlertsView, serializeGa4Cross, serializeOverview } from "../api/campaigns-serializers";
 import { campaignAccounts, campaignAlerts, campaignDetail, campaignsGa4Cross, campaignsOverview } from "../campaigns/read-model";
+import { cambiarEstadoReglaDeCampanas, crearReglaDeCampanas } from "../campaigns/umbrales";
 import { SiteNotFoundError, type WorkspaceData } from "../db";
 import { runUi } from "./run-ui";
 import { requireSesionDePanel } from "./session";
@@ -107,7 +108,7 @@ export const crearUmbralCampana = createServerFn({ method: "POST" })
   .handler(({ data }) =>
     runUi("campanas.umbral.crear", {}, async () => {
       const d = await escritura(z.object({ siteId: z.uuid() }).parse(data).siteId);
-      return { id: (await d.alerts.rules.create(alertRuleInputSchema.parse(data))).id };
+      return crearReglaDeCampanas(d, data);
     }),
   );
 
@@ -118,7 +119,6 @@ export const cambiarEstadoUmbralCampana = createServerFn({ method: "POST" })
     runUi("campanas.umbral.estado", {}, async () => {
       const e = z.object({ siteId: z.uuid(), id: z.uuid(), estado: z.enum(["activa", "pausada", "archivada"]) }).parse(data);
       const d = await escritura(e.siteId);
-      await d.alerts.rules.setState(e.id, e.estado);
-      return { id: e.id };
+      return cambiarEstadoReglaDeCampanas(d, e.siteId, e.id, e.estado);
     }),
   );
