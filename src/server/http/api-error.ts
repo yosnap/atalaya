@@ -1,5 +1,8 @@
 import { ZodError } from "zod";
 import {
+  AlertItemNotFoundError,
+  ArchivedGoalRuleError,
+  BuiltinRuleError,
   ConnectionNotFoundError,
   ExternalRefTakenError,
   InvalidCursorError,
@@ -78,6 +81,9 @@ export function toApiError(error: unknown): ApiError | undefined {
   if (error instanceof SiteNotFoundError || error instanceof ConnectionNotFoundError) {
     return new ApiError(404, "no_encontrado", error.message);
   }
+  if (error instanceof AlertItemNotFoundError) return new ApiError(404, "no_encontrado", error.message);
+  if (error instanceof BuiltinRuleError) return new ApiError(409, "regla_incorporada", error.message);
+  if (error instanceof ArchivedGoalRuleError) return new ApiError(409, "objetivo_archivado", error.message);
   if (error instanceof InvalidCursorError) {
     return new ApiError(400, "cursor_invalido", error.message, { fields: { cursor: [error.message] } });
   }

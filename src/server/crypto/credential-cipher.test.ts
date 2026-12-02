@@ -14,6 +14,7 @@ const llavero = (versiones: number[], activa: number) =>
   new Keyring(new Map(versiones.map((version) => [version, randomBytes(32)])), activa);
 
 const contexto: CredentialContext = {
+  tipo: "conexion",
   workspaceId: "espacio-1",
   siteId: "11111111-1111-4111-8111-111111111111",
   connectionId: "22222222-2222-4222-8222-222222222222",
@@ -50,6 +51,21 @@ describe("cifrado de credenciales", () => {
     ]) {
       expect(() => decryptCredentials(sellado, otro, claves)).toThrow(CredentialCipherError);
     }
+  });
+
+  it("el contexto de cuenta tiene su propio AAD y no intercambia con el de conexión", () => {
+    const claves = llavero([1], 1);
+    const cuenta: CredentialContext = { tipo: "cuenta", workspaceId: "espacio-1", accountId: "44444444-4444-4444-8444-444444444444" };
+    const selladoCuenta = encryptCredentials(SECRETO, cuenta, claves);
+    expect(decryptCredentials(selladoCuenta, cuenta, claves)).toBe(SECRETO);
+    // Un valor de conexión no se acepta como cuenta, ni al revés, aunque coincidan los identificadores.
+    const selladoConexion = encryptCredentials(SECRETO, contexto, claves);
+    expect(() => decryptCredentials(selladoConexion, cuenta, claves)).toThrow(CredentialCipherError);
+    expect(() => decryptCredentials(selladoCuenta, contexto, claves)).toThrow(CredentialCipherError);
+    expect(() => decryptCredentials(selladoCuenta, { ...cuenta, workspaceId: "espacio-2" }, claves)).toThrow(CredentialCipherError);
+    expect(() => decryptCredentials(selladoCuenta, { ...cuenta, accountId: contexto.tipo === "conexion" ? contexto.connectionId : "" }, claves)).toThrow(
+      CredentialCipherError,
+    );
   });
 
   it("detecta que el texto cifrado o la etiqueta se han alterado", () => {

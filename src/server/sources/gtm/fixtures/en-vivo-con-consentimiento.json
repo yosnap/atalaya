@@ -1,0 +1,5 @@
+{
+  "containerVersionId": "12",
+  "tag": [{ "tagId": "1", "name": "CMP", "type": "html", "firingTriggerId": ["11"] }],
+  "trigger": [{ "triggerId": "11", "name": "Consentimiento", "type": "consentInit" }]
+}

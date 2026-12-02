@@ -1,0 +1,73 @@
+import type { FindingSeverity } from "../../../shared/connection-sources";
+import type { GtmLiveVersion } from "./queries";
+
+/** Con tantas versiones creadas por encima de la publicada, se avisa de que la versión en vivo va atrasada. */
+export const LIVE_VERSION_LAG_THRESHOLD = 5;
+export const MAX_ELEMENT_NAME = 200;
+
+export const FINDING_CODES = ["etiqueta_sin_activador", "consentimiento_ausente", "cambios_sin_publicar", "version_en_vivo_atrasada"] as const;
+export type FindingCode = (typeof FINDING_CODES)[number];
+
+/** Hallazgo de una regla. `elementName` es texto de GTM (dato externo): nunca se usa en frases del servidor. */
+export interface DetectedFinding {
+  code: FindingCode;
+  /** Identidad estable del elemento: `tag:<id>`, `workspace:<id>` o `contenedor`. */
+  element: string;
+  severity: FindingSeverity;
+  elementName: string | null;
+}
+
+export interface WorkspaceChanges {
+  workspaceId: string;
+  name: string;
+  changes: number;
+}
+
+export interface GtmSnapshot {
+  live: GtmLiveVersion;
+  latestVersionId: string;
+  workspaces: WorkspaceChanges[];
+}
+
+/** Texto externo apto para guardar: sin caracteres de control ni saltos de línea y de longitud acotada. */
+export function externalName(valor: string | undefined): string | null {
+  // eslint-disable-next-line no-control-regex -- se eliminan a propósito los caracteres de control del texto externo
+  const limpio = (valor ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").trim().slice(0, MAX_ELEMENT_NAME);
+  return limpio === "" ? null : limpio;
+}
+
+/**
+ * Reglas de la auditoría sobre una lectura del contenedor. Es una función pura: mismo contenedor, mismos
+ * hallazgos con el mismo código y elemento. La API de GTM no expone quién publicó la versión en vivo ni
+ * cuándo, así que «atrasada» se mide en versiones creadas por encima de la publicada, no en tiempo.
+ */
+export function auditSnapshot(snapshot: GtmSnapshot): DetectedFinding[] {
+  const hallazgos: DetectedFinding[] = [];
+  const { live } = snapshot;
+  const activas = live.tag.filter((t) => !t.paused);
+
+  // Una etiqueta sin activador propio puede dispararse por secuencia de etiquetas (preparación o cierre de
+  // otra) o manualmente (p. ej. con un evento enviado desde el código): lo primero se descarta; lo segundo no
+  // se puede ver desde la API, por eso la gravedad es «aviso» y no «alto».
+  const enSecuencia = new Set(live.tag.flatMap((t) => [...t.setupTag, ...t.teardownTag].map((s) => s.tagName).filter((n): n is string => !!n)));
+  for (const t of activas) {
+    if (t.firingTriggerId.length === 0 && !enSecuencia.has(t.name)) {
+      hallazgos.push({ code: "etiqueta_sin_activador", element: `tag:${t.tagId}`, severity: "aviso", elementName: externalName(t.name) });
+    }
+  }
+
+  // Modo de consentimiento: alguna etiqueta debe dispararse con un activador de inicialización de consentimiento.
+  const inicializacion = new Set(live.trigger.filter((g) => g.type === "consentInit").map((g) => g.triggerId));
+  if (activas.length > 0 && !activas.some((t) => t.firingTriggerId.some((g) => inicializacion.has(g)))) {
+    hallazgos.push({ code: "consentimiento_ausente", element: "contenedor", severity: "alto", elementName: null });
+  }
+
+  for (const w of snapshot.workspaces) {
+    if (w.changes > 0) hallazgos.push({ code: "cambios_sin_publicar", element: `workspace:${w.workspaceId}`, severity: "aviso", elementName: externalName(w.name) });
+  }
+
+  if (Number(snapshot.latestVersionId) - Number(live.containerVersionId) >= LIVE_VERSION_LAG_THRESHOLD) {
+    hallazgos.push({ code: "version_en_vivo_atrasada", element: "contenedor", severity: "info", elementName: null });
+  }
+  return hallazgos;
+}

@@ -64,7 +64,7 @@ function NuevaClave() {
         <ArrowLeft aria-hidden="true" />
         Claves de API
       </Link>
-      <h1 className="mt-2 text-3xl leading-tight font-semibold">Nueva clave de API</h1>
+      <h1 className="mt-2 text-2xl leading-tight font-semibold">Nueva clave de API</h1>
       <form
         noValidate
         className="mt-6 flex flex-col gap-4"
@@ -125,7 +125,7 @@ function ClaveCreada({ clave }: { clave: ClaveEmitidaUi }) {
   };
   return (
     <div className="max-w-xl">
-      <h1 className="text-3xl leading-tight font-semibold">Clave creada</h1>
+      <h1 className="text-2xl leading-tight font-semibold">Clave creada</h1>
       <InlineNotice nivel="aviso" title="Cópiala ahora" className="mt-4">
         Esta es la única vez que se muestra la clave completa. Al salir de esta pantalla no podrás volver a verla; si la pierdes, tendrás que crear otra.
       </InlineNotice>

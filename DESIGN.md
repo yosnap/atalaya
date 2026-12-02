@@ -231,7 +231,7 @@ Claro por defecto; el oscuro sigue la preferencia del sistema (`prefers-color-sc
 
 ## Estado de «visto»
 
-En esta versión «visto» se guarda por dispositivo y por espacio de trabajo (almacenamiento local del navegador). Pasará al servidor cuando existan lecturas y alertas. Mientras tanto, marcar una web como vista en un dispositivo no la apaga en otro.
+«Visto» se guarda en el servidor: cada alerta lleva su marca de visto y marcarla en un dispositivo la apaga en todos. El ámbar de la lista de webs y el distintivo «Sin ver» de las alertas se apagan solo con esa marca.
 
 ## Do's and Don'ts
 
@@ -259,7 +259,6 @@ En esta versión «visto» se guarda por dispositivo y por espacio de trabajo (a
 
 ## Pendiente
 
-- «Visto» pasará al servidor cuando existan lecturas y alertas.
 - No hay ficha de web ni página de ajustes todavía, así que no se enlazan desde la navegación.
 - No existe `Select` ni `Combobox` propios en `src/components/ui/` todavía: `AGENTS.md` los prevé y se crearán la primera vez que haga falta uno.
 - No hay logotipo ni guía de marca; de marca solo existe el nombre (`PRODUCT.md`).

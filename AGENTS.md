@@ -151,9 +151,9 @@ Se concreta con los entornos de la capa 3: desarrollo sobre Postgres propio en D
 - Despliegue: Docker en servidor propio con Coolify (contenedor web, contenedor trabajador y Postgres). Build en el servidor. Sin CI remoto.
 - Git: skill `branching-avanzado`. Rama principal `main` más `develop`. Ramas por fase del PRD con versión semántica y tag por versión. Versiones: fase 0 = 0.1.0, fase 1 = 0.2.0, fase 2 = 0.3.0, fase 3 = 0.4.0, fase 4 = 0.5.0, fase 5 = 0.6.0; correcciones como PATCH; la 1.0.0 se decide aparte. Remoto privado en GitHub: se crea al cerrar la fase 0 verificada, confirmando antes nombre y cuenta. Push de `main`, `develop` y el tag al cerrar cada fase verificada. Sin pull requests, sin CI remoto y sin releases de GitHub.
 - Decisiones del PRD todavía abiertas (`docs/atalaya-prd.md`, sección 3):
-  - D1, registro maestro de clientes y proyectos: Central o CRMDev. Se pregunta al cerrar la fase 0, antes de abrir la fase 1.
   - Detalle del enlace compartido de D5 (caducidad, revocación y qué datos incluye un informe): se pregunta antes de la fase 4.
 - Decisiones del PRD ya tomadas:
+  - D1, registro maestro de clientes y proyectos: CRMDev (01/12/2026). Atalaya lo lee por su MCP; las webs siguen con `external_refs`.
   - D5, acceso de clientes finales: solo Paulo tiene cuenta en la versión 1; los clientes ven informes de marca blanca por enlace compartible, sin cuenta.
 - Contexto de producto para el diseño: `PRODUCT.md` en la raíz. La identidad visual se recoge en `DESIGN.md` cuando se diseñe la primera pantalla.
 
@@ -169,3 +169,9 @@ Se concreta con los entornos de la capa 3: desarrollo sobre Postgres propio en D
 - 01/12/2026 — Se cierra la entrada por `idToken` directo (403 `id_token_no_permitido`): el acceso con Google es solo por redirección. Cambiar `ATALAYA_ADMIN_EMAIL` solo se documenta en el README, sin código nuevo: la cuenta de Google del correo anterior deja de poder entrar y se retira a mano.
 - 01/12/2026 — D5: solo Paulo tiene cuenta en la versión 1 y los clientes ven informes de marca blanca por enlace compartible; el detalle del enlace se decide antes de la fase 4. Atalaya se usa en escritorio y móvil con el mismo peso. De marca solo existe el nombre. El contexto de producto queda en `PRODUCT.md`.
 <!-- init-project:fin -->
+- 01/12/2026 — D1: el registro maestro de clientes y proyectos es CRMDev, que Atalaya lee por su MCP vía HTTP (solo lectura, con URL y clave cifradas y redactadas en logs, tras la interfaz de conector con interruptor).
+- 01/12/2026 — Fase 1: Google solo en lectura (GA4, GTM y Search Console) con cliente OAuth propio distinto del del acceso; Ads llega en la fase 3 con consentimiento incremental. La lectura diaria es a las 04:00 de Madrid, configurable por espacio, sin franja 02:00 a 02:59; las alertas solo se ven en la interfaz y por MCP, sin correo.
+- 01/12/2026 — Fase 1: el comprobador de etiquetas usa navegador sin interfaz en el trabajador, activo por defecto, con aislamiento como condición de aceptación (sandbox, usuario sin privilegios, entorno mínimo sin credenciales y lista de hosts permitidos) y respaldo en HTML.
+- 01/12/2026 — Fase 1: el trabajador recibe `DELETE` sobre `metric_daily` y reemplaza en una transacción las filas de la web y la fuente que relee (excepción a «nada borra», que se refiere a plataformas externas); el relleno de 30 días va en trabajos de 5 días.
+- 01/12/2026 — Fase 1: gráficas con Recharts 3 y tabla alternativa accesible; `registration_state` se retira con migración generada y copia previa, aplicada solo en local en esta fase; todo se desarrolla y verifica en local (Postgres 5460) y las solicitudes de acceso de Ads, Meta y TikTok van a nombre de la empresa de Paulo tras publicar una política de privacidad.
+- 01/12/2026 — Google en lectura reutiliza el cliente OAuth del acceso (`GOOGLE_CLIENT_*`) si no hay `GOOGLE_READ_*`; el consentimiento de GA4, GTM y Search Console sigue siendo aparte, con su propio callback, y el acceso sigue sin guardar tokens. Sustituye a «cliente OAuth propio distinto del del acceso».

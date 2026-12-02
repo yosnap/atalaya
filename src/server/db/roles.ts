@@ -29,16 +29,28 @@ export const PERMISOS_WEB: MapaDePermisos = {
   verification: DML,
   organization: DML,
   member: DML,
-  // Solo se inserta (el cierre del registro no se reabre ni se edita desde la web).
-  registration_state: ["SELECT", "INSERT"],
   workspace_api_key: ["SELECT", "INSERT", "UPDATE"],
   site: DML,
   site_external_ref: DML,
-  connection: DML,
+  // Ninguna de estas tablas da DELETE a la web: las cuentas y conexiones se revocan, no se borran.
+  provider_account: ["SELECT", "INSERT", "UPDATE"],
+  connection: ["SELECT", "INSERT", "UPDATE"],
+  oauth_state: ["SELECT", "INSERT", "UPDATE"],
+  workspace_setting: ["SELECT", "INSERT", "UPDATE"],
+  sync_request: ["SELECT", "INSERT"],
+  sync_job: ["SELECT"],
   workspace_module: DML,
   site_module: DML,
   // La web solo lee las métricas; las carga el trabajador.
   metric_daily: ["SELECT"],
+  // Los hallazgos y las comprobaciones los escribe el trabajador; la web elige las páginas clave.
+  gtm_finding: ["SELECT"],
+  tag_check: ["SELECT"],
+  goal: ["SELECT", "INSERT", "UPDATE"],
+  alert_rule: ["SELECT", "INSERT", "UPDATE"],
+  annotation: ["SELECT", "INSERT", "UPDATE"],
+  alert_event: ["SELECT", "UPDATE"],
+  site_key_page: ["SELECT", "INSERT", "UPDATE"],
   rate_limit_counter: DML,
 };
 
@@ -47,8 +59,23 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   site: ["SELECT"],
   workspace_module: ["SELECT"],
   site_module: ["SELECT"],
+  provider_account: ["SELECT", "UPDATE"],
   connection: ["SELECT", "UPDATE"],
-  metric_daily: ["SELECT", "INSERT", "UPDATE"],
+  // Limpieza de estados caducados.
+  oauth_state: ["SELECT", "DELETE"],
+  workspace_setting: ["SELECT"],
+  sync_request: ["SELECT", "UPDATE"],
+  sync_job: ["SELECT", "INSERT", "UPDATE"],
+  // DELETE: reemplazo transaccional del conjunto leído de una web y fuente (excepción a «nada borra»,
+  // que se refiere a plataformas externas).
+  metric_daily: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  gtm_finding: ["SELECT", "INSERT", "UPDATE"],
+  tag_check: ["SELECT", "INSERT", "UPDATE"],
+  goal: ["SELECT"],
+  alert_rule: ["SELECT"],
+  annotation: ["SELECT"],
+  alert_event: ["SELECT", "INSERT", "UPDATE"],
+  site_key_page: ["SELECT"],
 };
 
 /** Tablas del esquema `public` que ningún rol de ejecución puede tocar. */

@@ -8,6 +8,7 @@ export { getWorkerConnectionUrl, getWorkerDatabase } from "./worker-database";
 export type { Database } from "./connection";
 export { forWorkspace, getWorkspaceData, type WorkspaceData } from "./workspace-data";
 export { isModuleActive } from "./repositories/modules";
+export { AlertItemNotFoundError, ArchivedGoalRuleError, BuiltinRuleError } from "./repositories/alerts";
 export {
   ConnectionNotFoundError,
   ExternalRefTakenError,
@@ -17,5 +18,7 @@ export {
 } from "./errors";
 export { MODULES, type ModuleName } from "./schema/core";
 export { findApiKeyByHash, touchApiKey, type ApiKeySummary, type StoredApiKey } from "./repositories/api-keys";
-export { REGISTRATION_STATE_ID } from "./schema/access";
 export { consumeRateLimit, purgeRateLimits, windowStartFor } from "./repositories/rate-limit";
+export { claimPendingSyncRequests, claimRescheduleRequests, type SyncRequestSummary } from "./repositories/sync-requests";
+export { listWorkspacesWithStaleSyncJobs, type SyncJobSummary } from "./repositories/sync-jobs";
+export { listWorkspaceSchedules } from "./repositories/workspace-settings";

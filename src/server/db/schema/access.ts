@@ -10,22 +10,6 @@ import { organization, user } from "./auth";
 
 const fecha = (nombre: string) => timestamp(nombre, { withTimezone: true });
 
-/**
- * Fila de arranque que cierra el registro público. Existe como máximo una (`id` fijo): su
- * presencia, no el número de usuarios, marca que el primer alta ya se hizo.
- */
-export const REGISTRATION_STATE_ID = "registro";
-
-export const registrationState = pgTable(
-  "registration_state",
-  {
-    id: text("id").primaryKey(),
-    firstEmail: text("first_email").notNull(),
-    closedAt: fecha("closed_at").defaultNow().notNull(),
-  },
-  (tabla) => [check("registration_state_id_check", sql`${tabla.id} = ${sql.raw(`'${REGISTRATION_STATE_ID}'`)}`)],
-);
-
 const scopeLiterals = sql.raw(SCOPES.map((scope) => `'${scope}'`).join(", "));
 
 export const workspaceApiKey = pgTable(

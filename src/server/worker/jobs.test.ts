@@ -49,7 +49,7 @@ describe("ejecución con el rol del trabajador", () => {
     await s.data.modules.setForWorkspace("seo", true);
     await s.data.modules.setForSite(s.site.id, "seo", true);
     expect(await processJob(comprobarWebJob, { workspaceId: s.workspaceId, siteId: s.site.id }, contexto)).toBe("procesado");
-    expect(salidas).toEqual([{ url: `https://${s.site.domain}/`, method: "GET" }]);
+    expect(salidas).toEqual([{ url: `https://${s.site.domain}/`, method: "GET", maxBytes: 2 * 1024 * 1024 }]);
   });
 
   it("una web de otro espacio no se comprueba", async () => {
@@ -80,6 +80,9 @@ describe("ejecución con el rol del trabajador", () => {
   });
 
   it("las colas de los trabajos existen tras la migración", () => {
-    expect(JOBS.map((t) => t.queue).sort()).toEqual(Object.values(QUEUE_NAMES).sort());
+    // La recogida de solicitudes y la lectura diaria se registran aparte en queue-client.
+    const aparte: string[] = [QUEUE_NAMES.recogerSolicitudes, QUEUE_NAMES.lecturaDiaria];
+    const sinRecogida = Object.values(QUEUE_NAMES).filter((cola) => !aparte.includes(cola));
+    expect(JOBS.map((t) => t.queue).sort()).toEqual(sinRecogida.sort());
   });
 });

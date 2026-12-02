@@ -1,3 +1,4 @@
+import type { DesgloseUi, SerieMetricaUi } from "./analiticas";
 import type { Scope } from "./scopes";
 
 /** Módulos de datos de una web. */
@@ -10,6 +11,7 @@ export type CodigoErrorUi =
   | "dominio_duplicado"
   | "referencia_duplicada"
   | "no_encontrada"
+  | "crmdev_no_disponible"
   | "interno";
 
 /** Error que ve la interfaz: mensaje concreto para la persona; el detalle técnico va al registro. */
@@ -37,6 +39,92 @@ export interface WebUi {
   updatedAt: string;
   lastReadAt: string | null;
   modules: ModuloWeb[];
+  /** Peor estado de frescura entre sus fuentes; `sin_fuentes` si no tiene ninguna conectada. */
+  estado: EstadoWebUi;
+  /** Alertas abiertas que la persona aún no ha visto. */
+  alertasSinVer: number;
+}
+
+export type EstadoFuenteUi = "al_dia" | "desfasado" | "sin_datos" | "error" | "desconectada";
+export type EstadoWebUi = EstadoFuenteUi | "sin_fuentes";
+
+export const ETIQUETA_FUENTE: Record<string, string> = {
+  ga4: "Google Analytics 4",
+  gtm: "Google Tag Manager",
+  search_console: "Search Console",
+  cloudflare: "Cloudflare",
+  clarity: "Microsoft Clarity",
+};
+
+export const ETIQUETA_ALERTA: Record<string, string> = {
+  umbral_superado: "Un valor ha superado su umbral",
+  umbral_no_alcanzado: "Un valor no ha llegado a su umbral",
+  variacion_sube: "Una métrica ha subido más de lo esperado",
+  variacion_baja: "Una métrica ha bajado más de lo esperado",
+  objetivo_no_cumplido: "Un objetivo no se está cumpliendo",
+  fuente_desfasada: "Una fuente lleva días sin datos nuevos",
+  zona_horaria_cambiada: "Ha cambiado la zona horaria de la propiedad de GA4",
+};
+
+export interface FuenteFichaUi {
+  connectionId: string;
+  source: string;
+  label: string | null;
+  estado: EstadoFuenteUi;
+  ultimoDia: string | null;
+  ultimaLecturaOk: string | null;
+}
+
+export interface KpiUi {
+  id: string;
+  source: string;
+  nombre: string;
+  /** Suma de los últimos 30 días con datos. */
+  valor: number;
+  /** Zona del día de la fuente. */
+  baseDia: string;
+}
+
+export interface AlertaUi {
+  id: string;
+  code: string;
+  createdAt: string;
+  seen: boolean;
+}
+
+export interface FichaWebUi {
+  web: { id: string; name: string; domain: string };
+  desde: string;
+  hasta: string;
+  fuentes: FuenteFichaUi[];
+  kpis: KpiUi[];
+  alertas: AlertaUi[];
+  puedeGestionar: boolean;
+}
+
+export interface ConexionUi {
+  id: string;
+  source: string;
+  status: string;
+  label: string | null;
+  providerAccountId: string | null;
+  lastErrorCode: string | null;
+  lastOkAt: string | null;
+}
+
+export interface CuentaGoogleUi {
+  id: string;
+  label: string;
+  email: string | null;
+  status: string;
+}
+
+export interface ConexionesUi {
+  web: { id: string; name: string; domain: string };
+  conexiones: ConexionUi[];
+  cuentasGoogle: CuentaGoogleUi[];
+  googleConfigurado: boolean;
+  puedeGestionar: boolean;
 }
 
 export interface ClaveUi {
@@ -68,3 +156,64 @@ export const ETIQUETA_ALCANCE: Record<Scope, string> = {
   "escritura:campanas": "Escritura de campañas",
   "escritura:analiticas": "Escritura de analítica",
 };
+
+/** Pantalla de analíticas de una web para una fuente y un periodo. */
+export interface AnaliticasUi {
+  web: { id: string; name: string; domain: string };
+  periodo: string;
+  fuente: string;
+  /** Rango de días consultado (`AAAA-MM-DD`), contado en Madrid; cada fuente guarda su día en su propia zona. */
+  desde: string;
+  hasta: string;
+  comparando: boolean;
+  /** Estado de cada fuente de métricas de la web, para el aviso de las que faltan o fallan. */
+  fuentes: FuenteFichaUi[];
+  /** Fuente pedida: su conexión, o `null` si la web no la tiene enlazada. */
+  conexion: (FuenteFichaUi & { baseDia: string; conectada: boolean }) | null;
+  moduloActivo: boolean;
+  series: SerieMetricaUi[];
+  desgloses: DesgloseUi[];
+  anotaciones: { dia: string; texto: string }[];
+}
+
+/** Estado de la cuenta de CRMDev del espacio: la URL sí, la clave nunca. */
+export interface CrmdevEstadoUi {
+  configurada: boolean;
+  url: string | null;
+  enabled: boolean;
+  status: string | null;
+  puedeGestionar: boolean;
+}
+
+export interface CrmdevOpcionUi {
+  id: string;
+  name: string;
+}
+
+export interface CrmdevProyectoUi extends CrmdevOpcionUi {
+  status: string | null;
+  clientId: string | null;
+}
+
+/** Clientes y proyectos de CRMDev; `posiblesMas` avisa de que se llegó al tope pedido y puede haber más. */
+export interface CrmdevListadoUi {
+  clientes: CrmdevOpcionUi[];
+  proyectos: CrmdevProyectoUi[];
+  posiblesMas: boolean;
+}
+
+/** Web de Atalaya vinculada a un proyecto de CRMDev (dato guardado, no consulta a CRMDev). */
+export interface CrmdevProyectoVinculadoUi {
+  projectId: string;
+  siteId: string;
+  siteName: string;
+}
+
+/** Vínculo guardado de una web con CRMDev: los nombres son los últimos leídos, con su fecha (ISO, UTC). */
+export interface CrmdevVinculoUi {
+  clientId: string | null;
+  clientName: string | null;
+  projectId: string;
+  projectName: string | null;
+  nameAt: string | null;
+}

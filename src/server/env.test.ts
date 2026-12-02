@@ -85,4 +85,12 @@ describe("loadEnv", () => {
     expect(mensaje).toContain("GOOGLE_CLIENT_SECRET");
     expect(mensaje).not.toContain("id-de-prueba");
   });
+
+  it("el interruptor del navegador está activo por defecto y admite true/false, 1/0, si/no", () => {
+    expect(loadEnv(valido).ATALAYA_BROWSER_CHECK).toBe(true);
+    for (const [v, esperado] of [["false", false], ["0", false], ["no", false], ["TRUE", true], ["si", true]] as const) {
+      expect(loadEnv({ ...valido, ATALAYA_BROWSER_CHECK: v }).ATALAYA_BROWSER_CHECK).toBe(esperado);
+    }
+    expect(mensajeDeError({ ...valido, ATALAYA_BROWSER_CHECK: "quizas" })).toContain("ATALAYA_BROWSER_CHECK");
+  });
 });

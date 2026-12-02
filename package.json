@@ -1,6 +1,6 @@
 {
   "name": "atalaya",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Atalaya: panel de seguimiento de webs, SEO, analítica y campañas.",
@@ -10,8 +10,8 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build && bun run build:scripts",
-    "build:scripts": "bun build scripts/migrate.ts scripts/worker.ts scripts/rotate-master-key.ts scripts/reset-password.ts scripts/create-admin.ts scripts/api-keys.ts --outdir .output/scripts --target=node --format=esm --entry-naming '[name].mjs' && rm -rf .output/drizzle && cp -R drizzle .output/drizzle",
+    "build": "NODE_ENV=production vite build && bun run build:scripts",
+    "build:scripts": "bun build scripts/migrate.ts scripts/worker.ts scripts/rotate-master-key.ts scripts/reset-password.ts scripts/create-admin.ts scripts/api-keys.ts src/server/sources/tag-check/browser-child.ts --outdir .output/scripts --target=node --format=esm --external playwright-core --entry-naming '[name].mjs' && rm -rf .output/drizzle && cp -R drizzle .output/drizzle",
     "start": "PORT=3060 node --env-file-if-exists=.env .output/server/index.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -44,9 +44,11 @@
     "pg": "^8.23.1",
     "pg-boss": "^12.40.0",
     "pino": "^10.4.0",
+    "playwright-core": "1.65.1",
     "react": "^19.3.1",
     "react-day-picker": "^10.0.2",
     "react-dom": "^19.3.1",
+    "recharts": "3.11.3",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.2",
     "zod": "^4.6.7"

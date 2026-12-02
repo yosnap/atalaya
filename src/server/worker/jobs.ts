@@ -3,6 +3,16 @@ import { ModuleDisabledError, type ConnectorTransport } from "../connectors/conn
 import { createSiteAvailabilityConnector } from "../connectors/site-availability";
 import { isModuleActive, type Database, type ModuleName, type WorkspaceData } from "../db";
 import type { Logger } from "pino";
+import type { SourceReader } from "../connectors/source-reader";
+import type { SendOptions } from "pg-boss";
+import { syncSourcePayloadSchema } from "../../shared/sync-schema";
+import { evaluateSiteAlerts } from "../alerts/evaluate";
+import { runSourceSync, markSyncDiscarded } from "../sync/engine";
+import { taskPayloadSchema } from "../../shared/tag-check";
+import { runGtmAuditTask } from "../sources/gtm/job";
+import type { createGtmAuditor } from "../sources/gtm/reader";
+import type { BrowserRunner } from "../sources/tag-check/browser-runner";
+import { runTagCheckTask } from "../sources/tag-check/job";
 import { QUEUE_NAMES } from "./queues";
 
 /** Todo trabajo lleva el espacio de trabajo en su carga: sin él no se procesa. */
@@ -13,13 +23,28 @@ export interface JobContext {
   getData: (workspaceId: string) => WorkspaceData;
   transport: ConnectorTransport;
   logger: Logger;
+  /** Lectores de fuente por nombre de fuente. Una fuente sin lector registrado no se lee. */
+  readers?: ReadonlyMap<string, SourceReader<never>>;
+  /** Auditor de GTM del trabajador; sin él (sin cliente OAuth de Google) la auditoría se anota como `sin_lector`. */
+  gtmAuditor?: ReturnType<typeof createGtmAuditor>;
+  /** Navegador del comprobador de etiquetas; sin él (interruptor apagado o sin Chromium) solo se comprueba el HTML. */
+  browserRunner?: BrowserRunner;
+  /** Encola la evaluación de alertas de una web; el motor de lectura lo llama tras cada lectura. Sin él no se encola. */
+  enqueueEvaluation?: (carga: { workspaceId: string; siteId: string; trigger: string }) => Promise<unknown>;
 }
+
+/** Módulo del que depende un trabajo: fijo, o calculado con la carga (la fuente decide el módulo). */
+export type JobModule<C> = ModuleName | ((carga: C, contexto: JobContext) => ModuleName | undefined);
 
 export interface JobDefinition<S extends z.ZodType<{ workspaceId: string; siteId?: string }> = z.ZodType<{ workspaceId: string; siteId?: string }>> {
   queue: string;
   schema: S;
   /** Módulo que debe estar activo en el espacio (y en la web, si la carga la lleva) para ejecutar. */
-  module?: ModuleName;
+  module?: JobModule<z.output<S>>;
+  /** Opciones de pg-boss propias del trabajo (caducidad, reintentos); mandan sobre las comunes. */
+  options?: (carga: z.output<S>) => Pick<SendOptions, "expireInSeconds" | "retryLimit" | "retryDelay">;
+  /** Se llama cuando el trabajo se descarta por módulo apagado, para dejar constancia en su registro. */
+  onDiscard?: (carga: z.output<S>, contexto: JobContext, causa: "modulo-apagado") => Promise<void>;
   /** Clave que evita encolar dos veces el mismo trabajo mientras el anterior sigue reciente. */
   dedupeKey: (carga: z.output<S>) => string;
   run: (carga: z.output<S>, contexto: JobContext) => Promise<void>;
@@ -56,7 +81,66 @@ export const comprobarWebJob = defineJob({
   },
 });
 
-export const JOBS: readonly JobDefinition[] = [comprobacionJob, comprobarWebJob] as readonly JobDefinition[];
+/**
+ * Lectura de una fuente de una web en un rango. El módulo es el del lector de la fuente. La clave de
+ * deduplicación incluye tipo y rango: una relectura no se descarta por coincidir con la diaria. La
+ * exclusión de un solo trabajo activo por web y fuente la da un bloqueo consultivo dentro del motor.
+ */
+export const syncFuenteJob = defineJob({
+  queue: QUEUE_NAMES.syncFuente,
+  schema: syncSourcePayloadSchema,
+  module: (carga, contexto) => contexto.readers?.get(carga.source)?.module,
+  dedupeKey: (c) => [c.workspaceId, c.siteId, c.source, c.kind, c.rangeFrom, c.rangeTo].join(":"),
+  options: (c) => ({ expireInSeconds: c.kind === "relleno" ? 1800 : 900 }),
+  onDiscard: markSyncDiscarded,
+  run: runSourceSync,
+});
+
+const taskDedupeKey = (fuente: string) => (c: { workspaceId: string; siteId: string; syncJobId: string }) => [c.workspaceId, c.siteId, fuente, c.syncJobId].join(":");
+
+/** Comprobador de etiquetas por HTML de una web (módulo `analiticas`). */
+export const comprobarEtiquetasJob = defineJob({
+  queue: QUEUE_NAMES.comprobarEtiquetas,
+  schema: taskPayloadSchema,
+  module: "analiticas",
+  dedupeKey: taskDedupeKey("etiquetas"),
+  options: () => ({ expireInSeconds: 900 }),
+  onDiscard: async (c, { getData }, causa) => {
+    await getData(c.workspaceId).syncJobs.markFailed(c.syncJobId, `descartado_${causa.replace(/-/g, "_")}`, "El módulo de analíticas estaba apagado al empezar.");
+  },
+  run: runTagCheckTask,
+});
+
+/** Auditoría diaria de solo lectura del contenedor de GTM de una web (módulo `analiticas`). */
+export const auditarGtmJob = defineJob({
+  queue: QUEUE_NAMES.auditarGtm,
+  schema: taskPayloadSchema,
+  module: "analiticas",
+  dedupeKey: taskDedupeKey("auditoria_gtm"),
+  options: () => ({ expireInSeconds: 900 }),
+  onDiscard: async (c, { getData }, causa) => {
+    await getData(c.workspaceId).syncJobs.markFailed(c.syncJobId, `descartado_${causa.replace(/-/g, "_")}`, "El módulo de analíticas estaba apagado al empezar.");
+  },
+  run: runGtmAuditTask,
+});
+
+/**
+ * Evaluación de las reglas de alerta de una web tras una lectura. Solo lee la base de datos (módulo `analiticas`):
+ * no sale a la red. `trigger` distingue evaluaciones seguidas para que la deduplicación no se coma una lectura posterior.
+ */
+export const evaluarAlertasJob = defineJob({
+  queue: QUEUE_NAMES.evaluarAlertas,
+  schema: z.object({ workspaceId, siteId: z.uuid(), trigger: z.string().trim().min(1).max(80) }).strict(),
+  module: "analiticas",
+  dedupeKey: (c) => [c.workspaceId, c.siteId, c.trigger].join(":"),
+  options: () => ({ expireInSeconds: 300 }),
+  run: async (carga, { getData, logger }) => {
+    const informe = await evaluateSiteAlerts(getData(carga.workspaceId), carga.siteId);
+    logger.info({ evento: "alertas.evaluadas", espacio: carga.workspaceId, siteId: carga.siteId, reglas: informe.length, sinEvaluar: informe.filter((r) => r.reason).map((r) => `${r.kind}:${r.reason}`) }, "Reglas de alerta evaluadas");
+  },
+});
+
+export const JOBS: readonly JobDefinition[] = [comprobacionJob, comprobarWebJob, syncFuenteJob, comprobarEtiquetasJob, auditarGtmJob, evaluarAlertasJob] as readonly JobDefinition[];
 
 export type JobOutcome = "procesado" | "carga-invalida" | "modulo-apagado";
 
@@ -77,9 +161,13 @@ export async function processJob(definicion: JobDefinition, datos: unknown, cont
   }
   const espacio = carga.data.workspaceId;
   try {
-    if (definicion.module) {
-      const activo = await isModuleActive(contexto.db, { workspaceId: espacio, siteId: carga.data.siteId, module: definicion.module });
-      if (!activo) return descartar(contexto, { ...base, espacio }, definicion.module);
+    const modulo = typeof definicion.module === "function" ? definicion.module(carga.data, contexto) : definicion.module;
+    if (modulo) {
+      const activo = await isModuleActive(contexto.db, { workspaceId: espacio, siteId: carga.data.siteId, module: modulo });
+      if (!activo) {
+        await definicion.onDiscard?.(carga.data, contexto, "modulo-apagado");
+        return descartar(contexto, { ...base, espacio }, modulo);
+      }
     }
     await definicion.run(carga.data, contexto);
     return "procesado";

@@ -4,6 +4,22 @@ export const REDACTADO = "[REDACTADO]";
 /** Clave de API de Atalaya: prefijo `atl_` seguido de caracteres de base64url. */
 const PATRON_CLAVE_API = /atl_[A-Za-z0-9_-]+/g;
 
+/**
+ * Formatos de token de las plataformas de lectura: `Bearer ...`, access token de Google (`ya29.`),
+ * refresh token de Google (`1//`), secreto de cliente OAuth de Google (`GOCSPX-`), JWT (token de
+ * Clarity) y token de Cloudflare (prefijos `cfut_`, `cfat_`, `cfk_`, o 40 caracteres tras la
+ * palabra `token`).
+ */
+const PATRONES_TOKEN: RegExp[] = [
+  /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi,
+  /\bya29\.[A-Za-z0-9._-]+/g,
+  /(?<![A-Za-z0-9])1\/\/[A-Za-z0-9._-]{20,}/g,
+  /\bGOCSPX-[A-Za-z0-9_-]+/g,
+  /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g,
+  /\bcf(?:ut|at|k)_[A-Za-z0-9_-]+/g,
+  /(?<=token["'\s:=]{1,6})[A-Za-z0-9_-]{40}(?![A-Za-z0-9_-])/gi,
+];
+
 /** Cabeceras y campos cuyo valor nunca se escribe en un log. */
 export const RUTAS_REDACTADAS = [
   "req.headers.authorization",
@@ -60,6 +76,7 @@ export function crearDepurador(secretos: Iterable<string>): Depurador {
 
   const depurarTexto = (texto: string): string => {
     let salida = texto.replace(PATRON_CLAVE_API, REDACTADO);
+    for (const patron of PATRONES_TOKEN) salida = salida.replace(patron, REDACTADO);
     for (const secreto of conocidos) {
       if (salida.includes(secreto)) salida = salida.split(secreto).join(REDACTADO);
     }

@@ -1,0 +1,73 @@
+import type { TaskSource } from "../../shared/connection-sources";
+import type { SyncSourcePayload } from "../../shared/sync-schema";
+import type { JobContext } from "../worker/jobs";
+import type { EnqueueSync } from "./collect";
+import { SOURCE_STAGGER_SECONDS, planDailyRead } from "./schedule";
+
+export interface DailyResult {
+  webs: number;
+  bloques: number;
+  fallidas: number;
+}
+
+/**
+ * Lectura diaria de un espacio (la dispara su horario). Por cada web y cada fuente conectada, activa y con
+ * lector, registra un bloque con el rango de relectura de la fuente y lo encola; las fuentes se escalonan
+ * unos minutos. Cada fuente falla por separado.
+ */
+export async function runDailyReads(workspaceId: string, contexto: JobContext, enqueue: EnqueueSync, ahora = new Date()): Promise<DailyResult> {
+  const { logger } = contexto;
+  const data = contexto.getData(workspaceId);
+  const resultado: DailyResult = { webs: 0, bloques: 0, fallidas: 0 };
+  const analiticasActivo = await data.modules.isActive("analiticas");
+  // Limpieza de flujos OAuth viejos; si falla, la lectura diaria sigue.
+  try {
+    await data.oauthStates.purgeStale(ahora);
+  } catch (error) {
+    logger.error({ evento: "oauth.purga_fallida", workspaceId, err: error }, "No se pudieron depurar los flujos OAuth antiguos");
+  }
+  let cursor: string | undefined;
+  do {
+    const pagina = await data.sites.listPage({ limit: 100, cursor });
+    for (const web of pagina.items) {
+      resultado.webs += 1;
+      const conexiones = (await data.connections.list(web.id)).filter((c) => c.status === "active" && contexto.readers?.has(c.source) && (analiticasActivo || contexto.readers.get(c.source)?.module !== "analiticas"));
+      let orden = 0;
+      for (const conexion of conexiones) {
+        const plan = planDailyRead(conexion.source, conexion.dayBasis, ahora);
+        if (!plan) continue;
+        try {
+          const registro = await data.syncJobs.create({ siteId: web.id, source: plan.source as SyncSourcePayload["source"], kind: plan.kind, rangeFrom: plan.rangeFrom, rangeTo: plan.rangeTo });
+          await enqueue(
+            { workspaceId, siteId: web.id, source: plan.source as SyncSourcePayload["source"], kind: plan.kind, rangeFrom: plan.rangeFrom, rangeTo: plan.rangeTo, syncJobId: registro.id },
+            { startAfter: orden * SOURCE_STAGGER_SECONDS },
+          );
+          resultado.bloques += 1;
+          orden += 1;
+        } catch (error) {
+          resultado.fallidas += 1;
+          logger.error({ evento: "sync.diaria_fallida", espacio: workspaceId, siteId: web.id, fuente: plan.source, desde: plan.rangeFrom, hasta: plan.rangeTo, err: error }, "No se pudo preparar la lectura diaria de una fuente");
+        }
+      }
+      if (analiticasActivo) {
+        const tareas: TaskSource[] = ["etiquetas"];
+        if (contexto.gtmAuditor && (await data.connections.list(web.id)).some((c) => c.source === "gtm" && c.status === "active")) tareas.push("auditoria_gtm");
+        const dia = ahora.toISOString().slice(0, 10);
+        for (const fuente of tareas) {
+          try {
+            const registro = await data.syncJobs.create({ siteId: web.id, source: fuente, kind: "diaria", rangeFrom: dia, rangeTo: dia });
+            await enqueue({ workspaceId, siteId: web.id, source: fuente, syncJobId: registro.id }, { startAfter: orden * SOURCE_STAGGER_SECONDS });
+            resultado.bloques += 1;
+            orden += 1;
+          } catch (error) {
+            resultado.fallidas += 1;
+            logger.error({ evento: "sync.diaria_fallida", espacio: workspaceId, siteId: web.id, fuente, err: error }, "No se pudo preparar la tarea diaria de una web");
+          }
+        }
+      }
+    }
+    cursor = pagina.nextCursor ?? undefined;
+  } while (cursor);
+  logger.info({ evento: "sync.diaria", espacio: workspaceId, ...resultado }, "Lectura diaria preparada");
+  return resultado;
+}

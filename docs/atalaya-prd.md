@@ -28,7 +28,7 @@ Origen: informe «Cuatro módulos nuevos de AgoraOne» (Claude Doc del 30/11/202
 
 | # | Decisión | Opciones | Nota |
 |---|---|---|---|
-| D1 | **Registro maestro de clientes y proyectos** | Central o CRMDev | **Abierta.** El informe proponía CRMDev, pero `AGENTS.md` de AgoraOne recoge la decisión del 20/11/2026 «Central manda y CRMDev la sigue»: los clientes nacen en Central y hoy las webs viven en Central. Atalaya se diseña para aceptar vínculos a los dos (`external_refs`), así que esta decisión no bloquea el arranque. |
+| D1 | **Registro maestro de clientes y proyectos** | Central o CRMDev | **Decidida el 01/12/2026: CRMDev.** Atalaya toma de CRMDev los clientes y proyectos (lectura por su MCP) y las webs siguen enlazándose con `external_refs`. Contexto previo: el informe proponía CRMDev, pero `AGENTS.md` de AgoraOne recoge la decisión del 20/11/2026 «Central manda y CRMDev la sigue»: los clientes nacen en Central y hoy las webs viven en Central. Atalaya se diseña para aceptar vínculos a los dos (`external_refs`), así que esta decisión no bloquea el arranque. |
 | D2 | Partir de un fork de open-seo o empezar de cero | Decidida el 30/11/2026: repo nuevo | open-seo (MIT) queda solo como referencia; las piezas que se porten conservan su aviso de licencia. |
 | D3 | Nombre definitivo | Atalaya (recomendado), Faro, Mirador | Comprobar dominio y marca. |
 | D4 | Despliegue | Docker en servidor propio o Cloudflare | open-seo admite los dos. Las lecturas programadas necesitan un trabajador siempre encendido. |

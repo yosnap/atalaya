@@ -109,3 +109,19 @@ describe("proceso trabajador real", () => {
     });
   }, 60_000);
 });
+
+describe("recogida de solicitudes en el trabajador", () => {
+  it("queda programada cada minuto sin duplicarse al reiniciar y no deja trabajadores en marcha", async () => {
+    const { contexto } = buildJobContext();
+    for (let i = 0; i < 2; i++) {
+      const trabajador = await startWorker(contexto);
+      try {
+        const horarios = (await trabajador.boss.getSchedules()).filter((h) => h.name === "recoger-solicitudes");
+        expect(horarios).toHaveLength(1);
+        expect(horarios[0]?.cron).toBe("* * * * *");
+      } finally {
+        await trabajador.stop();
+      }
+    }
+  }, 60_000);
+});

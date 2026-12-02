@@ -1,6 +1,16 @@
 import { ZodError } from "zod";
 import { ApiKeyNotFoundError, KeyPermissionError } from "../auth/api-keys";
+import { ConnectorInactiveError, ModuleDisabledError } from "../connectors/connector";
+import { CrmdevKeyRequiredError } from "../connectors/crmdev/account";
+import { CrmdevError } from "../connectors/crmdev/client";
+import { CrmdevSelectionError } from "../connectors/crmdev/link";
+import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError } from "../connectors/source-reader";
+import { ClarityError } from "../sources/clarity/link";
+import { CloudflareError } from "../sources/cloudflare/zones";
+import { GoogleResourceError } from "../sources/google/resources";
 import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "../db";
+import { ConnectionNotFoundError, ProviderAccountNotFoundError } from "../db/errors";
+import { AlertItemNotFoundError, ArchivedGoalRuleError, BuiltinRuleError } from "../db/repositories/alerts";
 import { fieldsFromZod } from "../http/api-error";
 import type { ErrorUi } from "../../shared/ui-contract";
 
@@ -9,6 +19,30 @@ export class SesionCaducadaError extends Error {
   constructor() {
     super("La sesión ha caducado.");
     this.name = "SesionCaducadaError";
+  }
+}
+
+/** El rol del usuario no permite gestionar conexiones con plataformas externas. */
+export class ConexionPermissionError extends Error {
+  constructor() {
+    super("Solo el propietario y los administradores pueden gestionar las conexiones.");
+    this.name = "ConexionPermissionError";
+  }
+}
+
+/** El rol del usuario no permite escribir objetivos, reglas ni anotaciones. */
+export class AnaliticasPermissionError extends Error {
+  constructor() {
+    super("Solo el propietario y los administradores pueden cambiar objetivos, reglas y anotaciones.");
+    this.name = "AnaliticasPermissionError";
+  }
+}
+
+/** El módulo de analíticas está apagado: las lecturas salen vacías y no se escribe nada. */
+export class ModuloApagadoError extends Error {
+  constructor() {
+    super("El módulo de analíticas está apagado.");
+    this.name = "ModuloApagadoError";
   }
 }
 
@@ -74,6 +108,63 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
         message: "Solo el propietario y los administradores del espacio pueden gestionar las claves de API.",
       },
     };
+  }
+  if (error instanceof ConexionPermissionError) {
+    return {
+      nivel: "warn",
+      error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden gestionar las conexiones." },
+    };
+  }
+  if (error instanceof AnaliticasPermissionError) {
+    return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden cambiar objetivos, reglas y anotaciones." } };
+  }
+  if (error instanceof ModuloApagadoError) {
+    return { nivel: "warn", error: { code: "validacion", message: "El módulo de analíticas está apagado en esta web. Actívalo para guardar cambios." } };
+  }
+  if (error instanceof AlertItemNotFoundError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Ese elemento ya no existe en este espacio. Recarga la lista para ver el estado actual." } };
+  }
+  if (error instanceof ArchivedGoalRuleError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message } };
+  }
+  if (error instanceof BuiltinRuleError) {
+    return { nivel: "warn", error: { code: "validacion", message: "Una regla incorporada solo se puede pausar o reactivar." } };
+  }
+  if (error instanceof GoogleResourceError || error instanceof CloudflareError || error instanceof ClarityError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message } };
+  }
+  if (error instanceof CrmdevKeyRequiredError) {
+    return { nivel: "warn", error: { code: "validacion", message: "Revisa los campos marcados y vuelve a intentarlo.", fields: { key: ["Pega de nuevo la clave de CRMDev: al cambiar la dirección hay que volver a introducirla."] } } };
+  }
+  if (error instanceof CrmdevSelectionError) {
+    return { nivel: "warn", error: { code: "validacion", message: "Revisa los campos marcados y vuelve a intentarlo.", fields: { projectId: ["Ese proyecto ya no existe en CRMDev. Recarga la lista y elige otro."] } } };
+  }
+  if (error instanceof CrmdevError) {
+    if (error.code === "clave_invalida") {
+      return { nivel: "warn", error: { code: "validacion", message: "CRMDev ha rechazado la clave.", fields: { key: ["CRMDev ha rechazado la clave. Comprueba que es una clave de API vigente y vuelve a pegarla."] } } };
+    }
+    return { nivel: "warn", error: { code: "crmdev_no_disponible", message: "CRMDev no responde o ha devuelto algo inesperado. Inténtalo de nuevo en unos minutos." } };
+  }
+  if (error instanceof ConnectorInactiveError) {
+    return { nivel: "warn", error: { code: "crmdev_no_disponible", message: "CRMDev no está conectado o está apagado en este espacio. Configúralo en las conexiones." } };
+  }
+  if (error instanceof ModuleDisabledError) {
+    return { nivel: "warn", error: { code: "validacion", message: "El módulo de analíticas está apagado en este espacio o en esta web. Actívalo para listar o enlazar recursos." } };
+  }
+  if (error instanceof AuthExpiredError) {
+    return { nivel: "warn", error: { code: "validacion", message: "Google ha rechazado el acceso. Comprueba que la cuenta tiene permiso sobre el recurso y que las APIs están activadas, o vuelve a conectar la cuenta." } };
+  }
+  if (error instanceof NotFoundError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Ese recurso de Google ya no existe o la cuenta no tiene acceso. Recarga la lista." } };
+  }
+  if (error instanceof QuotaExceededError || error instanceof TransientError) {
+    return { nivel: "warn", error: { code: "interno", message: "Google no ha respondido bien. Inténtalo de nuevo en unos minutos." } };
+  }
+  if (error instanceof ConnectionNotFoundError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Esa conexión ya no existe en este espacio. Recarga la lista para ver el estado actual." } };
+  }
+  if (error instanceof ProviderAccountNotFoundError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Esa cuenta ya no existe en este espacio. Recarga la lista para ver el estado actual." } };
   }
   if (error instanceof ApiKeyNotFoundError || error instanceof SiteNotFoundError) {
     return {

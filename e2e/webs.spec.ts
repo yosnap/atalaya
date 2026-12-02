@@ -13,16 +13,16 @@ test("sin webs se explica y ofrece añadir la primera", async ({ page }) => {
 });
 
 test("el formulario valida en cliente y muestra el error junto al campo", async ({ page }) => {
-  await page.goto("/webs/nueva");
+  await page.goto("/webs/nueva", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Guardar web" }).click();
   await expect(page.locator("#name-error")).toBeVisible();
   await expect(page.locator("#domain-error")).toBeVisible();
   await sinErroresDeAccesibilidad(page);
 });
 
-test("alta de una web: vuelve al listado con aviso, encendida, y se apaga al marcarla como vista", async ({ page }) => {
+test("alta de una web: vuelve al listado con aviso y sin marca de ámbar", async ({ page }) => {
   const dominio = `prueba-${sufijo()}.example.com`;
-  await page.goto("/webs/nueva");
+  await page.goto("/webs/nueva", { waitUntil: "networkidle" });
   await page.getByLabel("Nombre").fill("Web de prueba");
   await page.getByLabel("Dominio").fill(dominio);
   await page.getByRole("button", { name: "Guardar web" }).click();
@@ -30,11 +30,9 @@ test("alta de una web: vuelve al listado con aviso, encendida, y se apaga al mar
   await expect(page).toHaveURL(/\/webs$/);
   await expect(page.getByText(`Web ${dominio} añadida.`)).toBeVisible();
   const fila = page.getByRole("row", { name: new RegExp(dominio) });
-  await expect(fila).toHaveAttribute("data-sin-ver", "true");
   await expect(fila.getByText("Sin lecturas")).toBeVisible();
-
-  await fila.getByRole("button", { name: /Marcar como vista/ }).click();
-  await expect(fila).toHaveAttribute("data-sin-ver", "false");
+  await expect(fila).not.toHaveAttribute("data-sin-ver", /.*/);
+  await expect(page.getByRole("button", { name: /Marcar (todas )?como vistas?/ })).toHaveCount(0);
   await sinErroresDeAccesibilidad(page);
 
   // Los tres módulos se pintan siempre y el estado de cada uno se lee en voz.
@@ -45,13 +43,13 @@ test("alta de una web: vuelve al listado con aviso, encendida, y se apaga al mar
   await expect(modulos.nth(2)).toHaveText("Campañas: apagado");
   await expect(page.getByLabel("Buscar webs por nombre o dominio")).toBeVisible();
 
-  // Mismo listado en tema oscuro y con la fila encendida.
+  // Mismo listado en tema oscuro.
   await page.emulateMedia({ colorScheme: "dark" });
   await sinErroresDeAccesibilidad(page);
   await page.emulateMedia({ colorScheme: "light" });
 
   // Un dominio repetido se rechaza en el propio campo y no pierde lo escrito.
-  await page.goto("/webs/nueva");
+  await page.goto("/webs/nueva", { waitUntil: "networkidle" });
   await page.getByLabel("Nombre").fill("Otra");
   await page.getByLabel("Dominio").fill(dominio.toUpperCase());
   await page.getByRole("button", { name: "Guardar web" }).click();
@@ -65,17 +63,4 @@ test("la búsqueda vive en la URL y avisa cuando no hay resultados", async ({ pa
   await expect(page.getByLabel("Buscar webs por nombre o dominio")).toHaveValue("no-existe-nada");
   await page.getByRole("button", { name: "Quitar la búsqueda" }).click();
   await expect(page).toHaveURL(/\/webs$/);
-});
-
-test("marcar todas como vistas apaga todas las filas", async ({ page }) => {
-  for (const n of ["uno", "dos"]) {
-    await page.goto("/webs/nueva");
-    await page.getByLabel("Nombre").fill(`Web ${n}`);
-    await page.getByLabel("Dominio").fill(`${n}-${sufijo()}.example.com`);
-    await page.getByRole("button", { name: "Guardar web" }).click();
-    await expect(page).toHaveURL(/\/webs$/);
-  }
-  await expect(page.locator('tr[data-sin-ver="true"]')).toHaveCount(2);
-  await page.getByRole("button", { name: "Marcar todas como vistas" }).click();
-  await expect(page.locator('tr[data-sin-ver="true"]')).toHaveCount(0);
 });

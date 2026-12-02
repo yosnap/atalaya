@@ -1,0 +1,13 @@
+node_modules
+.output
+.git
+.env*
+!.env.example
+backups
+plans
+e2e
+test-results
+playwright-report
+coverage
+*.dump
+*.bak-*

@@ -82,9 +82,9 @@ function Acceder() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm">
+      <div className="w-full max-w-sm rounded-md border border-linea bg-panel p-6">
         <p className="text-lg font-semibold">Atalaya</p>
-        <h1 className="mt-1 text-3xl leading-tight font-semibold">Acceder</h1>
+        <h1 className="mt-1 text-2xl leading-tight font-semibold">Acceder</h1>
 
         <form
           className="mt-6 flex flex-col gap-4"
