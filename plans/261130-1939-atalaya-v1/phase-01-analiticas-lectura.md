@@ -4,15 +4,15 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.2.0 (se sube al final de la rama, antes de integrar en `develop`) |
+| Versión | 0.2.0 |
 | Rama | `feat/0.2.0-analiticas-lectura` |
-| Estado | 🟡 En curso: implementando. Detalle por tramos en `phase-01-tramos.md` |
+| Estado | ✅ Terminada (02/12/2026), integración pendiente. Detalle por tramos en `phase-01-tramos.md` |
 | Inicio | 01/12/2026 |
-| Fin | — |
-| Commits | — |
-| Informes | — |
-| Revisión de código | — |
-| Pendiente | Dar el visto bueno al plan corregido tras el red team. Prerrequisitos externos de Paulo (sección «Prerrequisitos externos»): proyecto de Google Cloud con las APIs de GA4, GTM y Search Console y cliente OAuth, token de Cloudflare, proyecto de Clarity, solicitudes de acceso de Google Ads, Meta y TikTok. Además, URL del MCP y clave de CRMDev, y política de privacidad publicada. Todas las preguntas de Paulo del 01/12/2026 están resueltas (ver «Decisiones»); no queda ninguna abierta. D1 decidida (CRMDev). |
+| Fin | 02/12/2026 |
+| Commits | Tramos de implementación y correcciones de la revisión (`c8c6c8c` a `37ddda3`). Lista completa: `git log develop..feat/0.2.0-analiticas-lectura --oneline` |
+| Informes | Revisión: [`261202-0349-GH-0-code-reviewer-revision-fase-1.md`](../reports/261202-0349-GH-0-code-reviewer-revision-fase-1.md). Correcciones: [`261202-0349-GH-0-stack-coder-correcciones-fase-1.md`](../reports/261202-0349-GH-0-stack-coder-correcciones-fase-1.md) |
+| Revisión de código | 02/12/2026. Corregidos A1, M1 a M6, B1, B2, B5, B6 y B7. Sin tocar B3, B4 y B8. Verificación final: typecheck, lint y 744 pruebas en verde |
+| Pendiente | Criterio 2 (datos reales en una web con GA4, Search Console, Cloudflare y Clarity) abierto: no consta verificación real en este seguimiento. Requiere P6 (web real), P7 (CRMDev) y los tokens P3 (Cloudflare) y P4 (Clarity). Lo verificado hasta ahora es con dobles, según el riesgo de la fase. De la revisión quedan sin tocar B3, B4 y B8. La retirada de `registration_state` (migración 0004) queda pendiente en producción (README, «Migraciones pendientes en producción»). |
 
 ## Alcance
 
