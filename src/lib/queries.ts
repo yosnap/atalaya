@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { getMarca } from "@/server/ui/marca-functions";
+import { getResumenesIa } from "@/server/ui/resumenes-ia-functions";
 import { unwrap } from "@/lib/app-error";
 import { getAlertasWeb, getAnotacionesWeb, getEtiquetasWeb, getObjetivosWeb } from "@/server/ui/alertas-functions";
 import type { EstadoAlertas } from "@/shared/alertas-ui";
@@ -109,6 +110,7 @@ export const seoProblemasQuery = (siteId: string, estado: string, gravedad: stri
     queryFn: async () => unwrap(await getSeoProblemas({ data: { siteId, estado, gravedad, cursor } })),
   });
 export const marcaQuery = () => queryOptions({ queryKey: ["marca"], queryFn: async () => unwrap(await getMarca()) });
+export const resumenesIaQuery = () => queryOptions({ queryKey: ["resumenes-ia"], queryFn: async () => unwrap(await getResumenesIa()) });
 export const seoCuentaQuery = () => queryOptions({ queryKey: ["seo-cuenta"], queryFn: async () => unwrap(await getSeoCuenta()) });
 
 /** Pantallas de campañas de una web: todas cuelgan de `["campanas", siteId]` para invalidarlas juntas. */

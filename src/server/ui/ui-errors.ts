@@ -49,6 +49,14 @@ export class MarcaPermissionError extends Error {
   }
 }
 
+/** El rol del usuario no permite activar o desactivar los resúmenes por IA. */
+export class ResumenesIaPermissionError extends Error {
+  constructor() {
+    super("Solo el propietario y los administradores pueden activar o desactivar los resúmenes por IA.");
+    this.name = "ResumenesIaPermissionError";
+  }
+}
+
 /** El módulo de analíticas está apagado: las lecturas salen vacías y no se escribe nada. */
 export class ModuloApagadoError extends Error {
   constructor() {
@@ -160,6 +168,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof AnaliticasPermissionError) {
     return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden cambiar objetivos, reglas y anotaciones." } };
+  }
+  if (error instanceof ResumenesIaPermissionError) {
+    return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden activar o desactivar los resúmenes por IA." } };
   }
   if (error instanceof MarcaPermissionError) {
     return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden cambiar la marca de los informes." } };
