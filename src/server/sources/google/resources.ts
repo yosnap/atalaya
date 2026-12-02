@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ConnectionSource } from "../../../shared/connection-sources";
 import { createGuardedRequester, type ConnectorScope, type ConnectorTransport } from "../../connectors/connector";
 import { withReadAllowlist } from "../../connectors/read-endpoints";
-import { errorFromStatus } from "../../connectors/source-reader";
+import { errorFromGoogleResponse } from "./errors";
 import { ConnectionNotFoundError, ProviderAccountNotFoundError, SiteNotFoundError } from "../../db/errors";
 import type { Database, WorkspaceData } from "../../db";
 import { getLogger } from "../../logger";
@@ -122,7 +122,7 @@ async function pedir<T>(deps: GoogleResourceDeps, scope: ConnectorScope, account
     getAuthorization: (s) => deps.tokens.getAuthorization(s.workspaceId, accountId),
   });
   const respuesta = await requester(scope, { url });
-  const fallo = errorFromStatus(respuesta.status);
+  const fallo = errorFromGoogleResponse(respuesta.status, respuesta.body);
   if (fallo) throw fallo;
   let json: unknown;
   try {
