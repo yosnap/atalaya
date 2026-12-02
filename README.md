@@ -49,6 +49,7 @@ Si falta una obligatoria, el arranque aborta y nombra la variable, sin mostrar v
 - `ATALAYA_TRUSTED_ORIGINS` y `ATALAYA_TRUSTED_PROXIES`: opcionales.
 - `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`: opcionales, se definen las dos o ninguna.
 - `GOOGLE_READ_CLIENT_ID` y `GOOGLE_READ_CLIENT_SECRET`: opcionales, cliente de la lectura de analíticas (ver «Conexión de Google para analíticas»).
+- `GOOGLE_PUBLIC_DATA_API_KEY`: opcional, clave de API de Google para CrUX y PageSpeed (Core Web Vitals del módulo SEO). Sin ella esas dos fuentes quedan desactivadas y no se hace ninguna petición.
 
 ### Proxies de confianza
 

@@ -45,7 +45,7 @@ export function getLogger(): Logger {
     const env = getEnv();
     compartido = crearLogger({
       level: env.LOG_LEVEL,
-      secretos: [...env.ATALAYA_MASTER_KEYS.values(), env.BETTER_AUTH_SECRET],
+      secretos: [...env.ATALAYA_MASTER_KEYS.values(), env.BETTER_AUTH_SECRET, ...(env.GOOGLE_PUBLIC_DATA_API_KEY ? [env.GOOGLE_PUBLIC_DATA_API_KEY] : [])],
     });
   }
   return compartido;
