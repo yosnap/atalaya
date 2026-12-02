@@ -179,7 +179,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: módulo apagado sin cálculo ni peticiones; dato viejo marcado; texto externo escapado.
 - Riesgo: medio. Rollback: `git revert`.
 
-## 9. Código de un solo uso
+## 9. Código de un solo uso (hecho)
 
 - Ficheros: `src/server/reports/access-code.ts`, `src/server/http/rate-limiter.ts` (reglas de informes) y pruebas.
 - Pasos: `requestCode(token, ip)`: límites, resolución del enlace, contacto de CRMDev, código nuevo que anula el anterior, correo por Resend con `Idempotency-Key` del código; respuesta uniforme siempre. `verifyCode(token, código, ip)`: límites, intentos, consumo atómico (`UPDATE ... WHERE consumed_at IS NULL AND attempts < 5 AND expires_at > now()`), compara la huella del contacto actual con la del código.

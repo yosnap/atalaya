@@ -94,3 +94,7 @@ export const BRANDING_NAME_MAX = 80;
 export const BRANDING_LOGO_MAX_BYTES = 256 * 1024;
 export const BRANDING_LOGO_MAX_PX = 1024;
 export const BRANDING_LOGO_MIMES = ["image/png", "image/jpeg"] as const;
+
+/** Respuesta única al pedir un código: no revela si el enlace existe, si hay contacto ni a qué dirección va. */
+export const REPORT_CODE_REQUEST_MESSAGE = "Si el enlace es válido, hemos enviado un código al correo del cliente.";
+export const REPORT_CODE_INVALID_MESSAGE = "El código no es correcto o ha caducado. Pide uno nuevo.";

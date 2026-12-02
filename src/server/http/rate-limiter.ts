@@ -23,6 +23,16 @@ export const OAUTH_WORKSPACE_LIMITS: readonly RateWindow[] = [{ seconds: 3600, m
 export const API_KEY_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 120 }];
 export const API_ANONYMOUS_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 30 }];
 
+/** Informes públicos: petición de código por IP y por enlace, verificación por IP y por enlace, y vista por IP. */
+export const REPORT_CODE_IP_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 10 }];
+export const REPORT_CODE_LINK_LIMITS: readonly RateWindow[] = [
+  { seconds: 900, max: 3 },
+  { seconds: 86_400, max: 10 },
+];
+export const REPORT_VERIFY_IP_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 10 }];
+export const REPORT_VERIFY_LINK_LIMITS: readonly RateWindow[] = [{ seconds: 86_400, max: 20 }];
+export const REPORT_VIEW_IP_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 60 }];
+
 export interface RateLimiterDeps {
   db: Database;
   logger?: Logger;
