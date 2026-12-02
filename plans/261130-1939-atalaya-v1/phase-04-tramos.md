@@ -214,7 +214,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: muerte simulada tras la llamada a Resend y reintento con la misma `Idempotency-Key`; contacto ausente; Resend apagado sin peticiones; nombre del cliente con HTML inyectado escapado.
 - Riesgo: alto. Rollback: `git revert`.
 
-## 14. API REST
+## 14. API REST (hecho)
 
 - Ficheros: `src/server/api/routes-reports.ts`, `src/server/api/routes.ts`, pruebas.
 - Pasos: listar, crear, editar, activar y revocar (alcance `escritura:nucleo`; lectura con `lectura`); historial de envíos; el enlace en claro nunca se devuelve; emitir y regenerar enlaces solo desde la web: la API y el MCP solo revocan y consultan su estado.
