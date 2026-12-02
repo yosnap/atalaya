@@ -7,8 +7,11 @@ import type { SeoIssueSummary } from "../db/repositories/seo-issues";
 import type { SeoRankRow } from "../db/repositories/seo-ranks";
 import { CRUX_SOURCE } from "../sources/crux/reader";
 import { PAGESPEED_SOURCE } from "../sources/pagespeed/run";
+import { RANKS_SOURCE } from "../sources/dataforseo/ranks-job";
 import { INSPECTION_SOURCE } from "../sources/search-console/inspection";
+import { GSC_DELAY_DAYS, GSC_TIME_ZONE } from "../sources/search-console/queries";
 import { SITEMAPS_SOURCE } from "../sources/search-console/sitemaps";
+import { sourceFreshness, type Freshness } from "./freshness";
 
 /**
  * Modelo de lectura del módulo SEO: un solo sitio que comparten la API REST, el MCP y las pantallas. Lo que
@@ -23,6 +26,29 @@ const hoyMadrid = (ahora: Date) => dayInZone(ahora, "web:Europe/Madrid");
 export function seoRange(entrada: { from?: string; to?: string }, ahora: Date, dias = 28): { from: string; to: string } {
   const to = entrada.to ?? hoyMadrid(ahora);
   return { from: entrada.from ?? addDays(to, -(dias - 1)), to };
+}
+
+/**
+ * Rango de Search Console: sus días están en la zona de Los Ángeles y llegan con `GSC_DELAY_DAYS` de retraso, así
+ * que, sin `to`, la ventana termina en el último día que Google ya puede haber publicado.
+ */
+export function gscRange(entrada: { from?: string; to?: string }, ahora: Date, dias = 28): { from: string; to: string } {
+  const to = entrada.to ?? addDays(dayInZone(ahora, `gsc:${GSC_TIME_ZONE}`), -GSC_DELAY_DAYS);
+  return { from: entrada.from ?? addDays(to, -(dias - 1)), to };
+}
+
+/** Días de tolerancia antes de dar por desfasado cada bloque. */
+const TOLERANCIA = { cwv: 8, posiciones: 2, searchConsole: 2 } as const;
+
+/** Frescura de los Core Web Vitals de campo (CrUX). */
+export async function cwvFreshness(data: WorkspaceData, siteId: string, puntos: CwvPoint[], ahora: Date): Promise<Freshness> {
+  const ultimoDia = puntos.map((p) => p.date).sort().at(-1) ?? null;
+  return sourceFreshness(data, siteId, { source: CRUX_SOURCE, ultimoDia, referencia: hoyMadrid(ahora), toleranciaDias: TOLERANCIA.cwv });
+}
+
+/** Frescura de las posiciones a partir del último día con filas de las palabras activas. */
+export async function ranksFreshness(data: WorkspaceData, siteId: string, ultimoDia: string | null, ahora: Date): Promise<Freshness> {
+  return sourceFreshness(data, siteId, { source: RANKS_SOURCE, ultimoDia, referencia: hoyMadrid(ahora), toleranciaDias: TOLERANCIA.posiciones });
 }
 
 export const serializeKeyword = (k: SeoKeywordSummary) => ({
@@ -70,6 +96,16 @@ export const serializeRank = (r: SeoRankRow) => ({
   ...externo({ url: r.url }),
 });
 
+/** Filas de posiciones que devuelve una lectura como máximo; si hay más, se avisa con `truncated`. */
+export const SEO_RANKS_LIMIT = 5000;
+
+/** Posiciones de un rango con aviso de recorte y frescura de la última lectura. */
+export async function ranksView(data: WorkspaceData, siteId: string, rango: { from: string; to: string }, ahora: Date = new Date()) {
+  const filas = await data.seoRanks.list(siteId, rango.from, rango.to, SEO_RANKS_LIMIT + 1);
+  const reciente = await data.seoRanks.list(siteId, addDays(hoyMadrid(ahora), -7), hoyMadrid(ahora), 1);
+  return { rows: filas.slice(0, SEO_RANKS_LIMIT).map(serializeRank), truncated: filas.length > SEO_RANKS_LIMIT, freshness: await ranksFreshness(data, siteId, reciente[0]?.date ?? null, ahora) };
+}
+
 export interface CwvPoint {
   device: string;
   lcp: number | null;
@@ -109,7 +145,7 @@ export async function latestPageSpeed(data: WorkspaceData, siteId: string, ahora
 }
 
 /** Totales diarios de Search Console (sin dimensión) y sus 10 mejores consultas y páginas del rango. */
-export async function searchConsoleView(data: WorkspaceData, siteId: string, rango: { from: string; to: string }) {
+export async function searchConsoleView(data: WorkspaceData, siteId: string, rango: { from: string; to: string }, ahora: Date = new Date()) {
   const lectura = await data.metrics.query({ siteId, module: "seo", sharedSource: true, source: "search_console", from: rango.from, to: rango.to });
   const diario = new Map<string, { date: string; clicks: number; impressions: number }>();
   const consultas = new Map<string, { clicks: number; impressions: number }>();
@@ -133,8 +169,16 @@ export async function searchConsoleView(data: WorkspaceData, siteId: string, ran
   const mejores = (m: Map<string, { clicks: number; impressions: number }>) =>
     [...m].sort((a, b) => b[1].clicks - a[1].clicks || b[1].impressions - a[1].impressions).slice(0, 10).map(([valor, v]) => ({ ...v, ...externo({ value: valor }) }));
   const dias = [...diario.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const ultimoDia = dias.at(-1)?.date ?? null;
+  const freshness = await sourceFreshness(data, siteId, {
+    source: "search_console",
+    ultimoDia,
+    referencia: addDays(dayInZone(ahora, `gsc:${GSC_TIME_ZONE}`), -GSC_DELAY_DAYS),
+    toleranciaDias: TOLERANCIA.searchConsole,
+  });
   return {
     moduleActive: lectura.moduleActive,
+    freshness,
     days: dias,
     totals: dias.reduce((t, d) => ({ clicks: t.clicks + d.clicks, impressions: t.impressions + d.impressions }), { clicks: 0, impressions: 0 }),
     topQueries: mejores(consultas),
@@ -173,6 +217,7 @@ export interface SeoSummary {
   rankedKeywords: number;
   averagePosition: number | null;
   rankDate: string | null;
+  freshness: { cwv: Freshness; positions: Freshness; searchConsole: Freshness };
   lastAudit: ReturnType<typeof serializeAudit> | null;
   activeAudit: ReturnType<typeof serializeAudit> | null;
   cwv: CwvPoint[];
@@ -182,16 +227,17 @@ export interface SeoSummary {
 
 /** Resumen de una web: problemas abiertos, posiciones, última auditoría, Core Web Vitals y Search Console a 28 días. */
 export async function seoSummary(data: WorkspaceData, siteId: string, ahora: Date = new Date()): Promise<SeoSummary> {
-  const rango = seoRange({}, ahora);
+  const rango = gscRange({}, ahora);
+  const rangoRanks = seoRange({}, ahora);
   const [issues, keywords, audits, activa, cwv, gsc, ajustes, ranks] = await Promise.all([
     data.seoIssues.openCounts(siteId),
     data.seo.listKeywords(siteId),
     data.seo.listAudits(siteId, 1),
     data.seo.activeAudit(siteId),
     latestCwv(data, siteId, ahora),
-    searchConsoleView(data, siteId, rango),
+    searchConsoleView(data, siteId, rango, ahora),
     data.seo.getSiteSetting(siteId),
-    data.seoRanks.list(siteId, addDays(rango.to, -7), rango.to, 2000),
+    data.seoRanks.list(siteId, addDays(rangoRanks.to, -7), rangoRanks.to, 2000),
   ]);
   const activas = new Set(keywords.filter((k) => k.active).map((k) => k.id));
   const rankDate = ranks.find((r) => activas.has(r.keywordId))?.date ?? null;
@@ -203,6 +249,7 @@ export async function seoSummary(data: WorkspaceData, siteId: string, ahora: Dat
     rankedKeywords: conPosicion.length,
     averagePosition: conPosicion.length > 0 ? Math.round((conPosicion.reduce((t, r) => t + (r.position ?? 0), 0) / conPosicion.length) * 10) / 10 : null,
     rankDate,
+    freshness: { cwv: await cwvFreshness(data, siteId, cwv, ahora), positions: await ranksFreshness(data, siteId, rankDate, ahora), searchConsole: gsc.freshness },
     lastAudit: audits[0] ? serializeAudit(audits[0]) : null,
     activeAudit: activa ? serializeAudit(activa) : null,
     cwv,

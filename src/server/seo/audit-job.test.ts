@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seoAudit, seoCostLedger, seoIssue } from "../db/schema/seo";
+import { providerAccount } from "../db/schema/accounts";
 import { ownerDb } from "../db/test/helpers";
 import { montarSeo } from "../sources/dataforseo/test-support";
-import { AUDIT_CRAWL_TTL_MS, runAuditStep } from "./audit-job";
+import { AUDIT_CRAWL_TTL_MS, AUDIT_LAUNCH_GRACE_MS, runAuditStep } from "./audit-job";
 
 const BASE = "api.dataforseo.com/v3/on_page";
 const TASK = `POST ${BASE}/task_post`;
@@ -25,7 +26,7 @@ async function montar(opciones: Parameters<typeof montarSeo>[0] = {}, sustituir:
   const carga = { workspaceId: m.workspaceId, siteId: m.site.id, auditId: a!.id };
   const audit = async () => (await ownerDb().select().from(seoAudit).where(eq(seoAudit.id, a!.id)))[0]!;
   const ledger = () => ownerDb().select().from(seoCostLedger).where(eq(seoCostLedger.referenceId, a!.id));
-  return { ...m, carga, audit, ledger };
+  return { ...m, carga, audit, ledger, fixtures };
 }
 
 describe("auditoría con DataForSEO On-Page", () => {
@@ -57,9 +58,11 @@ describe("auditoría con DataForSEO On-Page", () => {
     await ownerDb().insert(seoCostLedger).values({ workspaceId: s.workspaceId, siteId: s.site.id, kind: "auditoria", referenceId: s.carga.auditId, estimatedUsd: "0.5" });
     await expect(runAuditStep(s.carga, s.contexto)).rejects.toMatchObject({ code: "transitorio" });
     expect(s.rec.count(TASK)).toBe(0);
-    const tarde = () => new Date(Date.now() + 4 * 60 * 60 * 1000);
+    const tarde = () => new Date(Date.now() + AUDIT_LAUNCH_GRACE_MS + 60_000);
     expect(await runAuditStep(s.carga, s.contexto, tarde)).toBe("fallida");
     expect((await s.audit()).errorCode).toBe("lanzamiento_sin_confirmar");
+    // Pudo cobrarse: la reserva se confirma con el estimado y no queda colgada.
+    expect((await s.ledger())[0]).toMatchObject({ status: "confirmado" });
   });
 
   it("mientras rastrea espera; pasadas 6 horas queda fallida con código", async () => {
@@ -79,7 +82,37 @@ describe("auditoría con DataForSEO On-Page", () => {
 
   it("con el módulo SEO apagado no sale ninguna petición", async () => {
     const s = await montar({ modulo: false });
-    expect(await runAuditStep(s.carga, s.contexto)).toBe("esperar");
+    expect(await runAuditStep(s.carga, s.contexto)).toBe("fallida");
     expect(s.rec.count()).toBe(0);
+    expect((await s.audit()).errorCode).toBe("modulo_apagado");
+    expect(await s.ledger()).toHaveLength(0);
+  });
+
+  it("sin cuenta de DataForSEO cierra la auditoría sin reservar ni salir", async () => {
+    const s = await montar();
+    await ownerDb().delete(providerAccount).where(eq(providerAccount.workspaceId, s.workspaceId));
+    expect(await runAuditStep(s.carga, s.contexto)).toBe("fallida");
+    expect((await s.audit()).errorCode).toBe("sin_cuenta");
+    expect(s.rec.count(TASK)).toBe(0);
+    expect(await s.ledger()).toHaveLength(0);
+  });
+
+  it("dos pasos simultáneos de la misma auditoría hacen un solo task_post y una sola reserva", async () => {
+    const s = await montar();
+    const resultados = await Promise.allSettled([runAuditStep(s.carga, s.contexto), runAuditStep(s.carga, s.contexto), runAuditStep(s.carga, s.contexto)]);
+    expect(resultados.every((r) => r.status === "fulfilled")).toBe(true);
+    expect(s.rec.count(TASK)).toBe(1);
+    expect(await s.ledger()).toHaveLength(1);
+  });
+
+  it("un 200 sin id de tarea mantiene la reserva y no se repite el cobro", async () => {
+    const s = await montar({}, () => ({ [READY]: "on-page-tasks-ready-vacio.json" }));
+    s.fixtures[TASK] = { body: JSON.stringify({ status_code: 20000, cost: 0.03, tasks: [{ status_code: 20100, cost: 0.03, result: null }] }) };
+    await expect(runAuditStep(s.carga, s.contexto)).rejects.toBeDefined();
+    expect(s.rec.count(TASK)).toBe(1);
+    expect((await s.ledger())[0]).toMatchObject({ status: "reservado" });
+    // El reintento no vuelve a pagar: consulta las tareas listas por su etiqueta.
+    await expect(runAuditStep(s.carga, s.contexto)).rejects.toBeDefined();
+    expect(s.rec.count(TASK)).toBe(1);
   });
 });

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Frescura } from "./frescura";
 import { InlineNotice } from "@/components/inline-notice";
 import { SEO_ISSUE_SEVERITIES } from "@/shared/seo";
 import type { ResumenSeoUi } from "@/server/ui/seo-functions";
@@ -18,6 +19,11 @@ export function ResumenSeo({ webId, datos }: { webId: string; datos: ResumenSeoU
           Conecta Search Console en <Link to="/webs/$webId/conexiones" params={{ webId }} search={{ google: undefined }} className="underline">Conexiones</Link>, añade palabras clave o lanza una auditoría desde las pestañas de esta sección.
         </InlineNotice>
       ) : null}
+      <div className="flex flex-col gap-2">
+        <Frescura fuente="Posiciones" estado={r.freshness.positions} />
+        <Frescura fuente="Search Console" estado={r.freshness.searchConsole} />
+        <Frescura fuente="Core Web Vitals" estado={r.freshness.cwv} />
+      </div>
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Dato titulo="Problemas abiertos" nota={SEO_ISSUE_SEVERITIES.map((g) => `${ETIQUETA_GRAVEDAD[g]}: ${r.issues[g]}`).join(" · ")}>{formatearEntero(abiertos)}</Dato>
         <Dato titulo="Palabras clave activas" nota={r.rankDate ? `${r.rankedKeywords} con posición el ${formatearDia(r.rankDate)}` : "Sin lectura de posiciones"}>{formatearEntero(r.activeKeywords)}</Dato>

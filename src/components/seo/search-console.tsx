@@ -1,3 +1,4 @@
+import { Frescura } from "./frescura";
 import { useQueryClient } from "@tanstack/react-query";
 import { History } from "lucide-react";
 import { ChartLine } from "@/components/chart-line";
@@ -50,6 +51,7 @@ export function SearchConsoleSeo({ siteId, datos }: { siteId: string; datos: Sea
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-tenue">Del {formatearDia(datos.rango.from)} al {formatearDia(datos.rango.to)}</p>
+        <Frescura fuente="Search Console" estado={datos.consola?.freshness ?? null} />
         {datos.puedeGestionar && datos.puedeRellenar ? (
           <Confirmar etiqueta="Leer 16 meses" icono={<History className="size-4" aria-hidden="true" />} titulo="Leer el histórico de Search Console" descripcion="Se pedirán a Google los últimos 16 meses en tramos pequeños. No cuesta nada, pero puede tardar un rato en completarse." accion="Pedir lectura" pendiente={mutacion.isPending} onConfirmar={() => mutacion.mutate()} />
         ) : null}

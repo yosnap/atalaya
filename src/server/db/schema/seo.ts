@@ -203,6 +203,10 @@ export const seoCostLedger = pgTable(
   (tabla) => [
     fkWeb("seo_cost_ledger_site_fk", tabla as never),
     index("seo_cost_ledger_month_idx").on(tabla.workspaceId, tabla.createdAt),
+    // Una sola reserva viva (abierta o confirmada) por referencia: una segunda llamada por la misma auditoría o palabra y día falla en la base.
+    uniqueIndex("seo_cost_ledger_ref_live_uq")
+      .on(tabla.workspaceId, tabla.referenceId)
+      .where(sql`${tabla.status} in ('reservado', 'confirmado')`),
     check("seo_cost_ledger_kind_ck", enLista(tabla.kind, SEO_COST_KINDS)),
     check("seo_cost_ledger_status_ck", enLista(tabla.status, SEO_COST_STATUSES)),
     check("seo_cost_ledger_amount_ck", sql`${tabla.estimatedUsd} >= 0 and (${tabla.actualUsd} is null or ${tabla.actualUsd} >= 0)`),

@@ -1,19 +1,26 @@
 import { and, eq } from "drizzle-orm";
 import { SEO_AUDIT_ACTIVE_STATUSES } from "../../shared/seo";
+import { ConnectorInactiveError } from "../connectors/connector";
 import { TransientError } from "../connectors/source-reader";
 import { isModuleActive } from "../db";
 import { seoAudit } from "../db/schema/seo";
+import { getDataforseoCredentials } from "../sources/dataforseo/account";
 import { createOnPageClient } from "../sources/dataforseo/on-page";
+import { withSourceLock } from "../sync/engine";
 import type { JobContext } from "../worker/jobs";
-import { BudgetExceededError, createSeoBudget } from "./budget";
+import { BudgetExceededError, DuplicateReservationError, createSeoBudget } from "./budget";
+import { isSafeRejection } from "./charge-outcome";
 import { applyAuditIssues } from "./issue-store";
 import { analyzeAudit } from "./issues";
 import { estimateAuditUsd } from "./prices";
 
-/** Pasado este tiempo desde la solicitud sin recuperar la tarea de rastreo, la auditoría se da por fallida. */
-export const AUDIT_LAUNCH_GRACE_MS = 3 * 60 * 60 * 1000;
 /** Un rastreo que no termina en este tiempo se da por caducado. */
 export const AUDIT_CRAWL_TTL_MS = 6 * 60 * 60 * 1000;
+/**
+ * Sin `provider_task_id` solo se puede recuperar la tarea por `tasks_ready`, que lista las ya terminadas: un rastreo
+ * largo todavía en curso no aparece. Por eso la gracia es la misma que la del rastreo y no una menor.
+ */
+export const AUDIT_LAUNCH_GRACE_MS = AUDIT_CRAWL_TTL_MS;
 
 export type AuditStepResult = "esperar" | "terminada" | "fallida" | "cancelada_por_presupuesto" | "omitida";
 
@@ -23,9 +30,16 @@ const ACTIVAS: readonly string[] = SEO_AUDIT_ACTIVE_STATUSES;
  * Avanza una auditoría un paso según su estado y devuelve qué ha pasado: `esperar` pide volver a llamarla más tarde
  * (quien programa los trabajos la vuelve a encolar). Idempotente: sin `provider_task_id` pero con reserva de gasto
  * no repite `task_post` (primero busca la tarea por su etiqueta); una auditoría ya cerrada se omite.
+ * Todo el paso va bajo un cerrojo por auditoría: dos ejecuciones solapadas (por caducidad del trabajo o por pasar de
+ * una cola a otra) se esperan entre sí y la segunda ve el estado ya avanzado. La base lo refuerza con un índice único
+ * sobre la reserva viva de la referencia.
  * El dominio rastreado sale siempre de la web guardada, nunca de la entrada del usuario.
  */
 export async function runAuditStep(carga: { workspaceId: string; siteId: string; auditId: string }, contexto: JobContext, now: () => Date = () => new Date()): Promise<AuditStepResult> {
+  return withSourceLock(contexto.db, `seo:auditoria:${carga.workspaceId}:${carga.auditId}`, () => avanzarAuditoria(carga, contexto, now));
+}
+
+async function avanzarAuditoria(carga: { workspaceId: string; siteId: string; auditId: string }, contexto: JobContext, now: () => Date): Promise<AuditStepResult> {
   const { db, logger } = contexto;
   const { workspaceId, siteId, auditId } = carga;
   const base = { evento: "seo.auditoria", espacio: workspaceId, siteId, auditId };
@@ -41,34 +55,51 @@ export async function runAuditStep(carga: { workspaceId: string; siteId: string;
   const budget = createSeoBudget({ db, workspaceId, logger, now });
   const cliente = createOnPageClient({ db, getData: contexto.getData, transport: contexto.transport, logger, now });
   const alcance = { workspaceId, siteId };
-  const cerrar = async (estado: "fallida" | "cancelada_por_presupuesto", codigo: string): Promise<AuditStepResult> => {
+  const estimado = estimateAuditUsd(auditoria.maxPages, auditoria.javascript);
+  /**
+   * Cierra la auditoría y deja la reserva de gasto en un estado final. Con `cobroPosible` se confirma (lo ya cobrado
+   * o que pudo cobrarse cuenta como gastado); sin él se libera. Una reserva que no existe no es un error.
+   */
+  const cerrar = async (estado: "fallida" | "cancelada_por_presupuesto", codigo: string, cobroPosible = false): Promise<AuditStepResult> => {
+    if (cobroPosible) await budget.settleByReference(auditId, Number(auditoria.costUsd) > 0 ? Number(auditoria.costUsd) : estimado);
+    else await budget.releaseByReference(auditId);
     await db.update(seoAudit).set({ status: estado, errorCode: codigo, finishedAt: now() }).where(donde);
     logger.warn({ ...base, estado, codigo }, "Auditoría cerrada sin resultado");
     return estado;
   };
+  const hayReserva = () => budget.hasCommittedReference(auditId);
+  const edad = now().getTime() - auditoria.requestedAt.getTime();
 
   if (!web) return cerrar("fallida", "web_inexistente");
   if (!(await isModuleActive(db, { workspaceId, siteId, module: "seo" }))) {
-    logger.info({ ...base, causa: "modulo-apagado" }, "Auditoría pospuesta: el módulo SEO está apagado");
-    return "esperar";
+    // Apagado el módulo no se lee nada: la auditoría queda cerrada con su motivo en lugar de reencolarse cada minuto.
+    logger.info({ ...base, causa: "modulo-apagado" }, "Auditoría cerrada: el módulo SEO está apagado");
+    return cerrar("fallida", "modulo_apagado", await hayReserva());
   }
-  const edad = now().getTime() - auditoria.requestedAt.getTime();
+  try {
+    await getDataforseoCredentials({ db, getData: contexto.getData, transport: contexto.transport, logger, now }, workspaceId);
+  } catch (error) {
+    if (!(error instanceof ConnectorInactiveError)) throw error;
+    logger.warn({ ...base, causa: "sin-cuenta" }, "Auditoría cerrada: no hay una cuenta activa de DataForSEO");
+    return cerrar("fallida", "sin_cuenta", await hayReserva());
+  }
 
   if (auditoria.status === "solicitada") {
     let taskId = auditoria.providerTaskId ?? undefined;
-    if (!taskId && (await budget.hasCommittedReference(auditId))) {
+    if (!taskId && (await hayReserva())) {
       // Una reserva sin tarea guardada: el lanzamiento pudo hacerse y perderse la respuesta. No se repite el pago.
       taskId = await cliente.findReadyTask(alcance, auditId);
       if (!taskId) {
-        if (edad > AUDIT_LAUNCH_GRACE_MS) return cerrar("fallida", "lanzamiento_sin_confirmar");
+        if (edad > AUDIT_LAUNCH_GRACE_MS) return cerrar("fallida", "lanzamiento_sin_confirmar", true);
         throw new TransientError("El lanzamiento anterior de la auditoría aún no aparece en DataForSEO.");
       }
     } else if (!taskId) {
       let permiso;
       try {
-        permiso = await budget.reserveSpend({ siteId, kind: "auditoria", referenceId: auditId, estimatedUsd: estimateAuditUsd(auditoria.maxPages, auditoria.javascript) });
+        permiso = await budget.reserveSpend({ siteId, kind: "auditoria", referenceId: auditId, estimatedUsd: estimado });
       } catch (error) {
         if (error instanceof BudgetExceededError) return cerrar("cancelada_por_presupuesto", "presupuesto_agotado");
+        if (error instanceof DuplicateReservationError) throw new TransientError("Otra ejecución ya reservó el gasto de esta auditoría.");
         throw error;
       }
       try {
@@ -76,9 +107,10 @@ export async function runAuditStep(carga: { workspaceId: string; siteId: string;
         taskId = creada.taskId;
         await db.update(seoAudit).set({ costUsd: creada.costUsd.toFixed(6) }).where(donde);
       } catch (error) {
-        // Rechazada o sin salir: no hay cobro y se libera. Un fallo transitorio es ambiguo (la tarea pudo crearse):
-        // la reserva se mantiene y el siguiente intento recupera la tarea por su etiqueta en lugar de pagar otra vez.
-        if (!(error instanceof TransientError)) await budget.releaseSpend(permiso).catch(() => undefined);
+        // Solo un rechazo seguro (no salió o el proveedor la rechazó) libera. Cualquier otro fallo es ambiguo (la tarea
+        // pudo crearse y cobrarse): la reserva se mantiene y el siguiente intento recupera la tarea por su etiqueta.
+        if (isSafeRejection(error)) await budget.releaseSpend(permiso).catch(() => undefined);
+        else logger.error({ ...base, evento: "seo.auditoria.cobro_ambiguo", causa: error instanceof Error ? error.name : "desconocida" }, "Auditoría: fallo tras enviar task_post, la reserva se mantiene");
         throw error;
       }
     }
@@ -88,15 +120,14 @@ export async function runAuditStep(carga: { workspaceId: string; siteId: string;
   }
 
   const taskId = auditoria.providerTaskId;
-  if (!taskId) return cerrar("fallida", "sin_tarea");
-  if (edad > AUDIT_CRAWL_TTL_MS && auditoria.status === "rastreando") {
-    // El rastreo pudo cobrarse: se confirma lo reservado en lugar de liberarlo.
-    await budget.settleByReference(auditId, Number(auditoria.costUsd));
-    return cerrar("fallida", "rastreo_caducado");
-  }
+  if (!taskId) return cerrar("fallida", "sin_tarea", await hayReserva());
   if (auditoria.status === "rastreando") {
     const resumen = await cliente.summary(alcance, taskId);
-    if (!resumen.finished) return "esperar";
+    if (!resumen.finished) {
+      // Pasado el tiempo máximo se da por caducado; el rastreo pudo cobrarse, así que se confirma lo reservado.
+      if (edad > AUDIT_CRAWL_TTL_MS) return cerrar("fallida", "rastreo_caducado", true);
+      return "esperar";
+    }
     await db.update(seoAudit).set({ status: "procesando", pagesCrawled: resumen.pagesCrawled }).where(donde);
   }
 

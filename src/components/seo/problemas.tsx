@@ -3,7 +3,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import type { ProblemasSeoUi } from "@/server/ui/seo-functions";
 import { SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES } from "@/shared/seo";
-import { TODOS } from "@/shared/seo-ui";
+import { TODOS, esFiltroEstado, esFiltroGravedad, type FiltroEstado, type FiltroGravedad } from "@/shared/seo-ui";
 import { EstadoVacio } from "./dato";
 import { ETIQUETA_GRAVEDAD, formatearDia, formatearEntero } from "./formato";
 
@@ -13,10 +13,10 @@ const GRAVEDADES = [{ value: TODOS, label: "Todas las gravedades" }, ...SEO_ISSU
 interface Propiedades {
   webId: string;
   datos: ProblemasSeoUi;
-  estado: string;
-  gravedad: string;
+  estado: FiltroEstado;
+  gravedad: FiltroGravedad;
   cursor: string | undefined;
-  onFiltro: (cambio: { estado?: string; gravedad?: string }) => void;
+  onFiltro: (cambio: { estado?: FiltroEstado; gravedad?: FiltroGravedad }) => void;
 }
 
 /** Problemas de SEO con filtros en la URL y paginación por cursor. El detalle de fuera se muestra como texto. */
@@ -25,10 +25,10 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, cursor, onFiltro 
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-3">
         <div className="w-60">
-          <Select aria-label="Filtrar por estado" value={estado} onValueChange={(v) => onFiltro({ estado: v })} options={ESTADOS} />
+          <Select aria-label="Filtrar por estado" value={estado} onValueChange={(v) => { if (esFiltroEstado(v)) onFiltro({ estado: v }); }} options={ESTADOS} />
         </div>
         <div className="w-60">
-          <Select aria-label="Filtrar por gravedad" value={gravedad} onValueChange={(v) => onFiltro({ gravedad: v })} options={GRAVEDADES} />
+          <Select aria-label="Filtrar por gravedad" value={gravedad} onValueChange={(v) => { if (esFiltroGravedad(v)) onFiltro({ gravedad: v }); }} options={GRAVEDADES} />
         </div>
       </div>
       {datos.problemas.length === 0 ? (
@@ -65,8 +65,8 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, cursor, onFiltro 
       )}
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-tenue">Abiertos ahora: {SEO_ISSUE_SEVERITIES.map((g) => `${ETIQUETA_GRAVEDAD[g]} ${formatearEntero(datos.abiertos[g] ?? 0)}`).join(" · ")}</p>
-        {cursor ? <Link to="/webs/$webId/seo/problemas" params={{ webId }} search={{ estado: estado === "abierto" ? undefined : (estado as never), gravedad: gravedad === TODOS ? undefined : (gravedad as never), cursor: undefined }} className={buttonVariants({ variant: "secondary", size: "sm" })}>Volver al principio</Link> : null}
-        {datos.siguiente ? <Link to="/webs/$webId/seo/problemas" params={{ webId }} search={{ estado: estado === "abierto" ? undefined : (estado as never), gravedad: gravedad === TODOS ? undefined : (gravedad as never), cursor: datos.siguiente }} className={buttonVariants({ variant: "secondary", size: "sm" })}>Siguientes</Link> : null}
+        {cursor ? <Link to="/webs/$webId/seo/problemas" params={{ webId }} search={{ estado: estado === "abierto" ? undefined : estado, gravedad: gravedad === TODOS ? undefined : gravedad, cursor: undefined }} className={buttonVariants({ variant: "secondary", size: "sm" })}>Volver al principio</Link> : null}
+        {datos.siguiente ? <Link to="/webs/$webId/seo/problemas" params={{ webId }} search={{ estado: estado === "abierto" ? undefined : estado, gravedad: gravedad === TODOS ? undefined : gravedad, cursor: datos.siguiente }} className={buttonVariants({ variant: "secondary", size: "sm" })}>Siguientes</Link> : null}
       </div>
     </div>
   );

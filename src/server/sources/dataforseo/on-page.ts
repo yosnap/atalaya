@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createGuardedRequester } from "../../connectors/connector";
 import { withReadAllowlist } from "../../connectors/read-endpoints";
 import type { SpendPermit } from "../../connectors/spend-permit";
+import { AmbiguousChargeError } from "../../seo/charge-outcome";
 import { parseAuditPage, type AuditPage } from "../../seo/issues";
 import { getDataforseoCredentials, type DataforseoDeps } from "./account";
 import { parseDataforseoResponse } from "./envelope";
@@ -62,7 +63,7 @@ export function createOnPageClient(deps: DataforseoDeps) {
         body: [{ target: tarea.domain, max_crawl_pages: tarea.maxPages, tag: tarea.auditId, enable_javascript: tarea.javascript, load_resources: false, store_raw_html: false }],
       });
       const id = sobre.tasks[0]?.id;
-      if (!id) throw new Error("DataForSEO no devolvió el identificador de la tarea de rastreo.");
+      if (!id) throw new AmbiguousChargeError("DataForSEO no devolvió el identificador de la tarea de rastreo: la tarea pudo crearse y cobrarse.", 200);
       return { taskId: id, costUsd: sobre.cost };
     },
 

@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { SEO_RANK_DEPTH, type SeoDevice } from "../../../shared/seo";
+import type { SpendPermit } from "../../connectors/spend-permit";
 import { ModuleDisabledError, createGuardedRequester } from "../../connectors/connector";
 import { withReadAllowlist } from "../../connectors/read-endpoints";
 import { isModuleActive } from "../../db";
-import { BudgetExceededError, type SeoBudget } from "../../seo/budget";
+import { BudgetExceededError, DuplicateReservationError, type SeoBudget } from "../../seo/budget";
+import { AmbiguousChargeError, isSafeRejection } from "../../seo/charge-outcome";
 import { estimateRanksUsd } from "../../seo/prices";
 import { getLogger } from "../../logger";
 import { getDataforseoCredentials, type DataforseoDeps } from "./account";
@@ -82,11 +84,12 @@ export function createSerpClient(deps: DataforseoDeps, budget: SeoBudget) {
       }
       if (!(await isModuleActive(deps.db, { workspaceId: scope.workspaceId, siteId: scope.siteId, module: "seo" }))) throw new ModuleDisabledError("seo");
       const credenciales = await getDataforseoCredentials(deps, scope.workspaceId);
-      let permiso;
+      let permiso: SpendPermit;
       try {
         permiso = await budget.reserveSpend({ siteId: scope.siteId, kind: "posiciones", referenceId, estimatedUsd: estimateRanksUsd(1) });
       } catch (error) {
         if (error instanceof BudgetExceededError) return "presupuesto_agotado";
+        if (error instanceof DuplicateReservationError) return "gasto_previo";
         throw error;
       }
       const pedir = createGuardedRequester({
@@ -95,6 +98,9 @@ export function createSerpClient(deps: DataforseoDeps, budget: SeoBudget) {
         transport: withReadAllowlist(deps.transport),
         getAuthorization: () => `Basic ${Buffer.from(`${credenciales.login}:${credenciales.password}`).toString("base64")}`,
       });
+      const confirmarAmbiguo = async (p: SpendPermit, coste: number) => {
+        await budget.confirmSpend(p, coste).catch((e: unknown) => logger.error({ evento: "seo.posiciones.cobro_ambiguo", keywordId: palabra.id, date, causa: e instanceof Error ? e.name : "desconocida" }, "No se pudo confirmar el cobro ambiguo"));
+      };
       const dispositivo: SeoDevice = palabra.device === "escritorio" ? "escritorio" : "movil";
       try {
         const respuesta = await pedir(
@@ -109,12 +115,23 @@ export function createSerpClient(deps: DataforseoDeps, budget: SeoBudget) {
         );
         const sobre = parseDataforseoResponse(respuesta);
         const resultado = resultadoSchema.safeParse(sobre.tasks[0]?.result[0]);
-        const lectura = { ...readSerp(resultado.success ? (resultado.data.items ?? []) : [], scope.domain), costUsd: sobre.cost };
+        if (!resultado.success) {
+          // Una SERP ilegible no es «fuera del top 20»: no se guarda ninguna fila y la llamada ya se cobró.
+          logger.error({ evento: "seo.posiciones.serp_ilegible", workspaceId: scope.workspaceId, siteId: scope.siteId, keywordId: palabra.id, date, problemas: resultado.error.issues.map((i) => ({ ruta: i.path.join("."), codigo: i.code })) }, "SERP de DataForSEO ilegible: no se guarda la posición");
+          await confirmarAmbiguo(permiso, sobre.cost);
+          throw new AmbiguousChargeError("La SERP de DataForSEO no se pudo interpretar.", 200);
+        }
+        const lectura = { ...readSerp(resultado.data.items ?? [], scope.domain), costUsd: sobre.cost };
         await budget.confirmSpend(permiso, sobre.cost);
         return lectura;
       } catch (error) {
-        // La llamada falló antes de leer un cobro: se libera la reserva. Si ya se había confirmado, no hay nada que liberar.
-        await budget.releaseSpend(permiso).catch(() => undefined);
+        if (isSafeRejection(error)) {
+          // Rechazo seguro: no hubo cobro y se libera. Si ya se había confirmado, no hay nada que liberar.
+          await budget.releaseSpend(permiso).catch(() => undefined);
+        } else if (!(error instanceof AmbiguousChargeError)) {
+          // Fallo ambiguo (timeout, corte, 5xx, 200 ilegible): la llamada pudo cobrarse. La reserva sigue viva con el estimado hasta conciliarla.
+          logger.error({ evento: "seo.posiciones.cobro_ambiguo", workspaceId: scope.workspaceId, siteId: scope.siteId, keywordId: palabra.id, date, estimadoUsd: permiso.estimatedUsd, causa: error instanceof Error ? error.name : "desconocida" }, "Posiciones: fallo tras enviar la petición, la reserva se mantiene hasta conciliarla");
+        }
         throw error;
       }
     },

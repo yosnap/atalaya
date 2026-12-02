@@ -80,6 +80,30 @@ describe("lector de posiciones", () => {
     expect(final).toMatchObject({ status: "error", errorCode: "presupuesto_agotado" });
   });
 
+  it("una SERP ilegible no se guarda como fuera del top 20, se registra y mantiene el cobro", async () => {
+    const ilegible = JSON.stringify({ status_code: 20000, cost: 0.0048, tasks: [{ status_code: 20000, cost: 0.0048, result: null }] });
+    const s = await montarSeo({ fixtures: { [SERP]: { body: ilegible } } });
+    await s.data.seoKeywords.addMany(s.site.id, "rota");
+    await readRanksForSite(s.contexto, { workspaceId: s.workspaceId, siteId: s.site.id }, DIA).catch(() => undefined);
+    expect(await s.data.seoRanks.list(s.site.id, DIA, DIA)).toEqual([]);
+    expect(s.lineas.join("")).toContain("seo.posiciones.serp_ilegible");
+    const gasto = await ownerDb().select().from(seoCostLedger).where(eq(seoCostLedger.workspaceId, s.workspaceId));
+    expect(gasto).toHaveLength(1);
+    expect(gasto[0]!.status).not.toBe("liberado");
+  });
+
+  it("un fallo ambiguo tras enviar la petición no libera la reserva ni repite el cobro", async () => {
+    const s = await montarSeo({ fixtures: { [SERP]: { status: 503, body: "{}" } } });
+    await s.data.seoKeywords.addMany(s.site.id, "lenta");
+    const ids = { workspaceId: s.workspaceId, siteId: s.site.id };
+    await readRanksForSite(s.contexto, ids, DIA).catch(() => undefined);
+    const gasto = await ownerDb().select().from(seoCostLedger).where(eq(seoCostLedger.workspaceId, s.workspaceId));
+    expect(gasto).toHaveLength(1);
+    expect(gasto[0]!.status).not.toBe("liberado");
+    await readRanksForSite(s.contexto, ids, DIA).catch(() => undefined);
+    expect(s.rec.count(SERP)).toBe(1);
+  });
+
   it("hostBelongsToDomain admite subdominios y www, no sufijos engañosos", () => {
     expect(hostBelongsToDomain("www.tienda.es", "tienda.es")).toBe(true);
     expect(hostBelongsToDomain("blog.tienda.es", "tienda.es")).toBe(true);

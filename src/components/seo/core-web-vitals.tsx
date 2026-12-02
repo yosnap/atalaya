@@ -1,4 +1,5 @@
 import type { CwvSeoUi } from "@/server/ui/seo-functions";
+import { Frescura } from "./frescura";
 import { EstadoVacio } from "./dato";
 import { ETIQUETA_DISPOSITIVO, formatearDecimal, formatearDia, formatearEntero } from "./formato";
 
@@ -31,6 +32,7 @@ export function CoreWebVitalsSeo({ datos }: { datos: CwvSeoUi }) {
   const metricasLab = [...new Set(datos.laboratorio.flatMap((p) => Object.keys(p.metrics)))].sort();
   return (
     <div className="flex flex-col gap-8">
+      <Frescura fuente="Core Web Vitals" estado={datos.frescura} />
       <section aria-labelledby="titulo-campo" className="flex flex-col gap-3">
         <h3 id="titulo-campo" className="text-base font-semibold">Datos de campo del origen (CrUX, percentil 75)</h3>
         {datos.campo.length === 0 ? <p className="text-tenue">Google no tiene datos de campo de este origen todavía.</p> : null}

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SEO_AUDIT_MODES, SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES } from "./seo";
+import { SEO_AUDIT_MODES, seoBudgetSchema, SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES } from "./seo";
 import type { SeccionUi } from "./alertas-ui";
 
 /** Estado de vista de las pantallas SEO: va en la URL con textos en español. */
@@ -10,8 +10,47 @@ export const busquedaProblemasSchema = z.object({
   cursor: z.string().max(500).optional().catch(undefined),
 });
 export type BusquedaProblemas = z.infer<typeof busquedaProblemasSchema>;
+export type FiltroEstado = NonNullable<BusquedaProblemas["estado"]>;
+export type FiltroGravedad = NonNullable<BusquedaProblemas["gravedad"]>;
 
-export const busquedaPosicionesSchema = z.object({ palabra: z.uuid().optional().catch(undefined) });
+const estadoSchema = z.enum([...SEO_ISSUE_STATUSES, TODOS]);
+const gravedadSchema = z.enum([...SEO_ISSUE_SEVERITIES, TODOS]);
+/** Guardas de tipo para los valores de los selectores de filtro: sin conversiones forzadas. */
+export const esFiltroEstado = (valor: unknown): valor is FiltroEstado => estadoSchema.safeParse(valor).success;
+export const esFiltroGravedad = (valor: unknown): valor is FiltroGravedad => gravedadSchema.safeParse(valor).success;
+
+/** La palabra elegida va en la URL como texto legible (`zapatos-de-piel`), nunca como identificador interno. */
+export const busquedaPosicionesSchema = z.object({ palabra: z.string().max(100).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).optional().catch(undefined) });
+
+/** Texto de una palabra clave convertido en slug: minúsculas, sin tildes y con guiones. */
+export function slugDePalabra(texto: string): string {
+  const slug = texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/g, "");
+  return slug === "" ? "palabra" : slug;
+}
+
+/**
+ * Slug único por palabra. Si dos palabras (otro dispositivo o ubicación, o textos que difieren solo en signos)
+ * dan el mismo slug, la primera por identificador lo conserva y las demás añaden `-2`, `-3`... de forma estable.
+ */
+export function slugsDePalabras(palabras: readonly { id: string; keyword: string }[]): Map<string, string> {
+  const usados = new Set<string>();
+  const resultado = new Map<string, string>();
+  for (const p of [...palabras].sort((a, b) => a.id.localeCompare(b.id))) {
+    const base = slugDePalabra(p.keyword);
+    let candidato = base;
+    for (let n = 2; usados.has(candidato); n++) candidato = `${base}-${n}`;
+    usados.add(candidato);
+    resultado.set(p.id, candidato);
+  }
+  return resultado;
+}
 
 export const entradaWebSeo = z.object({ siteId: z.uuid() });
 export const entradaProblemas = z.object({
@@ -28,7 +67,7 @@ export const entradaAjustesAuditoria = z.object({
   auditMaxPages: z.number({ error: "Escribe un número de páginas" }).int("Usa un número entero").min(1, "Mínimo 1 página"),
   auditJavascript: z.boolean(),
 });
-export const entradaPresupuesto = z.object({ presupuesto: z.number({ error: "Escribe un importe" }) });
+export const entradaPresupuesto = z.object({ presupuesto: seoBudgetSchema });
 
 /** Toda pantalla SEO lleva los datos comunes de la sección. */
 export type SeccionSeoUi = SeccionUi;

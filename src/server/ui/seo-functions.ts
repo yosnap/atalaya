@@ -3,6 +3,7 @@ import { dataforseoAccountInputSchema } from "../../shared/dataforseo-schema";
 import { esGestorDeEspacio } from "../../shared/roles";
 import type { SeccionUi } from "../../shared/alertas-ui";
 import { SEO_AUDIT_HARD_MAX_PAGES, seoBudgetSchema } from "../../shared/seo";
+import type { Freshness } from "../seo/freshness";
 import type { SeoLineResult } from "../../shared/seo-schema";
 import {
   TODOS,
@@ -17,7 +18,7 @@ import { SiteNotFoundError, type WorkspaceData } from "../db";
 import { seoSiteSettingSchema } from "../db/repositories/seo";
 import { getGoogleDeps } from "../oauth/runtime";
 import { createSeoBudget } from "../seo/budget";
-import { indexingView, latestCwv, latestPageSpeed, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, serializeRank, type SeoSummary } from "../seo/read-model";
+import { cwvFreshness, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, type SeoSummary } from "../seo/read-model";
 import { getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
 import { requestSeoBackfill } from "../sources/search-console/backfill";
 import { runUi } from "./run-ui";
@@ -85,43 +86,49 @@ export const getSeoSearchConsole = createServerFn({ method: "GET" })
     runUi<SearchConsoleSeoUi>("seo.search-console", {}, async () => {
       const { siteId } = entradaWebSeo.parse(bruto);
       const ahora = new Date();
-      const rango = seoRange({}, ahora, 90);
+      const rango = gscRange({}, ahora, 90);
       return lectura<Omit<SearchConsoleSeoUi, keyof SeccionUi>>(siteId, { rango, consola: null, indexacion: null, puedeRellenar: false }, async ({ data }) => ({
         rango,
-        consola: await searchConsoleView(data, siteId, rango),
+        consola: await searchConsoleView(data, siteId, rango, ahora),
         indexacion: await indexingView(data, siteId, ahora),
         puedeRellenar: (await data.connections.list(siteId)).some((c) => c.source === "search_console" && c.status === "active"),
       }));
     }),
   );
 
-export type CwvSeoUi = SeccionUi & { campo: Awaited<ReturnType<typeof latestCwv>>; laboratorio: Awaited<ReturnType<typeof latestPageSpeed>> };
+export type CwvSeoUi = SeccionUi & { frescura: Freshness | null; campo: Awaited<ReturnType<typeof latestCwv>>; laboratorio: Awaited<ReturnType<typeof latestPageSpeed>> };
 export const getSeoCwv = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => entrada)
   .handler(({ data: bruto }) =>
     runUi<CwvSeoUi>("seo.cwv", {}, async () => {
       const { siteId } = entradaWebSeo.parse(bruto);
       const ahora = new Date();
-      return lectura<Omit<CwvSeoUi, keyof SeccionUi>>(siteId, { campo: [], laboratorio: [] }, async ({ data }) => ({
-        campo: await latestCwv(data, siteId, ahora),
-        laboratorio: await latestPageSpeed(data, siteId, ahora),
-      }));
+      return lectura<Omit<CwvSeoUi, keyof SeccionUi>>(siteId, { frescura: null, campo: [], laboratorio: [] }, async ({ data }) => {
+        const campo = await latestCwv(data, siteId, ahora);
+        return { frescura: await cwvFreshness(data, siteId, campo, ahora), campo, laboratorio: await latestPageSpeed(data, siteId, ahora) };
+      });
     }),
   );
 
-export type PalabrasSeoUi = SeccionUi & { palabras: ReturnType<typeof serializeKeyword>[]; posiciones: ReturnType<typeof serializeRank>[]; rango: { from: string; to: string }; maximoActivas: number };
+export type PalabrasSeoUi = SeccionUi & { palabras: ReturnType<typeof serializeKeyword>[]; posiciones: Awaited<ReturnType<typeof ranksView>>["rows"]; truncado: boolean; frescura: Freshness | null; rango: { from: string; to: string }; maximoActivas: number };
 export const getSeoPalabras = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => entrada)
   .handler(({ data: bruto }) =>
     runUi<PalabrasSeoUi>("seo.palabras", {}, async () => {
       const { siteId } = entradaWebSeo.parse(bruto);
-      const rango = seoRange({}, new Date(), 90);
-      return lectura<Omit<PalabrasSeoUi, keyof SeccionUi>>(siteId, { palabras: [], posiciones: [], rango, maximoActivas: 100 }, async ({ data }) => ({
-        palabras: (await data.seo.listKeywords(siteId)).filter((k) => k.active).map(serializeKeyword),
-        posiciones: (await data.seoRanks.list(siteId, rango.from, rango.to)).map(serializeRank),
-        rango,
-        maximoActivas: 100,
-      }));
+      const ahora = new Date();
+      const rango = seoRange({}, ahora, 90);
+      return lectura<Omit<PalabrasSeoUi, keyof SeccionUi>>(siteId, { palabras: [], posiciones: [], truncado: false, frescura: null, rango, maximoActivas: 100 }, async ({ data }) => {
+        const vista = await ranksView(data, siteId, rango, ahora);
+        return {
+          palabras: (await data.seo.listKeywords(siteId)).filter((k) => k.active).map(serializeKeyword),
+          posiciones: vista.rows,
+          truncado: vista.truncated,
+          frescura: vista.freshness,
+          rango,
+          maximoActivas: 100,
+        };
+      });
     }),
   );
 

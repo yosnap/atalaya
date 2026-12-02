@@ -20,7 +20,7 @@ describe("estado de vista de SEO en la URL", () => {
   });
 
   it("una palabra que no es un identificador se ignora", () => {
-    expect(busquedaPosicionesSchema.parse({ palabra: "2" }).palabra).toBeUndefined();
+    expect(busquedaPosicionesSchema.parse({ palabra: "No Valido!" }).palabra).toBeUndefined();
   });
 });
 

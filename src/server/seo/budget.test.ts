@@ -9,7 +9,7 @@ import { seoCostLedger } from "../db/schema/seo";
 import { closeDatabasesAfterAll, ownerDb, workerDb } from "../db/test/helpers";
 import { crearLogger } from "../logger";
 import { seedSpaceWithSite } from "../worker/test/helpers";
-import { BudgetExceededError, ReservationNotFoundError, STALE_RESERVATION_MS, createSeoBudget } from "./budget";
+import { BudgetExceededError, DuplicateReservationError, ReservationNotFoundError, STALE_RESERVATION_MS, createSeoBudget } from "./budget";
 import { madridMonthRange } from "./madrid-month";
 import { estimateAuditUsd, estimateRanksUsd } from "./prices";
 
@@ -24,7 +24,8 @@ async function setup(presupuesto: number, ahora?: Date) {
   const budget = createSeoBudget({ db: workerDb(), workspaceId: s.workspaceId, logger, now: ahora ? () => ahora : undefined });
   return { ...s, budget, lineas };
 }
-const entrada = (siteId: string, estimatedUsd: number) => ({ siteId, kind: "posiciones" as const, referenceId: "lote-1", estimatedUsd });
+let contador = 0;
+const entrada = (siteId: string, estimatedUsd: number, referenceId = `lote-${++contador}`) => ({ siteId, kind: "posiciones" as const, referenceId, estimatedUsd });
 
 describe("presupuesto mensual de SEO", () => {
   it("reserva, confirma con coste real distinto y libera lo sobrante", async () => {
@@ -45,6 +46,14 @@ describe("presupuesto mensual de SEO", () => {
     expect(rec.count()).toBe(0);
     await expect(pedir({ workspaceId: "x" }, { url: "https://api.dataforseo.com/v3/serp/google/organic/live/regular", method: "POST", body: "[]" })).rejects.toBeInstanceOf(SpendPermitRequiredError);
     expect(rec.count()).toBe(0);
+  });
+
+  it("una segunda reserva viva de la misma referencia falla en la base y no gasta dos veces", async () => {
+    const { budget, site } = await setup(10);
+    await budget.reserveSpend(entrada(site.id, 1, "misma"));
+    const r = await Promise.allSettled([budget.reserveSpend(entrada(site.id, 1, "misma")), budget.reserveSpend(entrada(site.id, 1, "misma"))]);
+    expect(r.every((x) => x.status === "rejected" && x.reason instanceof DuplicateReservationError)).toBe(true);
+    expect((await budget.monthSummary()).committedUsd).toBe(1);
   });
 
   it("presupuesto 0 apaga todo gasto", async () => {

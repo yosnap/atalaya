@@ -3,6 +3,8 @@ import type { Site } from "../db/repositories/sites";
 import { SeoAuditInProgressError } from "../db/repositories/seo";
 import { ApiError } from "../http/api-error";
 import {
+  cwvFreshness,
+  gscRange,
   indexingView,
   latestCwv,
   latestPageSpeed,
@@ -12,7 +14,7 @@ import {
   serializeAudit,
   serializeIssue,
   serializeKeyword,
-  serializeRank,
+  ranksView,
 } from "../seo/read-model";
 import { isUuid, parse, queryOf, readJsonBody, requireSite } from "./route-kit";
 import type { ApiRoute, RouteContext } from "./routes";
@@ -76,9 +78,11 @@ export const SEO_ROUTES: readonly ApiRoute[] = [
     await c.data.seo.deactivateKeyword(id);
     return { id, active: false };
   }),
-  readRoute("/sites/:id/seo/ranks", "Posiciones diarias de las palabras clave en un rango (28 días por defecto).", [], async (c, web) => {
-    const rango = seoRange(parse(seoRangeQuerySchema, queryOf(c.url)), new Date());
-    return { data: (await c.data.seoRanks.list(web.id, rango.from, rango.to)).map(serializeRank), range: rango };
+  readRoute("/sites/:id/seo/ranks", "Posiciones diarias de las palabras clave en un rango (28 días por defecto, 16 meses como máximo). `truncated` avisa si se recortaron filas.", [], async (c, web) => {
+    const ahora = new Date();
+    const rango = seoRange(parse(seoRangeQuerySchema, queryOf(c.url)), ahora);
+    const { rows, truncated, freshness } = await ranksView(c.data, web.id, rango, ahora);
+    return { data: rows, range: rango, truncated, freshness };
   }),
   readRoute("/sites/:id/seo/audits", "Auditorías de una web, las más recientes primero.", [], async (c, web) => ({
     data: (await c.data.seo.listAudits(web.id)).map(serializeAudit),
@@ -97,12 +101,14 @@ export const SEO_ROUTES: readonly ApiRoute[] = [
     return { data: pagina.items.map(serializeIssue), nextCursor: pagina.nextCursor };
   }),
   readRoute("/sites/:id/seo/search-console", "Clics e impresiones de Search Console con las mejores consultas y páginas.", null, async (c, web) => {
-    const rango = seoRange(parse(seoRangeQuerySchema, queryOf(c.url)), new Date());
-    return { data: await searchConsoleView(c.data, web.id, rango), range: rango };
+    const ahora = new Date();
+    const rango = gscRange(parse(seoRangeQuerySchema, queryOf(c.url)), ahora);
+    return { data: await searchConsoleView(c.data, web.id, rango, ahora), range: rango };
   }),
   readRoute("/sites/:id/seo/core-web-vitals", "Core Web Vitals del origen (CrUX) y medidas de laboratorio de PageSpeed.", { field: [], lab: [] }, async (c, web) => {
     const ahora = new Date();
-    return { data: { field: await latestCwv(c.data, web.id, ahora), lab: await latestPageSpeed(c.data, web.id, ahora) } };
+    const field = await latestCwv(c.data, web.id, ahora);
+    return { data: { field, lab: await latestPageSpeed(c.data, web.id, ahora), freshness: await cwvFreshness(c.data, web.id, field, ahora) } };
   }),
   readRoute("/sites/:id/seo/indexacion", "Sitemaps enviados y estado de indexación de las URL con problemas.", { sitemaps: [], inspections: [] }, async (c, web) => ({
     data: await indexingView(c.data, web.id, new Date()),

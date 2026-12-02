@@ -5,6 +5,7 @@ import { SEO_DEFAULT_MONTHLY_BUDGET_USD } from "../../shared/seo";
 import { issueSpendPermit, isIssuedSpendPermit, type SpendPermit } from "../connectors/spend-permit";
 import type { Database } from "../db";
 import { workspaceSetting } from "../db/schema/analytics";
+import { findPgError } from "../db/errors";
 import { seoCostLedger } from "../db/schema/seo";
 import { getLogger } from "../logger";
 import { madridMonthRange } from "./madrid-month";
@@ -18,6 +19,14 @@ export class BudgetExceededError extends Error {
   constructor(readonly detail: { budgetUsd: number; committedUsd: number; requestedUsd: number }) {
     super(`No cabe en el presupuesto mensual de SEO (${detail.budgetUsd} USD): ya comprometidos ${detail.committedUsd}, se pedían ${detail.requestedUsd}.`);
     this.name = "BudgetExceededError";
+  }
+}
+
+/** Ya hay una reserva abierta o confirmada con esa referencia: la llamada ya se reservó o se cobró y no se repite. */
+export class DuplicateReservationError extends Error {
+  constructor(readonly referenceId: string) {
+    super("Ya existe una reserva de gasto viva para esta referencia.");
+    this.name = "DuplicateReservationError";
   }
 }
 
@@ -93,6 +102,11 @@ export function createSeoBudget(deps: SeoBudgetDeps) {
       } catch (error) {
         if (error instanceof BudgetExceededError) {
           log().warn({ evento: "seo.presupuesto.rechazado", workspaceId, siteId: input.siteId, kind: input.kind, referenceId: input.referenceId, ...error.detail }, "Gasto de SEO rechazado por presupuesto");
+        }
+        const pg = findPgError(error);
+        if (pg?.code === "23505" && pg.constraint === "seo_cost_ledger_ref_live_uq") {
+          log().warn({ evento: "seo.presupuesto.reserva_duplicada", workspaceId, siteId: input.siteId, kind: input.kind, referenceId: input.referenceId }, "Segunda reserva de gasto para la misma referencia: se rechaza");
+          throw new DuplicateReservationError(input.referenceId);
         }
         throw error;
       }

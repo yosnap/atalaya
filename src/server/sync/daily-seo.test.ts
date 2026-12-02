@@ -59,4 +59,16 @@ describe("lectura diaria del módulo SEO", () => {
     await runDailyReads(s.workspaceId, base.contexto, async () => undefined, new Date("2026-12-10T10:00:00Z"));
     expect(await s.data.seo.listAudits(s.site.id, 10)).toEqual([]);
   });
+
+  it("el día de las tareas es el de Madrid, no el de UTC", async () => {
+    const s = await seedSpaceWithSite();
+    await s.data.modules.setForWorkspace("seo", true);
+    await s.data.modules.setForSite(s.site.id, "seo", true);
+    const base = buildJobContext();
+    const searchConsole: { day: string }[] = [];
+    const contexto = { ...base.contexto, seo: { enqueueSearchConsole: async (c: { day: string }) => void searchConsole.push(c) } };
+    // 23:30 UTC del 9 de diciembre ya es 00:30 del 10 en Madrid.
+    await runDailyReads(s.workspaceId, contexto, async () => undefined, new Date("2026-12-09T23:30:00Z"));
+    expect(searchConsole.map((c) => c.day)).toEqual(["2026-12-10"]);
+  });
 });

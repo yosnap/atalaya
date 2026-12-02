@@ -1,3 +1,4 @@
+import { dayInZone } from "../../shared/sync-schema";
 import type { TaskSource } from "../../shared/connection-sources";
 import { SeoAuditInProgressError } from "../db/repositories/seo";
 import { madridMonthRange } from "../seo/madrid-month";
@@ -21,7 +22,8 @@ export async function scheduleSeoTasks(web: { workspaceId: string; siteId: strin
   const { logger } = contexto;
   const data = contexto.getData(web.workspaceId);
   const resultado: SeoDailyResult = { bloques: 0, fallidas: 0, escalonadas: 0 };
-  const dia = ahora.toISOString().slice(0, 10);
+  // El día de las tareas es el de Madrid (como el de las posiciones): con una hora diaria de madrugada el día UTC sería el anterior.
+  const dia = dayInZone(ahora, "web:Europe/Madrid");
   const tareas: TaskSource[] = ["crux"];
   try {
     if ((await data.seo.listKeywords(web.siteId)).some((k) => k.active)) tareas.unshift("seo_posiciones");

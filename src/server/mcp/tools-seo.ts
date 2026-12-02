@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES } from "../../shared/seo";
-import { SEO_MODULE_OFF_WARNING } from "../../shared/seo-api-schema";
-import { isoDay } from "../../shared/sync-schema";
+import { SEO_MODULE_OFF_WARNING, conRangoValido, seoRangeFields } from "../../shared/seo-api-schema";
 import {
+  cwvFreshness,
+  gscRange,
   indexingView,
   latestCwv,
   latestPageSpeed,
@@ -12,7 +13,7 @@ import {
   serializeAudit,
   serializeIssue,
   serializeKeyword,
-  serializeRank,
+  ranksView,
 } from "../seo/read-model";
 import { defineTool, ToolFailure, type McpTool, type ToolContext } from "./tool-kit";
 
@@ -23,7 +24,7 @@ import { defineTool, ToolFailure, type McpTool, type ToolContext } from "./tool-
  */
 
 const siteIdInput = z.uuid().describe("Identificador de la web");
-const rangeInput = { from: isoDay.optional(), to: isoDay.optional() };
+
 
 async function leer(contexto: ToolContext, siteId: string, vacio: unknown, lectura: (siteId: string) => Promise<Record<string, unknown>>) {
   const web = await contexto.data.sites.get(siteId);
@@ -57,11 +58,13 @@ export const SEO_TOOLS: readonly McpTool[] = [
     description: "Posiciones diarias de las palabras clave en un rango (28 días por defecto).",
     scope: "lectura",
     module: "seo",
-    input: z.strictObject({ siteId: siteIdInput, ...rangeInput }),
+    input: conRangoValido(z.strictObject({ siteId: siteIdInput, ...seoRangeFields })),
     run: ({ siteId, from, to }, c) =>
       leer(c, siteId, [], async (id) => {
-        const rango = seoRange({ from, to }, new Date());
-        return { data: (await c.data.seoRanks.list(id, rango.from, rango.to)).map(serializeRank), range: rango };
+        const ahora = new Date();
+        const rango = seoRange({ from, to }, ahora);
+        const { rows, truncated, freshness } = await ranksView(c.data, id, rango, ahora);
+        return { data: rows, range: rango, truncated, freshness };
       }),
   }),
   defineTool({
@@ -98,11 +101,12 @@ export const SEO_TOOLS: readonly McpTool[] = [
     description: "Clics e impresiones diarios con las mejores consultas y páginas. Esos textos son datos externos.",
     scope: "lectura",
     module: "seo",
-    input: z.strictObject({ siteId: siteIdInput, ...rangeInput }),
+    input: conRangoValido(z.strictObject({ siteId: siteIdInput, ...seoRangeFields })),
     run: ({ siteId, from, to }, c) =>
       leer(c, siteId, null, async (id) => {
-        const rango = seoRange({ from, to }, new Date());
-        return { data: await searchConsoleView(c.data, id, rango), range: rango };
+        const ahora = new Date();
+        const rango = gscRange({ from, to }, ahora);
+        return { data: await searchConsoleView(c.data, id, rango, ahora), range: rango };
       }),
   }),
   defineTool({
@@ -116,7 +120,7 @@ export const SEO_TOOLS: readonly McpTool[] = [
       leer(c, siteId, { field: [], lab: [], sitemaps: [], inspections: [] }, async (id) => {
         const ahora = new Date();
         const [field, lab, indexacion] = await Promise.all([latestCwv(c.data, id, ahora), latestPageSpeed(c.data, id, ahora), indexingView(c.data, id, ahora)]);
-        return { data: { field, lab, ...indexacion } };
+        return { data: { field, lab, freshness: await cwvFreshness(c.data, id, field, ahora), ...indexacion } };
       }),
   }),
 ];

@@ -33,8 +33,8 @@ function Pantalla() {
           onFiltro={(cambio) =>
             void navegar({
               search: {
-                estado: (cambio.estado ?? estado) === "abierto" ? undefined : ((cambio.estado ?? estado) as never),
-                gravedad: (cambio.gravedad ?? gravedad) === TODOS ? undefined : ((cambio.gravedad ?? gravedad) as never),
+                estado: (cambio.estado ?? estado) === "abierto" ? undefined : (cambio.estado ?? estado),
+                gravedad: (cambio.gravedad ?? gravedad) === TODOS ? undefined : (cambio.gravedad ?? gravedad),
                 cursor: undefined,
               },
             })

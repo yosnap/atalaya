@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { anadirPalabrasClave, quitarPalabraClave, type PalabrasSeoUi } from "@/server/ui/seo-functions";
 import type { SeoLineResult } from "@/shared/seo-schema";
+import { slugsDePalabras } from "@/shared/seo-ui";
 import { EstadoVacio } from "./dato";
+import { Frescura } from "./frescura";
 import { ETIQUETA_DISPOSITIVO, formatearDecimal, formatearDia } from "./formato";
 import { useEscrituraSeo } from "./use-escritura-seo";
 
@@ -57,16 +59,20 @@ function BotonQuitar({ siteId, id, palabra }: { siteId: string; id: string; pala
 }
 
 /** Palabras clave seguidas con su última posición, el cambio y la evolución de la seleccionada. */
-export function PalabrasSeo({ siteId, datos, palabra, onElegir }: { siteId: string; datos: PalabrasSeoUi; palabra: string | undefined; onElegir: (id: string | undefined) => void }) {
+export function PalabrasSeo({ siteId, datos, palabra, onElegir }: { siteId: string; datos: PalabrasSeoUi; palabra: string | undefined; onElegir: (slug: string | undefined) => void }) {
   const porPalabra = new Map<string, { date: string; position: number | null }[]>();
   for (const r of datos.posiciones) porPalabra.set(r.keywordId, [...(porPalabra.get(r.keywordId) ?? []), { date: r.date, position: r.position }]);
   const ordenadas = (id: string) => (porPalabra.get(id) ?? []).sort((a, b) => a.date.localeCompare(b.date));
-  const elegida = datos.palabras.find((p) => p.id === palabra);
+  const slugs = slugsDePalabras(datos.palabras.map((p) => ({ id: p.id, keyword: p.datosExternos.keyword })));
+  const slugDe = (id: string) => slugs.get(id) ?? id;
+  const elegida = datos.palabras.find((p) => slugDe(p.id) === palabra);
   const serie = elegida ? [{ id: "posicion", nombre: "Posición", baseDia: "Europe/Madrid", puntos: ordenadas(elegida.id).map((p) => ({ dia: p.date, valor: p.position })) }] : [];
   const puedeEscribir = datos.puedeGestionar && datos.moduloActivo;
   return (
     <div className="flex flex-col gap-6">
       {puedeEscribir ? <FormularioPalabras siteId={siteId} deshabilitado={false} /> : null}
+      <Frescura fuente="Posiciones" estado={datos.frescura} />
+      {datos.truncado ? <InlineNotice nivel="aviso" title="Se muestran solo parte de las posiciones">El rango tiene más filas de las que caben en pantalla y se han recortado las más antiguas. Los valores más recientes son correctos.</InlineNotice> : null}
       {datos.palabras.length === 0 ? (
         <EstadoVacio titulo="Todavía no sigues ninguna palabra clave">Añade las palabras por las que quieres saber en qué posición sale la web. Máximo {datos.maximoActivas} activas.</EstadoVacio>
       ) : (
@@ -98,7 +104,7 @@ export function PalabrasSeo({ siteId, datos, palabra, onElegir }: { siteId: stri
                       <td className="px-3 py-2 text-right tabular-nums">{cambio === null ? "Sin dato" : cambio === 0 ? "Igual" : cambio > 0 ? `Sube ${formatearDecimal(cambio)}` : `Baja ${formatearDecimal(-cambio)}`}</td>
                       <td className="py-2 pl-3">
                         <div className="flex flex-wrap justify-end gap-2">
-                          <Button variant="secondary" size="sm" aria-pressed={palabra === p.id} aria-label={`Ver la evolución de ${p.datosExternos.keyword}`} onClick={() => onElegir(palabra === p.id ? undefined : p.id)}>Evolución</Button>
+                          <Button variant="secondary" size="sm" aria-pressed={palabra === slugDe(p.id)} aria-label={`Ver la evolución de ${p.datosExternos.keyword}`} onClick={() => onElegir(palabra === slugDe(p.id) ? undefined : slugDe(p.id))}>Evolución</Button>
                           {puedeEscribir ? <BotonQuitar siteId={siteId} id={p.id} palabra={p.datosExternos.keyword} /> : null}
                         </div>
                       </td>
@@ -114,7 +120,7 @@ export function PalabrasSeo({ siteId, datos, palabra, onElegir }: { siteId: stri
         <ChartLine titulo={`Posición de «${elegida.datosExternos.keyword}» (menor es mejor)`} series={serie} altura={220} />
       ) : datos.palabras.length > 0 ? (
         <div className="max-w-sm">
-          <Select aria-label="Elegir palabra clave para ver su evolución" value={palabra ?? null} onValueChange={onElegir} placeholder="Elegir una palabra clave" options={datos.palabras.map((p) => ({ value: p.id, label: p.datosExternos.keyword }))} />
+          <Select aria-label="Elegir palabra clave para ver su evolución" value={palabra ?? null} onValueChange={onElegir} placeholder="Elegir una palabra clave" options={datos.palabras.map((p) => ({ value: slugDe(p.id), label: p.datosExternos.keyword }))} />
         </div>
       ) : null}
     </div>
