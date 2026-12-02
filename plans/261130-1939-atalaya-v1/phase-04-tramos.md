@@ -242,7 +242,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: Playwright; foco devuelto al cerrar el diálogo.
 - Riesgo: bajo. Rollback: `git revert`.
 
-## 18. Interfaz pública: código y vista del informe
+## 18. Interfaz pública: código y vista del informe (hecho)
 
 - Ficheros: `src/routes/informe/`, `src/components/informe-publico/`.
 - Pasos: pantalla del código (`inputMode="numeric"`, `autoComplete="one-time-code"`, etiqueta, error junto al campo), vista con secciones, gráficas Recharts con tabla accesible, frescura por sección, sin marca de Atalaya.

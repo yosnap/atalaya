@@ -24,6 +24,7 @@ import { Route as PanelWebsWebIdRouteRouteImport } from './routes/_panel/webs/$w
 import { Route as PanelWebsNuevaRouteImport } from './routes/_panel/webs/nueva'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
+import { Route as InformeTokenIndexRouteImport } from './routes/informe/$token.index'
 import { Route as InformeTokenAccionRouteImport } from './routes/informe/$token.$accion'
 import { Route as PanelWebsWebIdIndexRouteImport } from './routes/_panel/webs/$webId/index'
 import { Route as PanelWebsWebIdAlertasRouteImport } from './routes/_panel/webs/$webId/alertas'
@@ -131,6 +132,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
   id: '/api/v1/$',
   path: '/api/v1/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InformeTokenIndexRoute = InformeTokenIndexRouteImport.update({
+  id: '/informe/$token/',
+  path: '/informe/$token/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InformeTokenAccionRoute = InformeTokenAccionRouteImport.update({
@@ -335,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/claves-de-api/': typeof PanelClavesDeApiIndexRoute
   '/integraciones/': typeof PanelIntegracionesIndexRoute
   '/webs/': typeof PanelWebsIndexRoute
+  '/informe/$token/': typeof InformeTokenIndexRoute
   '/webs/$webId/campanas': typeof PanelWebsWebIdCampanasRouteRouteWithChildren
   '/webs/$webId/informes': typeof PanelWebsWebIdInformesRouteRouteWithChildren
   '/webs/$webId/seo': typeof PanelWebsWebIdSeoRouteRouteWithChildren
@@ -381,6 +388,7 @@ export interface FileRoutesByTo {
   '/claves-de-api': typeof PanelClavesDeApiIndexRoute
   '/integraciones': typeof PanelIntegracionesIndexRoute
   '/webs': typeof PanelWebsIndexRoute
+  '/informe/$token': typeof InformeTokenIndexRoute
   '/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
   '/webs/$webId/anotaciones': typeof PanelWebsWebIdAnotacionesRoute
@@ -428,6 +436,7 @@ export interface FileRoutesById {
   '/_panel/claves-de-api/': typeof PanelClavesDeApiIndexRoute
   '/_panel/integraciones/': typeof PanelIntegracionesIndexRoute
   '/_panel/webs/': typeof PanelWebsIndexRoute
+  '/informe/$token/': typeof InformeTokenIndexRoute
   '/_panel/webs/$webId/campanas': typeof PanelWebsWebIdCampanasRouteRouteWithChildren
   '/_panel/webs/$webId/informes': typeof PanelWebsWebIdInformesRouteRouteWithChildren
   '/_panel/webs/$webId/seo': typeof PanelWebsWebIdSeoRouteRouteWithChildren
@@ -478,6 +487,7 @@ export interface FileRouteTypes {
     | '/claves-de-api/'
     | '/integraciones/'
     | '/webs/'
+    | '/informe/$token/'
     | '/webs/$webId/campanas'
     | '/webs/$webId/informes'
     | '/webs/$webId/seo'
@@ -524,6 +534,7 @@ export interface FileRouteTypes {
     | '/claves-de-api'
     | '/integraciones'
     | '/webs'
+    | '/informe/$token'
     | '/webs/$webId/alertas'
     | '/webs/$webId/analiticas'
     | '/webs/$webId/anotaciones'
@@ -570,6 +581,7 @@ export interface FileRouteTypes {
     | '/_panel/claves-de-api/'
     | '/_panel/integraciones/'
     | '/_panel/webs/'
+    | '/informe/$token/'
     | '/_panel/webs/$webId/campanas'
     | '/_panel/webs/$webId/informes'
     | '/_panel/webs/$webId/seo'
@@ -611,6 +623,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
   InformeTokenAccionRoute: typeof InformeTokenAccionRoute
+  InformeTokenIndexRoute: typeof InformeTokenIndexRoute
   ApiConexionesGoogleAdsCallbackRoute: typeof ApiConexionesGoogleAdsCallbackRoute
   ApiConexionesGoogleAdsIniciarRoute: typeof ApiConexionesGoogleAdsIniciarRoute
   ApiConexionesGoogleCallbackRoute: typeof ApiConexionesGoogleCallbackRoute
@@ -724,6 +737,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/$'
       fullPath: '/api/v1/$'
       preLoaderRoute: typeof ApiV1SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/informe/$token/': {
+      id: '/informe/$token/'
+      path: '/informe/$token'
+      fullPath: '/informe/$token/'
+      preLoaderRoute: typeof InformeTokenIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/informe/$token/$accion': {
@@ -1098,6 +1118,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,
   InformeTokenAccionRoute: InformeTokenAccionRoute,
+  InformeTokenIndexRoute: InformeTokenIndexRoute,
   ApiConexionesGoogleAdsCallbackRoute: ApiConexionesGoogleAdsCallbackRoute,
   ApiConexionesGoogleAdsIniciarRoute: ApiConexionesGoogleAdsIniciarRoute,
   ApiConexionesGoogleCallbackRoute: ApiConexionesGoogleCallbackRoute,

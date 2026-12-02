@@ -28,3 +28,13 @@ export function reportHeaders(config: { production: boolean } = { production: fa
 }
 
 export const isReportPath = (pathname: string): boolean => pathname === "/informe" || pathname.startsWith("/informe/");
+
+/**
+ * CSP del documento HTML de la página pública. El arranque de la aplicación en el servidor deja scripts en línea
+ * para hidratar la página, así que aquí `script-src` los admite; sigue sin ningún origen de terceros ni marcos.
+ */
+export const REPORT_PAGE_CSP = REPORT_CSP.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'");
+
+export function reportPageHeaders(config: { production: boolean } = { production: false }): Record<string, string> {
+  return { ...reportHeaders(config), "content-security-policy": REPORT_PAGE_CSP };
+}
