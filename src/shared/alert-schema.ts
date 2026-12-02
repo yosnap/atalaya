@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AD_PLATFORMS } from "./campaigns";
 import { CONNECTION_SOURCES } from "./connection-sources";
 import { isoDay } from "./sync-schema";
 
@@ -7,7 +8,7 @@ import { isoDay } from "./sync-schema";
  * lo usarán la API REST y las herramientas MCP. Las alertas no llevan texto libre: llevan códigos y valores.
  */
 
-export const ALERT_RULE_KINDS = ["umbral", "variacion", "meta", "fuente_desfasada", "zona_horaria"] as const;
+export const ALERT_RULE_KINDS = ["umbral", "variacion", "meta", "fuente_desfasada", "zona_horaria", "token_por_caducar"] as const;
 export type AlertRuleKind = (typeof ALERT_RULE_KINDS)[number];
 /** Tipos que crea la persona usuaria; los demás son reglas incorporadas o nacen de un objetivo. */
 export const USER_RULE_KINDS = ["umbral", "variacion"] as const;
@@ -38,7 +39,7 @@ export const ANNOTATION_STATES = ["activa", "archivada"] as const;
 export const MAX_ANNOTATION_LENGTH = 500;
 
 /** Códigos de los eventos de alerta: el servidor nunca compone frases con texto externo. */
-export const ALERT_CODES = ["umbral_superado", "umbral_no_alcanzado", "variacion_sube", "variacion_baja", "objetivo_no_cumplido", "fuente_desfasada", "zona_horaria_cambiada"] as const;
+export const ALERT_CODES = ["umbral_superado", "umbral_no_alcanzado", "variacion_sube", "variacion_baja", "objetivo_no_cumplido", "fuente_desfasada", "zona_horaria_cambiada", "token_por_caducar"] as const;
 export type AlertCode = (typeof ALERT_CODES)[number];
 
 /** Reglas incorporadas que se crean con cada web: fuente desfasada por fuente de métricas y cambio de zona horaria de GA4. */
@@ -46,6 +47,9 @@ export const BUILTIN_RULES = [
   ...["ga4", "search_console", "cloudflare", "clarity"].map((source) => ({ kind: "fuente_desfasada" as const, source })),
   { kind: "zona_horaria" as const, source: "ga4" },
 ] as const;
+
+/** Regla incorporada por plataforma de anuncios: se crea al ligar la cuenta a la web. */
+export const TOKEN_RULE_KIND = "token_por_caducar" as const;
 
 /** Las reglas de métricas solo leen fuentes de métricas (las tareas no escriben `metric_daily`). */
 export const ALERT_SOURCES = CONNECTION_SOURCES.filter((fuente) => fuente !== "gtm");
@@ -55,14 +59,27 @@ export const metricNameSchema = z.string().trim().regex(/^[a-z][a-z0-9_]{1,63}$/
 
 const numeroFinito = z.number({ error: "Debe ser un número" }).finite("Debe ser un número finito").refine((n) => Math.abs(n) < 1e15, "El valor es demasiado grande");
 
-export const umbralInputSchema = z.strictObject({
-  kind: z.literal("umbral"),
-  siteId: z.uuid(),
-  source: alertSourceSchema,
-  metric: metricNameSchema,
-  operator: z.enum(THRESHOLD_OPERATORS),
-  threshold: numeroFinito,
-});
+/** Métricas derivadas por campaña que admite una regla de umbral con `campaignId`. */
+export const CAMPAIGN_RULE_METRICS = ["gasto", "cpa"] as const;
+/** Días de antelación con los que avisa la regla incorporada `token_por_caducar`. */
+export const TOKEN_EXPIRY_WARNING_DAYS = 7;
+const esPlataforma = (fuente: string) => (AD_PLATFORMS as readonly string[]).includes(fuente);
+
+export const umbralInputSchema = z
+  .strictObject({
+    kind: z.literal("umbral"),
+    siteId: z.uuid(),
+    source: alertSourceSchema,
+    metric: metricNameSchema,
+    operator: z.enum(THRESHOLD_OPERATORS),
+    threshold: numeroFinito,
+    /** Campaña a la que se limita la regla (`ad_campaign.id`); solo con una plataforma de anuncios. */
+    campaignId: z.uuid().optional(),
+  })
+  .refine((r) => r.campaignId === undefined || (esPlataforma(r.source) && (CAMPAIGN_RULE_METRICS as readonly string[]).includes(r.metric)), {
+    message: `Una regla por campaña usa una plataforma de anuncios y la métrica ${CAMPAIGN_RULE_METRICS.join(" o ")}.`,
+    path: ["campaignId"],
+  });
 
 export const variacionInputSchema = z.strictObject({
   kind: z.literal("variacion"),

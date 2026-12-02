@@ -50,6 +50,7 @@ Si falta una obligatoria, el arranque aborta y nombra la variable, sin mostrar v
 - `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`: opcionales, se definen las dos o ninguna.
 - `GOOGLE_READ_CLIENT_ID` y `GOOGLE_READ_CLIENT_SECRET`: opcionales, cliente de la lectura de analíticas (ver «Conexión de Google para analíticas»).
 - `GOOGLE_PUBLIC_DATA_API_KEY`: opcional, clave de API de Google para CrUX y PageSpeed (Core Web Vitals del módulo SEO). Sin ella esas dos fuentes quedan desactivadas y no se hace ninguna petición.
+- `GOOGLE_ADS_DEVELOPER_TOKEN`, `GOOGLE_ADS_LOGIN_CUSTOMER_ID`, `META_APP_ID`, `META_APP_SECRET`, `TIKTOK_APP_ID` y `TIKTOK_APP_SECRET`: opcionales, para las cuentas de anuncios del módulo `campanas` (ver «Anuncios: Google Ads, Meta y TikTok»). Cada plataforma se activa solo con las suyas.
 
 ### Proxies de confianza
 
@@ -85,6 +86,22 @@ La lectura de Google Analytics (GA4), Tag Manager y Search Console usa OAuth en 
 5. Para publicarla, Google pide una página principal y una política de privacidad en un dominio propio, verificado en Google. La política se publica en el dominio de Atalaya antes de pedir esa publicación.
 
 Con las variables definidas, conecta cada web desde su ficha, en «Conexiones», con el módulo `analiticas` encendido (ver «Módulos»).
+
+### Anuncios: Google Ads, Meta y TikTok
+
+El módulo `campanas` lee cuentas de anuncios en solo lectura. Cada plataforma se activa solo con sus variables; sin ellas aparece como desactivada y la interfaz indica qué falta. Cada web tiene como máximo una cuenta por plataforma, y una cuenta no se reparte entre webs. Las versiones de API y los límites están en [`docs/campanas-apis.md`](docs/campanas-apis.md).
+
+| Plataforma | Variables | Redirección autorizada |
+|---|---|---|
+| Google Ads | `GOOGLE_ADS_DEVELOPER_TOKEN` (obligatoria) y, opcional, `GOOGLE_ADS_LOGIN_CUSTOMER_ID` (cuenta gestora) | `<BETTER_AUTH_URL>/api/conexiones/google-ads/callback` |
+| Meta Ads | `META_APP_ID` y `META_APP_SECRET` | Ninguna: el token se pega en Conexiones |
+| TikTok Ads | `TIKTOK_APP_ID` y `TIKTOK_APP_SECRET` | `<BETTER_AUTH_URL>/api/conexiones/tiktok/callback` |
+
+- **Google Ads**: usa el cliente OAuth de lectura de Google (`GOOGLE_READ_*` o, si faltan, `GOOGLE_CLIENT_*`). Añade la URI de Google Ads a ese mismo cliente, junto a la de analíticas, sin quitar la de analíticas. Pide solo el alcance `adwords`, con consentimiento incremental aparte de GA4, GTM y Search Console. Conecta la cuenta desde Conexiones de la web o desde Campañas > Cuentas. El token de desarrollador necesita aprobación de Google: sin ella, la lectura falla con `DEVELOPER_TOKEN_NOT_APPROVED`. Con el proyecto sin verificar y en modo de prueba, Google caduca el token de renovación a los 7 días; Atalaya lo avisa en la interfaz.
+- **Meta Ads**: aplicación con la Marketing API. Pega en Conexiones un token de usuario del sistema del Business Manager con el permiso `ads_read`. Atalaya lo valida con `debug_token` y no lo vuelve a mostrar. Si el token trae `ads_management`, se acepta con un aviso de mínimo privilegio.
+- **TikTok Ads**: aplicación de TikTok for Business. Conecta la cuenta desde Conexiones con la redirección indicada arriba. El código de permiso insuficiente (40001) aún no está confirmado con una cuenta real.
+- **Conversiones de Meta**: cuentan como conversión todas las acciones que informa la cuenta en `actions`, no solo las de compra (decisión del 02/12/2026). La interfaz de Meta lo indica. La lista exacta de tipos de acción sigue pendiente de contrastar con una cuenta real.
+- **Tipos de cambio**: los importes se guardan en su moneda original. Para los totales se convierten a EUR con el tipo diario del Banco Central Europeo, sin credenciales. En fines de semana y festivos se usa el último tipo publicado, con una antigüedad máxima de 7 días, y se marca como «Tipo del <fecha>». Si no hay tipo válido, la cifra sale como «Sin convertir» y no se suma.
 
 ## Acceso y sesión
 
@@ -321,3 +338,4 @@ Pendiente en Coolify, a cargo de Paulo (no se ha tocado ningún servidor): hoy n
   GROUP BY workspace_id, reference_id
   HAVING count(*) > 1;
   ```
+- Las migraciones `0013` a `0016` añaden el módulo de campañas: cuentas publicitarias, campañas y tipos de cambio (0013), la base de día de Google Ads en la conexión (0014), las alertas por campaña y de caducidad de token (0015) y el identificador del proveedor para reconectar Meta y TikTok sin duplicar cuentas (0016). Ninguna borra tablas, columnas ni filas; 0013, 0014 y 0015 sustituyen restricciones `CHECK` y 0016 añade una columna nueva con índice parcial. Antes de aplicarlas en producción, haz una copia con `pg_dump` y confirma el paso explícitamente. Las conexiones de Meta y TikTok que existieran antes de `0016` no tienen identificador del proveedor: hay que volver a vincularlas.

@@ -30,6 +30,12 @@ export const ORGANIC_LANDING_METRICS = [
   { metric: "ingresos", api: "totalRevenue" },
 ] as const;
 
+/** Dimensión con el tráfico por fuente, medio y campaña de GA4, para cruzarlo con las campañas de anuncios. */
+export const CAMPAIGN_TRAFFIC_DIMENSION = "campana_ga4";
+export const CAMPAIGN_TRAFFIC_SEPARATOR = "|";
+/** Métricas del cruce con campañas: sesiones, conversiones (eventos clave) e ingresos. */
+export const CAMPAIGN_TRAFFIC_METRICS = ORGANIC_LANDING_METRICS;
+
 export interface Ga4Query {
   dateRanges: { startDate: string; endDate: string }[];
   dimensions?: { name: string }[];
@@ -64,6 +70,17 @@ export function organicLandingQuery(day: string, topN: number): Ga4Query {
     dimensions: [{ name: "landingPagePlusQueryString" }],
     dimensionFilter: { filter: { fieldName: "sessionDefaultChannelGroup", stringFilter: { matchType: "EXACT", value: ORGANIC_CHANNEL } } },
     metrics: ORGANIC_LANDING_METRICS.map((m) => ({ name: m.api })),
+    orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
+    limit: String(topN),
+  };
+}
+
+/** Las `topN` combinaciones de fuente, medio y campaña con más sesiones en el día. */
+export function campaignTrafficQuery(day: string, topN: number): Ga4Query {
+  return {
+    dateRanges: [{ startDate: day, endDate: day }],
+    dimensions: [{ name: "sessionSource" }, { name: "sessionMedium" }, { name: "sessionCampaignName" }],
+    metrics: CAMPAIGN_TRAFFIC_METRICS.map((m) => ({ name: m.api })),
     orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
     limit: String(topN),
   };

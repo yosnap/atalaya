@@ -1,0 +1,10 @@
+{
+  "_fuente": "https://business-api.tiktok.com/portal/docs/return-codes-appendix/v1.3",
+  "_fecha": "2026-12-02",
+  "cuerpo": {
+    "code": 40001,
+    "message": "No permission to operate the advertiser (codigo sin verificar).",
+    "request_id": "ejemplo",
+    "data": {}
+  }
+}

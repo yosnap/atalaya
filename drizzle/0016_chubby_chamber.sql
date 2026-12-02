@@ -1,0 +1,2 @@
+ALTER TABLE "provider_account" ADD COLUMN "external_id" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "provider_account_external_uq" ON "provider_account" USING btree ("workspace_id","provider","external_id") WHERE "provider_account"."external_id" is not null;

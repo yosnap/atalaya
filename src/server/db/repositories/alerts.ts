@@ -11,6 +11,7 @@ import {
 import type { Database } from "../connection";
 import { SiteNotFoundError, findPgError } from "../errors";
 import { alertEvent, alertRule, annotation, goal } from "../schema/alerts";
+import { adAccount, adCampaign } from "../schema/campaigns";
 
 export type Goal = typeof goal.$inferSelect;
 export type AlertRule = typeof alertRule.$inferSelect;
@@ -42,6 +43,13 @@ export class ArchivedGoalRuleError extends Error {
 function translate(error: unknown): never {
   if (findPgError(error)?.code === "23503") throw new SiteNotFoundError();
   throw error;
+}
+
+export class CampaignRuleError extends Error {
+  constructor() {
+    super("La campaña no pertenece a la cuenta de anuncios de esta web y plataforma.");
+    this.name = "CampaignRuleError";
+  }
 }
 
 export type ApplyResult = "evento_creado" | "evento_resuelto" | "sin_cambios" | "regla_inactiva";
@@ -98,11 +106,32 @@ export function createAlertsRepository(db: Database, workspaceId: string) {
         const datos = alertRuleInputSchema.parse(input);
         const valores =
           datos.kind === "umbral"
-            ? { kind: datos.kind, source: datos.source, metric: datos.metric, operator: datos.operator, threshold: datos.threshold }
+            ? { kind: datos.kind, source: datos.source, metric: datos.metric, operator: datos.operator, threshold: datos.threshold, campaignId: datos.campaignId ?? null }
             : { kind: datos.kind, source: datos.source, metric: datos.metric, direction: datos.direction, percent: datos.percent, windowDays: datos.windowDays };
+        if (datos.kind === "umbral" && datos.campaignId) {
+          // La campaña debe colgar de la cuenta de anuncios ligada a esta web, en la plataforma de la regla.
+          const [campana] = await db
+            .select({ id: adCampaign.id })
+            .from(adCampaign)
+            .innerJoin(adAccount, and(eq(adAccount.id, adCampaign.adAccountId), eq(adAccount.workspaceId, adCampaign.workspaceId)))
+            .where(and(eq(adCampaign.workspaceId, workspaceId), eq(adCampaign.id, datos.campaignId), eq(adAccount.siteId, datos.siteId), eq(adAccount.platform, datos.source)));
+          if (!campana) throw new CampaignRuleError();
+        }
         try {
           const [creada] = await db.insert(alertRule).values({ ...valores, workspaceId, siteId: datos.siteId }).returning();
           return creada!;
+        } catch (error) {
+          return translate(error);
+        }
+      },
+
+      /** Crea la regla incorporada `token_por_caducar` de una plataforma de anuncios si la web aún no la tiene. */
+      async ensureTokenRule(siteId: string, source: string): Promise<void> {
+        try {
+          await db
+            .insert(alertRule)
+            .values({ workspaceId, siteId, kind: "token_por_caducar", source, builtin: true })
+            .onConflictDoNothing({ target: [alertRule.siteId, alertRule.kind, alertRule.source], where: sql`${alertRule.builtin}` });
         } catch (error) {
           return translate(error);
         }

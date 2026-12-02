@@ -13,7 +13,7 @@ import { CloudflareError } from "../sources/cloudflare/zones";
 import { GoogleResourceError } from "../sources/google/resources";
 import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "../db";
 import { ConnectionNotFoundError, ProviderAccountNotFoundError } from "../db/errors";
-import { AlertItemNotFoundError, ArchivedGoalRuleError, BuiltinRuleError } from "../db/repositories/alerts";
+import { AlertItemNotFoundError, ArchivedGoalRuleError, BuiltinRuleError, CampaignRuleError } from "../db/repositories/alerts";
 import { fieldsFromZod } from "../http/api-error";
 import type { ErrorUi } from "../../shared/ui-contract";
 
@@ -62,6 +62,22 @@ export class SeoModuloApagadoError extends Error {
   constructor() {
     super("El módulo SEO está apagado.");
     this.name = "SeoModuloApagadoError";
+  }
+}
+
+/** El rol del usuario no permite cambiar las alertas de campañas. */
+export class CampanasPermissionError extends Error {
+  constructor() {
+    super("Solo el propietario y los administradores pueden cambiar las alertas de campañas.");
+    this.name = "CampanasPermissionError";
+  }
+}
+
+/** El módulo de campañas está apagado en la web: las lecturas salen vacías y no se escribe nada. */
+export class CampanasModuloApagadoError extends Error {
+  constructor() {
+    super("El módulo de campañas está apagado.");
+    this.name = "CampanasModuloApagadoError";
   }
 }
 
@@ -145,6 +161,15 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof SeoModuloApagadoError) {
     return { nivel: "warn", error: { code: "validacion", message: "El módulo SEO está apagado en esta web. Actívalo para guardar cambios." } };
+  }
+  if (error instanceof CampanasPermissionError) {
+    return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden cambiar las alertas de campañas." } };
+  }
+  if (error instanceof CampanasModuloApagadoError) {
+    return { nivel: "warn", error: { code: "validacion", message: "El módulo de campañas está apagado en esta web. Actívalo para guardar cambios." } };
+  }
+  if (error instanceof CampaignRuleError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message, fields: { campaignId: [error.message] } } };
   }
   if (error instanceof SeoKeywordLimitError || error instanceof SeoKeywordInvalidError || error instanceof SeoAuditInProgressError || error instanceof BudgetExceededError) {
     return { nivel: "warn", error: { code: "validacion", message: error instanceof BudgetExceededError ? "Este mes ya no queda presupuesto de DataForSEO para esa operación. Sube el presupuesto en Integraciones o espera al mes que viene." : error.message } };

@@ -1,0 +1,17 @@
+{
+  "_fuente": "https://business-api.tiktok.com/portal/docs?id=1738864915188737 (reporte integrado, v1.3; ejemplo reconstruido de la referencia, sin verificar en el portal)",
+  "_fecha": "2026-12-02",
+  "cuerpo": {
+    "code": 0,
+    "message": "OK",
+    "request_id": "ejemplo",
+    "data": {
+      "list": [
+        {
+          "advertiser_id": "7000000000001",
+          "advertiser_name": "Anunciante de ejemplo"
+        }
+      ]
+    }
+  }
+}

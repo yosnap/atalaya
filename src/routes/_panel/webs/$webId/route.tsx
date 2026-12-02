@@ -55,6 +55,9 @@ function FichaLayout() {
             <Link to="/webs/$webId/seo" params={{ webId }} className={PESTANA}>
               SEO
             </Link>
+            <Link to="/webs/$webId/campanas" params={{ webId }} search={{ rango: undefined, orden: undefined, pagina: undefined }} className={PESTANA}>
+              Campañas
+            </Link>
             <Link to="/webs/$webId/objetivos" params={{ webId }} className={PESTANA}>
               Objetivos
             </Link>

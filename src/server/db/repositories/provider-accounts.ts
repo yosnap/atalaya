@@ -18,6 +18,8 @@ const publicColumns = {
   enabled: providerAccount.enabled,
   scopesGranted: providerAccount.scopesGranted,
   accountEmail: providerAccount.accountEmail,
+  externalId: providerAccount.externalId,
+  tokenExpiresAt: providerAccount.tokenExpiresAt,
   createdBy: providerAccount.createdBy,
   hasCredentials: sql<boolean>`${providerAccount.credentialsEncrypted} is not null`,
   createdAt: providerAccount.createdAt,
@@ -33,6 +35,10 @@ export interface ProviderAccountSummary {
   enabled: boolean;
   scopesGranted: string[];
   accountEmail: string | null;
+  /** Identificador estable en el proveedor; nulo si no se conoce. */
+  externalId: string | null;
+  /** Caducidad del token de acceso; nula si no caduca o no se conoce. */
+  tokenExpiresAt: Date | null;
   createdBy: string | null;
   hasCredentials: boolean;
   createdAt: Date;
@@ -44,6 +50,8 @@ const entrada = z.strictObject({
   label: z.string().trim().min(1).max(200),
   scopesGranted: z.array(z.string().min(1).max(300)).max(50).optional(),
   accountEmail: z.string().trim().max(320).optional(),
+  externalId: z.string().trim().min(1).max(200).optional(),
+  tokenExpiresAt: z.date().nullable().optional(),
   createdBy: z.string().min(1).optional(),
 });
 
@@ -61,6 +69,15 @@ export function createProviderAccountsRepository(db: Database, workspaceId: stri
         .values({ id, workspaceId, ...valido, credentialsEncrypted: sellado })
         .returning(publicColumns);
       return fila as ProviderAccountSummary;
+    },
+
+    /** Cuenta del proveedor con ese identificador estable; nunca se identifica por la etiqueta, que edita el usuario. */
+    async findByExternalId(provider: Provider, externalId: string): Promise<ProviderAccountSummary | undefined> {
+      const [fila] = await db
+        .select(publicColumns)
+        .from(providerAccount)
+        .where(and(eq(providerAccount.workspaceId, workspaceId), eq(providerAccount.provider, provider), eq(providerAccount.externalId, externalId)));
+      return fila as ProviderAccountSummary | undefined;
     },
 
     async get(id: string): Promise<ProviderAccountSummary | undefined> {
@@ -100,9 +117,10 @@ export function createProviderAccountsRepository(db: Database, workspaceId: stri
     },
 
     /** Vuelve a dejar la cuenta activa con los alcances concedidos; las credenciales solo cambian si llegan nuevas. */
-    async reconnect(id: string, datos: { credentials?: string; scopesGranted: string[]; accountEmail?: string }): Promise<void> {
+    async reconnect(id: string, datos: { credentials?: string; scopesGranted: string[]; accountEmail?: string; tokenExpiresAt?: Date | null }): Promise<void> {
       const cambios: Partial<typeof providerAccount.$inferInsert> = { status: "activa", scopesGranted: datos.scopesGranted };
       if (datos.accountEmail !== undefined) cambios.accountEmail = datos.accountEmail;
+      if (datos.tokenExpiresAt !== undefined) cambios.tokenExpiresAt = datos.tokenExpiresAt;
       if (datos.credentials) {
         cambios.credentialsEncrypted = encryptCredentials(datos.credentials, { tipo: "cuenta", workspaceId, accountId: id }, keyring());
       }
@@ -132,6 +150,11 @@ export function createProviderAccountsRepository(db: Database, workspaceId: stri
         .where(and(scope(id), eq(providerAccount.status, "activa")))
         .returning({ id: providerAccount.id });
       return filas.length > 0;
+    },
+
+    async setTokenExpiry(id: string, tokenExpiresAt: Date | null): Promise<void> {
+      const filas = await db.update(providerAccount).set({ tokenExpiresAt }).where(scope(id)).returning({ id: providerAccount.id });
+      if (filas.length === 0) throw new ProviderAccountNotFoundError();
     },
 
     async setStatus(id: string, status: ProviderAccountStatus): Promise<void> {

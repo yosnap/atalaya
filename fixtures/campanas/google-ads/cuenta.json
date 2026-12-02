@@ -1,0 +1,19 @@
+{
+  "_fuente": "https://developers.google.com/google-ads/api/rest/reference/rest/v26/customers.googleAds/searchStream",
+  "_fecha": "2026-12-02",
+  "cuerpo": [
+    {
+      "results": [
+        {
+          "customer": {
+            "id": "1234567890",
+            "currencyCode": "EUR",
+            "timeZone": "Europe/Madrid",
+            "descriptiveName": "Cuenta de ejemplo"
+          }
+        }
+      ],
+      "requestId": "ejemplo-3"
+    }
+  ]
+}

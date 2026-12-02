@@ -60,6 +60,11 @@ export const PERMISOS_WEB: MapaDePermisos = {
   seo_audit: ["SELECT", "INSERT"],
   seo_issue: ["SELECT"],
   seo_cost_ledger: ["SELECT"],
+  // Campañas: la web descubre y liga cuentas; las campañas y los tipos de cambio los escribe el trabajador.
+  // Las cuentas se retiran con `status`, nunca se borran.
+  ad_account: ["SELECT", "INSERT", "UPDATE"],
+  ad_campaign: ["SELECT"],
+  fx_rate_daily: ["SELECT"],
 };
 
 export const PERMISOS_TRABAJADOR: MapaDePermisos = {
@@ -91,6 +96,9 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   seo_audit: ["SELECT", "INSERT", "UPDATE"],
   seo_issue: ["SELECT", "INSERT", "UPDATE"],
   seo_cost_ledger: ["SELECT", "INSERT", "UPDATE"],
+  ad_account: ["SELECT", "UPDATE"],
+  ad_campaign: ["SELECT", "INSERT", "UPDATE"],
+  fx_rate_daily: ["SELECT", "INSERT"],
 };
 
 /** Tablas del esquema `public` que ningún rol de ejecución puede tocar. */

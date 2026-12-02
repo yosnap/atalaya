@@ -14,6 +14,7 @@ import type { createGtmAuditor } from "../sources/gtm/reader";
 import type { BrowserRunner } from "../sources/tag-check/browser-runner";
 import { runTagCheckTask } from "../sources/tag-check/job";
 import { runRanksTask } from "../sources/dataforseo/ranks-job";
+import { runFxRatesTask } from "../sources/fx/job";
 import { runAuditJob, runCruxTask, runSeoSearchConsole } from "../seo/seo-tasks";
 import type { GscSeoDeps } from "../sources/search-console/seo-client";
 import { QUEUE_NAMES } from "./queues";
@@ -137,13 +138,13 @@ export const auditarGtmJob = defineJob({
 });
 
 /**
- * Evaluación de las reglas de alerta de una web tras una lectura. Solo lee la base de datos (módulo `analiticas`):
+ * Evaluación de las reglas de alerta de una web tras una lectura. Solo lee la base de datos:
  * no sale a la red. `trigger` distingue evaluaciones seguidas para que la deduplicación no se coma una lectura posterior.
  */
 export const evaluarAlertasJob = defineJob({
   queue: QUEUE_NAMES.evaluarAlertas,
   schema: z.object({ workspaceId, siteId: z.uuid(), trigger: z.string().trim().min(1).max(80) }).strict(),
-  module: "analiticas",
+  // Sin puerta de módulo: cada regla comprueba el suyo (analíticas o campañas) y se salta si está apagado.
   dedupeKey: (c) => [c.workspaceId, c.siteId, c.trigger].join(":"),
   options: () => ({ expireInSeconds: 300 }),
   run: async (carga, { getData, logger }) => {
@@ -176,6 +177,19 @@ export const cruxJob = defineJob({
   options: () => ({ expireInSeconds: 900 }),
   onDiscard: descartarSeo,
   run: (carga, contexto) => runCruxTask(carga, contexto),
+});
+
+/** Tipos de cambio del BCE para convertir el gasto de las cuentas que no están en euros (módulo `campanas`). */
+export const tiposCambioJob = defineJob({
+  queue: QUEUE_NAMES.tiposCambio,
+  schema: taskPayloadSchema,
+  module: "campanas",
+  dedupeKey: taskDedupeKey("tipos_cambio"),
+  options: () => ({ expireInSeconds: 900 }),
+  onDiscard: async (c, { getData }, causa) => {
+    await getData(c.workspaceId).syncJobs.markFailed(c.syncJobId, `descartado_${causa.replace(/-/g, "_")}`, "El módulo de campañas estaba apagado al empezar.");
+  },
+  run: runFxRatesTask,
 });
 
 /** Sitemaps e inspección de URL de Search Console para SEO. Uno por web y día. */
@@ -223,6 +237,7 @@ export const JOBS: readonly JobDefinition[] = [
   evaluarAlertasJob,
   seoPosicionesJob,
   cruxJob,
+  tiposCambioJob,
   seoSearchConsoleJob,
   seoAuditoriaLanzarJob,
   seoAuditoriaSondearJob,

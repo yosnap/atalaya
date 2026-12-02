@@ -1,0 +1,10 @@
+{
+  "_fuente": "https://developers.google.com/google-ads/api/rest/reference/rest/v26/customers/listAccessibleCustomers",
+  "_fecha": "2026-12-02",
+  "cuerpo": {
+    "resourceNames": [
+      "customers/1234567890",
+      "customers/9876543210"
+    ]
+  }
+}

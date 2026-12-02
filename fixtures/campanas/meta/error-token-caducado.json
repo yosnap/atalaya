@@ -1,0 +1,13 @@
+{
+  "_fuente": "https://developers.facebook.com/docs/graph-api/guides/error-handling",
+  "_fecha": "2026-12-02",
+  "cuerpo": {
+    "error": {
+      "message": "Mensaje de ejemplo de la plataforma.",
+      "type": "OAuthException",
+      "code": 190,
+      "error_subcode": 463,
+      "fbtrace_id": "ejemplo"
+    }
+  }
+}

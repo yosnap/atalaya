@@ -21,9 +21,21 @@ export class AuthExpiredError extends SourceError {
 export class QuotaExceededError extends SourceError {
   readonly code = "cuota_agotada";
 }
+/** La credencial es válida pero no tiene permiso para el recurso (p. ej. token de desarrollador sin aprobar): no se reintenta. */
+export class PermissionDeniedError extends SourceError {
+  readonly code = "permiso_denegado";
+}
+/** La plataforma rechazó la petición por su contenido: repetirla igual no lo arregla. */
+export class RequestRejectedError extends SourceError {
+  readonly code = "peticion_rechazada";
+}
 /** Fallo pasajero (red, 5xx, tiempo): reintentable. */
 export class TransientError extends SourceError {
   readonly code = "transitorio";
+}
+/** El informe tiene más páginas de las que se leen: nunca se guarda un día con datos parciales. Reintentable. */
+export class IncompleteReportError extends SourceError {
+  readonly code = "informe_incompleto";
 }
 /** El recurso (propiedad, sitio, zona) ya no existe o no es accesible. */
 export class NotFoundError extends SourceError {

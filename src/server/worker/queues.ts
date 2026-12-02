@@ -10,6 +10,7 @@ export const QUEUE_NAMES = {
   evaluarAlertas: "evaluar-alertas",
   seoPosiciones: "seo-posiciones",
   crux: "crux",
+  tiposCambio: "tipos-cambio",
   seoSearchConsole: "seo-search-console",
   seoAuditoriaLanzar: "seo-auditoria-lanzar",
   seoAuditoriaSondear: "seo-auditoria-sondear",

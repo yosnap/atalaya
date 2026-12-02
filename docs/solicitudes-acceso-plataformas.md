@@ -120,6 +120,18 @@ Plazo: **sin verificar**.
 
 El estado de cada solicitud se anota en «Seguimiento» de la fase.
 
+## Estado y ajustes para la fase 3 (02/12/2026)
+
+Decisiones de Paulo del 02/12/2026 que cambian lo que hay que pedir. Los requisitos de arriba se consultaron el 01/12/2026 y no se han vuelto a comprobar: se revisan al enviar cada solicitud.
+
+| Plataforma | Qué hace falta ahora | Estado |
+|---|---|---|
+| Google Ads | Token de desarrollador (Explorer o Basic), cuenta de administrador (MCC) y la API de Google Ads habilitada en el proyecto de Cloud del OAuth existente. El proyecto de Google no se verifica por ahora: Paulo entra como usuario de prueba y, mientras la app esté en modo de prueba, el token de refresco del alcance `adwords` caduca a los 7 días y hay que reconectar | Sin solicitar |
+| Meta | Un usuario del sistema del Business Manager de la empresa con permiso `ads_read` sobre la cuenta publicitaria y su token. No hay OAuth de usuario ni revisión de app para `ads_read` en cuentas propias (acceso estándar, que se concede de forma automática según la documentación del 01/12/2026). El token de usuario del sistema no caduca. La empresa debe estar en Business Manager; la verificación de empresa solo hace falta para leer cuentas de otras empresas (**sin verificar** en la práctica) | Sin solicitar |
+| TikTok | Alta como desarrollador de la API de marketing de TikTok for Business, app con permisos de lectura de informes y de cuentas, y autorización del anunciante. Pasos, alcances y plazo **sin verificar** (el portal exige sesión) | Sin solicitar |
+
+Ninguna de las tres bloquea el código de la fase: los conectores se construyen con fixtures y la aceptación con datos reales (tramo final de la fase) espera a los accesos. Las variables de entorno que usará la fase son opcionales: `GOOGLE_ADS_DEVELOPER_TOKEN`, `GOOGLE_ADS_LOGIN_CUSTOMER_ID`, `META_APP_ID`, `META_APP_SECRET`, `TIKTOK_APP_ID` y `TIKTOK_APP_SECRET`.
+
 ## Fuentes y fecha
 
 Consultadas el 01/12/2026:

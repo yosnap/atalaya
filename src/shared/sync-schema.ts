@@ -59,12 +59,12 @@ export const syncHourSchema = z
   .regex(SYNC_HOUR_PATTERN, "Las 02:00 a 02:59 no se admiten: esa hora no existe o se repite en los cambios de hora de Madrid.");
 
 /** Retraso fijo, en días, con el que cada fuente publica un día completo. */
-export const SOURCE_LAG_DAYS = { ga4: 1, search_console: 3, cloudflare: 1, clarity: 1 } as const;
+export const SOURCE_LAG_DAYS = { ga4: 1, search_console: 3, cloudflare: 1, clarity: 1, google_ads: 1, meta_ads: 1, tiktok_ads: 1 } as const;
 export type LaggedSource = keyof typeof SOURCE_LAG_DAYS;
 export const isLaggedSource = (fuente: string): fuente is LaggedSource => Object.hasOwn(SOURCE_LAG_DAYS, fuente);
 
 /** Días que se vuelven a leer cada día por datos tardíos (incluido el último día esperado). */
-export const REREAD_DAYS: Record<LaggedSource, number> = { ga4: 3, search_console: 4, cloudflare: 1, clarity: 1 };
+export const REREAD_DAYS: Record<LaggedSource, number> = { ga4: 3, search_console: 4, cloudflare: 1, clarity: 1, google_ads: 7, meta_ads: 7, tiktok_ads: 7 };
 
 /** Zona IANA de una base de día guardada (`ga4:<zona>`, `gsc:PT`, `cf:UTC`, `clarity:UTC`); sin base, UTC. */
 export function zoneOfDayBasis(dayBasis: string | null | undefined): string {

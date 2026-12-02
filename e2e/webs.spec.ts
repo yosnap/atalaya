@@ -1,5 +1,31 @@
 import { expect, test } from "@playwright/test";
+import { eq, like } from "drizzle-orm";
+import config from "../playwright.config";
 import { sinErroresDeAccesibilidad, sufijo } from "./support";
+
+/** Los specs anteriores siembran webs en el mismo espacio: el estado vacío necesita partir sin ninguna. */
+test.beforeAll(async () => {
+  const entorno = (config.webServer as { env?: Record<string, string> } | undefined)?.env ?? {};
+  Object.assign(globalThis.process["env"], entorno, { NODE_ENV: "test", LOG_LEVEL: "silent" });
+  const { closeDatabases, getAuthDatabase, getWorkspaceData } = await import("../src/server/db");
+  const { organization } = await import("../src/server/db/schema/auth");
+  const { adAccount, adCampaign } = await import("../src/server/db/schema/campaigns");
+  try {
+    const [espacio] = await getAuthDatabase().select({ id: organization.id }).from(organization).where(like(organization.name, "Espacio de %"));
+    if (!espacio) throw new Error("No hay espacio de pruebas.");
+    const data = getWorkspaceData(espacio.id);
+    // Las cuentas de anuncios ligadas impiden borrar su web.
+    await getAuthDatabase().delete(adCampaign).where(eq(adCampaign.workspaceId, espacio.id));
+    await getAuthDatabase().delete(adAccount).where(eq(adAccount.workspaceId, espacio.id));
+    for (;;) {
+      const pagina = await data.sites.listPage({ limit: 100 });
+      if (pagina.items.length === 0) break;
+      for (const web of pagina.items) await data.sites.remove(web.id);
+    }
+  } finally {
+    await closeDatabases();
+  }
+});
 
 test("sin webs se explica y ofrece añadir la primera", async ({ page }) => {
   await page.goto("/webs");

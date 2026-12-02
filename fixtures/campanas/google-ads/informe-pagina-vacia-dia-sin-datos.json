@@ -1,0 +1,11 @@
+{
+  "_fuente": "https://developers.google.com/google-ads/api/rest/reference/rest/v26/customers.googleAds/searchStream",
+  "_fecha": "2026-12-02",
+  "cuerpo": [
+    {
+      "results": [],
+      "fieldMask": "campaign.id",
+      "requestId": "ejemplo-2"
+    }
+  ]
+}
