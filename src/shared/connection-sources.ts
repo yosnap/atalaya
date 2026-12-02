@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Fuentes de lectura que puede tener una conexión de web. Lista cerrada: la comprueba el repositorio. */
-export const CONNECTION_SOURCES = ["ga4", "gtm", "search_console", "cloudflare", "clarity"] as const;
+export const CONNECTION_SOURCES = ["ga4", "gtm", "search_console", "cloudflare", "clarity", "google_ads", "meta_ads", "tiktok_ads"] as const;
 export type ConnectionSource = (typeof CONNECTION_SOURCES)[number];
 
 export const connectionSourceSchema = z.enum(CONNECTION_SOURCES, {
@@ -19,7 +19,7 @@ export const syncSourceSchema = z.enum(SYNC_SOURCES, { error: `La fuente debe se
 export const isTaskSource = (fuente: string): fuente is TaskSource => (TASK_SOURCES as readonly string[]).includes(fuente);
 
 /** Proveedores de cuenta con credenciales propias. */
-export const PROVIDERS = ["google", "crmdev", "dataforseo"] as const;
+export const PROVIDERS = ["google", "crmdev", "dataforseo", "meta", "tiktok"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export const PROVIDER_ACCOUNT_STATUSES = ["activa", "error", "revocada"] as const;

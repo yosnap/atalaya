@@ -27,6 +27,8 @@ export const providerAccount = pgTable(
     credentialsEncrypted: text("credentials_encrypted"),
     scopesGranted: text("scopes_granted").array().notNull().default(sql`'{}'::text[]`),
     accountEmail: text("account_email"),
+    /** Caducidad del token de acceso, en claro para avisar sin descifrar. Nula si el token no caduca. */
+    tokenExpiresAt: fecha("token_expires_at"),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: fecha("created_at").defaultNow().notNull(),
     updatedAt: fecha("updated_at")
