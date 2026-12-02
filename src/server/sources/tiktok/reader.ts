@@ -3,7 +3,7 @@ import type { AdsAuth } from "../../connectors/ads/account-auth";
 import { createAdsRequester } from "../../connectors/ads/ads-requester";
 import { TIKTOK_API_VERSION, TIKTOK_HOST, TIKTOK_REPORT_PAGE_SIZE } from "../../connectors/ads/constants";
 import type { ConnectorTransport } from "../../connectors/connector";
-import { RequestRejectedError, type SourceReader } from "../../connectors/source-reader";
+import { IncompleteReportError, RequestRejectedError, type SourceReader } from "../../connectors/source-reader";
 import type { Database, WorkspaceData } from "../../db";
 import { assertDayBasis, assertDayClosed, loadAdsContext, recordCampaignDay, toNumber, type CampaignDayStats } from "../ads/common";
 
@@ -52,6 +52,7 @@ export function createTikTokReader(deps: TikTokReaderDeps): SourceReader<never> 
 
       const conector = { workspaceId: scope.workspaceId, siteId: scope.siteId };
       const estadisticas: CampaignDayStats[] = [];
+      let completo = false;
       for (let pagina = 1; pagina <= MAX_PAGINAS; pagina += 1) {
         const url = new URL(`https://${TIKTOK_HOST}/open_api/${TIKTOK_API_VERSION}/report/integrated/get/`);
         url.searchParams.set("advertiser_id", contexto.externalId);
@@ -86,8 +87,12 @@ export function createTikTokReader(deps: TikTokReaderDeps): SourceReader<never> 
             conversiones: toNumber(f.metrics.conversion),
           });
         }
-        if (pagina >= (valida.data.data.page_info?.total_page ?? 1)) break;
+        if (pagina >= (valida.data.data.page_info?.total_page ?? 1)) {
+          completo = true;
+          break;
+        }
       }
+      if (!completo) throw new IncompleteReportError(`El informe de TikTok tiene más de ${MAX_PAGINAS} páginas: no se guarda un día con datos parciales.`);
       return recordCampaignDay(deps.getData(scope.workspaceId), contexto.account, "tiktok_ads", scope.siteId, day, estadisticas, ahora());
     },
   };

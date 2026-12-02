@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { adsFixture } from "../../connectors/ads/test-fixtures";
 import { ModuleDisabledError } from "../../connectors/connector";
 import { createRecordingTransport } from "../../connectors/recording-transport";
-import { AuthExpiredError, DayBasisChangedError } from "../../connectors/source-reader";
+import { AuthExpiredError, DayBasisChangedError, IncompleteReportError } from "../../connectors/source-reader";
 import { forWorkspace } from "../../db";
 import { closeDatabasesAfterAll, workerDb } from "../../db/test/helpers";
 import { seedAdsSite } from "../ads/test-helpers";
@@ -38,6 +38,14 @@ describe("lector de TikTok Ads", () => {
     expect(url.searchParams.get("data_level")).toBe("AUCTION_CAMPAIGN");
     expect(url.searchParams.get("start_date")).toBe("2026-11-29");
     expect(JSON.stringify(s.rec.calls.map((c) => c.url))).not.toContain("token-tiktok-prueba");
+  });
+
+  it("si tras el máximo de páginas aún quedan más, falla y no guarda el día", async () => {
+    const cuerpo = JSON.parse(adsFixture("tiktok/informe-pagina-1.json")) as { data: { page_info: { total_page: number } } };
+    cuerpo.data.page_info = { total_page: 999 };
+    const s = await montar(() => ({ body: JSON.stringify(cuerpo) }));
+    await expect(s.lector.readDay(s.alcance, "2026-11-29")).rejects.toBeInstanceOf(IncompleteReportError);
+    expect(await s.data.adCampaigns.listForAccount(s.cuenta.id)).toHaveLength(0);
   });
 
   it("un error con HTTP 200 y código de token caducado es AuthExpired", async () => {

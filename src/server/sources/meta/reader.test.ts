@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { adsFixture } from "../../connectors/ads/test-fixtures";
 import { ModuleDisabledError } from "../../connectors/connector";
 import { createRecordingTransport } from "../../connectors/recording-transport";
-import { AuthExpiredError, DayBasisChangedError, QuotaExceededError, TransientError } from "../../connectors/source-reader";
+import { AuthExpiredError, DayBasisChangedError, IncompleteReportError, QuotaExceededError, TransientError } from "../../connectors/source-reader";
 import { forWorkspace } from "../../db";
 import { closeDatabasesAfterAll, workerDb } from "../../db/test/helpers";
 import { seedAdsSite } from "../ads/test-helpers";
@@ -47,6 +47,13 @@ describe("lector de Meta Ads", () => {
     const s = await montar((n) => paginas(n, uso(80)));
     await expect(s.lector.readDay(s.alcance, "2026-11-29")).rejects.toBeInstanceOf(TransientError);
     expect(s.rec.count()).toBe(1);
+  });
+
+  it("si tras el máximo de páginas aún queda siguiente, falla y no guarda el día", async () => {
+    const s = await montar(() => ({ body: adsFixture("meta/insights-pagina-1.json") }));
+    await expect(s.lector.readDay(s.alcance, "2026-11-29")).rejects.toBeInstanceOf(IncompleteReportError);
+    expect(s.rec.count()).toBe(20);
+    expect(await s.data.adCampaigns.listForAccount(s.cuenta.id)).toHaveLength(0);
   });
 
   it("trata el uso por encima del 100 % como límite alcanzado", async () => {

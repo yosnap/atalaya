@@ -3,7 +3,7 @@ import type { AdsAuth } from "../../connectors/ads/account-auth";
 import { createAdsRequester, safeNextUrl } from "../../connectors/ads/ads-requester";
 import { META_GRAPH_API_VERSION, META_GRAPH_HOST } from "../../connectors/ads/constants";
 import type { ConnectorTransport } from "../../connectors/connector";
-import { QuotaExceededError, RequestRejectedError, TransientError, type SourceReader } from "../../connectors/source-reader";
+import { IncompleteReportError, QuotaExceededError, RequestRejectedError, TransientError, type SourceReader } from "../../connectors/source-reader";
 import type { Database, WorkspaceData } from "../../db";
 import { assertDayBasis, assertDayClosed, loadAdsContext, recordCampaignDay, toNumber, type CampaignDayStats } from "../ads/common";
 
@@ -85,6 +85,7 @@ export function createMetaReader(deps: MetaReaderDeps): SourceReader<never> {
 
       const estadisticas: CampaignDayStats[] = [];
       let url = inicio.toString();
+      let completo = false;
       for (let paginas = 0; paginas < MAX_PAGINAS; paginas += 1) {
         let uso = { porcentaje: 0, regain: 0 };
         let crudo: unknown;
@@ -109,11 +110,15 @@ export function createMetaReader(deps: MetaReaderDeps): SourceReader<never> {
           });
         }
         const siguiente = valida.data.paging?.next;
-        if (!siguiente) break;
+        if (!siguiente) {
+          completo = true;
+          break;
+        }
         if (uso.porcentaje > 100 || uso.regain > 0) throw new QuotaExceededError("Meta ha agotado el límite de peticiones de la cuenta.");
         if (uso.porcentaje > UMBRAL_APLAZAR) throw new TransientError(`Meta indica un uso de cuota del ${Math.round(uso.porcentaje)} %: se aplaza la lectura.`);
         url = safeNextUrl(url, siguiente);
       }
+      if (!completo) throw new IncompleteReportError(`El informe de Meta tiene más de ${MAX_PAGINAS} páginas: no se guarda un día con datos parciales.`);
       return recordCampaignDay(deps.getData(scope.workspaceId), contexto.account, "meta_ads", scope.siteId, day, estadisticas, ahora());
     },
   };

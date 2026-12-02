@@ -33,6 +33,10 @@ export class RequestRejectedError extends SourceError {
 export class TransientError extends SourceError {
   readonly code = "transitorio";
 }
+/** El informe tiene más páginas de las que se leen: nunca se guarda un día con datos parciales. Reintentable. */
+export class IncompleteReportError extends SourceError {
+  readonly code = "informe_incompleto";
+}
 /** El recurso (propiedad, sitio, zona) ya no existe o no es accesible. */
 export class NotFoundError extends SourceError {
   readonly code = "no_encontrado";
