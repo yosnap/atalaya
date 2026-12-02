@@ -165,7 +165,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: lecturas que no cruzan espacios; cambio de hora de marzo y octubre; día 28 en febrero.
 - Riesgo: bajo. Rollback: `git revert`.
 
-## 7. Enlaces
+## 7. Enlaces (hecho)
 
 - Ficheros: `src/server/reports/links.ts` y prueba.
 - Pasos: `issueLink` (en transacción: revoca el activo con `regenerado`, inserta el nuevo con `expires_at = ahora + 90 días`, revoca las sesiones del anterior); `revokeLink`; `resolveLink(token)` que devuelve el enlace solo si existe, no está revocado y no ha caducado; tarea de purga en `informes-purgar`.

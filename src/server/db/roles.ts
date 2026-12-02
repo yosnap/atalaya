@@ -112,7 +112,9 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   report: ["SELECT", "UPDATE"],
   // El envío programado regenera el enlace que caduca en menos de 14 días y revoca sus sesiones.
   report_link: ["SELECT", "INSERT", "UPDATE"],
-  report_session: ["SELECT", "UPDATE"],
+  // La purga diaria de caducados corre en el trabajador: DELETE solo en códigos y sesiones.
+  report_access_code: ["SELECT", "DELETE"],
+  report_session: ["SELECT", "UPDATE", "DELETE"],
   report_delivery: ["SELECT", "INSERT", "UPDATE"],
   report_recipient_state: ["SELECT", "INSERT", "UPDATE"],
   report_branding: ["SELECT"],
