@@ -32,8 +32,12 @@ import { Route as PanelWebsWebIdConexionesRouteImport } from './routes/_panel/we
 import { Route as PanelWebsWebIdEtiquetasRouteImport } from './routes/_panel/webs/$webId/etiquetas'
 import { Route as PanelWebsWebIdObjetivosRouteImport } from './routes/_panel/webs/$webId/objetivos'
 import { Route as PanelWebsWebIdSeoRouteRouteImport } from './routes/_panel/webs/$webId/seo/route'
+import { Route as ApiConexionesGoogleAdsCallbackRouteImport } from './routes/api/conexiones/google-ads/callback'
+import { Route as ApiConexionesGoogleAdsIniciarRouteImport } from './routes/api/conexiones/google-ads/iniciar'
 import { Route as ApiConexionesGoogleCallbackRouteImport } from './routes/api/conexiones/google/callback'
 import { Route as ApiConexionesGoogleIniciarRouteImport } from './routes/api/conexiones/google/iniciar'
+import { Route as ApiConexionesTiktokCallbackRouteImport } from './routes/api/conexiones/tiktok/callback'
+import { Route as ApiConexionesTiktokIniciarRouteImport } from './routes/api/conexiones/tiktok/iniciar'
 import { Route as PanelWebsWebIdSeoIndexRouteImport } from './routes/_panel/webs/$webId/seo/index'
 import { Route as PanelWebsWebIdSeoAuditoriaRouteImport } from './routes/_panel/webs/$webId/seo/auditoria'
 import { Route as PanelWebsWebIdSeoCoreWebVitalsRouteImport } from './routes/_panel/webs/$webId/seo/core-web-vitals'
@@ -160,6 +164,18 @@ const PanelWebsWebIdSeoRouteRoute = PanelWebsWebIdSeoRouteRouteImport.update({
   path: '/seo',
   getParentRoute: () => PanelWebsWebIdRouteRoute,
 } as any)
+const ApiConexionesGoogleAdsCallbackRoute =
+  ApiConexionesGoogleAdsCallbackRouteImport.update({
+    id: '/api/conexiones/google-ads/callback',
+    path: '/api/conexiones/google-ads/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiConexionesGoogleAdsIniciarRoute =
+  ApiConexionesGoogleAdsIniciarRouteImport.update({
+    id: '/api/conexiones/google-ads/iniciar',
+    path: '/api/conexiones/google-ads/iniciar',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiConexionesGoogleCallbackRoute =
   ApiConexionesGoogleCallbackRouteImport.update({
     id: '/api/conexiones/google/callback',
@@ -170,6 +186,18 @@ const ApiConexionesGoogleIniciarRoute =
   ApiConexionesGoogleIniciarRouteImport.update({
     id: '/api/conexiones/google/iniciar',
     path: '/api/conexiones/google/iniciar',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiConexionesTiktokCallbackRoute =
+  ApiConexionesTiktokCallbackRouteImport.update({
+    id: '/api/conexiones/tiktok/callback',
+    path: '/api/conexiones/tiktok/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiConexionesTiktokIniciarRoute =
+  ApiConexionesTiktokIniciarRouteImport.update({
+    id: '/api/conexiones/tiktok/iniciar',
+    path: '/api/conexiones/tiktok/iniciar',
     getParentRoute: () => rootRouteImport,
   } as any)
 const PanelWebsWebIdSeoIndexRoute = PanelWebsWebIdSeoIndexRouteImport.update({
@@ -230,8 +258,12 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
   '/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
+  '/api/conexiones/google-ads/callback': typeof ApiConexionesGoogleAdsCallbackRoute
+  '/api/conexiones/google-ads/iniciar': typeof ApiConexionesGoogleAdsIniciarRoute
   '/api/conexiones/google/callback': typeof ApiConexionesGoogleCallbackRoute
   '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
+  '/api/conexiones/tiktok/callback': typeof ApiConexionesTiktokCallbackRoute
+  '/api/conexiones/tiktok/iniciar': typeof ApiConexionesTiktokIniciarRoute
   '/webs/$webId/': typeof PanelWebsWebIdIndexRoute
   '/webs/$webId/seo/auditoria': typeof PanelWebsWebIdSeoAuditoriaRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
@@ -259,8 +291,12 @@ export interface FileRoutesByTo {
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
   '/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
+  '/api/conexiones/google-ads/callback': typeof ApiConexionesGoogleAdsCallbackRoute
+  '/api/conexiones/google-ads/iniciar': typeof ApiConexionesGoogleAdsIniciarRoute
   '/api/conexiones/google/callback': typeof ApiConexionesGoogleCallbackRoute
   '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
+  '/api/conexiones/tiktok/callback': typeof ApiConexionesTiktokCallbackRoute
+  '/api/conexiones/tiktok/iniciar': typeof ApiConexionesTiktokIniciarRoute
   '/webs/$webId': typeof PanelWebsWebIdIndexRoute
   '/webs/$webId/seo/auditoria': typeof PanelWebsWebIdSeoAuditoriaRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
@@ -293,8 +329,12 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/_panel/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
   '/_panel/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
+  '/api/conexiones/google-ads/callback': typeof ApiConexionesGoogleAdsCallbackRoute
+  '/api/conexiones/google-ads/iniciar': typeof ApiConexionesGoogleAdsIniciarRoute
   '/api/conexiones/google/callback': typeof ApiConexionesGoogleCallbackRoute
   '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
+  '/api/conexiones/tiktok/callback': typeof ApiConexionesTiktokCallbackRoute
+  '/api/conexiones/tiktok/iniciar': typeof ApiConexionesTiktokIniciarRoute
   '/_panel/webs/$webId/': typeof PanelWebsWebIdIndexRoute
   '/_panel/webs/$webId/seo/auditoria': typeof PanelWebsWebIdSeoAuditoriaRoute
   '/_panel/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
@@ -327,8 +367,12 @@ export interface FileRouteTypes {
     | '/webs/$webId/conexiones'
     | '/webs/$webId/etiquetas'
     | '/webs/$webId/objetivos'
+    | '/api/conexiones/google-ads/callback'
+    | '/api/conexiones/google-ads/iniciar'
     | '/api/conexiones/google/callback'
     | '/api/conexiones/google/iniciar'
+    | '/api/conexiones/tiktok/callback'
+    | '/api/conexiones/tiktok/iniciar'
     | '/webs/$webId/'
     | '/webs/$webId/seo/auditoria'
     | '/webs/$webId/seo/core-web-vitals'
@@ -356,8 +400,12 @@ export interface FileRouteTypes {
     | '/webs/$webId/conexiones'
     | '/webs/$webId/etiquetas'
     | '/webs/$webId/objetivos'
+    | '/api/conexiones/google-ads/callback'
+    | '/api/conexiones/google-ads/iniciar'
     | '/api/conexiones/google/callback'
     | '/api/conexiones/google/iniciar'
+    | '/api/conexiones/tiktok/callback'
+    | '/api/conexiones/tiktok/iniciar'
     | '/webs/$webId'
     | '/webs/$webId/seo/auditoria'
     | '/webs/$webId/seo/core-web-vitals'
@@ -389,8 +437,12 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/conexiones'
     | '/_panel/webs/$webId/etiquetas'
     | '/_panel/webs/$webId/objetivos'
+    | '/api/conexiones/google-ads/callback'
+    | '/api/conexiones/google-ads/iniciar'
     | '/api/conexiones/google/callback'
     | '/api/conexiones/google/iniciar'
+    | '/api/conexiones/tiktok/callback'
+    | '/api/conexiones/tiktok/iniciar'
     | '/_panel/webs/$webId/'
     | '/_panel/webs/$webId/seo/auditoria'
     | '/_panel/webs/$webId/seo/core-web-vitals'
@@ -407,8 +459,12 @@ export interface RootRouteChildren {
   ApiMcpRoute: typeof ApiMcpRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
+  ApiConexionesGoogleAdsCallbackRoute: typeof ApiConexionesGoogleAdsCallbackRoute
+  ApiConexionesGoogleAdsIniciarRoute: typeof ApiConexionesGoogleAdsIniciarRoute
   ApiConexionesGoogleCallbackRoute: typeof ApiConexionesGoogleCallbackRoute
   ApiConexionesGoogleIniciarRoute: typeof ApiConexionesGoogleIniciarRoute
+  ApiConexionesTiktokCallbackRoute: typeof ApiConexionesTiktokCallbackRoute
+  ApiConexionesTiktokIniciarRoute: typeof ApiConexionesTiktokIniciarRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -574,6 +630,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelWebsWebIdSeoRouteRouteImport
       parentRoute: typeof PanelWebsWebIdRouteRoute
     }
+    '/api/conexiones/google-ads/callback': {
+      id: '/api/conexiones/google-ads/callback'
+      path: '/api/conexiones/google-ads/callback'
+      fullPath: '/api/conexiones/google-ads/callback'
+      preLoaderRoute: typeof ApiConexionesGoogleAdsCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/conexiones/google-ads/iniciar': {
+      id: '/api/conexiones/google-ads/iniciar'
+      path: '/api/conexiones/google-ads/iniciar'
+      fullPath: '/api/conexiones/google-ads/iniciar'
+      preLoaderRoute: typeof ApiConexionesGoogleAdsIniciarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/conexiones/google/callback': {
       id: '/api/conexiones/google/callback'
       path: '/api/conexiones/google/callback'
@@ -586,6 +656,20 @@ declare module '@tanstack/react-router' {
       path: '/api/conexiones/google/iniciar'
       fullPath: '/api/conexiones/google/iniciar'
       preLoaderRoute: typeof ApiConexionesGoogleIniciarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/conexiones/tiktok/callback': {
+      id: '/api/conexiones/tiktok/callback'
+      path: '/api/conexiones/tiktok/callback'
+      fullPath: '/api/conexiones/tiktok/callback'
+      preLoaderRoute: typeof ApiConexionesTiktokCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/conexiones/tiktok/iniciar': {
+      id: '/api/conexiones/tiktok/iniciar'
+      path: '/api/conexiones/tiktok/iniciar'
+      fullPath: '/api/conexiones/tiktok/iniciar'
+      preLoaderRoute: typeof ApiConexionesTiktokIniciarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_panel/webs/$webId/seo/': {
@@ -727,8 +811,12 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMcpRoute: ApiMcpRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,
+  ApiConexionesGoogleAdsCallbackRoute: ApiConexionesGoogleAdsCallbackRoute,
+  ApiConexionesGoogleAdsIniciarRoute: ApiConexionesGoogleAdsIniciarRoute,
   ApiConexionesGoogleCallbackRoute: ApiConexionesGoogleCallbackRoute,
   ApiConexionesGoogleIniciarRoute: ApiConexionesGoogleIniciarRoute,
+  ApiConexionesTiktokCallbackRoute: ApiConexionesTiktokCallbackRoute,
+  ApiConexionesTiktokIniciarRoute: ApiConexionesTiktokIniciarRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
