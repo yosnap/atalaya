@@ -27,13 +27,19 @@ export interface GoogleOAuthConfig {
   redirectUri: string;
 }
 
-/** Cliente OAuth de lectura del entorno, o `undefined` si no está configurado (conexión desactivada). */
+/**
+ * Cliente OAuth de lectura: el propio (`GOOGLE_READ_*`) si existe; si no, el mismo cliente del acceso
+ * (`GOOGLE_CLIENT_*`), con su propio callback y consentimiento aparte. `undefined` si no hay ninguno.
+ */
 export function googleConfigFromEnv(): GoogleOAuthConfig | undefined {
   const env = getEnv();
-  if (!env.GOOGLE_READ_CLIENT_ID || !env.GOOGLE_READ_CLIENT_SECRET) return undefined;
+  const propio = env.GOOGLE_READ_CLIENT_ID && env.GOOGLE_READ_CLIENT_SECRET;
+  const clientId = propio ? env.GOOGLE_READ_CLIENT_ID : env.GOOGLE_CLIENT_ID;
+  const clientSecret = propio ? env.GOOGLE_READ_CLIENT_SECRET : env.GOOGLE_CLIENT_SECRET;
+  if (!clientId || !clientSecret) return undefined;
   return {
-    clientId: env.GOOGLE_READ_CLIENT_ID,
-    clientSecret: env.GOOGLE_READ_CLIENT_SECRET,
+    clientId,
+    clientSecret,
     redirectUri: `${new URL(env.BETTER_AUTH_URL).origin}${GOOGLE_CALLBACK_PATH}`,
   };
 }

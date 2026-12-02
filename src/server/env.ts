@@ -118,13 +118,6 @@ const envSchema = z
         message: "GOOGLE_READ_CLIENT_ID y GOOGLE_READ_CLIENT_SECRET se definen juntas o ninguna",
       });
     }
-    if (env.GOOGLE_READ_CLIENT_ID && env.GOOGLE_READ_CLIENT_ID === env.GOOGLE_CLIENT_ID) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["GOOGLE_READ_CLIENT_ID"],
-        message: "el cliente de lectura debe ser distinto del cliente del acceso (GOOGLE_CLIENT_ID)",
-      });
-    }
   })
   .transform((env) => ({
     ...env,
