@@ -20,6 +20,7 @@ export async function runDailyReads(workspaceId: string, contexto: JobContext, e
   const data = contexto.getData(workspaceId);
   const resultado: DailyResult = { webs: 0, bloques: 0, fallidas: 0 };
   const analiticasActivo = await data.modules.isActive("analiticas");
+  const seoActivo = await data.modules.isActive("seo");
   // Limpieza de flujos OAuth viejos; si falla, la lectura diaria sigue.
   try {
     await data.oauthStates.purgeStale(ahora);
@@ -31,7 +32,7 @@ export async function runDailyReads(workspaceId: string, contexto: JobContext, e
     const pagina = await data.sites.listPage({ limit: 100, cursor });
     for (const web of pagina.items) {
       resultado.webs += 1;
-      const conexiones = (await data.connections.list(web.id)).filter((c) => c.status === "active" && contexto.readers?.has(c.source) && (analiticasActivo || contexto.readers.get(c.source)?.module !== "analiticas"));
+      const conexiones = (await data.connections.list(web.id)).filter((c) => c.status === "active" && contexto.readers?.has(c.source) && activoParaLector(contexto.readers.get(c.source), { analiticas: analiticasActivo, seo: seoActivo }));
       let orden = 0;
       for (const conexion of conexiones) {
         const plan = planDailyRead(conexion.source, conexion.dayBasis, ahora);
@@ -70,4 +71,11 @@ export async function runDailyReads(workspaceId: string, contexto: JobContext, e
   } while (cursor);
   logger.info({ evento: "sync.diaria", espacio: workspaceId, ...resultado }, "Lectura diaria preparada");
   return resultado;
+}
+
+/** Un lector entra en la lectura diaria si su módulo, o uno con el que comparte la fuente, está activo en el espacio. */
+function activoParaLector(lector: { module: string; sharedWith?: readonly string[] } | undefined, activos: Record<string, boolean>): boolean {
+  if (!lector) return false;
+  // Los módulos sin comprobación previa (campañas) se dejan pasar: el cerrojo de cada petición los decide.
+  return [lector.module, ...(lector.sharedWith ?? [])].some((m) => activos[m] ?? m !== "analiticas");
 }

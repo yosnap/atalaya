@@ -8,10 +8,10 @@ import {
   type SourceReader,
 } from "../connectors/source-reader";
 import { ModuleDisabledError } from "../connectors/connector";
-import { isModuleActive } from "../db";
 import type { SyncJobSummary } from "../db";
 import { daysInRange, type SyncSourcePayload } from "../../shared/sync-schema";
 import type { JobContext } from "../worker/jobs";
+import { isReaderActive } from "./reader-gate";
 
 /** Espera máxima por el bloqueo de una web y fuente; si vence, el trabajo falla y pg-boss lo reintenta. */
 const ESPERA_BLOQUEO = "60s";
@@ -78,7 +78,7 @@ export async function runSourceSync(carga: SyncSourcePayload, contexto: JobConte
       for (const dia of daysInRange(registro.rangeFrom ?? carga.rangeFrom, registro.rangeTo ?? carga.rangeTo)) {
         await comprobarPuerta(contexto, carga, lector, conexion.id); // doble cerrojo: antes de cada petición
         const filas = await lector.readDay({ workspaceId: carga.workspaceId, siteId: carga.siteId, connectionId: conexion.id }, dia);
-        const resultado = await data.metrics.replaceDay({ siteId: carga.siteId, module: lector.module, source: carga.source, date: dia }, filas);
+        const resultado = await data.metrics.replaceDay({ siteId: carga.siteId, module: lector.module, source: carga.source, date: dia, sharedWith: lector.sharedWith }, filas);
         escritas += resultado.written;
       }
       await data.syncJobs.markCompleted(carga.syncJobId, escritas);
@@ -108,7 +108,7 @@ async function requestEvaluation(contexto: JobContext, carga: SyncSourcePayload,
 /** La conexión, su cuenta y el módulo deben seguir activos; si no, la lectura se corta sin salir a la red. */
 async function comprobarPuerta(contexto: JobContext, carga: SyncSourcePayload, lector: SourceReader<unknown>, connectionId: string): Promise<void> {
   const data = contexto.getData(carga.workspaceId);
-  if (!(await isModuleActive(contexto.db, { workspaceId: carga.workspaceId, siteId: carga.siteId, module: lector.module }))) {
+  if (!(await isReaderActive(contexto.db, { workspaceId: carga.workspaceId, siteId: carga.siteId }, lector))) {
     throw new SyncAbortedError("modulo_apagado");
   }
   const conexion = await data.connections.get(connectionId);

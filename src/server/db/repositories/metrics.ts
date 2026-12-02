@@ -25,6 +25,11 @@ export type MetricRowInput = z.input<typeof metricRowSchema>;
 export interface MetricQuery {
   siteId: string;
   module: ModuleName;
+  /**
+   * Lectura de una fuente compartida: el módulo que pide (`module`) debe estar activo y se filtra por
+   * `source` (obligatoria), no por el módulo con el que se guardó el dato. Sin él se filtra por `module`.
+   */
+  sharedSource?: boolean;
   from?: string;
   to?: string;
   metric?: string;
@@ -177,16 +182,21 @@ export function createMetricsRepository(db: Database, workspaceId: string) {
      * módulo, fuente y día) y reinserta lo leído, de modo que un top-N distinto no deja filas viejas.
      * Con el módulo apagado no escribe ni borra. Cada fila debe pertenecer a la web, fuente y día indicados.
      */
-    async replaceDay(alcance: { siteId: string; module: ModuleName; source: string; date: string }, input: MetricRowInput[]): Promise<UpsertResult> {
+    async replaceDay(alcance: { siteId: string; module: ModuleName; source: string; date: string; sharedWith?: readonly ModuleName[] }, input: MetricRowInput[]): Promise<UpsertResult> {
       const filas = input.map((fila) => metricRowSchema.parse(fila));
       for (const fila of filas) {
         if (fila.siteId !== alcance.siteId || fila.module !== alcance.module || fila.source !== alcance.source || fila.date !== alcance.date) {
           throw new Error("Una fila leída no corresponde a la web, el módulo, la fuente o el día que se está reemplazando.");
         }
       }
-      if (!(await isModuleActive(db, { workspaceId, siteId: alcance.siteId, module: alcance.module }))) {
-        return { written: 0, skipped: filas.length };
+      let activo = false;
+      for (const module of [alcance.module, ...(alcance.sharedWith ?? [])]) {
+        if (await isModuleActive(db, { workspaceId, siteId: alcance.siteId, module })) {
+          activo = true;
+          break;
+        }
       }
+      if (!activo) return { written: 0, skipped: filas.length };
       const unicas = new Map(filas.map((fila) => [[fila.metric, fila.dimensionKey, fila.dimensionValue].join("|"), fila]));
       await db.transaction(async (tx) => {
         await tx
@@ -209,6 +219,7 @@ export function createMetricsRepository(db: Database, workspaceId: string) {
     },
 
     async query(consulta: MetricQuery): Promise<MetricReadResult> {
+      if (consulta.sharedSource && !consulta.source) throw new Error("Una lectura de fuente compartida necesita indicar la fuente.");
       const moduleActive = await isModuleActive(db, {
         workspaceId,
         siteId: consulta.siteId,
@@ -228,7 +239,7 @@ export function createMetricsRepository(db: Database, workspaceId: string) {
           : undefined,
         eq(metricDaily.workspaceId, workspaceId),
         eq(metricDaily.siteId, consulta.siteId),
-        eq(metricDaily.module, consulta.module),
+        consulta.sharedSource ? undefined : eq(metricDaily.module, consulta.module),
         consulta.from ? gte(metricDaily.date, consulta.from) : undefined,
         consulta.to ? lte(metricDaily.date, consulta.to) : undefined,
         consulta.metric ? eq(metricDaily.metric, consulta.metric) : undefined,
