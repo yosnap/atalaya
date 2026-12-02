@@ -1,0 +1,2 @@
+ALTER TABLE "connection" DROP CONSTRAINT "connection_day_basis_ck";--> statement-breakpoint
+ALTER TABLE "connection" ADD CONSTRAINT "connection_day_basis_ck" CHECK ("connection"."day_basis" is null or "connection"."day_basis" ~ '^(ga4:[A-Za-z][A-Za-z0-9_+/-]{0,63}|gsc:PT|cf:UTC|clarity:UTC|ads:[A-Za-z][A-Za-z0-9_+/-]{0,63}:[A-Z]{3})$');

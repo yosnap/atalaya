@@ -1,9 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { esGestorDeEspacio } from "../../shared/roles";
+import { AdAccountsError, discoverAdAccounts, linkAdAccount } from "../campaigns/accounts";
+import { AD_PLATFORMS } from "../../shared/campaigns";
+import { getWorkspaceData } from "../db";
 import { connectMetaSystemUser, revokeMetaAccount } from "../oauth/meta";
 import { META_RESULT_MESSAGES } from "../oauth/meta-config";
-import { getGoogleDeps, getGoogleTokens, getMetaDeps, getTikTokDeps } from "../oauth/runtime";
+import { getAdAccountsDeps, getGoogleDeps, getGoogleTokens, getMetaDeps, getTikTokDeps } from "../oauth/runtime";
 import { disconnectGoogleAccount } from "../oauth/google";
 import { revokeTikTokAccount } from "../oauth/tiktok";
 import { runUi } from "./run-ui";
@@ -62,5 +65,47 @@ export const desconectarGoogleAds = createServerFn({ method: "POST" })
       const tokens = getGoogleTokens();
       await disconnectGoogleAccount({ ...getGoogleDeps().oauth, ...(tokens ? { tokens } : {}) }, { workspaceId: sesion.workspaceId, accountId: entrada.accountId });
       return { desconectada: true };
+    }),
+  );
+
+const entradaDescubrir = z.object({ platform: z.enum(AD_PLATFORMS), accountId: z.uuid() });
+const entradaVincular = z.object({ siteId: z.uuid(), adAccountId: z.uuid() });
+
+const cuentaVista = (c: { id: string; platform: string; externalId: string; displayName: string | null; currencyCode: string; timeZone: string; status: string; siteId: string | null }) => ({
+  id: c.id, platform: c.platform, externalId: c.externalId, displayName: c.displayName, currencyCode: c.currencyCode, timeZone: c.timeZone, status: c.status, siteId: c.siteId,
+});
+
+/** Cuentas publicitarias ya descubiertas en el espacio, con su moneda, su zona y la web a la que están ligadas. */
+export const listarCuentasAds = createServerFn({ method: "GET" }).handler(() =>
+  runUi("anuncios.cuentas", {}, async () => {
+    const sesion = await requireSesionDePanel();
+    return { cuentas: (await getWorkspaceData(sesion.workspaceId, "web").adAccounts.list()).map(cuentaVista) };
+  }),
+);
+
+/** Busca las cuentas publicitarias que ve una cuenta conectada y guarda su moneda y su zona. Solo lee. */
+export const descubrirCuentasAds = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entradaDescubrir.parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi("anuncios.descubrir", entrada, async () => {
+      const sesion = await gestorDeEspacio();
+      try {
+        const cuentas = await discoverAdAccounts(getAdAccountsDeps(), { workspaceId: sesion.workspaceId, platform: entrada.platform, providerAccountId: entrada.accountId });
+        return { cuentas: cuentas.map(cuentaVista), error: null };
+      } catch (error) {
+        if (error instanceof AdAccountsError) return { cuentas: [], error: { code: error.code, message: error.message } };
+        throw error;
+      }
+    }),
+  );
+
+/** Liga una cuenta publicitaria a una web y pide el relleno de 30 días. */
+export const vincularCuentaAds = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entradaVincular.parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi("anuncios.vincular", entrada, async () => {
+      const sesion = await gestorDeEspacio();
+      const r = await linkAdAccount(getAdAccountsDeps(), { workspaceId: sesion.workspaceId, siteId: entrada.siteId, adAccountId: entrada.adAccountId });
+      return { adAccount: cuentaVista(r.adAccount), connectionId: r.connectionId };
     }),
   );

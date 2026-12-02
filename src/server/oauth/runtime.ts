@@ -1,3 +1,4 @@
+import type { AdAccountsDeps } from "../campaigns/accounts";
 import { getAuthDatabase, getWorkspaceData } from "../db";
 import { safeFetchTransport } from "../connectors/safe-fetch";
 import { getEnv } from "../env";
@@ -60,4 +61,20 @@ export function getMetaDeps(): MetaOAuthDeps {
     transport: safeFetchTransport,
   };
   return meta;
+}
+
+let anuncios: AdAccountsDeps | undefined;
+
+/** Dependencias reales del proceso web para descubrir y vincular cuentas publicitarias. */
+export function getAdAccountsDeps(): AdAccountsDeps {
+  anuncios ??= (() => {
+    const app = tiktokConfigFromEnv();
+    return {
+      db: getAuthDatabase(),
+      getData: (w: string) => getWorkspaceData(w, "web"),
+      transport: safeFetchTransport,
+      tiktokApp: app ? { appId: app.appId, appSecret: app.appSecret } : undefined,
+    };
+  })();
+  return anuncios;
 }
