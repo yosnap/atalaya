@@ -1,0 +1,98 @@
+import { and, eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import { seoAudit, seoIssue } from "../db/schema/seo";
+import { closeDatabasesAfterAll, createWorkspace, ownerDb, workerDb } from "../db/test/helpers";
+import { applyAuditIssues } from "./issue-store";
+import { analyzeAudit, healthScoreOf, issueFingerprint, issuePublicId, normalizeIssueUrl, parseAuditPage, type AuditPage } from "./issues";
+
+closeDatabasesAfterAll();
+
+const pagina = (url: string, checks: Record<string, boolean>, extra: Record<string, unknown> = {}): AuditPage => parseAuditPage({ url, resource_type: "html", status_code: 200, checks, ...extra })!;
+
+async function montar() {
+  const data = await createWorkspace();
+  const site = await data.sites.create({ name: "Tienda", domain: "tienda.es" });
+  const auditoria = async (status = "terminada") => {
+    const [fila] = await ownerDb().insert(seoAudit).values({ workspaceId: data.workspaceId, siteId: site.id, status, maxPages: 50 }).returning({ id: seoAudit.id });
+    return fila!.id;
+  };
+  const aplicar = (auditId: string, paginas: AuditPage[]) => applyAuditIssues(workerDb(), { workspaceId: data.workspaceId, siteId: site.id, auditId }, analyzeAudit(site.id, paginas));
+  const filas = () => ownerDb().select().from(seoIssue).where(and(eq(seoIssue.workspaceId, data.workspaceId), eq(seoIssue.siteId, site.id)));
+  return { data, site, auditoria, aplicar, filas };
+}
+
+describe("identificador estable de problemas", () => {
+  it("URLs equivalentes dan la misma huella y el mismo id", () => {
+    const a = issueFingerprint("s1", "no_title", "HTTPS://Tienda.ES/Zapatos/?b=2&a=1#parte");
+    const b = issueFingerprint("s1", "no_title", "https://tienda.es/Zapatos?a=1&b=2");
+    expect(a).toBe(b);
+    expect(issuePublicId(a)).toBe(issuePublicId(b));
+    expect(issuePublicId(a)).toMatch(/^iss_[a-z2-7]{20}$/);
+    expect(normalizeIssueUrl("https://tienda.es/")).toBe("https://tienda.es/");
+  });
+
+  it("webs o comprobaciones distintas nunca coinciden", () => {
+    const base = issueFingerprint("s1", "no_title", "https://tienda.es/");
+    expect(issueFingerprint("s2", "no_title", "https://tienda.es/")).not.toBe(base);
+    expect(issueFingerprint("s1", "no_description", "https://tienda.es/")).not.toBe(base);
+    expect(issuePublicId(issueFingerprint("s2", "no_title", "https://tienda.es/"))).not.toBe(issuePublicId(base));
+  });
+
+  it("agrupa comprobaciones desconocidas en «otro» y ni las informativas ni las ok cuentan", () => {
+    const r = analyzeAudit("s1", [pagina("https://tienda.es/", { no_title: false, comprobacion_nueva: true, is_broken: true, has_html_doctype: true })]);
+    expect(r.issues.map((i) => i.checkCode)).toEqual(["otro"]);
+    expect(r.unknownCodes).toEqual(["comprobacion_nueva"]);
+  });
+
+  it("la puntuación resta por páginas con problemas críticos y altos", () => {
+    expect(healthScoreOf(0, 0, 0)).toBeNull();
+    expect(healthScoreOf(10, 0, 0)).toBe(100);
+    expect(healthScoreOf(10, 2, 2)).toBe(70);
+    expect(healthScoreOf(2, 2, 2)).toBe(0);
+    const r = analyzeAudit("s1", [pagina("https://tienda.es/a", { is_4xx_code: true }), pagina("https://tienda.es/b", { no_title: true }), pagina("https://tienda.es/c", { no_description: true }), pagina("https://tienda.es/d", {})]);
+    expect(r.healthScore).toBe(63);
+  });
+});
+
+describe("problemas entre auditorías", () => {
+  it("el mismo problema en dos auditorías conserva el id; reprocesar no duplica", async () => {
+    const s = await montar();
+    const p = [pagina("https://tienda.es/a", { no_title: true })];
+    const a1 = await s.auditoria();
+    await s.aplicar(a1, p);
+    const [primero] = await s.filas();
+    const a2 = await s.auditoria();
+    const r = await s.aplicar(a2, p);
+    await s.aplicar(a2, p);
+    const filas = await s.filas();
+    expect(r).toMatchObject({ inserted: 0, updated: 1 });
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toMatchObject({ publicId: primero!.publicId, firstSeenAuditId: a1, lastSeenAuditId: a2, status: "abierto" });
+  });
+
+  it("el que desaparece pasa a resuelto y, si reaparece, se reabre con el mismo id", async () => {
+    const s = await montar();
+    const mala = [pagina("https://tienda.es/a", { no_title: true })];
+    const a1 = await s.auditoria();
+    await s.aplicar(a1, mala);
+    const [orig] = await s.filas();
+    const a2 = await s.auditoria();
+    expect(await s.aplicar(a2, [pagina("https://tienda.es/a", {})])).toMatchObject({ resolved: 1 });
+    expect((await s.filas())[0]).toMatchObject({ status: "resuelto" });
+    expect((await s.filas())[0]!.resolvedAt).not.toBeNull();
+    const a3 = await s.auditoria();
+    expect(await s.aplicar(a3, mala)).toMatchObject({ reopened: 1 });
+    const [final] = await s.filas();
+    expect(final).toMatchObject({ publicId: orig!.publicId, status: "abierto", resolvedAt: null });
+  });
+
+  it("los espacios no se ven entre sí: la misma URL en dos webs da ids distintos", async () => {
+    const a = await montar();
+    const b = await montar();
+    const p = [pagina("https://tienda.es/a", { no_title: true })];
+    await a.aplicar(await a.auditoria(), p);
+    await b.aplicar(await b.auditoria(), p);
+    expect((await a.filas())[0]!.publicId).not.toBe((await b.filas())[0]!.publicId);
+    await expect(a.aplicar(await b.auditoria(), p)).rejects.toThrow();
+  });
+});
