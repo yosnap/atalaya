@@ -91,7 +91,7 @@ export const seoRank = pgTable(
     siteId: uuid("site_id").notNull(),
     keywordId: uuid("keyword_id").notNull(),
     date: date("date", { mode: "string" }).notNull(),
-    /** Nula si el dominio no aparece en los 100 primeros resultados. */
+    /** Nula si el dominio no aparece en los 20 primeros resultados. */
     position: integer("position"),
     url: text("url"),
     serpFeatures: jsonb("serp_features").$type<string[]>().notNull().default(sql`'[]'::jsonb`),

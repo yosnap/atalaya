@@ -137,6 +137,16 @@ export function createSeoBudget(deps: SeoBudgetDeps) {
       return { budgetUsd: ajuste ? usd(ajuste.presupuesto) : SEO_DEFAULT_MONTHLY_BUDGET_USD, committedUsd: redondearUsd(comprometido) };
     },
 
+    /** Hay una reserva abierta o confirmada con esa referencia: la llamada ya pudo cobrarse y no se repite. */
+    async hasCommittedReference(referenceId: string): Promise<boolean> {
+      const filas = await db
+        .select({ id: seoCostLedger.id })
+        .from(seoCostLedger)
+        .where(and(eq(seoCostLedger.workspaceId, workspaceId), eq(seoCostLedger.referenceId, referenceId), inArray(seoCostLedger.status, ["reservado", "confirmado"])))
+        .limit(1);
+      return filas.length > 0;
+    },
+
     comprobarPermiso(permiso: SpendPermit): void {
       if (!isIssuedSpendPermit(permiso) || permiso.workspaceId !== workspaceId) throw new ReservationNotFoundError();
     },

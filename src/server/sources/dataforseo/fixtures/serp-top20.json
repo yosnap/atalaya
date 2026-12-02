@@ -1,0 +1,35 @@
+{
+  "version": "0.1.20250526",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "cost": 0.004,
+  "tasks_count": 1,
+  "tasks": [
+    {
+      "id": "12011500-1535-0242-0000-8f5c4a3d2b11",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "cost": 0.004,
+      "result_count": 1,
+      "result": [
+        {
+          "keyword": "zapatos rojos",
+          "type": "organic",
+          "se_domain": "google.es",
+          "location_code": 2724,
+          "language_code": "es",
+          "check_url": "https://www.google.es/search?q=zapatos+rojos",
+          "items_count": 6,
+          "items": [
+            { "type": "paid", "rank_group": 1, "rank_absolute": 1, "domain": "anuncio.es", "url": "https://anuncio.es/" },
+            { "type": "organic", "rank_group": 1, "rank_absolute": 2, "domain": "competidor.es", "url": "https://www.competidor.es/zapatos" },
+            { "type": "people_also_ask", "rank_group": 1, "rank_absolute": 3 },
+            { "type": "organic", "rank_group": 2, "rank_absolute": 4, "domain": "blog.tienda.es", "url": "https://blog.tienda.es/guia-zapatos-rojos?utm=1" },
+            { "type": "organic", "rank_group": 3, "rank_absolute": 5, "domain": "www.tienda.es", "url": "https://www.tienda.es/zapatos-rojos" },
+            { "type": "images", "rank_group": 1, "rank_absolute": 6 }
+          ]
+        }
+      ]
+    }
+  ]
+}
