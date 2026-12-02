@@ -76,15 +76,19 @@ export function createTokenLifecycle(deps: TokenLifecycleDeps) {
     return true;
   }
 
+  const enCurso = new Map<string, Promise<StoredTokens>>();
+
   /**
-   * Renueva el token bajo un bloqueo por cuenta. `usado` es el token con el que falló la llamada: si al
-   * entrar en el bloqueo la cuenta ya guarda otro, alguien lo renovó y se devuelve ese sin llamar a
-   * la plataforma (así dos trabajos no se invalidan el refresco mutuamente).
+   * Renueva el token. `usado` es el token con el que falló la llamada: si la cuenta ya guarda otro, alguien lo
+   * renovó y se devuelve ese sin llamar a la plataforma. La llamada de red va fuera de cualquier transacción:
+   * las renovaciones simultáneas de este proceso comparten una sola, y el bloqueo por cuenta solo cubre la
+   * comprobación final y la escritura, así que entre procesos gana la primera escritura y las demás la descartan.
    */
-  async function renew(workspaceId: string, accountId: string, usado: string, refresh: (actual: StoredTokens) => Promise<RefreshResult>): Promise<StoredTokens> {
-    return deps.db.transaction(async (tx) => {
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`token:${workspaceId}:${accountId}`}, 0))`);
-      const data = deps.getData(workspaceId);
+  function renew(workspaceId: string, accountId: string, usado: string, refresh: (actual: StoredTokens) => Promise<RefreshResult>): Promise<StoredTokens> {
+    const clave = `${workspaceId}:${accountId}:${usado}`;
+    const previa = enCurso.get(clave);
+    if (previa) return previa;
+    const trabajo = (async () => {
       const actual = await readTokens(workspaceId, accountId);
       if (actual.access_token !== usado) return actual;
       let nuevo: RefreshResult;
@@ -94,10 +98,18 @@ export function createTokenLifecycle(deps: TokenLifecycleDeps) {
         await handleFailure(workspaceId, accountId, error);
         throw error;
       }
-      await data.providerAccounts.replaceCredentials(accountId, JSON.stringify(nuevo.tokens));
-      await data.providerAccounts.setTokenExpiry(accountId, nuevo.expiresAt);
-      return nuevo.tokens;
-    });
+      return deps.db.transaction(async (tx) => {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`token:${workspaceId}:${accountId}`}, 0))`);
+        const vigente = await readTokens(workspaceId, accountId);
+        if (vigente.access_token !== usado) return vigente;
+        const data = deps.getData(workspaceId);
+        await data.providerAccounts.replaceCredentials(accountId, JSON.stringify(nuevo.tokens));
+        await data.providerAccounts.setTokenExpiry(accountId, nuevo.expiresAt);
+        return nuevo.tokens;
+      });
+    })().finally(() => enCurso.delete(clave));
+    enCurso.set(clave, trabajo);
+    return trabajo;
   }
 
   return { readTokens, handleFailure, renew };

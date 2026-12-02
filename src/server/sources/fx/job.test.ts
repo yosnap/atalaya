@@ -5,7 +5,7 @@ import { createFxRatesRepository } from "../../db/repositories/fx-rates";
 import { closeDatabasesAfterAll, workerDb } from "../../db/test/helpers";
 import { buildJobContext } from "../../worker/test/helpers";
 import { seedAdsSite } from "../ads/test-helpers";
-import { parseEcbRates } from "./ecb";
+import { parseEcbRates } from "../../connectors/ads/ecb-rates";
 import { runFxRatesTask } from "./job";
 
 closeDatabasesAfterAll();
