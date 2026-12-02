@@ -40,3 +40,6 @@ Detalle por tramos: [phase-03-tramos.md](phase-03-tramos.md).
   5. Meta con token de usuario del sistema del Business Manager (sin OAuth de usuario ni caducidad de 60 días).
   6. Google Ads sin verificar el proyecto de Google por ahora: Paulo como usuario de prueba.
   7. Monedas convertidas a EUR con el tipo de cambio diario del BCE solo para sumar. Se guarda siempre el importe original y su moneda; la conversión es un conector más, tras el interruptor del módulo, idempotente, y si falta el tipo del día no se inventa: la cifra se marca como sin convertir.
+- 02/12/2026: fines de semana y festivos usan el último tipo publicado por el BCE, marcado como «tipo del <fecha>» en datos e interfaz; si tiene más de 7 días, la cifra queda sin convertir (sustituye a «no se arrastra el tipo anterior»).
+- 02/12/2026: en Meta cuentan como conversión todas las acciones (suma de `actions`); queda declarado en la documentación y como nota en la interfaz de Meta.
+- 02/12/2026: la conexión previa de Meta y TikTok se identifica por el identificador del proveedor (`external_id`, migración 0016), no por la etiqueta. La interfaz ya avisa de que desconectar Google afecta también a las analíticas.

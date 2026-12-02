@@ -38,9 +38,16 @@ Consulta del 02/12/2026. Lo que no se pudo confirmar en la documentación oficia
 ## Tipos de cambio del BCE
 
 - Fuente: https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml (tipos de referencia diarios, unidades de moneda por 1 EUR, publicados los días laborables hacia las 16:00 CET). No requiere credenciales.
-- Para pasar un importe a EUR se divide entre el tipo del día. Sin tipo de ese día (fin de semana, festivo, moneda no publicada) la cifra queda `sin_convertir`: no se inventa ni se arrastra el tipo anterior.
+- Para pasar un importe a EUR se divide entre el tipo del día. Sin tipo de ese día (fin de semana o festivo) se usa el último tipo publicado por el BCE, marcado en los datos y en la interfaz como «tipo del <fecha>»; ese tipo no puede tener más de 7 días. Si es más antiguo o la moneda no está publicada, la cifra queda `sin_convertir`: no se inventa tipo.
 - Se guarda siempre el importe original y su moneda; la conversión es un conector más tras el interruptor del módulo `campanas` y escribe con `ON CONFLICT DO NOTHING`.
 - Tarea diaria `tipos_cambio`: una por espacio y día, solo si `campanas` está activo y alguna web tiene una cuenta de anuncios activa con moneda distinta de EUR. Pasa por `sync_job` con su bloqueo y reintentos; repetirla no duplica filas.
+
+## Identidad de las conexiones y conversiones
+
+- Meta se identifica por el `user_id` de `debug_token`; TikTok, por los anunciantes concedidos (se guarda el primero en orden como `external_id`). La etiqueta no es única y no identifica nada. Vincular de nuevo no duplica solicitudes de relleno.
+- Meta: conversiones = suma de todas las `actions` (decisión del 02/12/2026); la interfaz de Meta lo avisa.
+- Desconectar Google desde campañas avisa en la interfaz de que afecta también a las fuentes de analíticas.
+- Si un informe de Meta o TikTok supera el máximo de páginas con más resultados pendientes, falla con `informe_incompleto` y no guarda el día.
 
 ## Puntos abiertos
 
