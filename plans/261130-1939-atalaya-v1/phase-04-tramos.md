@@ -221,7 +221,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: alcances; ningún correo ni token en respuestas; no cruza espacios.
 - Riesgo: bajo. Rollback: `git revert`.
 
-## 15. MCP
+## 15. MCP (hecho)
 
 - Ficheros: `src/server/mcp/tools-reports.ts`, `src/server/mcp/tools.ts`, pruebas.
 - Pasos: herramientas de lectura (`listar_informes`, `ver_envios`); escrituras solo las de la API con el mismo esquema Zod; texto externo en `datosExternos`.

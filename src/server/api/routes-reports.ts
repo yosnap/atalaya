@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { reportInputSchema, reportUpdateSchema } from "../../shared/report-schema";
-import type { Report, ReportDeliverySummary } from "../db/repositories/reports";
+import type { Report } from "../db/repositories/reports";
 import { ApiError } from "../http/api-error";
 import { activeLinkInfo, revokeLink } from "../reports/links";
 import { createReport, updateReport } from "../reports/service";
+import { serializeDelivery, serializeReport } from "./reports-serializers";
 import { isUuid, parse, queryOf, readJsonBody, requireSite } from "./route-kit";
 import type { ApiRoute, RouteContext } from "./routes";
 
@@ -11,31 +12,6 @@ import type { ApiRoute, RouteContext } from "./routes";
  * Informes de cliente. La API y el MCP solo crean, editan, revocan y consultan: emitir o regenerar un enlace da un
  * token en claro y eso solo se hace desde la web. Ninguna respuesta lleva token, correo ni huella del destinatario.
  */
-
-const serializeReport = (r: Report) => ({
-  id: r.id,
-  siteId: r.siteId,
-  name: r.name,
-  sections: r.sections,
-  period: r.period,
-  schedule: r.schedule,
-  nextSendAt: r.nextSendAt?.toISOString() ?? null,
-  aiSummary: r.aiSummary,
-  active: r.active,
-  createdAt: r.createdAt.toISOString(),
-  updatedAt: r.updatedAt.toISOString(),
-});
-
-const serializeDelivery = (d: ReportDeliverySummary) => ({
-  id: d.id,
-  periodKey: d.periodKey,
-  scheduledFor: d.scheduledFor.toISOString(),
-  status: d.status,
-  attempts: d.attempts,
-  errorCode: d.errorCode,
-  sentAt: d.sentAt?.toISOString() ?? null,
-  createdAt: d.createdAt.toISOString(),
-});
 
 const noExiste = () => new ApiError(404, "no_encontrado", "El informe no existe.");
 
