@@ -26,6 +26,8 @@ export interface AdsCall {
   method?: "GET" | "POST";
   /** Cuerpo JSON de `searchStream` (Google). */
   body?: string;
+  /** Recibe las cabeceras de la respuesta (p. ej. el uso de cuota de Meta) antes de clasificarla. */
+  onHeaders?: (cabeceras: Record<string, string>) => void;
 }
 
 export interface AdsRequesterDeps {
@@ -174,6 +176,7 @@ export function createAdsRequester(deps: AdsRequesterDeps) {
     } catch (error) {
       throw sinSecretos(error, secretos);
     }
+    llamada.onHeaders?.(respuesta.headers);
     const fallo = classifyAdsResponse(credenciales.platform, respuesta.status, respuesta.body);
     if (fallo) throw fallo;
     const json = parseJson(respuesta.body);

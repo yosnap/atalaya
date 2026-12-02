@@ -42,7 +42,8 @@ export function assertDayClosed(day: string, zona: string, ahora: Date): void {
 export interface CampaignDayStats {
   externalId: string;
   name: string;
-  status: AdCampaignStatus;
+  /** Si la plataforma no lo da en el informe, se conserva el que ya se conocía (o `otra` si es nueva). */
+  status?: AdCampaignStatus;
   gasto: number;
   impresiones: number;
   clics: number;
@@ -88,9 +89,10 @@ export async function recordCampaignDay(
         : e,
     );
   }
+  const conocidas = new Map((await data.adCampaigns.listForAccount(cuenta.id)).map((c) => [c.externalId, c.status]));
   const filas: MetricRowInput[] = [];
   for (const e of unidas.values()) {
-    await data.adCampaigns.upsertSeen(cuenta.id, { externalId: e.externalId, name: e.name, status: e.status }, ahora);
+    await data.adCampaigns.upsertSeen(cuenta.id, { externalId: e.externalId, name: e.name, status: e.status ?? conocidas.get(e.externalId) ?? "otra" }, ahora);
     const valores: Record<(typeof CAMPAIGN_METRICS)[number], number> = { gasto: e.gasto, impresiones: e.impresiones, clics: e.clics, conversiones: e.conversiones, valor_conversiones: e.valorConversiones };
     for (const metric of CAMPAIGN_METRICS) {
       filas.push({ siteId, module: "campanas", source: platform, metric, dimensionKey: CAMPAIGN_DIMENSION_KEY, dimensionValue: e.externalId, date: day, value: valores[metric] });
