@@ -6,6 +6,8 @@ import {
   SEO_AUDIT_HARD_MAX_PAGES,
   SEO_AUDIT_MODES,
   SEO_AUDIT_STATUSES,
+  SEO_COST_KINDS,
+  SEO_COST_STATUSES,
   SEO_DEVICES,
   SEO_ISSUE_SEVERITIES,
   SEO_ISSUE_STATUSES,
@@ -175,5 +177,34 @@ export const seoIssue = pgTable(
     check("seo_issue_public_id_ck", sql`${tabla.publicId} ~ '^iss_[a-z2-7]{20}$'`),
     check("seo_issue_detail_ck", sql`jsonb_typeof(${tabla.detail}) = 'object' and pg_column_size(${tabla.detail}) <= 8192`),
     check("seo_issue_url_ck", sql`char_length(${tabla.url}) <= 2048`),
+  ],
+);
+
+/** Registro del gasto de DataForSEO por reserva (se completa en el presupuesto del espacio). */
+export const seoCostLedger = pgTable(
+  "seo_cost_ledger",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    kind: text("kind").notNull(),
+    /** Id de la auditoría o clave del lote de posiciones. */
+    referenceId: text("reference_id").notNull(),
+    estimatedUsd: numeric("estimated_usd", { precision: 12, scale: 6 }).notNull(),
+    /** Nulo hasta conocer el coste real. */
+    actualUsd: numeric("actual_usd", { precision: 12, scale: 6 }),
+    status: text("status").notNull().default("reservado"),
+    createdAt: fecha("created_at").defaultNow().notNull(),
+    updatedAt: fecha("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (tabla) => [
+    fkWeb("seo_cost_ledger_site_fk", tabla as never),
+    index("seo_cost_ledger_month_idx").on(tabla.workspaceId, tabla.createdAt),
+    check("seo_cost_ledger_kind_ck", enLista(tabla.kind, SEO_COST_KINDS)),
+    check("seo_cost_ledger_status_ck", enLista(tabla.status, SEO_COST_STATUSES)),
+    check("seo_cost_ledger_amount_ck", sql`${tabla.estimatedUsd} >= 0 and (${tabla.actualUsd} is null or ${tabla.actualUsd} >= 0)`),
   ],
 );

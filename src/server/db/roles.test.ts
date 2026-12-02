@@ -82,6 +82,7 @@ describe("roles de base de datos", () => {
       seo_rank: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
       seo_audit: { web: ["INSERT", "SELECT"], worker: ["SELECT", "UPDATE"] },
       seo_issue: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
+      seo_cost_ledger: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
     };
 
     async function concedidos(rol: string, tabla: string): Promise<string[]> {

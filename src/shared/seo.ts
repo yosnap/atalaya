@@ -1,3 +1,4 @@
+import { z } from "zod";
 /** Constantes compartidas del módulo SEO (esquema de base de datos, validación y servidor). */
 
 export const SEO_DEVICES = ["escritorio", "movil"] as const;
@@ -38,6 +39,8 @@ export type SeoCostStatus = (typeof SEO_COST_STATUSES)[number];
 
 /** Presupuesto mensual por defecto de DataForSEO por espacio, en USD (0 apaga todo gasto). */
 export const SEO_DEFAULT_MONTHLY_BUDGET_USD = 10;
+/** Presupuesto mensual editable: de 0 (apaga todo gasto) a un tope razonable, con céntimos. */
+export const seoBudgetSchema = z.number().finite("Escribe un importe").min(0, "El presupuesto no puede ser negativo").max(10_000, "El presupuesto es demasiado alto");
 
 /** Minúsculas, espacios colapsados y recortados; sin saltos de línea. Devuelve `null` si queda vacía o es demasiado larga. */
 export function normalizeKeyword(texto: string): string | null {

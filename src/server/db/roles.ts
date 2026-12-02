@@ -59,6 +59,7 @@ export const PERMISOS_WEB: MapaDePermisos = {
   seo_rank: ["SELECT"],
   seo_audit: ["SELECT", "INSERT"],
   seo_issue: ["SELECT"],
+  seo_cost_ledger: ["SELECT"],
 };
 
 export const PERMISOS_TRABAJADOR: MapaDePermisos = {
@@ -88,6 +89,7 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   seo_rank: ["SELECT", "INSERT", "UPDATE"],
   seo_audit: ["SELECT", "UPDATE"],
   seo_issue: ["SELECT", "INSERT", "UPDATE"],
+  seo_cost_ledger: ["SELECT", "INSERT", "UPDATE"],
 };
 
 /** Tablas del esquema `public` que ningún rol de ejecución puede tocar. */
