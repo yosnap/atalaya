@@ -1,0 +1,31 @@
+{
+  "_fuente": "https://business-api.tiktok.com/portal/docs?id=1738864915188737 (reporte integrado, v1.3; ejemplo reconstruido de la referencia, sin verificar en el portal)",
+  "_fecha": "2026-12-02",
+  "cuerpo": {
+    "code": 0,
+    "message": "OK",
+    "request_id": "ejemplo",
+    "data": {
+      "list": [
+        {
+          "dimensions": {
+            "campaign_id": "7001",
+            "stat_time_day": "2026-11-29 00:00:00"
+          },
+          "metrics": {
+            "spend": "18.75",
+            "impressions": "1500",
+            "clicks": "40",
+            "conversion": "2"
+          }
+        }
+      ],
+      "page_info": {
+        "page": 1,
+        "page_size": 1,
+        "total_number": 2,
+        "total_page": 2
+      }
+    }
+  }
+}

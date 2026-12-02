@@ -1,0 +1,12 @@
+{
+  "_fuente": "https://developers.facebook.com/docs/marketing-api/reference/ad-account",
+  "_fecha": "2026-12-02",
+  "cuerpo": {
+    "id": "act_1234567890",
+    "account_id": "1234567890",
+    "name": "Cuenta de ejemplo",
+    "currency": "EUR",
+    "timezone_name": "Europe/Madrid",
+    "account_status": 1
+  }
+}

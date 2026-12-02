@@ -1,0 +1,44 @@
+{
+  "_fuente": "https://developers.facebook.com/docs/marketing-api/insights",
+  "_fecha": "2026-12-02",
+  "cuerpo": {
+    "data": [
+      {
+        "campaign_id": "5001",
+        "campaign_name": "Remarketing",
+        "spend": "25.40",
+        "impressions": "2000",
+        "clicks": "80",
+        "date_start": "2026-11-29",
+        "date_stop": "2026-11-29",
+        "actions": [
+          {
+            "action_type": "offsite_conversion.fb_pixel_purchase",
+            "value": "2"
+          },
+          {
+            "action_type": "lead",
+            "value": "1"
+          }
+        ],
+        "action_values": [
+          {
+            "action_type": "offsite_conversion.fb_pixel_purchase",
+            "value": "40.0"
+          },
+          {
+            "action_type": "lead",
+            "value": "20.0"
+          }
+        ]
+      }
+    ],
+    "paging": {
+      "cursors": {
+        "before": "a",
+        "after": "b"
+      },
+      "next": "https://graph.facebook.com/v26.0/act_1234567890/insights?after=b&limit=1"
+    }
+  }
+}
