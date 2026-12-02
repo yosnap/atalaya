@@ -262,13 +262,19 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: SVG o fichero disfrazado rechazado; no cruza espacios; axe en el formulario.
 - Riesgo: bajo. Rollback: `git revert`.
 
-## 21. PDF del informe
+## 21. PDF del informe (hecho)
 
 - Elección: se reutiliza el Chromium de `playwright-core` (`package.json:47`) que ya usa el comprobador de etiquetas en un proceso hijo aislado (`src/server/sources/tag-check/browser-child.ts`, `browser-protocol.ts`), con `page.pdf()`. No se añade librería ni navegador nuevo, y el PDF sale igual que la vista web.
 - Ficheros: `src/server/reports/pdf/render-html.ts` (HTML autocontenido a partir de `compose.ts`, CSS en línea y gráficas en SVG de servidor), `src/server/reports/pdf/pdf-child.ts` (modo PDF del proceso hijo), `src/server/worker/jobs.ts` (cola `informe-pdf`), `src/server/worker/queues.ts`, rutas de descarga en `src/routes/informe/` y en el panel, `package.json` (`build:scripts` incluye el hijo nuevo).
 - Pasos: el trabajador genera el PDF bajo demanda con `page.setContent` y toda petición de red bloqueada (`page.route('**', abort)`), con el sandbox y el usuario sin privilegios del comprobador; máximo 30 s y 10 MB; `singletonKey` por informe, periodo y huella de datos; entrega con `Content-Disposition: attachment` y `no-store`, sin guardarlo en disco tras el trabajo. La descarga pública exige la sesión del informe y tiene un límite de 5 por minuto por sesión.
 - Pruebas: el hijo no hace ninguna petición de red; texto externo con `<script>` o `<img src=http…>` sale escapado y no carga nada; sin sesión, 404 uniforme; módulo apagado sin sección en el PDF; límites de tiempo y tamaño.
 - Riesgo: medio (carga del trabajador; un navegador a la vez). Rollback: `git revert`; la vista web sigue sin PDF.
+
+Ajustes de cierre del tramo 21:
+- Hecho: PDF por la tabla temporal `report_pdf`, generado por el trabajador en un hijo aislado y sin red; descarga con `attachment` y `no-store`, límite público de 5 por minuto por sesión.
+- Hecho: logo de la marca en el correo como imagen en línea (`cid:`), sin URL externa.
+- Hecho: interruptor de resúmenes por IA por espacio (`workspace_setting.ai_summaries_enabled`), comprobado antes de crear el proveedor. Falta el control en la pantalla de ajustes.
+- Pendiente de decisión: reutilizar el enlace si le quedan más de 14 días y cerrar la reentrada tras Resend. El token solo existe al emitirse; reutilizarlo exige derivarlo de un secreto del servidor (ver informe).
 
 ## 22. Resumen por IA (hecho)
 
