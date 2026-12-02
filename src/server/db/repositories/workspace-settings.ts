@@ -1,5 +1,6 @@
 import { eq, exists, sql } from "drizzle-orm";
 import { DEFAULT_SYNC_HOUR_MADRID } from "../../../shared/connection-sources";
+import { SEO_DEFAULT_MONTHLY_BUDGET_USD, seoBudgetSchema } from "../../../shared/seo";
 import { syncHourSchema } from "../../../shared/sync-schema";
 import type { Database } from "../connection";
 import { workspaceSetting } from "../schema/analytics";
@@ -8,17 +9,23 @@ import { site } from "../schema/core";
 
 export interface WorkspaceSettings {
   syncHourMadrid: string;
+  seoMonthlyBudgetUsd: number;
+  dataforseoBalanceUsd: number | null;
+  dataforseoBalanceAt: Date | null;
 }
 
 export function createWorkspaceSettingsRepository(db: Database, workspaceId: string) {
   return {
     /** Sin fila, los valores por defecto. */
     async get(): Promise<WorkspaceSettings> {
-      const [fila] = await db
-        .select({ syncHourMadrid: workspaceSetting.syncHourMadrid })
-        .from(workspaceSetting)
-        .where(eq(workspaceSetting.workspaceId, workspaceId));
-      return fila ?? { syncHourMadrid: DEFAULT_SYNC_HOUR_MADRID };
+      const [fila] = await db.select().from(workspaceSetting).where(eq(workspaceSetting.workspaceId, workspaceId));
+      if (!fila) return { syncHourMadrid: DEFAULT_SYNC_HOUR_MADRID, seoMonthlyBudgetUsd: SEO_DEFAULT_MONTHLY_BUDGET_USD, dataforseoBalanceUsd: null, dataforseoBalanceAt: null };
+      return {
+        syncHourMadrid: fila.syncHourMadrid,
+        seoMonthlyBudgetUsd: Number(fila.seoMonthlyBudgetUsd),
+        dataforseoBalanceUsd: fila.dataforseoBalanceUsd === null ? null : Number(fila.dataforseoBalanceUsd),
+        dataforseoBalanceAt: fila.dataforseoBalanceAt,
+      };
     },
 
     async setSyncHourMadrid(hora: string): Promise<WorkspaceSettings> {
@@ -27,7 +34,26 @@ export function createWorkspaceSettingsRepository(db: Database, workspaceId: str
         .insert(workspaceSetting)
         .values({ workspaceId, syncHourMadrid })
         .onConflictDoUpdate({ target: workspaceSetting.workspaceId, set: { syncHourMadrid, updatedAt: new Date() } });
-      return { syncHourMadrid };
+      return this.get();
+    },
+
+    /** Presupuesto mensual de SEO en USD (0 apaga todo gasto). */
+    async setSeoMonthlyBudgetUsd(valor: number): Promise<WorkspaceSettings> {
+      const usd = seoBudgetSchema.parse(valor).toFixed(2);
+      await db
+        .insert(workspaceSetting)
+        .values({ workspaceId, seoMonthlyBudgetUsd: usd })
+        .onConflictDoUpdate({ target: workspaceSetting.workspaceId, set: { seoMonthlyBudgetUsd: usd, updatedAt: new Date() } });
+      return this.get();
+    },
+
+    /** Guarda el saldo de DataForSEO leído de `user_data` y cuándo se leyó. */
+    async setDataforseoBalance(saldoUsd: number, leidoEn: Date): Promise<void> {
+      const saldo = saldoUsd.toFixed(4);
+      await db
+        .insert(workspaceSetting)
+        .values({ workspaceId, dataforseoBalanceUsd: saldo, dataforseoBalanceAt: leidoEn })
+        .onConflictDoUpdate({ target: workspaceSetting.workspaceId, set: { dataforseoBalanceUsd: saldo, dataforseoBalanceAt: leidoEn, updatedAt: new Date() } });
     },
   };
 }

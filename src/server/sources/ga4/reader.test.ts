@@ -44,6 +44,16 @@ async function montar(opciones: { dayBasis?: string | null; topN?: number } = {}
 const porDimension = (cuerpo: { dimensions?: { name: string }[] }) => (cuerpo.dimensions?.[0]?.name === "deviceCategory" ? ok(dispositivo) : cuerpo.dimensions ? ok({ ...vacio, rows: [], metadata: { timeZone: "Europe/Madrid" } }) : ok(totales));
 
 describe("lector de GA4", () => {
+  it("lee las páginas de entrada del canal orgánico con sus conversiones", async () => {
+    const s = await montar();
+    const organico = { ...vacio, rows: [{ dimensionValues: [{ value: "/blog/guia" }], metricValues: [{ value: "30" }, { value: "3" }, { value: "12.5" }] }] };
+    s.responder((cuerpo) => (cuerpo.dimensions?.[0]?.name === "landingPagePlusQueryString" && "dimensionFilter" in cuerpo ? ok(organico) : cuerpo.dimensions ? ok(vacio) : ok(totales)));
+    const filas = await s.lector.readDay(s.alcance, "2026-11-28");
+    expect(filas.filter((f) => f.dimensionKey === "pagina_entrada_organica").map((f) => [f.metric, f.dimensionValue, f.value])).toEqual([
+      ["sesiones", "/blog/guia", 30], ["eventos_clave", "/blog/guia", 3], ["ingresos", "/blog/guia", 12.5],
+    ]);
+  });
+
   it("devuelve totales y desgloses con (not set) y (otros) cuando se recorta a N", async () => {
     const s = await montar({ topN: 2 });
     s.responder(porDimension);

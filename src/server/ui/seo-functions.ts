@@ -1,0 +1,295 @@
+import { createServerFn } from "@tanstack/react-start";
+import { dataforseoAccountInputSchema } from "../../shared/dataforseo-schema";
+import { esGestorDeEspacio } from "../../shared/roles";
+import type { SeccionUi } from "../../shared/alertas-ui";
+import { SEO_AUDIT_HARD_MAX_PAGES, seoBudgetSchema } from "../../shared/seo";
+import type { Freshness } from "../seo/freshness";
+import type { SeoLineResult } from "../../shared/seo-schema";
+import {
+  TODOS,
+  entradaAjustesAuditoria,
+  entradaPalabras,
+  entradaPresupuesto,
+  entradaProblemas,
+  entradaQuitarPalabra,
+  entradaWebSeo,
+} from "../../shared/seo-ui";
+import { SiteNotFoundError, type WorkspaceData } from "../db";
+import { seoSiteSettingSchema } from "../db/repositories/seo";
+import { getGoogleDeps } from "../oauth/runtime";
+import { createSeoBudget } from "../seo/budget";
+import { cwvFreshness, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, type SeoSummary } from "../seo/read-model";
+import { getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
+import { requestSeoBackfill } from "../sources/search-console/backfill";
+import { runUi } from "./run-ui";
+import { requireSesionDePanel } from "./session";
+import { SeoModuloApagadoError, SeoPermissionError } from "./ui-errors";
+
+
+
+/** Sesión del panel, la web del espacio y los datos comunes de la sección. Una web de otro espacio no existe. */
+async function seccion(siteId: string): Promise<{ data: WorkspaceData; comun: SeccionUi; workspaceId: string; userId: string }> {
+  const sesion = await requireSesionDePanel();
+  const web = await sesion.data.sites.get(siteId);
+  if (!web) throw new SiteNotFoundError();
+  const moduloActivo = await sesion.data.modules.isActive("seo", web.id);
+  return {
+    data: sesion.data,
+    workspaceId: sesion.workspaceId,
+    userId: sesion.userId,
+    comun: { web: { id: web.id, name: web.name, domain: web.domain }, moduloActivo, puedeGestionar: esGestorDeEspacio(sesion.role) },
+  };
+}
+
+/** Quien puede escribir: gestor del espacio y módulo SEO encendido en la web. */
+async function escritura(siteId: string) {
+  const s = await seccion(siteId);
+  if (!s.comun.puedeGestionar) throw new SeoPermissionError();
+  if (!s.comun.moduloActivo) throw new SeoModuloApagadoError();
+  return s;
+}
+
+async function gestorDeEspacio() {
+  const sesion = await requireSesionDePanel();
+  if (!esGestorDeEspacio(sesion.role)) throw new SeoPermissionError();
+  return sesion;
+}
+
+function dataforseoDeps(): DataforseoDeps {
+  const { oauth } = getGoogleDeps();
+  return { db: oauth.db, getData: oauth.getData, transport: oauth.transport };
+}
+
+/** Lectura con el módulo apagado: sin datos y sin leer nada; la pantalla avisa. */
+async function lectura<T>(siteId: string, vacio: T, leer: (s: Awaited<ReturnType<typeof seccion>>) => Promise<T>): Promise<SeccionUi & T> {
+  const s = await seccion(siteId);
+  return { ...s.comun, ...(s.comun.moduloActivo ? await leer(s) : vacio) };
+}
+
+export type ResumenSeoUi = SeccionUi & { resumen: SeoSummary | null; puedeRellenar: boolean };
+export const getSeoResumen = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<ResumenSeoUi>("seo.resumen", {}, async () => {
+      const { siteId } = entradaWebSeo.parse(bruto);
+      return lectura<{ resumen: SeoSummary | null; puedeRellenar: boolean }>(siteId, { resumen: null, puedeRellenar: false }, async ({ data }) => ({
+        resumen: await seoSummary(data, siteId),
+        puedeRellenar: (await data.connections.list(siteId)).some((c) => c.source === "search_console" && c.status === "active"),
+      }));
+    }),
+  );
+
+export type SearchConsoleSeoUi = SeccionUi & { rango: { from: string; to: string }; consola: Awaited<ReturnType<typeof searchConsoleView>> | null; indexacion: Awaited<ReturnType<typeof indexingView>> | null; puedeRellenar: boolean };
+export const getSeoSearchConsole = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<SearchConsoleSeoUi>("seo.search-console", {}, async () => {
+      const { siteId } = entradaWebSeo.parse(bruto);
+      const ahora = new Date();
+      const rango = gscRange({}, ahora, 90);
+      return lectura<Omit<SearchConsoleSeoUi, keyof SeccionUi>>(siteId, { rango, consola: null, indexacion: null, puedeRellenar: false }, async ({ data }) => ({
+        rango,
+        consola: await searchConsoleView(data, siteId, rango, ahora),
+        indexacion: await indexingView(data, siteId, ahora),
+        puedeRellenar: (await data.connections.list(siteId)).some((c) => c.source === "search_console" && c.status === "active"),
+      }));
+    }),
+  );
+
+export type CwvSeoUi = SeccionUi & { frescura: Freshness | null; campo: Awaited<ReturnType<typeof latestCwv>>; laboratorio: Awaited<ReturnType<typeof latestPageSpeed>> };
+export const getSeoCwv = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<CwvSeoUi>("seo.cwv", {}, async () => {
+      const { siteId } = entradaWebSeo.parse(bruto);
+      const ahora = new Date();
+      return lectura<Omit<CwvSeoUi, keyof SeccionUi>>(siteId, { frescura: null, campo: [], laboratorio: [] }, async ({ data }) => {
+        const campo = await latestCwv(data, siteId, ahora);
+        return { frescura: await cwvFreshness(data, siteId, campo, ahora), campo, laboratorio: await latestPageSpeed(data, siteId, ahora) };
+      });
+    }),
+  );
+
+export type PalabrasSeoUi = SeccionUi & { palabras: ReturnType<typeof serializeKeyword>[]; posiciones: Awaited<ReturnType<typeof ranksView>>["rows"]; truncado: boolean; frescura: Freshness | null; rango: { from: string; to: string }; maximoActivas: number };
+export const getSeoPalabras = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<PalabrasSeoUi>("seo.palabras", {}, async () => {
+      const { siteId } = entradaWebSeo.parse(bruto);
+      const ahora = new Date();
+      const rango = seoRange({}, ahora, 90);
+      return lectura<Omit<PalabrasSeoUi, keyof SeccionUi>>(siteId, { palabras: [], posiciones: [], truncado: false, frescura: null, rango, maximoActivas: 100 }, async ({ data }) => {
+        const vista = await ranksView(data, siteId, rango, ahora);
+        return {
+          palabras: (await data.seo.listKeywords(siteId)).filter((k) => k.active).map(serializeKeyword),
+          posiciones: vista.rows,
+          truncado: vista.truncated,
+          frescura: vista.freshness,
+          rango,
+          maximoActivas: 100,
+        };
+      });
+    }),
+  );
+
+export type AuditoriaSeoUi = SeccionUi & {
+  auditorias: ReturnType<typeof serializeAudit>[];
+  ajustes: { auditMode: "demanda" | "mensual"; auditMaxPages: number; auditJavascript: boolean };
+  maximoPaginas: number;
+  enCurso: boolean;
+};
+export const getSeoAuditoria = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<AuditoriaSeoUi>("seo.auditoria", {}, async () => {
+      const { siteId } = entradaWebSeo.parse(bruto);
+      const s = await seccion(siteId);
+      const [ajustes, auditorias, activa] = await Promise.all([s.data.seo.getSiteSetting(siteId), s.data.seo.listAudits(siteId, 20), s.data.seo.activeAudit(siteId)]);
+      return {
+        ...s.comun,
+        auditorias: s.comun.moduloActivo ? auditorias.map(serializeAudit) : [],
+        ajustes: { auditMode: ajustes.auditMode, auditMaxPages: ajustes.auditMaxPages, auditJavascript: ajustes.auditJavascript },
+        maximoPaginas: SEO_AUDIT_HARD_MAX_PAGES,
+        enCurso: s.comun.moduloActivo && activa !== undefined && activa !== null,
+      };
+    }),
+  );
+
+/** Problema con el detalle externo ya como texto corto: es dato de fuera, nunca instrucciones. */
+export interface ProblemaUi extends Omit<ReturnType<typeof serializeIssue>, "datosExternos"> {
+  datosExternos: { url: string; detail: string };
+}
+const aProblemaUi = (i: ReturnType<typeof serializeIssue>): ProblemaUi => ({ ...i, datosExternos: { url: i.datosExternos.url, detail: JSON.stringify(i.datosExternos.detail).slice(0, 300) } });
+
+export type ProblemasSeoUi = SeccionUi & { problemas: ProblemaUi[]; siguiente: string | null; abiertos: Record<string, number> };
+export const getSeoProblemas = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<ProblemasSeoUi>("seo.problemas", {}, async () => {
+      const q = entradaProblemas.parse(bruto);
+      return lectura<Omit<ProblemasSeoUi, keyof SeccionUi>>(q.siteId, { problemas: [], siguiente: null, abiertos: {} }, async ({ data }) => {
+        const pagina = await data.seoIssues.list(q.siteId, {
+          status: q.estado === TODOS ? undefined : q.estado,
+          severity: q.gravedad === TODOS ? undefined : q.gravedad,
+          limit: 50,
+          cursor: q.cursor,
+        });
+        return { problemas: pagina.items.map((i) => aProblemaUi(serializeIssue(i))), siguiente: pagina.nextCursor ?? null, abiertos: await data.seoIssues.openCounts(q.siteId) };
+      });
+    }),
+  );
+
+export interface CuentaSeoUi {
+  puedeGestionar: boolean;
+  configurada: boolean;
+  login: string | null;
+  enabled: boolean;
+  estado: "activa" | "error" | "revocada" | null;
+  saldoUsd: number | null;
+  saldoLeidoEn: string | null;
+  presupuestoUsd: number;
+  gastadoUsd: number;
+}
+export const getSeoCuenta = createServerFn({ method: "GET" }).handler(() =>
+  runUi<CuentaSeoUi>("seo.cuenta", {}, async () => {
+    const sesion = await requireSesionDePanel();
+    const [cuenta, mes] = await Promise.all([getDataforseoState(dataforseoDeps(), sesion.workspaceId), createSeoBudget({ db: dataforseoDeps().db, workspaceId: sesion.workspaceId }).monthSummary()]);
+    return {
+      puedeGestionar: esGestorDeEspacio(sesion.role),
+      configurada: cuenta.configurada,
+      login: cuenta.login,
+      enabled: cuenta.enabled,
+      estado: cuenta.status,
+      saldoUsd: cuenta.balanceUsd,
+      saldoLeidoEn: cuenta.balanceCheckedAt?.toISOString() ?? null,
+      presupuestoUsd: mes.budgetUsd,
+      gastadoUsd: mes.committedUsd,
+    };
+  }),
+);
+
+export const anadirPalabrasClave = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<{ lineas: SeoLineResult[] }>("seo.anadir-palabras", {}, async () => {
+      const q = entradaPalabras.parse(bruto);
+      const { data } = await escritura(q.siteId);
+      return { lineas: await data.seoKeywords.addMany(q.siteId, q.texto) };
+    }),
+  );
+
+export const quitarPalabraClave = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi("seo.quitar-palabra", {}, async () => {
+      const q = entradaQuitarPalabra.parse(bruto);
+      const { data } = await escritura(q.siteId);
+      // Solo se desactiva una palabra de esta web: un identificador ajeno no existe.
+      if (!(await data.seo.listKeywords(q.siteId)).some((k) => k.id === q.keywordId)) throw new SiteNotFoundError();
+      await data.seo.deactivateKeyword(q.keywordId);
+      return { quitada: true };
+    }),
+  );
+
+export const solicitarAuditoria = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi("seo.solicitar-auditoria", {}, async () => {
+      const q = entradaWebSeo.parse(bruto);
+      const { data, userId } = await escritura(q.siteId);
+      return serializeAudit(await data.seo.requestAudit(q.siteId, userId));
+    }),
+  );
+
+export const guardarAjustesAuditoria = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi("seo.guardar-ajustes-auditoria", {}, async () => {
+      const q = entradaAjustesAuditoria.parse(bruto);
+      const { data } = await escritura(q.siteId);
+      const ajustes = seoSiteSettingSchema.parse({ auditMode: q.auditMode, auditMaxPages: q.auditMaxPages, auditJavascript: q.auditJavascript });
+      await data.seo.setSiteSetting(q.siteId, ajustes);
+      return ajustes;
+    }),
+  );
+
+/** Encola la lectura de los últimos 16 meses de Search Console (solo con conexión activa). */
+export const rellenarSearchConsole = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi("seo.rellenar-search-console", {}, async () => {
+      const q = entradaWebSeo.parse(bruto);
+      const { data } = await escritura(q.siteId);
+      return { rangos: await requestSeoBackfill(data, q.siteId, new Date()) };
+    }),
+  );
+
+export const guardarCuentaDataforseo = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi("seo.guardar-cuenta", {}, async () => {
+      const sesion = await gestorDeEspacio();
+      const datos = dataforseoAccountInputSchema.parse(bruto);
+      const estado = await saveDataforseoAccount(dataforseoDeps(), { workspaceId: sesion.workspaceId, userId: sesion.userId, login: datos.login, password: datos.password });
+      return { login: estado.login };
+    }),
+  );
+
+export const quitarCuentaDataforseo = createServerFn({ method: "POST" }).handler(() =>
+  runUi("seo.quitar-cuenta", {}, async () => {
+    const sesion = await gestorDeEspacio();
+    await removeDataforseoAccount(dataforseoDeps(), sesion.workspaceId);
+    return { quitada: true };
+  }),
+);
+
+export const guardarPresupuestoSeo = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi("seo.guardar-presupuesto", {}, async () => {
+      const q = entradaPresupuesto.parse(bruto);
+      const sesion = await gestorDeEspacio();
+      const ajustes = await sesion.data.settings.setSeoMonthlyBudgetUsd(seoBudgetSchema.parse(q.presupuesto));
+      return { presupuestoUsd: ajustes.seoMonthlyBudgetUsd };
+    }),
+  );

@@ -1,0 +1,5 @@
+{"status_code":20000,"cost":0.0003,"tasks":[{"id":"08021234-0000-0000-0000-000000000001","status_code":20000,"cost":0.0003,"result":[{"items_count":3,"items":[
+{"url":"https://tienda.es/","resource_type":"html","status_code":200,"checks":{"no_title":false,"no_description":true,"is_broken":false},"meta":{"title":"Tienda"}},
+{"url":"https://tienda.es/rota","resource_type":"html","status_code":404,"checks":{"is_4xx_code":true,"no_title":true}},
+{"url":"https://tienda.es/logo.png","resource_type":"image","status_code":200,"checks":{}}
+]}]}]}

@@ -1,5 +1,6 @@
 import type { Database, ModuleName } from "../db";
 import { isModuleActive } from "../db";
+import { isIssuedSpendPermit, SpendPermitRequiredError, type SpendPermit } from "./spend-permit";
 
 /** Cuerpo máximo de una petición saliente, en bytes. */
 export const MAX_REQUEST_BODY_BYTES = 1024 * 1024;
@@ -25,6 +26,8 @@ export interface ConnectorRequest {
   onData?: (trozo: string, parar: () => void) => void;
   /** Permite al llamador cortar la petición (y su conexión) sin esperar a `timeoutMs`. */
   signal?: AbortSignal;
+  /** Permiso del presupuesto, obligatorio en las llamadas de pago (`paid` en la lista cerrada). */
+  spendPermit?: SpendPermit;
 }
 
 /** La respuesta superó el tamaño máximo permitido: nunca se devuelve un cuerpo cortado. */
@@ -62,6 +65,11 @@ interface RequesterBase {
   transport: ConnectorTransport;
   /** Credencial de la conexión (valor completo de `Authorization`). Solo el requester la usa. */
   getAuthorization?: (scope: ConnectorScope) => Promise<string | undefined> | string | undefined;
+  /**
+   * Credencial que viaja en la consulta de la URL (p. ej. la clave `key` de las APIs públicas de Google).
+   * Solo el requester la añade; si la URL del llamador ya trae ese parámetro, se rechaza.
+   */
+  getQueryAuth?: (scope: ConnectorScope) => Promise<{ name: string; value: string } | undefined> | { name: string; value: string } | undefined;
 }
 
 /** El cerrojo de una conexión sin módulo propio (p. ej. una cuenta CRMDev) está cerrado. */
@@ -108,15 +116,25 @@ export function createGuardedRequester(deps: GuardedRequesterDeps) {
     if (peticion.body !== undefined && Buffer.byteLength(peticion.body) > MAX_REQUEST_BODY_BYTES) {
       throw new Error("El cuerpo de la petición supera el máximo permitido.");
     }
+    if (peticion.spendPermit !== undefined && (!isIssuedSpendPermit(peticion.spendPermit) || peticion.spendPermit.workspaceId !== scope.workspaceId)) {
+      throw new SpendPermitRequiredError("permiso-no-valido");
+    }
     if (!(await activo(scope))) throw cerrado();
     const autorizacion = await deps.getAuthorization?.(scope);
-    const completa: ConnectorRequest = autorizacion
+    const enConsulta = await deps.getQueryAuth?.(scope);
+    let completa: ConnectorRequest = autorizacion
       ? { ...peticion, headers: { ...peticion.headers, authorization: autorizacion } }
       : peticion;
+    if (enConsulta) {
+      const url = new URL(completa.url);
+      if (url.searchParams.has(enConsulta.name)) throw new Error(`El parámetro ${enConsulta.name} lo añade el requester; el llamador no puede pasarlo.`);
+      url.searchParams.set(enConsulta.name, enConsulta.value);
+      completa = { ...completa, url: url.toString() };
+    }
     try {
       return await deps.transport(completa);
     } catch (error) {
-      throw quitarSecreto(error, autorizacion);
+      throw quitarSecreto(quitarSecreto(error, autorizacion), enConsulta?.value);
     }
   };
 }

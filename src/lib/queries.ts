@@ -7,6 +7,7 @@ import { getConexionesWeb, getFichaWeb } from "@/server/ui/ficha-functions";
 import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
 import { getCrmdevEstado, getProyectosVinculadosCrmdev, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
 import { getEspacio, listClaves, listWebs } from "@/server/ui/ui-functions";
+import { getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
 
 export const espacioQuery = () =>
   queryOptions({
@@ -84,3 +85,21 @@ export const crmdevProyectosVinculadosQuery = () =>
     queryKey: ["crmdev", "proyectos-vinculados"],
     queryFn: async () => unwrap(await getProyectosVinculadosCrmdev()),
   });
+
+/** Pantallas SEO de una web: todas cuelgan de `["seo", siteId]` para invalidarlas juntas tras escribir. */
+export const seoResumenQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["seo", siteId, "resumen"], queryFn: async () => unwrap(await getSeoResumen({ data: { siteId } })) });
+export const seoSearchConsoleQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["seo", siteId, "search-console"], queryFn: async () => unwrap(await getSeoSearchConsole({ data: { siteId } })) });
+export const seoCwvQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["seo", siteId, "cwv"], queryFn: async () => unwrap(await getSeoCwv({ data: { siteId } })) });
+export const seoPalabrasQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["seo", siteId, "palabras"], queryFn: async () => unwrap(await getSeoPalabras({ data: { siteId } })) });
+export const seoAuditoriaQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["seo", siteId, "auditoria"], queryFn: async () => unwrap(await getSeoAuditoria({ data: { siteId } })), refetchInterval: (q) => (q.state.data?.enCurso ? 15_000 : false) });
+export const seoProblemasQuery = (siteId: string, estado: string, gravedad: string, cursor: string | undefined) =>
+  queryOptions({
+    queryKey: ["seo", siteId, "problemas", estado, gravedad, cursor ?? null],
+    queryFn: async () => unwrap(await getSeoProblemas({ data: { siteId, estado, gravedad, cursor } })),
+  });
+export const seoCuentaQuery = () => queryOptions({ queryKey: ["seo-cuenta"], queryFn: async () => unwrap(await getSeoCuenta()) });

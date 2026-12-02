@@ -13,6 +13,9 @@ import { runGtmAuditTask } from "../sources/gtm/job";
 import type { createGtmAuditor } from "../sources/gtm/reader";
 import type { BrowserRunner } from "../sources/tag-check/browser-runner";
 import { runTagCheckTask } from "../sources/tag-check/job";
+import { runRanksTask } from "../sources/dataforseo/ranks-job";
+import { runAuditJob, runCruxTask, runSeoSearchConsole } from "../seo/seo-tasks";
+import type { GscSeoDeps } from "../sources/search-console/seo-client";
 import { QUEUE_NAMES } from "./queues";
 
 /** Todo trabajo lleva el espacio de trabajo en su carga: sin él no se procesa. */
@@ -31,6 +34,15 @@ export interface JobContext {
   browserRunner?: BrowserRunner;
   /** Encola la evaluación de alertas de una web; el motor de lectura lo llama tras cada lectura. Sin él no se encola. */
   enqueueEvaluation?: (carga: { workspaceId: string; siteId: string; trigger: string }) => Promise<unknown>;
+  /** Piezas del módulo SEO del trabajador. Sin cada una, su lectura se omite con un aviso en el registro. */
+  seo?: {
+    /** Tokens de lectura de Google (Search Console); sin cliente OAuth no hay. */
+    googleTokens?: GscSeoDeps["tokens"];
+    /** Clave de las APIs públicas de Google (CrUX y PageSpeed); sin ella no sale ninguna petición. */
+    publicApiKey?: string;
+    /** Encola la lectura de Search Console propia de SEO de una web. */
+    enqueueSearchConsole?: (carga: { workspaceId: string; siteId: string; day: string }) => Promise<unknown>;
+  };
 }
 
 /** Módulo del que depende un trabajo: fijo, o calculado con la carga (la fuente decide el módulo). */
@@ -140,7 +152,81 @@ export const evaluarAlertasJob = defineJob({
   },
 });
 
-export const JOBS: readonly JobDefinition[] = [comprobacionJob, comprobarWebJob, syncFuenteJob, comprobarEtiquetasJob, auditarGtmJob, evaluarAlertasJob] as readonly JobDefinition[];
+const descartarSeo = async (c: { workspaceId: string; syncJobId: string }, { getData }: JobContext, causa: "modulo-apagado") => {
+  await getData(c.workspaceId).syncJobs.markFailed(c.syncJobId, `descartado_${causa.replace(/-/g, "_")}`, "El módulo SEO estaba apagado al empezar.");
+};
+
+/** Lectura diaria de posiciones (DataForSEO) de una web, con tope de presupuesto mensual. */
+export const seoPosicionesJob = defineJob({
+  queue: QUEUE_NAMES.seoPosiciones,
+  schema: taskPayloadSchema,
+  module: "seo",
+  dedupeKey: taskDedupeKey("seo_posiciones"),
+  options: () => ({ expireInSeconds: 1800 }),
+  onDiscard: descartarSeo,
+  run: runRanksTask,
+});
+
+/** Core Web Vitals diarios de una web: CrUX del origen y PageSpeed semanal. */
+export const cruxJob = defineJob({
+  queue: QUEUE_NAMES.crux,
+  schema: taskPayloadSchema,
+  module: "seo",
+  dedupeKey: taskDedupeKey("crux"),
+  options: () => ({ expireInSeconds: 900 }),
+  onDiscard: descartarSeo,
+  run: (carga, contexto) => runCruxTask(carga, contexto),
+});
+
+/** Sitemaps e inspección de URL de Search Console para SEO. Uno por web y día. */
+export const seoSearchConsoleJob = defineJob({
+  queue: QUEUE_NAMES.seoSearchConsole,
+  schema: z.object({ workspaceId, siteId: z.uuid(), day: z.iso.date() }).strict(),
+  module: "seo",
+  dedupeKey: (c) => [c.workspaceId, c.siteId, c.day].join(":"),
+  options: () => ({ expireInSeconds: 900 }),
+  run: (carga, contexto) => runSeoSearchConsole(carga, contexto),
+});
+
+const auditSchema = z.object({ workspaceId, siteId: z.uuid(), auditId: z.uuid() }).strict();
+
+/** Primer paso de una auditoría solicitada: reserva el gasto y lanza el rastreo en DataForSEO. */
+export const seoAuditoriaLanzarJob = defineJob({
+  queue: QUEUE_NAMES.seoAuditoriaLanzar,
+  schema: auditSchema,
+  module: "seo",
+  dedupeKey: (c) => [c.workspaceId, c.siteId, c.auditId].join(":"),
+  options: () => ({ expireInSeconds: 900 }),
+  run: async (carga, contexto) => {
+    await runAuditJob(carga, contexto);
+  },
+});
+
+/** Sondeo cada cinco minutos de una auditoría ya lanzada: recoge el resultado y registra los problemas. */
+export const seoAuditoriaSondearJob = defineJob({
+  queue: QUEUE_NAMES.seoAuditoriaSondear,
+  schema: auditSchema,
+  module: "seo",
+  dedupeKey: (c) => [c.workspaceId, c.siteId, c.auditId].join(":"),
+  options: () => ({ expireInSeconds: 900 }),
+  run: async (carga, contexto) => {
+    await runAuditJob(carga, contexto);
+  },
+});
+
+export const JOBS: readonly JobDefinition[] = [
+  comprobacionJob,
+  comprobarWebJob,
+  syncFuenteJob,
+  comprobarEtiquetasJob,
+  auditarGtmJob,
+  evaluarAlertasJob,
+  seoPosicionesJob,
+  cruxJob,
+  seoSearchConsoleJob,
+  seoAuditoriaLanzarJob,
+  seoAuditoriaSondearJob,
+] as readonly JobDefinition[];
 
 export type JobOutcome = "procesado" | "carga-invalida" | "modulo-apagado";
 

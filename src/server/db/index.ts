@@ -22,3 +22,4 @@ export { consumeRateLimit, purgeRateLimits, windowStartFor } from "./repositorie
 export { claimPendingSyncRequests, claimRescheduleRequests, type SyncRequestSummary } from "./repositories/sync-requests";
 export { listWorkspacesWithStaleSyncJobs, type SyncJobSummary } from "./repositories/sync-jobs";
 export { listWorkspaceSchedules } from "./repositories/workspace-settings";
+export { listActiveSeoAudits, type ActiveSeoAudit } from "./repositories/seo";

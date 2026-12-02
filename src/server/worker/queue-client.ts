@@ -4,7 +4,22 @@ import { collectSyncRequests, type EnqueueSync } from "../sync/collect";
 import { runDailyReads } from "../sync/daily";
 import { syncSchedules } from "../sync/schedule";
 import { z } from "zod";
-import { JOBS, auditarGtmJob, comprobarEtiquetasJob, evaluarAlertasJob, processJob, syncFuenteJob, type JobContext, type JobDefinition } from "./jobs";
+import { listActiveSeoAudits } from "../db";
+import {
+  JOBS,
+  auditarGtmJob,
+  comprobarEtiquetasJob,
+  cruxJob,
+  evaluarAlertasJob,
+  processJob,
+  seoAuditoriaLanzarJob,
+  seoAuditoriaSondearJob,
+  seoPosicionesJob,
+  seoSearchConsoleJob,
+  syncFuenteJob,
+  type JobContext,
+  type JobDefinition,
+} from "./jobs";
 import { ALL_QUEUES, QUEUE_NAMES } from "./queues";
 
 /** El esquema o las colas de pg-boss no existen: lo crea la migración con el rol propietario. */
@@ -41,11 +56,40 @@ export async function enqueueJob<S extends JobDefinition>(boss: PgBoss, definici
   return boss.send(definicion.queue, valida, { ...RETRY, ...definicion.options?.(valida), ...extra, singletonKey: definicion.dedupeKey(valida) });
 }
 
+/** Trabajo que atiende cada tarea (sin lector) según su fuente. */
+const TASK_JOBS = {
+  etiquetas: comprobarEtiquetasJob,
+  auditoria_gtm: auditarGtmJob,
+  seo_posiciones: seoPosicionesJob,
+  crux: cruxJob,
+} as const;
+
+/**
+ * Encola el paso siguiente de cada auditoría de SEO en curso: `solicitada` lanza el rastreo y las demás lo sondean.
+ * Se llama cada minuto; la deduplicación del trabajo (una por auditoría en una ventana de cinco minutos) deja el
+ * sondeo en uno cada cinco. Devuelve cuántas auditorías se miraron.
+ */
+export async function enqueueActiveAudits(boss: PgBoss, contexto: JobContext): Promise<number> {
+  const activas = await listActiveSeoAudits(contexto.db);
+  for (const a of activas) {
+    try {
+      await enqueueJob(boss, a.status === "solicitada" ? seoAuditoriaLanzarJob : seoAuditoriaSondearJob, { workspaceId: a.workspaceId, siteId: a.siteId, auditId: a.auditId });
+    } catch (error) {
+      contexto.logger.error({ evento: "seo.auditoria.encolado_fallido", espacio: a.workspaceId, siteId: a.siteId, auditId: a.auditId, err: error }, "No se pudo encolar el paso de una auditoría");
+    }
+  }
+  return activas.length;
+}
+
 const cargaDiaria = z.object({ workspaceId: z.string().trim().min(1) }).strict();
 
 /** Registra un manejador por cola. Cada trabajo del lote se procesa por separado. */
 export async function registerWorkers(boss: PgBoss, base: JobContext): Promise<void> {
-  const contexto: JobContext = { ...base, enqueueEvaluation: base.enqueueEvaluation ?? ((carga) => enqueueJob(boss, evaluarAlertasJob, carga)) };
+  const contexto: JobContext = {
+    ...base,
+    enqueueEvaluation: base.enqueueEvaluation ?? ((carga) => enqueueJob(boss, evaluarAlertasJob, carga)),
+    seo: { ...base.seo, enqueueSearchConsole: base.seo?.enqueueSearchConsole ?? ((carga) => enqueueJob(boss, seoSearchConsoleJob, carga)) },
+  };
   for (const definicion of JOBS) {
     await boss.work(definicion.queue, { batchSize: 1 }, async (trabajos) => {
       for (const trabajo of trabajos) await processJob(definicion, trabajo.data, contexto, trabajo.id);
@@ -55,7 +99,9 @@ export async function registerWorkers(boss: PgBoss, base: JobContext): Promise<v
   const encolar: EnqueueSync = (carga, opciones) => {
     if (!isTaskSource(carga.source)) return enqueueJob(boss, syncFuenteJob, carga, opciones);
     const { workspaceId, siteId, syncJobId } = carga as { workspaceId: string; siteId: string; syncJobId: string };
-    return enqueueJob(boss, carga.source === "etiquetas" ? comprobarEtiquetasJob : auditarGtmJob, { workspaceId, siteId, syncJobId }, opciones);
+    // La auditoría de SEO no pasa por `sync_job`: la reconciliación de cada minuto la encola.
+    if (carga.source === "seo_auditoria") return Promise.resolve(null);
+    return enqueueJob(boss, TASK_JOBS[carga.source], { workspaceId, siteId, syncJobId }, opciones);
   };
   await boss.work(QUEUE_NAMES.recogerSolicitudes, { batchSize: 1 }, async () => {
     // Son tareas independientes: si la recogida falla, los horarios se sincronizan igual y se relanza el primer error.
@@ -64,6 +110,12 @@ export async function registerWorkers(boss: PgBoss, base: JobContext): Promise<v
       await collectSyncRequests(contexto, encolar);
     } catch (error) {
       contexto.logger.error({ evento: "sync.recogida_fallida", err: error }, "La recogida de solicitudes ha fallado");
+      fallos.push(error);
+    }
+    try {
+      await enqueueActiveAudits(boss, contexto);
+    } catch (error) {
+      contexto.logger.error({ evento: "seo.auditorias_fallidas", err: error }, "No se pudieron encolar las auditorías en curso");
       fallos.push(error);
     }
     try {

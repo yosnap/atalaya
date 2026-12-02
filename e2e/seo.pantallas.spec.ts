@@ -1,0 +1,104 @@
+import { expect, test, type Page } from "@playwright/test";
+import { like } from "drizzle-orm";
+import config from "../playwright.config";
+import { sinErroresDeAccesibilidad, sufijo } from "./support";
+
+/** Recorrido de las pantallas del módulo SEO sin cuenta de DataForSEO ni clave de Google. */
+
+let webId = "";
+const CAPTURAS = process.env.ATALAYA_E2E_CAPTURAS;
+
+test.beforeAll(async () => {
+  const entorno = (config.webServer as { env?: Record<string, string> } | undefined)?.env ?? {};
+  Object.assign(globalThis.process["env"], entorno, { NODE_ENV: "test", LOG_LEVEL: "silent" });
+  const { closeDatabases, getAuthDatabase, getWorkspaceData } = await import("../src/server/db");
+  const { organization } = await import("../src/server/db/schema/auth");
+  try {
+    const [espacio] = await getAuthDatabase().select({ id: organization.id }).from(organization).where(like(organization.name, "Espacio de %"));
+    if (!espacio) throw new Error("No hay espacio de pruebas.");
+    const data = getWorkspaceData(espacio.id);
+    await data.modules.setForWorkspace("seo", true);
+    const web = await data.sites.create({ name: "Web SEO", domain: `web-seo-${sufijo()}.example.com` });
+    await data.modules.setForSite(web.id, "seo", true);
+    webId = web.id;
+  } finally {
+    await closeDatabases();
+  }
+});
+
+const PANTALLAS = [
+  { nombre: "resumen", ruta: () => `/webs/${webId}/seo` },
+  { nombre: "search-console", ruta: () => `/webs/${webId}/seo/search-console` },
+  { nombre: "core-web-vitals", ruta: () => `/webs/${webId}/seo/core-web-vitals` },
+  { nombre: "palabras-clave", ruta: () => `/webs/${webId}/seo/palabras-clave` },
+  { nombre: "auditoria", ruta: () => `/webs/${webId}/seo/auditoria` },
+  { nombre: "problemas", ruta: () => `/webs/${webId}/seo/problemas` },
+  { nombre: "dataforseo", ruta: () => "/integraciones/dataforseo" },
+];
+
+const TAMANOS = [
+  { etiqueta: "escritorio", viewport: { width: 1280, height: 800 } },
+  { etiqueta: "movil", viewport: { width: 390, height: 844 } },
+];
+
+function vigilarRed(page: Page): string[] {
+  const externas: string[] = [];
+  page.on("request", (peticion) => {
+    const { protocol, hostname } = new URL(peticion.url());
+    if ((protocol === "http:" || protocol === "https:") && hostname !== "localhost" && hostname !== "127.0.0.1") externas.push(peticion.url());
+  });
+  return externas;
+}
+
+for (const tamano of TAMANOS) {
+  test.describe(`SEO en ${tamano.etiqueta}`, () => {
+    test.use({ viewport: tamano.viewport });
+
+    for (const pantalla of PANTALLAS) {
+      test(`${pantalla.nombre}: accesible, sin desbordamiento, sin red externa`, async ({ page }) => {
+        const externas = vigilarRed(page);
+        await page.goto(pantalla.ruta(), { waitUntil: "networkidle" });
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await sinErroresDeAccesibilidad(page);
+
+        const desborda = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+        expect(desborda, "desbordamiento horizontal de la página").toBe(false);
+
+        // Teclado: el foco llega a un elemento interactivo con indicador visible.
+        for (let i = 0; i < 4; i++) await page.keyboard.press("Tab");
+        const foco = await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement | null;
+          if (!el || el === document.body) return null;
+          const estilo = getComputedStyle(el);
+          return { visible: el.matches(":focus-visible"), contorno: estilo.outlineStyle !== "none" && parseFloat(estilo.outlineWidth) > 0, sombra: estilo.boxShadow !== "none" };
+        });
+        expect(foco?.visible).toBe(true);
+        expect(foco?.contorno || foco?.sombra).toBe(true);
+
+        // Cursor: todo lo clicable lleva la mano.
+        const sinMano = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), [role=tab], [role=button]")]
+            .filter((el) => el.offsetParent !== null && getComputedStyle(el).cursor !== "pointer")
+            .map((el) => `${el.tagName.toLowerCase()}:${(el.textContent ?? "").trim().slice(0, 30)}`),
+        );
+        expect(sinMano).toEqual([]);
+
+        expect(externas).toEqual([]);
+        if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/${pantalla.nombre}-${tamano.etiqueta}.png`, fullPage: true });
+      });
+    }
+  });
+}
+
+test("error de carga: se muestra con opción de reintentar", async ({ page }) => {
+  await page.route("**/_serverFn/**", (ruta) => ruta.abort());
+  await page.goto(`/webs/${webId}/seo/search-console`);
+  await expect(page.getByRole("button", { name: /Reintentar/ })).toBeVisible();
+});
+
+test("las pestañas de SEO se recorren con el teclado y cambian la URL", async ({ page }) => {
+  await page.goto(`/webs/${webId}/seo`, { waitUntil: "networkidle" });
+  await page.getByRole("link", { name: "Auditoría" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/webs/${webId}/seo/auditoria$`));
+});

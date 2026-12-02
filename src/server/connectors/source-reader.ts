@@ -54,6 +54,8 @@ export interface SourceScope<TCursor = never> {
 export interface SourceReader<TCursor = never> {
   readonly source: string;
   readonly module: ModuleName;
+  /** Otros módulos que también justifican la lectura (fuente compartida): los datos se siguen guardando con `module`. */
+  readonly sharedWith?: readonly ModuleName[];
   readDay(scope: SourceScope<TCursor>, day: string): Promise<MetricRowInput[]>;
 }
 

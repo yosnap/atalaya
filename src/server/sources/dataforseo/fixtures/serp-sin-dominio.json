@@ -1,0 +1,21 @@
+{
+  "status_code": 20000,
+  "cost": 0.004,
+  "tasks": [
+    {
+      "id": "12011500-1535-0242-0000-8f5c4a3d2b12",
+      "status_code": 20000,
+      "cost": 0.004,
+      "result": [
+        {
+          "keyword": "botas",
+          "items": [
+            { "type": "organic", "rank_group": 1, "rank_absolute": 1, "domain": "competidor.es", "url": "https://competidor.es/botas" },
+            { "type": "featured_snippet", "rank_group": 1, "rank_absolute": 2 },
+            { "type": "organic", "rank_group": 2, "rank_absolute": 3, "domain": "mitienda.es.falso.com", "url": "https://mitienda.es.falso.com/botas" }
+          ]
+        }
+      ]
+    }
+  ]
+}

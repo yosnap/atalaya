@@ -93,4 +93,10 @@ describe("loadEnv", () => {
     }
     expect(mensajeDeError({ ...valido, ATALAYA_BROWSER_CHECK: "quizas" })).toContain("ATALAYA_BROWSER_CHECK");
   });
+
+  it("la clave de datos públicos de Google es opcional, y vacía cuenta como ausente", () => {
+    expect(loadEnv(valido).GOOGLE_PUBLIC_DATA_API_KEY).toBeUndefined();
+    expect(loadEnv({ ...valido, GOOGLE_PUBLIC_DATA_API_KEY: "" }).GOOGLE_PUBLIC_DATA_API_KEY).toBeUndefined();
+    expect(loadEnv({ ...valido, GOOGLE_PUBLIC_DATA_API_KEY: "clave-de-prueba" }).GOOGLE_PUBLIC_DATA_API_KEY).toBe("clave-de-prueba");
+  });
 });
