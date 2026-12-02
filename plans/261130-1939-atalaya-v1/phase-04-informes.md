@@ -12,7 +12,7 @@
 | Commits | — |
 | Informes | [Red team del plan](../reports/261202-1645-GH-0-planner-fase-4-red-team.md) |
 | Revisión de código | — |
-| Pendiente | Prerrequisitos P1 a P3 y P2b (dominio verificado en Resend, herramienta de contacto en el MCP de CRMDev, token de la suscripción de Claude (P2b) y un cliente real con contacto). Modelo por defecto `claude-sonnet-5-5` por contrastar en el tramo 1. |
+| En curso | Tramos 1 a 20 y 22 hechos. Pendientes: 21 (PDF, bloqueado por un hueco de diseño: la web no tiene Chromium ni canal para recibir el PDF del trabajador) y 23 (verificación real, depende de P1, P2 y P2b). Modelo `claude-sonnet-5-5` por confirmar en la documentación pública. |
 
 ## Alcance
 
