@@ -3,6 +3,7 @@ import { FreshnessBadge } from "@/components/freshness-badge";
 import type { FreshnessState } from "@/server/sync/freshness";
 import type { AdPlatform } from "@/shared/campaigns";
 import { ETIQUETA_PLATAFORMA, SEGMENTO_PLATAFORMA, type RangoCampanas } from "@/shared/campanas-ui";
+import { formatearFecha } from "@/lib/format";
 import { formatearDecimal, formatearEuros } from "./formato";
 
 interface Plataforma {
@@ -12,6 +13,8 @@ interface Plataforma {
   kpis: { spend: number; conversions: number; cpa: number | null };
   eurSpend: number | null;
   unconverted: { currency: string; days: string[] }[];
+  /** Días convertidos con el último tipo publicado (fin de semana o festivo). */
+  carriedRates?: { currency: string; days: string[]; rateDate: string }[];
 }
 
 /** Una tarjeta por plataforma con su moneda, su zona de día y la frescura de su lectura. */
@@ -40,6 +43,11 @@ export function Plataformas({ webId, rango, plataformas, frescura }: { webId: st
                 <dd className="font-semibold">{formatearDecimal(p.kpis.conversions)}</dd>
               </div>
             </dl>
+            {(p.carriedRates ?? []).map((c) => (
+              <p key={c.currency} className="mt-2 text-tenue">
+                Tipo del {formatearFecha(c.rateDate)} para {c.currency} en {c.days.length} {c.days.length === 1 ? "día" : "días"} sin tipo propio.
+              </p>
+            ))}
             {frescura[p.platform] ? <FreshnessBadge className="mt-2" estado={frescura[p.platform]!.estado as FreshnessState} ultimoDia={frescura[p.platform]!.ultimoDia} /> : null}
           </li>
         ))}

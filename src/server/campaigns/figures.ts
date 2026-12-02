@@ -2,9 +2,10 @@ import type { WorkspaceData } from "../db";
 import type { AdAccountRow } from "../db/repositories/ad-accounts";
 import type { createFxRatesRepository } from "../db/repositories/fx-rates";
 import { REPORTING_CURRENCY, type AdPlatform } from "../../shared/campaigns";
+import { addDays } from "../../shared/sync-schema";
 import type { CampaignDayFigure, RateLookup } from "./kpis";
 
-type FxRepository = Pick<ReturnType<typeof createFxRatesRepository>, "ratesForDay">;
+type FxRepository = Pick<ReturnType<typeof createFxRatesRepository>, "ratesBetween">;
 
 export interface CampaignFigures {
   moduleActive: boolean;
@@ -38,11 +39,32 @@ export async function loadCampaignFigures(data: WorkspaceData, siteId: string, r
   return { moduleActive: true, accounts: cuentas, rows };
 }
 
-/** Tipos del BCE de cada día y moneda que hacen falta para convertir esas cifras. */
+/** Antigüedad máxima del último tipo publicado que se usa en fines de semana y festivos. */
+export const MAX_RATE_AGE_DAYS = 7;
+
+/**
+ * Tipos del BCE para convertir esas cifras. Si un día no tiene tipo (fin de semana o festivo), se usa el último
+ * publicado, que no puede tener más de `MAX_RATE_AGE_DAYS` días; si es más antiguo, no hay tipo y la cifra queda
+ * sin convertir. El resultado lleva la fecha del tipo para marcarlo en los datos y en la interfaz.
+ */
 export async function loadRateLookup(fx: FxRepository, figuras: Pick<CampaignDayFigure, "date" | "currency">[]): Promise<RateLookup> {
-  const porDia = new Map<string, Set<string>>();
-  for (const f of figuras) if (f.currency !== REPORTING_CURRENCY) (porDia.get(f.date) ?? porDia.set(f.date, new Set()).get(f.date)!).add(f.currency);
-  const tipos = new Map<string, string>();
-  for (const [dia, monedas] of porDia) for (const [moneda, tipo] of await fx.ratesForDay(dia, [...monedas])) tipos.set(`${dia}:${moneda}`, tipo);
-  return (date, currency) => tipos.get(`${date}:${currency}`);
+  const monedas = new Set<string>();
+  let desde = "";
+  let hasta = "";
+  for (const f of figuras) {
+    if (f.currency === REPORTING_CURRENCY) continue;
+    monedas.add(f.currency);
+    if (desde === "" || f.date < desde) desde = f.date;
+    if (f.date > hasta) hasta = f.date;
+  }
+  if (monedas.size === 0) return () => undefined;
+  const filas = await fx.ratesBetween(addDays(desde, -MAX_RATE_AGE_DAYS), hasta, [...monedas]);
+  const porMoneda = new Map<string, { rateDate: string; rate: string }[]>();
+  for (const fila of filas) (porMoneda.get(fila.currencyCode) ?? porMoneda.set(fila.currencyCode, []).get(fila.currencyCode)!).push({ rateDate: fila.rateDate, rate: fila.eurRate });
+  for (const lista of porMoneda.values()) lista.sort((a, b) => (a.rateDate < b.rateDate ? 1 : -1));
+  return (date, currency) => {
+    const limite = addDays(date, -MAX_RATE_AGE_DAYS);
+    const tipo = porMoneda.get(currency)?.find((t) => t.rateDate <= date);
+    return tipo && tipo.rateDate >= limite ? tipo : undefined;
+  };
 }

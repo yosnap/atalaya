@@ -56,6 +56,7 @@ function Plataforma({ siteId, plataforma, datos, alCambiar }: { siteId: string; 
           {gestiona ? <VincularCuenta siteId={siteId} proveedor={p} cuentas={datos.cuentas} alCambiar={alCambiar} /> : null}
         </div>
       ))}
+      {plataforma === "meta_ads" ? <p className="mt-3 text-tenue">En Meta, las conversiones son la suma de todas las acciones que informa la cuenta, no solo las de compra.</p> : null}
       {gestiona && datos.configurado[plataforma] && plataforma === "meta_ads" ? <div className="mt-3"><MetaTokenForm alConectar={alCambiar} /></div> : null}
       {gestiona && datos.configurado[plataforma] && plataforma !== "meta_ads" ? (
         <div className="mt-3 flex max-w-xl flex-col gap-3">

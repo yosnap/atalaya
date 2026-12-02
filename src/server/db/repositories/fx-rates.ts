@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, between, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { currencyCodeSchema } from "../../../shared/campaigns";
 import type { Database } from "../connection";
@@ -30,6 +30,15 @@ export function createFxRatesRepository(db: Database) {
         .from(fxRateDaily)
         .where(and(eq(fxRateDaily.rateDate, rateDate), eq(fxRateDaily.currencyCode, currencyCode)));
       return fila?.eurRate;
+    },
+
+    /** Tipos de varias monedas publicados entre dos fechas (ambas incluidas). */
+    async ratesBetween(from: string, to: string, currencies: string[]): Promise<{ rateDate: string; currencyCode: string; eurRate: string }[]> {
+      if (currencies.length === 0) return [];
+      return db
+        .select({ rateDate: fxRateDaily.rateDate, currencyCode: fxRateDaily.currencyCode, eurRate: fxRateDaily.eurRate })
+        .from(fxRateDaily)
+        .where(and(between(fxRateDaily.rateDate, from, to), inArray(fxRateDaily.currencyCode, currencies)));
     },
 
     /** Tipos de varias monedas en un día. */

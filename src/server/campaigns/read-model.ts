@@ -103,7 +103,7 @@ export async function campaignsOverview(data: WorkspaceData, siteId: string, ran
     const filas = carga.rows.filter((f) => f.platform === p);
     const s = summarizeKpis(filas, tipo);
     const cuenta = carga.accounts.find((a) => a.platform === p)!;
-    return { platform: p, currency: cuenta.currencyCode, timeZone: cuenta.timeZone, kpis: s.byCurrency[0]?.kpis ?? summarizeKpis([], tipo).eur.kpis, eurSpend: spendEur(s), unconverted: s.eur.unconverted };
+    return { platform: p, currency: cuenta.currencyCode, timeZone: cuenta.timeZone, kpis: s.byCurrency[0]?.kpis ?? summarizeKpis([], tipo).eur.kpis, eurSpend: spendEur(s), unconverted: s.eur.unconverted, carriedRates: s.eur.carriedRates };
   });
   const dias = [...new Set(carga.rows.map((f) => f.date))].sort();
   const serie: DayPoint[] = dias.map((date) => {

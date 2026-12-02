@@ -63,4 +63,12 @@ describe("KPIs de campañas", () => {
     // El importe original sigue visible por moneda.
     expect(r.byCurrency.find((m) => m.currency === "USD")!.kpis.spend).toBe(60);
   });
+
+  it("un día sin tipo propio usa el último publicado y lo marca con la fecha del tipo", () => {
+    const tipos = (dia: string) => (dia === "2026-11-29" ? { rate: "2", rateDate: "2026-11-27" } : { rate: "4", rateDate: dia });
+    const r = summarizeKpis([fila({ currency: "USD", date: "2026-11-29", gasto: 20 }), fila({ currency: "USD", date: "2026-11-30", gasto: 20 })], tipos);
+    expect(r.eur.kpis.spend).toBe(15);
+    expect(r.eur.carriedRates).toEqual([{ currency: "USD", days: ["2026-11-29"], rateDate: "2026-11-27" }]);
+    expect(r.warnings[0]).toContain("Tipo del 2026-11-27");
+  });
 });

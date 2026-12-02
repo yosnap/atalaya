@@ -36,11 +36,19 @@ export interface UnconvertedFigure {
   originalSpend: number;
 }
 
+/** Días convertidos con el último tipo publicado, no con el de su propio día. */
+export interface CarriedRate {
+  currency: string;
+  days: string[];
+  /** Fecha del tipo usado (la más reciente si hay varias). */
+  rateDate: string;
+}
+
 export interface KpiSummary {
   /** Totales por moneda original, sin convertir nada. */
   byCurrency: { currency: string; kpis: Kpis }[];
   /** Totales sumados solo en euros convertidos con el tipo del BCE de cada día. */
-  eur: { currency: typeof REPORTING_CURRENCY; kpis: Kpis; unconverted: UnconvertedFigure[] };
+  eur: { currency: typeof REPORTING_CURRENCY; kpis: Kpis; unconverted: UnconvertedFigure[]; carriedRates: CarriedRate[] };
   warnings: string[];
 }
 
@@ -77,7 +85,13 @@ function kpisOf(a: Acumulado): Kpis {
 }
 
 /** Tipo de cambio de un día y moneda (texto decimal, unidades por euro) o `undefined` si no existe. */
-export type RateLookup = (date: string, currency: string) => string | undefined;
+export type RateLookup = (date: string, currency: string) => string | RateHit | undefined;
+
+/** Tipo con la fecha en que lo publicó el BCE; difiere del día de la cifra en fines de semana y festivos. */
+export interface RateHit {
+  rate: string;
+  rateDate: string;
+}
 
 /**
  * Resume cifras diarias de campañas. Los recuentos (impresiones, clics, conversiones) no dependen de la
@@ -88,6 +102,7 @@ export function summarizeKpis(figuras: CampaignDayFigure[], tipo: RateLookup): K
   const porMoneda = new Map<string, Acumulado>();
   const eur = vacio();
   const sinConvertir = new Map<string, { days: Set<string>; gasto: bigint }>();
+  const arrastrados = new Map<string, { days: Set<string>; rateDate: string }>();
   for (const f of figuras) {
     const fila = { gasto: toMicros(f.gasto), impresiones: BigInt(Math.round(f.impresiones)), clics: BigInt(Math.round(f.clics)), conversiones: toMicros(f.conversiones), valor: toMicros(f.valorConversiones) };
     sumar(porMoneda.get(f.currency) ?? porMoneda.set(f.currency, vacio()).get(f.currency)!, fila);
@@ -95,7 +110,13 @@ export function summarizeKpis(figuras: CampaignDayFigure[], tipo: RateLookup): K
       sumar(eur, fila);
       continue;
     }
-    const texto = tipo(f.date, f.currency);
+    const hallado = tipo(f.date, f.currency);
+    const texto = typeof hallado === "string" || hallado === undefined ? hallado : hallado.rate;
+    if (typeof hallado === "object" && hallado.rateDate !== f.date) {
+      const ar = arrastrados.get(f.currency) ?? arrastrados.set(f.currency, { days: new Set(), rateDate: hallado.rateDate }).get(f.currency)!;
+      ar.days.add(f.date);
+      if (hallado.rateDate > ar.rateDate) ar.rateDate = hallado.rateDate;
+    }
     if (texto === undefined) {
       const sc = sinConvertir.get(f.currency) ?? sinConvertir.set(f.currency, { days: new Set(), gasto: 0n }).get(f.currency)!;
       sc.days.add(f.date);
@@ -106,10 +127,12 @@ export function summarizeKpis(figuras: CampaignDayFigure[], tipo: RateLookup): K
     sumar(eur, { ...fila, gasto: toEur(fila.gasto, t), valor: toEur(fila.valor, t) });
   }
   const unconverted = [...sinConvertir].map(([currency, v]) => ({ currency, days: [...v.days].sort(), originalSpend: fromMicros(v.gasto) }));
-  const warnings = unconverted.map((u) => `Sin tipo de cambio del BCE para ${u.currency} en ${u.days.length} día(s): ese gasto no se suma al total en euros.`);
+  const carriedRates = [...arrastrados].map(([currency, v]) => ({ currency, days: [...v.days].sort(), rateDate: v.rateDate }));
+  const warnings = carriedRates.map((c) => `Tipo del ${c.rateDate} para ${c.currency} en ${c.days.length} día(s) sin tipo propio (fin de semana o festivo).`);
+  warnings.push(...unconverted.map((u) => `Sin tipo de cambio del BCE para ${u.currency} en ${u.days.length} día(s): ese gasto no se suma al total en euros.`));
   return {
     byCurrency: [...porMoneda].map(([currency, a]) => ({ currency, kpis: kpisOf(a) })).sort((a, b) => a.currency.localeCompare(b.currency)),
-    eur: { currency: REPORTING_CURRENCY, kpis: kpisOf(eur), unconverted },
+    eur: { currency: REPORTING_CURRENCY, kpis: kpisOf(eur), unconverted, carriedRates },
     warnings,
   };
 }
