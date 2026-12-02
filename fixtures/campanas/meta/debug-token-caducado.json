@@ -1,0 +1,15 @@
+{
+  "_fuente": "https://developers.facebook.com/docs/facebook-login/guides/access-tokens/debugging",
+  "_fecha": "2026-12-02",
+  "cuerpo": {
+    "data": {
+      "app_id": "111",
+      "type": "USER",
+      "is_valid": false,
+      "expires_at": 1700000000,
+      "scopes": [
+        "ads_read"
+      ]
+    }
+  }
+}

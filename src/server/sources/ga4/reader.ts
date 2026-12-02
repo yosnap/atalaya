@@ -12,7 +12,7 @@ import type { Database, WorkspaceData } from "../../db";
 import type { MetricRowInput } from "../../db/repositories/metrics";
 import type { GoogleTokenManager } from "../../oauth/google-tokens";
 import { errorFromGoogleResponse } from "../google/errors";
-import { DEFAULT_TOP_N, GA4_DIMENSIONS, GA4_METRICS, ORGANIC_LANDING_DIMENSION, ORGANIC_LANDING_METRICS, OTHERS_LABEL, dimensionQuery, organicLandingQuery, reportSchema, totalsQuery, type Ga4Query, type Ga4Report } from "./queries";
+import { CAMPAIGN_TRAFFIC_DIMENSION, CAMPAIGN_TRAFFIC_METRICS, CAMPAIGN_TRAFFIC_SEPARATOR, DEFAULT_TOP_N, campaignTrafficQuery, GA4_DIMENSIONS, GA4_METRICS, ORGANIC_LANDING_DIMENSION, ORGANIC_LANDING_METRICS, OTHERS_LABEL, dimensionQuery, organicLandingQuery, reportSchema, totalsQuery, type Ga4Query, type Ga4Report } from "./queries";
 
 export interface Ga4ReaderDeps {
   db: Database;
@@ -134,6 +134,12 @@ export function createGa4Reader(deps: Ga4ReaderDeps): SourceReader<never> {
       for (const f of organico.rows) {
         const pagina = f.dimensionValues[0]?.value || "(not set)";
         ORGANIC_LANDING_METRICS.forEach((m, i) => salida.push(fila(m.metric, ORGANIC_LANDING_DIMENSION, pagina, numero(f.metricValues[i]?.value))));
+      }
+      // Tráfico por fuente, medio y campaña: base del cruce con las campañas de anuncios.
+      const campanas = await informe(scope, cuenta, propiedad, campaignTrafficQuery(day, topN));
+      for (const f of campanas.rows) {
+        const clave = [0, 1, 2].map((i) => (f.dimensionValues[i]?.value || "(not set)").split(CAMPAIGN_TRAFFIC_SEPARATOR).join("/")).join(CAMPAIGN_TRAFFIC_SEPARATOR);
+        CAMPAIGN_TRAFFIC_METRICS.forEach((m, i) => salida.push(fila(m.metric, CAMPAIGN_TRAFFIC_DIMENSION, clave, numero(f.metricValues[i]?.value))));
       }
       return salida;
     },

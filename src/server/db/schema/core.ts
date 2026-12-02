@@ -109,7 +109,7 @@ export const connection = pgTable(
     resourceLabel: text("resource_label"),
     /** Metadatos del recurso sin secretos. */
     resourceMeta: jsonb("resource_meta").$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
-    /** Base del día de las métricas: `ga4:<zona>`, `gsc:PT`, `cf:UTC` o `clarity:UTC`. */
+    /** Base del día de las métricas: `ga4:<zona>`, `gsc:PT`, `cf:UTC`, `clarity:UTC` o `ads:<zona>:<moneda>`. */
     dayBasis: text("day_basis"),
     lastOkAt: fecha("last_ok_at"),
     lastErrorCode: text("last_error_code"),
@@ -128,7 +128,7 @@ export const connection = pgTable(
     unique("connection_site_source_uq").on(tabla.siteId, tabla.source),
     check(
       "connection_day_basis_ck",
-      sql`${tabla.dayBasis} is null or ${tabla.dayBasis} ~ '^(ga4:[A-Za-z][A-Za-z0-9_+/-]{0,63}|gsc:PT|cf:UTC|clarity:UTC)$'`,
+      sql`${tabla.dayBasis} is null or ${tabla.dayBasis} ~ '^(ga4:[A-Za-z][A-Za-z0-9_+/-]{0,63}|gsc:PT|cf:UTC|clarity:UTC|ads:[A-Za-z][A-Za-z0-9_+/-]{0,63}:[A-Z]{3})$'`,
     ),
     check("connection_resource_meta_ck", sql`jsonb_typeof(${tabla.resourceMeta}) = 'object'`),
     foreignKey({

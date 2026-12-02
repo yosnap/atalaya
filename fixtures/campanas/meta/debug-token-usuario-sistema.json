@@ -1,0 +1,17 @@
+{
+  "_fuente": "https://developers.facebook.com/docs/facebook-login/guides/access-tokens/debugging",
+  "_fecha": "2026-12-02",
+  "cuerpo": {
+    "data": {
+      "app_id": "111",
+      "type": "SYSTEM_USER",
+      "application": "Atalaya",
+      "expires_at": 0,
+      "is_valid": true,
+      "scopes": [
+        "ads_read"
+      ],
+      "user_id": "222"
+    }
+  }
+}

@@ -11,6 +11,12 @@ export const GOOGLE_EMAIL_SCOPE = "https://www.googleapis.com/auth/userinfo.emai
 export const GOOGLE_RESOURCE_SCOPES = [GOOGLE_ANALYTICS_SCOPE, GOOGLE_TAGMANAGER_SCOPE, GOOGLE_SEARCH_CONSOLE_SCOPE] as const;
 export const GOOGLE_READ_SCOPES = ["openid", GOOGLE_EMAIL_SCOPE, ...GOOGLE_RESOURCE_SCOPES] as const;
 
+/** Alcance de Google Ads: solo se pide con consentimiento incremental, nunca en el acceso ni en la conexión de analíticas. */
+export const GOOGLE_ADS_SCOPE = "https://www.googleapis.com/auth/adwords";
+/** Mientras el proyecto de Google esté en modo de prueba, el refresh token caduca a los 7 días. */
+export const GOOGLE_ADS_TESTING_MODE_NOTICE =
+  "Si el proyecto de Google sigue en modo de prueba, la autorización de Google Ads caduca a los 7 días y habrá que volver a conectarla.";
+
 export const GOOGLE_AUTHORIZATION_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 export const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 export const GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke";
@@ -18,6 +24,7 @@ export const GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/user
 
 /** Ruta del callback, fija: solo el origen cambia según el entorno. */
 export const GOOGLE_CALLBACK_PATH = "/api/conexiones/google/callback";
+export const GOOGLE_ADS_CALLBACK_PATH = "/api/conexiones/google-ads/callback";
 export const GOOGLE_STATE_TTL_MS = 10 * 60 * 1000;
 
 export interface GoogleOAuthConfig {
@@ -69,6 +76,27 @@ export function buildAuthorizationUrl(config: GoogleOAuthConfig, input: { state:
     code_challenge_method: "S256",
     access_type: "offline",
     prompt: input.prompt,
+  }).toString();
+  return url.toString();
+}
+
+/** Callback del consentimiento de Ads: mismo origen que el de lectura, ruta propia (hay que registrarla en el cliente OAuth). */
+export const adsRedirectUri = (config: GoogleOAuthConfig) => `${new URL(config.redirectUri).origin}${GOOGLE_ADS_CALLBACK_PATH}`;
+
+/** Consentimiento incremental: solo el alcance de Ads, conservando lo ya concedido (`include_granted_scopes`). */
+export function buildAdsAuthorizationUrl(config: GoogleOAuthConfig, input: { state: string; codeChallenge: string }): string {
+  const url = new URL(GOOGLE_AUTHORIZATION_URL);
+  url.search = new URLSearchParams({
+    client_id: config.clientId,
+    redirect_uri: adsRedirectUri(config),
+    response_type: "code",
+    scope: GOOGLE_ADS_SCOPE,
+    include_granted_scopes: "true",
+    state: input.state,
+    code_challenge: input.codeChallenge,
+    code_challenge_method: "S256",
+    access_type: "offline",
+    prompt: "consent",
   }).toString();
   return url.toString();
 }

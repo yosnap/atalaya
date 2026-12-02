@@ -2,6 +2,46 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.4.0] - 2026-12-02
+
+### Añadido
+
+- Módulo de campañas en lectura para Google Ads, Meta Ads y TikTok Ads (ver el README, apartado «Anuncios: Google Ads, Meta y TikTok»). Las cuentas se conectan desde Conexiones o desde Campañas > Cuentas: Google Ads con consentimiento incremental (alcance `adwords`, aparte de analíticas), Meta con un token de usuario del sistema y TikTok con OAuth. Atalaya descubre las cuentas con su moneda y zona horaria, y cada web tiene como máximo una cuenta por plataforma. Desconectar Google avisa de que también afecta a analíticas.
+- Lectura diaria de campañas por plataforma y campaña, con relectura de 7 días cada día. Si un informe de Meta o TikTok llega incompleto, el día no se guarda.
+- Tipos de cambio del BCE para sumar en EUR. Se guarda siempre el importe original y su moneda. En fines de semana y festivos se usa el último tipo publicado, con una antigüedad máxima de 7 días, marcado como «Tipo del <fecha>»; sin tipo válido la cifra sale como «Sin convertir» y no se suma.
+- Alertas por umbral de campaña (gasto diario máximo y CPA máximo; si hay gasto y ninguna conversión, el CPA salta cuando el gasto del día supera el máximo) y aviso de token por caducar. Solo se ven en la interfaz y por MCP.
+- KPIs con aritmética decimal, sin coma flotante en los importes, y cruce con las conversiones de GA4.
+- Interfaz de campañas en `/webs/:id/campanas`: resumen, plataformas (`/campanas/google-ads`, `/campanas/meta`, `/campanas/tiktok`), detalle de campaña, cruce con GA4, cuentas y alertas. El rango, el orden y la página viven en la URL (`?rango=`, `?orden=`, `?pagina=`). Cada pantalla muestra la frescura por plataforma, su estado vacío y una tabla alternativa en las gráficas. Los umbrales se crean con un formulario que muestra cada error junto al campo.
+- API REST de solo lectura en `/api/v1/sites/:id/campanas` y herramientas MCP `campanas_resumen`, `campanas_campana`, `campanas_cruce_ga4` y `campanas_alertas`.
+- Pruebas e2e de las pantallas de campañas con axe (WCAG 2.2 AA), teclado y dos anchos de pantalla (escritorio y móvil).
+
+### Seguridad
+
+- Los tokens de Google Ads, Meta y TikTok se guardan cifrados con la clave maestra activa y se redactan en logs, errores y respuestas. El secreto de TikTok también se redacta en el intercambio OAuth.
+- El token de Meta viaja solo en la cabecera `Authorization`, nunca en la URL, y cada llamada se firma con `appsecret_proof`.
+- Un módulo `campanas` apagado no hace ninguna petición externa ni expone herramientas MCP. Las credenciales de anuncios no aparecen en la API, en la interfaz ni en MCP.
+- Los nombres de campaña y otros textos de la plataforma salen solo bajo `datosExternos`.
+
+### Configuración
+
+- Variables nuevas, todas opcionales: `GOOGLE_ADS_DEVELOPER_TOKEN`, `GOOGLE_ADS_LOGIN_CUSTOMER_ID`, `META_APP_ID`, `META_APP_SECRET`, `TIKTOK_APP_ID` y `TIKTOK_APP_SECRET`. Cada plataforma se activa solo con las suyas y sin ellas queda desactivada.
+- Google Ads usa el cliente OAuth de lectura de Google. Su URI de redirección (`/api/conexiones/google-ads/callback`) hay que añadirla a ese cliente.
+
+### Migraciones
+
+Antes de aplicar las migraciones 0013 a 0016 en producción, haz una copia con `pg_dump` y confirma el paso explícitamente. Ninguna borra datos.
+
+- `0013`: tablas de cuentas publicitarias, campañas y tipos de cambio; amplía los proveedores admitidos en `provider_account` y añade `token_expires_at`.
+- `0014`: base de día de Google Ads en `connection`.
+- `0015`: campo `campaign_id` en `alert_rule` y nuevos códigos de alerta.
+- `0016`: `external_id` en `provider_account`, con índice único parcial. Las conexiones de Meta y TikTok anteriores a esta migración hay que volver a vincularlas.
+
+### Pendiente de verificar
+
+- Altas de las apps de Meta, TikTok for Business y Google Ads (token de desarrollador y cuenta gestora). Sin ellas no hay datos reales. El estado de cada solicitud está en `docs/solicitudes-acceso-plataformas.md`.
+- Con cuentas reales: el código de permiso 40001 de TikTok, el rango máximo y el tamaño de página de su informe, la lista de tipos de acción de Meta que cuentan como conversión y los supuestos de `debug_token` (`type=SYSTEM_USER`, `expires_at=0`).
+- Aceptación de la fase 3: una cuenta real de cada plataforma con 30 días de datos.
+
 ## [0.3.0] - 2026-12-02
 
 ### Añadido

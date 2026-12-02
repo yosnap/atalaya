@@ -118,12 +118,14 @@ describe("herramientas: registro, módulos y alcances", () => {
 
     await s.data.modules.setForWorkspace("seo", true);
     await s.data.modules.setForWorkspace("analiticas", true);
+    await s.data.modules.setForWorkspace("campanas", true);
     const conModulo = await rpc(await callMcp(deps, mcpRequest(listToolsMessage(), { key: s.key })));
     expect(nombres(conModulo)).toEqual(MCP_TOOLS.map((t) => t.name).sort());
     for (const herramienta of conModulo.result.tools) expect(herramienta.inputSchema.type).toBe("object");
 
     await s.data.modules.setForWorkspace("seo", false);
     await s.data.modules.setForWorkspace("analiticas", false);
+    await s.data.modules.setForWorkspace("campanas", false);
     const apagado = await rpc(await callMcp(deps, mcpRequest(listToolsMessage(), { key: s.key })));
     expect(nombres(apagado)).toEqual(nombres(sinModulo));
   });
@@ -182,6 +184,7 @@ describe("herramientas: registro, módulos y alcances", () => {
     const s = await seedSpace(SCOPES.filter((alcance) => alcance !== celda.scope));
     await s.data.modules.setForWorkspace("seo", true);
     await s.data.modules.setForWorkspace("analiticas", true);
+    await s.data.modules.setForWorkspace("campanas", true);
     const r = await callMcp(deps, mcpRequest(callToolMessage(celda.id, {}), { key: s.key }));
     expect(r.status).toBe(403);
     expect(lines().some((l) => l.includes(celda.id))).toBe(true);
@@ -192,13 +195,13 @@ describe("herramientas: registro, módulos y alcances", () => {
     const a = await seedSpace();
     const b = await seedSpace();
     const ajena = await seedSite(b.workspaceId);
-    for (const modulo of ["seo", "analiticas"] as const) {
+    for (const modulo of ["seo", "analiticas", "campanas"] as const) {
       await a.data.modules.setForWorkspace(modulo, true);
       await b.data.modules.setForWorkspace(modulo, true);
       await b.data.modules.setForSite(ajena.id, modulo, true);
     }
     for (const herramienta of MCP_TOOLS.filter((t) => "siteId" in t.input.shape)) {
-      const cuerpo = await rpc(await callMcp(deps, mcpRequest(callToolMessage(herramienta.name, { siteId: ajena.id }), { key: a.key })));
+      const cuerpo = await rpc(await callMcp(deps, mcpRequest(callToolMessage(herramienta.name, { siteId: ajena.id, ...(herramienta.name === "campanas_campana" ? { platform: "meta_ads", campaignId: "1" } : {}) }), { key: a.key })));
       expect(cuerpo.result.isError).toBe(true);
       expect(cuerpo.result.content[0].text).toMatch(/no existe/);
     }

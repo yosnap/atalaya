@@ -24,6 +24,8 @@ export interface GoogleTokenDeps {
   transport: ConnectorTransport;
   logger?: Logger;
   now?: () => number;
+  /** Módulo cuyo cerrojo vigila la renovación. Por defecto `analiticas`; Google Ads usa `campanas`. */
+  module?: "analiticas" | "campanas";
 }
 
 /** Interpreta la respuesta del endpoint de token. El error nunca incluye el cuerpo (puede llevar secretos). */
@@ -55,7 +57,7 @@ export function createGoogleTokenManager(deps: GoogleTokenDeps) {
   const enCurso = new Map<string, Promise<string>>();
   // Cuenta cuántas veces se ha olvidado una cuenta: una renovación que empezó antes no vuelve a dejar su token en la caché.
   const olvidos = new Map<string, number>();
-  const requester = createGuardedRequester({ db: deps.db, module: "analiticas", transport: withReadAllowlist(deps.transport) });
+  const requester = createGuardedRequester({ db: deps.db, module: deps.module ?? "analiticas", transport: withReadAllowlist(deps.transport) });
 
   async function renovar(workspaceId: string, accountId: string): Promise<string> {
     const claveCuenta = `${workspaceId}:${accountId}`;

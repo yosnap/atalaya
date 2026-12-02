@@ -1,4 +1,17 @@
 import type { ConnectorRequest, ConnectorTransport } from "./connector";
+import {
+  ADS_REPORT_MAX_BYTES,
+  ADS_REPORT_TIMEOUT_MS,
+  ADS_REST_MAX_BYTES,
+  ADS_REST_TIMEOUT_MS,
+  ECB_HOST,
+  GOOGLE_ADS_API_VERSION,
+  GOOGLE_ADS_HOST,
+  META_GRAPH_API_VERSION,
+  META_GRAPH_HOST,
+  TIKTOK_API_VERSION,
+  TIKTOK_HOST,
+} from "./ads/constants";
 import { isIssuedSpendPermit, SpendPermitRequiredError } from "./spend-permit";
 
 type ReadMethod = "GET" | "POST";
@@ -21,6 +34,9 @@ export interface ReadEndpoint {
 const KB = 1024;
 const MB = 1024 * KB;
 const SEG = "[^/?#]+";
+const GOOGLE_ADS = `/${GOOGLE_ADS_API_VERSION}`;
+const META = `/${META_GRAPH_API_VERSION.replace(".", "\\.")}`;
+const TIKTOK = `/open_api/${TIKTOK_API_VERSION.replace(".", "\\.")}`;
 
 function endpoint(id: string, host: string, method: ReadMethod, path: string, example: string, timeoutMs: number, maxBytes: number, paid?: true): ReadEndpoint {
   return { id, host, method, path: new RegExp(`^${path}$`), example, timeoutMs, maxBytes, ...(paid ? { paid } : {}) };
@@ -65,6 +81,24 @@ export const READ_ENDPOINTS: readonly ReadEndpoint[] = [
   endpoint("dataforseo.onPageSummary", "api.dataforseo.com", "GET", `/v3/on_page/summary/${SEG}`, "/v3/on_page/summary/00000000-0000-0000-0000-000000000000", 20_000, 512 * KB),
   endpoint("dataforseo.onPagePages", "api.dataforseo.com", "POST", "/v3/on_page/pages", "/v3/on_page/pages", 30_000, 4 * MB),
   endpoint("clarity.liveInsights", "www.clarity.ms", "GET", "/export-data/api/v1/project-live-insights", "/export-data/api/v1/project-live-insights", 20_000, 4 * MB),
+  // Campañas. Solo lectura: ninguna ruta de escritura (`:mutate`, crear o editar campañas) está en la lista.
+  endpoint("googleAds.listAccessibleCustomers", GOOGLE_ADS_HOST, "GET", `${GOOGLE_ADS}/customers:listAccessibleCustomers`, `/${GOOGLE_ADS_API_VERSION}/customers:listAccessibleCustomers`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
+  // searchStream es POST porque lleva la consulta GAQL en el cuerpo; solo lee, y `assertReadOnlyGaql` revisa la consulta.
+  endpoint("googleAds.searchStream", GOOGLE_ADS_HOST, "POST", `${GOOGLE_ADS}/customers/[0-9]{10}/googleAds:searchStream`, `/${GOOGLE_ADS_API_VERSION}/customers/1234567890/googleAds:searchStream`, ADS_REPORT_TIMEOUT_MS, ADS_REPORT_MAX_BYTES),
+  endpoint("meta.adAccounts", META_GRAPH_HOST, "GET", `${META}/me/adaccounts`, `/${META_GRAPH_API_VERSION}/me/adaccounts`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
+  endpoint("meta.adAccount", META_GRAPH_HOST, "GET", `${META}/act_[0-9]{1,20}`, `/${META_GRAPH_API_VERSION}/act_123456789`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
+  endpoint("meta.campaigns", META_GRAPH_HOST, "GET", `${META}/act_[0-9]{1,20}/campaigns`, `/${META_GRAPH_API_VERSION}/act_123456789/campaigns`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
+  endpoint("meta.insights", META_GRAPH_HOST, "GET", `${META}/act_[0-9]{1,20}/insights`, `/${META_GRAPH_API_VERSION}/act_123456789/insights`, ADS_REPORT_TIMEOUT_MS, ADS_REPORT_MAX_BYTES),
+  endpoint("meta.debugToken", META_GRAPH_HOST, "GET", `${META}/debug_token`, `/${META_GRAPH_API_VERSION}/debug_token`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
+  endpoint("tiktok.report", TIKTOK_HOST, "GET", `${TIKTOK}/report/integrated/get/`, `/open_api/${TIKTOK_API_VERSION}/report/integrated/get/`, ADS_REPORT_TIMEOUT_MS, ADS_REPORT_MAX_BYTES),
+  endpoint("tiktok.advertiserInfo", TIKTOK_HOST, "GET", `${TIKTOK}/advertiser/info/`, `/open_api/${TIKTOK_API_VERSION}/advertiser/info/`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
+  endpoint("tiktok.authorizedAdvertisers", TIKTOK_HOST, "GET", `${TIKTOK}/oauth2/advertiser/get/`, `/open_api/${TIKTOK_API_VERSION}/oauth2/advertiser/get/`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
+  endpoint("tiktok.campaigns", TIKTOK_HOST, "GET", `${TIKTOK}/campaign/get/`, `/open_api/${TIKTOK_API_VERSION}/campaign/get/`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
+  // Excepción comentada: intercambia el `auth_code` del consentimiento por el token del anunciante. No lee ni escribe datos de la cuenta.
+  endpoint("tiktok.accessToken", TIKTOK_HOST, "POST", `${TIKTOK}/oauth2/access_token/`, `/open_api/${TIKTOK_API_VERSION}/oauth2/access_token/`, ADS_REST_TIMEOUT_MS, 64 * KB),
+  // Tipos de cambio públicos del BCE (XML, sin credenciales).
+  endpoint("ecb.rates90d", ECB_HOST, "GET", "/stats/eurofxref/eurofxref-hist-90d\\.xml", "/stats/eurofxref/eurofxref-hist-90d.xml", ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
+  endpoint("ecb.ratesDaily", ECB_HOST, "GET", "/stats/eurofxref/eurofxref-daily\\.xml", "/stats/eurofxref/eurofxref-daily.xml", ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
 ];
 
 /** Llamada de lectura que no está en la lista cerrada: no se hizo ninguna petición. */

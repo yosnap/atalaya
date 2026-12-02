@@ -1,0 +1,25 @@
+{
+  "_fuente": "https://developers.google.com/google-ads/api/docs/rest/design/errors",
+  "_fecha": "2026-12-02",
+  "cuerpo": {
+    "error": {
+      "code": 403,
+      "message": "Mensaje de ejemplo de la plataforma.",
+      "status": "PERMISSION_DENIED",
+      "details": [
+        {
+          "@type": "type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure",
+          "errors": [
+            {
+              "errorCode": {
+                "authorizationError": "CUSTOMER_NOT_ENABLED"
+              },
+              "message": "Detalle de ejemplo."
+            }
+          ],
+          "requestId": "ejemplo"
+        }
+      ]
+    }
+  }
+}

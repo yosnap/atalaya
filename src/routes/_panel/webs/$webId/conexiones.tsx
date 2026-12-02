@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { ConexionesAnuncios } from "@/components/campanas/conexiones-anuncios";
 import { Desvincular } from "@/components/conexiones/desvincular";
 import { aErrorDeFormulario } from "@/components/conexiones/errores";
 import { VinculoCrmdev } from "@/components/crmdev/vinculo-crmdev";
@@ -123,6 +124,11 @@ function Conexiones() {
       </section>
 
       <div className="flex flex-col gap-4">{(["ga4", "gtm", "search_console", "cloudflare", "clarity"] as const).map(bloque)}</div>
+
+      <section aria-labelledby="t-anuncios" className="flex flex-col gap-3">
+        <h3 id="t-anuncios" className="text-lg font-semibold">Plataformas de anuncios</h3>
+        <ConexionesAnuncios siteId={webId} />
+      </section>
     </div>
   );
 }

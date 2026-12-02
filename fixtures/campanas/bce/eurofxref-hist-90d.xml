@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fuente: https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml (formato del BCE, valores de ejemplo, 02/12/2026) -->
+<gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref">
+<gesmes:subject>Reference rates</gesmes:subject>
+<gesmes:Sender><gesmes:name>European Central Bank</gesmes:name></gesmes:Sender>
+<Cube>
+<Cube time="2026-12-01"><Cube currency="USD" rate="1.0500"/><Cube currency="GBP" rate="0.8400"/><Cube currency="MXN" rate="21.5000"/></Cube>
+<Cube time="2026-11-30"><Cube currency="USD" rate="1.0600"/><Cube currency="GBP" rate="0.8450"/></Cube>
+</Cube>
+</gesmes:Envelope>

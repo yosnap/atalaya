@@ -1,0 +1,23 @@
+{
+  "_fuente": "https://developers.facebook.com/docs/marketing-api/insights",
+  "_fecha": "2026-12-02",
+  "cuerpo": {
+    "data": [
+      {
+        "campaign_id": "5002",
+        "campaign_name": "Nueva sin conversiones",
+        "spend": "3.10",
+        "impressions": "300",
+        "clicks": "4",
+        "date_start": "2026-11-29",
+        "date_stop": "2026-11-29"
+      }
+    ],
+    "paging": {
+      "cursors": {
+        "before": "c",
+        "after": "d"
+      }
+    }
+  }
+}

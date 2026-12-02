@@ -16,6 +16,10 @@ const HOSTS_REALES = [
   "chromeuxreport.googleapis.com",
   "pagespeedonline.googleapis.com",
   "api.dataforseo.com",
+  "googleads.googleapis.com",
+  "graph.facebook.com",
+  "business-api.tiktok.com",
+  "www.ecb.europa.eu",
 ];
 const scope = { workspaceId: "e1" };
 

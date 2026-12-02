@@ -2,6 +2,10 @@ import { queryOptions } from "@tanstack/react-query";
 import { unwrap } from "@/lib/app-error";
 import { getAlertasWeb, getAnotacionesWeb, getEtiquetasWeb, getObjetivosWeb } from "@/server/ui/alertas-functions";
 import type { EstadoAlertas } from "@/shared/alertas-ui";
+import { getAnunciosWeb } from "@/server/ui/anuncios-functions";
+import { getCampanaDetalle, getCampanasCruce, getCampanasCuentas, getCampanasResumen } from "@/server/ui/campanas-functions";
+import type { RangoCampanas } from "@/shared/campanas-ui";
+import type { AdPlatform } from "@/shared/campaigns";
 import { getAnaliticasWeb } from "@/server/ui/analiticas-functions";
 import { getConexionesWeb, getFichaWeb } from "@/server/ui/ficha-functions";
 import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
@@ -103,3 +107,22 @@ export const seoProblemasQuery = (siteId: string, estado: string, gravedad: stri
     queryFn: async () => unwrap(await getSeoProblemas({ data: { siteId, estado, gravedad, cursor } })),
   });
 export const seoCuentaQuery = () => queryOptions({ queryKey: ["seo-cuenta"], queryFn: async () => unwrap(await getSeoCuenta()) });
+
+/** Pantallas de campañas de una web: todas cuelgan de `["campanas", siteId]` para invalidarlas juntas. */
+export const campanasResumenQuery = (siteId: string, rango: RangoCampanas | undefined, plataforma: AdPlatform | undefined, orden: string | undefined, pagina: number | undefined) =>
+  queryOptions({
+    queryKey: ["campanas", siteId, "resumen", rango ?? null, plataforma ?? null, orden ?? null, pagina ?? null],
+    queryFn: async () => unwrap(await getCampanasResumen({ data: { siteId, rango, plataforma, orden, pagina } })),
+  });
+export const campanaDetalleQuery = (siteId: string, plataforma: AdPlatform, campanaId: string, rango: RangoCampanas | undefined) =>
+  queryOptions({
+    queryKey: ["campanas", siteId, "detalle", plataforma, campanaId, rango ?? null],
+    queryFn: async () => unwrap(await getCampanaDetalle({ data: { siteId, plataforma, campanaId, rango } })),
+  });
+export const campanasCruceQuery = (siteId: string, rango: RangoCampanas | undefined) =>
+  queryOptions({ queryKey: ["campanas", siteId, "cruce", rango ?? null], queryFn: async () => unwrap(await getCampanasCruce({ data: { siteId, rango } })) });
+export const campanasCuentasQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["campanas", siteId, "cuentas"], queryFn: async () => unwrap(await getCampanasCuentas({ data: { siteId } })) });
+
+export const anunciosWebQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["campanas", siteId, "anuncios"], queryFn: async () => unwrap(await getAnunciosWeb({ data: { siteId } })) });

@@ -22,6 +22,8 @@ export async function runDailyReads(workspaceId: string, contexto: JobContext, e
   const resultado: DailyResult = { webs: 0, bloques: 0, fallidas: 0 };
   const analiticasActivo = await data.modules.isActive("analiticas");
   const seoActivo = await data.modules.isActive("seo");
+  const campanasActivo = await data.modules.isActive("campanas");
+  let tiposCambioEncolados = false;
   // Limpieza de flujos OAuth viejos; si falla, la lectura diaria sigue.
   try {
     await data.oauthStates.purgeStale(ahora);
@@ -67,6 +69,20 @@ export async function runDailyReads(workspaceId: string, contexto: JobContext, e
           }
         }
       }
+      // Los tipos de cambio son globales: basta una tarea por espacio y día, y solo si alguna cuenta no está en euros.
+      if (campanasActivo && !tiposCambioEncolados && (await necesitaTiposCambio(data, web.id))) {
+        tiposCambioEncolados = true;
+        const dia = ahora.toISOString().slice(0, 10);
+        try {
+          const registro = await data.syncJobs.create({ siteId: web.id, source: "tipos_cambio", kind: "diaria", rangeFrom: dia, rangeTo: dia });
+          await enqueue({ workspaceId, siteId: web.id, source: "tipos_cambio", syncJobId: registro.id }, { startAfter: orden * SOURCE_STAGGER_SECONDS });
+          resultado.bloques += 1;
+          orden += 1;
+        } catch (error) {
+          resultado.fallidas += 1;
+          logger.error({ evento: "sync.diaria_fallida", espacio: workspaceId, siteId: web.id, fuente: "tipos_cambio", err: error }, "No se pudo preparar la tarea de tipos de cambio");
+        }
+      }
       if (seoActivo) {
         const seo = await scheduleSeoTasks({ workspaceId, siteId: web.id }, contexto, enqueue, orden, ahora);
         resultado.bloques += seo.bloques;
@@ -84,4 +100,9 @@ function activoParaLector(lector: { module: string; sharedWith?: readonly string
   if (!lector) return false;
   // Los módulos sin comprobación previa (campañas) se dejan pasar: el cerrojo de cada petición los decide.
   return [lector.module, ...(lector.sharedWith ?? [])].some((m) => activos[m] ?? m !== "analiticas");
+}
+
+/** Hay tipos de cambio que traer si la web tiene alguna cuenta de anuncios activa en una moneda que no es el euro. */
+async function necesitaTiposCambio(data: ReturnType<JobContext["getData"]>, siteId: string): Promise<boolean> {
+  return (await data.adAccounts.list()).some((c) => c.siteId === siteId && c.status === "activa" && c.currencyCode !== "EUR");
 }

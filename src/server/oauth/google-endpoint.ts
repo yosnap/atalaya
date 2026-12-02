@@ -8,7 +8,7 @@ import { guardTransport, securityHeaders } from "../http/transport-guard";
 import { getLogger } from "../logger";
 import { destinoDeVolver, DESTINO_POR_DEFECTO } from "../../shared/volver";
 import { esGestorDeEspacio } from "../../shared/roles";
-import { completeGoogleConnection, startGoogleConnection, type GoogleOAuthDeps, type GoogleResult } from "./google";
+import { completeGoogleAdsConnection, completeGoogleConnection, startGoogleAdsConnection, startGoogleConnection, type GoogleOAuthDeps, type GoogleResult } from "./google";
 import type { SesionResuelta } from "../ui/session";
 
 export interface GoogleEndpointDeps {
@@ -19,26 +19,31 @@ export interface GoogleEndpointDeps {
   logger?: Logger;
 }
 
-function redirigir(destino: string, config: TransportConfig, requestId: string): Response {
+export function redirigir(destino: string, config: TransportConfig, requestId: string): Response {
   return new Response(null, {
     status: 302,
     headers: { ...securityHeaders(config), location: destino, "cache-control": "no-store", "x-request-id": requestId },
   });
 }
 
+/** Añade `<clave>=<resultado>` a una ruta interna ya validada. */
+export function conParametro(ruta: string, clave: string, resultado: string): string {
+  const url = new URL(ruta, "https://atalaya.invalid");
+  url.searchParams.set(clave, resultado);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 /** Añade `google=<resultado>` a una ruta interna ya validada. */
 export function conResultado(ruta: string, resultado: GoogleResult): string {
-  const url = new URL(ruta, "https://atalaya.invalid");
-  url.searchParams.set("google", resultado);
-  return `${url.pathname}${url.search}${url.hash}`;
+  return conParametro(ruta, "google", resultado);
 }
 
 /** Sin sesión: al acceso, conservando la ruta a la que se iba (regla de sesión caducada). */
 const alAcceso = (url: URL) => `/acceder?volver=${encodeURIComponent(`${url.pathname}${url.search}`)}`;
 
-async function atender(
+export async function atender(
   request: Request,
-  deps: GoogleEndpointDeps,
+  deps: Pick<GoogleEndpointDeps, "config" | "limiter" | "resolveSession" | "logger">,
   peerOverride: string | null | undefined,
   ruta: string,
   accion: (ctx: { url: URL; sesion: SesionResuelta; requestId: string; ip: string; logger: Logger }) => Promise<Response>,
@@ -83,6 +88,31 @@ export function handleGoogleStart(request: Request, deps: GoogleEndpointDeps, pe
 export function handleGoogleCallback(request: Request, deps: GoogleEndpointDeps, peerOverride?: string | null): Promise<Response> {
   return atender(request, deps, peerOverride, "GET /api/conexiones/google/callback", async ({ url, sesion, requestId }) => {
     const { result, returnTo } = await completeGoogleConnection(deps.oauth, {
+      userId: sesion.userId,
+      workspaceId: sesion.workspaceId,
+      state: url.searchParams.get("state"),
+      code: url.searchParams.get("code"),
+      error: url.searchParams.get("error"),
+    });
+    return redirigir(conResultado(returnTo ?? DESTINO_POR_DEFECTO, result), deps.config, requestId);
+  });
+}
+
+/** `GET /api/conexiones/google-ads/iniciar?volver=...`: consentimiento incremental de Google Ads. */
+export function handleGoogleAdsStart(request: Request, deps: GoogleEndpointDeps, peerOverride?: string | null): Promise<Response> {
+  return atender(request, deps, peerOverride, "GET /api/conexiones/google-ads/iniciar", async ({ url, sesion, requestId, ip }) => {
+    const returnTo = destinoDeVolver(url.searchParams.get("volver"));
+    const limite = await deps.limiter.consume(`oauth:ws:${sesion.workspaceId}`, OAUTH_WORKSPACE_LIMITS);
+    if (!limite.ok) throw deps.limiter.exceeded(limite, { ruta: "GET /api/conexiones/google-ads/iniciar", ip, causa: "oauth-espacio", espacio: sesion.workspaceId });
+    const inicio = await startGoogleAdsConnection(deps.oauth, { userId: sesion.userId, workspaceId: sesion.workspaceId, returnTo });
+    return redirigir(inicio.ok ? inicio.url : conResultado(returnTo, inicio.result), deps.config, requestId);
+  });
+}
+
+/** `GET /api/conexiones/google-ads/callback`: valida el `state`, intercambia el código y guarda el permiso de Ads. */
+export function handleGoogleAdsCallback(request: Request, deps: GoogleEndpointDeps, peerOverride?: string | null): Promise<Response> {
+  return atender(request, deps, peerOverride, "GET /api/conexiones/google-ads/callback", async ({ url, sesion, requestId }) => {
+    const { result, returnTo } = await completeGoogleAdsConnection(deps.oauth, {
       userId: sesion.userId,
       workspaceId: sesion.workspaceId,
       state: url.searchParams.get("state"),

@@ -5,9 +5,13 @@ import type { Database, WorkspaceData } from "../db";
 import { getEnv } from "../env";
 import { googleConfigFromEnv } from "../oauth/google-config";
 import { createGoogleTokenManager } from "../oauth/google-tokens";
+import { createAdsAuth } from "../connectors/ads/account-auth";
 import { createClarityReader } from "./clarity/reader";
 import { createCloudflareReader } from "./cloudflare/reader";
 import { createGa4Reader } from "./ga4/reader";
+import { createGoogleAdsReader } from "./google-ads/reader";
+import { createMetaReader } from "./meta/reader";
+import { createTikTokReader } from "./tiktok/reader";
 import { createGtmAuditor } from "./gtm/reader";
 import type { JobContext } from "../worker/jobs";
 import { createSearchConsoleReader } from "./search-console/reader";
@@ -21,6 +25,12 @@ export function buildDefaultReaders(deps: { db: Database; getData: (workspaceId:
   // Cloudflare y Clarity llevan su token en cada conexión: no depende del cliente OAuth de Google.
   lectores.set("cloudflare", createCloudflareReader({ db: deps.db, getData: deps.getData, transport: deps.transport }));
   lectores.set("clarity", createClarityReader({ db: deps.db, getData: deps.getData, transport: deps.transport }));
+  // Los lectores de anuncios llevan su acceso por cuenta; el de Google avisa de que falta su configuración al leer.
+  const auth = createAdsAuth({ db: deps.db, getData: deps.getData, transport: deps.transport, logger: deps.logger });
+  const anuncios = { db: deps.db, getData: deps.getData, transport: deps.transport, auth };
+  lectores.set("google_ads", createGoogleAdsReader(anuncios));
+  lectores.set("meta_ads", createMetaReader(anuncios));
+  lectores.set("tiktok_ads", createTikTokReader(anuncios));
   const config = googleConfigFromEnv();
   if (config) {
     const tokens = createGoogleTokenManager({ db: deps.db, getData: deps.getData, config, transport: deps.transport, logger: deps.logger });

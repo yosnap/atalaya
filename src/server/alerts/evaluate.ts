@@ -4,6 +4,7 @@ import type { AlertValues, RuleOutcome } from "../../shared/alert-schema";
 import { addDays, dayInZone } from "../../shared/sync-schema";
 import { getSiteFreshness } from "../sync/freshness";
 import { getLogger } from "../logger";
+import { evaluateCampaignThreshold, evaluateTokenExpiry } from "./evaluate-campaigns";
 
 /**
  * Evaluación de reglas de alerta. Solo lee la base de datos: no hace ninguna petición a la red. Los
@@ -131,6 +132,7 @@ export async function evaluateRule(data: WorkspaceData, regla: AlertRule, objeti
   const hoy = dayInZone(now, null);
   switch (regla.kind) {
     case "umbral":
+      if (regla.campaignId) return evaluateCampaignThreshold(data, regla, now);
       return evaluateThreshold(data, regla, hoy);
     case "variacion":
       return evaluateVariation(data, regla, hoy);
@@ -138,6 +140,8 @@ export async function evaluateRule(data: WorkspaceData, regla: AlertRule, objeti
       return evaluateGoal(data, regla, objetivos, hoy);
     case "fuente_desfasada":
       return evaluateFreshness(data, regla, hoy, now);
+    case "token_por_caducar":
+      return evaluateTokenExpiry(data, regla, now);
     default:
       return evaluateTimezone(data, regla, hoy);
   }

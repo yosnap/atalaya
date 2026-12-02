@@ -17,6 +17,8 @@ import {
 } from "../../../shared/alert-schema";
 import { organization } from "./auth";
 import { site } from "./core";
+import { adCampaign } from "./campaigns";
+import { AD_PLATFORMS } from "../../../shared/campaigns";
 
 /**
  * Objetivos, reglas de alerta, eventos y anotaciones. Todas llevan `workspace_id` y cuelgan de una web con
@@ -93,6 +95,8 @@ export const alertRule = pgTable(
     percent: doublePrecision("percent"),
     windowDays: integer("window_days"),
     goalId: uuid("goal_id"),
+    /** Campaña de anuncios a la que se limita una regla de umbral. */
+    campaignId: uuid("campaign_id"),
     createdAt: fecha("created_at").defaultNow().notNull(),
     updatedAt: fecha("updated_at")
       .defaultNow()
@@ -101,6 +105,7 @@ export const alertRule = pgTable(
   },
   (tabla) => [
     foreignKey({ name: "alert_rule_site_fk", columns: [tabla.siteId, tabla.workspaceId], foreignColumns: [site.id, site.workspaceId] }).onDelete("cascade"),
+    foreignKey({ name: "alert_rule_campaign_fk", columns: [tabla.campaignId, tabla.workspaceId], foreignColumns: [adCampaign.id, adCampaign.workspaceId] }).onDelete("cascade"),
     foreignKey({ name: "alert_rule_goal_fk", columns: [tabla.goalId, tabla.workspaceId], foreignColumns: [goal.id, goal.workspaceId] }).onDelete("cascade"),
     // Destino de la clave foránea compuesta de los eventos: un evento solo puede colgar de una regla de su misma web.
     unique("alert_rule_id_scope_uq").on(tabla.id, tabla.workspaceId, tabla.siteId),
@@ -121,13 +126,15 @@ export const alertRule = pgTable(
         (${tabla.kind} = 'umbral' and not ${tabla.builtin} and ${tabla.source} is not null and ${tabla.metric} is not null and ${tabla.operator} is not null and ${tabla.threshold} is not null
           and ${tabla.direction} is null and ${tabla.percent} is null and ${tabla.windowDays} is null and ${tabla.goalId} is null)
         or (${tabla.kind} = 'variacion' and not ${tabla.builtin} and ${tabla.source} is not null and ${tabla.metric} is not null and ${tabla.direction} is not null and ${tabla.percent} is not null and ${tabla.windowDays} is not null
-          and ${tabla.operator} is null and ${tabla.threshold} is null and ${tabla.goalId} is null)
+          and ${tabla.operator} is null and ${tabla.threshold} is null and ${tabla.goalId} is null and ${tabla.campaignId} is null)
         or (${tabla.kind} = 'meta' and not ${tabla.builtin} and ${tabla.goalId} is not null
-          and ${tabla.source} is null and ${tabla.metric} is null and ${tabla.operator} is null and ${tabla.threshold} is null and ${tabla.direction} is null and ${tabla.percent} is null and ${tabla.windowDays} is null)
-        or (${tabla.kind} in ('fuente_desfasada', 'zona_horaria') and ${tabla.builtin} and ${tabla.source} is not null
-          and ${tabla.metric} is null and ${tabla.operator} is null and ${tabla.threshold} is null and ${tabla.direction} is null and ${tabla.percent} is null and ${tabla.windowDays} is null and ${tabla.goalId} is null)
+          and ${tabla.source} is null and ${tabla.metric} is null and ${tabla.operator} is null and ${tabla.threshold} is null and ${tabla.direction} is null and ${tabla.percent} is null and ${tabla.windowDays} is null and ${tabla.campaignId} is null)
+        or (${tabla.kind} in ('fuente_desfasada', 'zona_horaria', 'token_por_caducar') and ${tabla.builtin} and ${tabla.source} is not null
+          and ${tabla.metric} is null and ${tabla.operator} is null and ${tabla.threshold} is null and ${tabla.direction} is null and ${tabla.percent} is null and ${tabla.windowDays} is null and ${tabla.goalId} is null and ${tabla.campaignId} is null)
       )`,
     ),
+    check("alert_rule_token_ck", sql`${tabla.kind} <> 'token_por_caducar' or ${enLista(tabla.source, AD_PLATFORMS)}`),
+    check("alert_rule_campaign_ck", sql`${tabla.campaignId} is null or ${enLista(tabla.source, AD_PLATFORMS)}`),
     check("alert_rule_timezone_ck", sql`${tabla.kind} <> 'zona_horaria' or ${tabla.source} = 'ga4'`),
   ],
 );

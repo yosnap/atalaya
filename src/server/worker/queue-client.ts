@@ -10,6 +10,7 @@ import {
   auditarGtmJob,
   comprobarEtiquetasJob,
   cruxJob,
+  tiposCambioJob,
   evaluarAlertasJob,
   processJob,
   seoAuditoriaLanzarJob,
@@ -62,6 +63,7 @@ const TASK_JOBS = {
   auditoria_gtm: auditarGtmJob,
   seo_posiciones: seoPosicionesJob,
   crux: cruxJob,
+  tipos_cambio: tiposCambioJob,
 } as const;
 
 /**

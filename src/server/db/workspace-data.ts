@@ -1,7 +1,10 @@
 import { Keyring } from "../crypto/keyring";
 import { getDatabase, type Database, type DbRole } from "./connection";
+import { createAdAccountsRepository } from "./repositories/ad-accounts";
+import { createAdCampaignsRepository } from "./repositories/ad-campaigns";
 import { createAlertsRepository } from "./repositories/alerts";
 import { createApiKeysRepository } from "./repositories/api-keys";
+import { createFxRatesRepository } from "./repositories/fx-rates";
 import { createGtmFindingsRepository } from "./repositories/gtm-findings";
 import { createConnectionsRepository } from "./repositories/connections";
 import { createOauthStatesRepository } from "./repositories/oauth-states";
@@ -47,6 +50,10 @@ export function forWorkspace(db: Database, workspaceId: string, keyring: () => K
     modules: createModulesRepository(db, workspaceId),
     apiKeys: createApiKeysRepository(db, workspaceId),
     alerts: createAlertsRepository(db, workspaceId),
+    adAccounts: createAdAccountsRepository(db, workspaceId),
+    adCampaigns: createAdCampaignsRepository(db, workspaceId),
+    /** Tipos de cambio del BCE: datos públicos, sin espacio de trabajo. Solo lectura. */
+    fx: createFxRatesRepository(db),
   };
 }
 

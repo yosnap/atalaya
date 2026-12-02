@@ -49,6 +49,24 @@ export class ConnectionSourceTakenError extends Error {
   }
 }
 
+export class AdAccountNotFoundError extends Error {
+  constructor() {
+    super("La cuenta publicitaria no existe en este espacio.");
+    this.name = "AdAccountNotFoundError";
+  }
+}
+
+export class AdAccountLinkError extends Error {
+  constructor(readonly motivo: "web_con_cuenta" | "cuenta_ligada") {
+    super(
+      motivo === "web_con_cuenta"
+        ? "Esta web ya tiene una cuenta publicitaria de esa plataforma."
+        : "Esta cuenta publicitaria ya está ligada a otra web.",
+    );
+    this.name = "AdAccountLinkError";
+  }
+}
+
 interface PgErrorLike {
   code?: string;
   constraint?: string;
