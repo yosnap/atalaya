@@ -1,0 +1,285 @@
+# Fase 4 · Detalle de los tramos
+
+Documento de ejecución de `phase-04-informes.md` (allí están Seguimiento, Alcance, Aceptación y decisiones). Escrito el 02/12/2026 sobre `feat/0.5.0-informes` (desde `develop` con la 0.4.0) y revisado con un red team (sección final; informe en `plans/reports/261202-1645-GH-0-planner-fase-4-red-team.md`). Un tramo es un commit verificable.
+
+## Reglas comunes
+
+- Un solo agente de código a la vez. Cada tramo termina con `bun run test`, `bun run typecheck` y `bun run lint` en verde y su commit. Los tramos de interfaz usan `impeccable`, respetan `DESIGN.md` y pasan la auditoría antislop (modo `after`) con informe en `plans/reports/`.
+- Zod es el esquema único (formularios, server functions, API, MCP, configuración de secciones y programación).
+- Toda consulta filtra por `workspace_id`; las tablas nuevas cuelgan de `site` con clave foránea compuesta `(site_id, workspace_id)`, como `src/server/db/schema/core.ts`.
+- Migraciones solo con `drizzle-kit generate`, con `pg_dump` previo de la base de desarrollo (5460) y `migrate`, nunca `push`. Una sola migración (tramo 2; hoy la siguiente es la `0017`, el número lo asigna `drizzle-kit`). `roles.ts` y `roles.test.ts` solo los toca el tramo 2.
+- Ninguna prueba automática llama a Resend ni a CRMDev de verdad: `createRecordingTransport` (`src/server/connectors/recording-transport.ts`).
+- Todo cliente externo sale por `createGuardedRequester` (`src/server/connectors/connector.ts:108`).
+- Secretos en claro nunca en la base de datos: enlace, código y cookie se guardan solo como hash; la clave de Resend, cifrada (`src/server/crypto/credential-cipher.ts`) o en el entorno.
+- El correo del contacto **no se guarda** (el lector de CRMDev ya descarta correo y teléfono por ser datos personales, `src/server/connectors/crmdev/read-tools.ts:23`). Se lee de CRMDev al enviar y al pedir código, y solo se guarda su huella HMAC.
+- Fechas en `timestamptz` (UTC); periodos y programación calculados en `Europe/Madrid` (`SCHEDULE_TIMEZONE`, `src/server/sync/schedule.ts:7`).
+- Texto externo (nombres de campaña, de cliente de CRMDev, títulos de páginas) es dato: se escapa en la vista y en el correo, y en API y MCP va en `datosExternos`.
+- Interfaz: sin `alert`, `confirm` ni `prompt`; sin `<select>` nativo; sin emoticonos; sin borde de acento lateral; foco visible, `cursor-pointer`, objetivos de 44 px, WCAG 2.2 AA; estado de vista en search params tipados en español; sin `useEffect` directo; ningún fichero supera 1000 líneas.
+
+## Requisitos
+
+| Id | Requisito |
+|---|---|
+| R1 | Un informe pertenece a una web y define nombre, secciones (`analiticas`, `seo`, `campanas`, `estado_tecnico`, al menos una), periodo y programación |
+| R2 | Programación: `ninguna`, `semanal` (día de la semana), `mensual` (día del mes 1 a 28) o `personalizada` (decisión abierta 4); hora fija en Madrid fuera de 02:00 a 02:59 |
+| R3 | Un informe tiene como mucho un enlace activo; caduca a los 90 días; revocar lo invalida; regenerar revoca el actual y emite otro |
+| R4 | El enlace en claro solo se muestra una vez, al emitirlo, en el panel; ni API ni MCP lo devuelven después |
+| R5 | Abrir el enlace sin sesión pide un código; el código (6 cifras) se envía al contacto de CRMDev, caduca a los 10 minutos, vale una vez y admite 5 intentos |
+| R6 | Un código correcto crea una sesión del informe de 7 días (cookie propia, `HttpOnly`, `Secure`, `SameSite=Lax`, ruta `/informe`), sin renovación, ligada al enlace y a la huella del contacto |
+| R7 | Enlace revocado, caducado, regenerado o inexistente: misma respuesta, mismo código de estado y tiempo similar |
+| R8 | Una sección de un módulo apagado no se muestra ni se calcula; cada sección muestra su frescura y nunca presenta un dato viejo como actual |
+| R9 | Cada envío programado es único por informe y periodo; un reinicio o reintento no lo duplica |
+| R10 | Sin contacto en CRMDev (o CRMDev apagado o caído): no se envía, el envío queda `sin_destinatario` o `fallido` y salta un aviso en el panel |
+| R11 | Resend apagado: ninguna petición, envíos en `fallido` con motivo `conector_apagado`, y el código no se puede pedir (mensaje claro) |
+| R12 | Todo error se registra con contexto y sin secretos ni correo |
+
+## Modelo de datos (tramo 2)
+
+| Tabla | Columnas clave | Restricciones |
+|---|---|---|
+| `report` | `id`, `workspace_id`, `site_id`, `name`, `sections` (jsonb validado por Zod), `period` (`mes_anterior`, `semana_anterior`, `ultimos_30_dias`), `schedule` (jsonb Zod), `next_send_at`, `active`, `created_at`, `updated_at` | FK compuesta a `site`; `sections` no vacía (`check`) |
+| `report_link` | `id`, `workspace_id`, `report_id`, `token_hash` (SHA-256), `created_at`, `expires_at`, `revoked_at`, `revoked_reason` (`revocado`, `regenerado`) | `token_hash` único; índice único parcial `report_id WHERE revoked_at IS NULL` (un activo por informe) |
+| `report_access_code` | `id`, `workspace_id`, `link_id`, `code_hash` (HMAC), `recipient_hash` (HMAC del correo normalizado), `attempts`, `expires_at`, `consumed_at`, `created_at` | Solo el último código no consumido del enlace es válido |
+| `report_session` | `id`, `workspace_id`, `link_id`, `token_hash` (SHA-256), `recipient_hash`, `created_at`, `expires_at`, `revoked_at` | `token_hash` único |
+| `report_delivery` | `id`, `workspace_id`, `report_id`, `period_key` (p. ej. `2026-11`, `2026-W48`), `scheduled_for`, `status` (`pendiente`, `enviando`, `enviado`, `sin_destinatario`, `fallido`, `incierto`), `attempts`, `provider_message_id`, `error_code`, `recipient_hash`, `sent_at` | Único `(report_id, period_key)` |
+| `report_recipient_state` | `report_id`, `workspace_id`, `recipient_hash`, `checked_at` | Última huella conocida del contacto |
+
+Permisos (con «falta y sobra» en `roles.test.ts`):
+
+| Tabla | Web | Trabajador |
+|---|---|---|
+| `report` | SELECT, INSERT, UPDATE | SELECT, UPDATE |
+| `report_link` | SELECT, INSERT, UPDATE | SELECT |
+| `report_access_code` | SELECT, INSERT, UPDATE, DELETE (purga) | — |
+| `report_session` | SELECT, INSERT, UPDATE, DELETE (purga) | SELECT, UPDATE |
+| `report_delivery` | SELECT | SELECT, INSERT, UPDATE |
+| `report_recipient_state` | SELECT, INSERT, UPDATE | SELECT, INSERT, UPDATE |
+
+El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 días; no borra nada externo. Es una excepción nueva a «ninguna tabla nueva da DELETE» y se anota en el registro de decisiones al cerrar el tramo 2 (decisión abierta 9 si Paulo prefiere no purgar).
+
+## Seguridad del enlace, del código y de la sesión
+
+- Enlace: 32 bytes aleatorios (`crypto.randomBytes`) en base64url, en la ruta `/informe/$token`. En la base solo `sha256(token)`; búsqueda por hash e igualdad en la consulta (el hash ya impide ataques de tiempo útiles).
+- Código: 6 cifras uniformes (`crypto.randomInt`). Se guarda `HMAC-SHA256(clave_informes, link_id ‖ código)`; comparación en tiempo constante. 5 intentos por código; al quinto fallo el código se anula. Pedir un código nuevo anula el anterior.
+- Clave de informes: derivada con HKDF del llavero existente (`src/server/crypto/keyring.ts`) con etiqueta `atalaya-informes-v1`; sin variable nueva.
+- Límites (en `src/server/http/rate-limiter.ts`, contadores en Postgres): petición de código, 3 cada 15 minutos y 10 al día por enlace, y 10 por minuto por IP; verificación, 10 por minuto por IP y 20 fallos al día por enlace (después, el enlace no admite códigos hasta el día siguiente y salta un aviso en el panel); vista del informe, 60 por minuto por IP.
+- Respuestas uniformes: «Si el enlace es válido, hemos enviado un código al correo del cliente.» sin decir si existe, si hay contacto ni a qué dirección (decisión abierta 6 sobre mostrar el correo enmascarado).
+- Cookie `atalaya_informe`: valor aleatorio de 32 bytes, solo su hash en la base. Distinta de la de Better Auth y sin relación con ella; la sesión del informe no da acceso a nada del panel ni de la API. Validez 7 días absolutos. Se invalida al revocar o regenerar el enlace, al caducar el enlace y cuando cambia la huella del contacto.
+- Cabeceras de `/informe/*`: `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, CSP sin orígenes de terceros (sin fuentes, scripts ni imágenes externas), `X-Frame-Options: DENY`. Los enlaces salientes del informe llevan `rel="noreferrer noopener"`.
+- Logs: el registro de peticiones sustituye el token de `/informe/<token>` por el id del enlace o por `[REDACTADO]`; `redact.ts` añade canarios de token, código, cookie y clave de Resend.
+- El correo lleva solo el enlace (sin código ni datos del informe); el código va en un correo aparte.
+
+## Envío idempotente
+
+1. Planificador (cola `informes-planificar`, cada 15 minutos): para cada informe activo con `next_send_at <= ahora`, calcula `period_key` en Madrid e inserta `report_delivery` con `ON CONFLICT (report_id, period_key) DO NOTHING`; avanza `next_send_at` en la misma transacción; encola `informe-enviar` con `singletonKey = delivery.id`.
+2. Envío: toma la fila con `UPDATE ... SET status='enviando', attempts=attempts+1 WHERE id=$1 AND status IN ('pendiente','fallido') RETURNING` (si no devuelve fila, termina sin hacer nada).
+3. Lee el contacto de CRMDev; sin contacto, `sin_destinatario` y aviso. Comprueba el enlace activo (decisión abierta 3 si está caducado o a punto).
+4. Llama a Resend con la cabecera `Idempotency-Key: report-delivery-<id>` (Resend la respeta 24 horas); guarda `provider_message_id`, `enviado` y `sent_at`.
+5. Si el proceso muere entre 4 y el guardado, el reintento con la misma clave no duplica. Una fila en `enviando` más de 23 horas pasa a `incierto` y no se reintenta sola: se ve en el panel y Paulo decide.
+6. Reintentos: 3 con espera exponencial solo en errores transitorios (red, 429, 5xx); 4xx de validación o clave, `fallido` sin reintento.
+
+## Prerrequisitos
+
+| Id | Qué | Quién | Bloquea |
+|---|---|---|---|
+| P1 | Cuenta de Resend con dominio de envío verificado (SPF, DKIM) y remitente | Paulo | Tramo 20 |
+| P2 | El MCP de CRMDev expone el contacto del cliente (correo) en una herramienta de lectura | Paulo / CRMDev | Tramos 5 y 20 (el 5 se construye con fixture si falta) |
+| P3 | Un cliente real en CRMDev con contacto y una web vinculada con datos de las tres fases | Paulo | Tramo 20 |
+| P4 | Decisiones abiertas del final | Paulo | Las indicadas en cada una |
+
+## Mapa
+
+| Tramo | Título | Depende de |
+|---|---|---|
+| 1 | Comprobación de Resend y de la herramienta de contacto de CRMDev | nada |
+| 2 | Esquema de informes y permisos | 1 |
+| 3 | Secretos de informes: token, código, HMAC y canarios | 2 |
+| 4 | Conector de Resend | 1, 3 |
+| 5 | Lectura del contacto del cliente en CRMDev | 1, 3 |
+| 6 | Repositorio y servicio de informes | 2 |
+| 7 | Enlaces: emitir, revocar, regenerar y caducar | 3, 6 |
+| 8 | Composición del informe por secciones | 6 |
+| 9 | Código de un solo uso: pedir y verificar | 4, 5, 7 |
+| 10 | Sesión del informe | 9 |
+| 11 | Ruta pública y cabeceras | 8, 10 |
+| 12 | Planificador de envíos | 6, 7 |
+| 13 | Envío por correo idempotente | 4, 5, 12 |
+| 14 | API REST | 7, 12 |
+| 15 | MCP | 14 |
+| 16 | Interfaz del panel: informes, secciones y programación | 14 |
+| 17 | Interfaz del panel: enlace, envíos y avisos | 16 |
+| 18 | Interfaz pública: código y vista del informe | 11 |
+| 19 | Pruebas de seguridad y e2e | 13, 17, 18 |
+| 20 | Verificación real y cierre | todos y P1 a P3 |
+
+## 1. Comprobación de Resend y de la herramienta de contacto de CRMDev
+
+- Objetivo: fijar con evidencia la API de envío y la fuente del correo del contacto.
+- Ficheros: `docs/informes-correo.md` (nuevo), `fixtures/informes/resend/`, `fixtures/informes/crmdev/`.
+- Pasos: confirmar con la documentación de Resend (context7 o web, con URL y fecha) `POST https://api.resend.com/emails`, cabecera `Authorization: Bearer`, `Idempotency-Key` y su ventana, códigos de error y límites. Listar las herramientas del MCP de CRMDev (hoy solo se usan `list_clients` y `list_projects`, `src/server/connectors/crmdev/read-tools.ts:5`) y localizar la que da el contacto del cliente y su forma; si no existe, anotar P2 como bloqueante del tramo 20.
+- Pruebas: ninguna de código. Riesgo: medio (contacto quizá no expuesto). Rollback: `git revert`.
+
+## 2. Esquema de informes y permisos
+
+- Ficheros: `src/server/db/schema/reports.ts` (nuevo, reexportado en `index.ts`), `src/shared/report-schema.ts` (Zod de secciones, periodo y programación), migración generada, `src/server/db/roles.ts`, `roles.test.ts`, `src/shared/connection-sources.ts` (`PROVIDERS` admite `resend`, hoy en la línea 22), `src/server/worker/queues.ts` (colas `informes-planificar`, `informe-enviar`, `informes-purgar`).
+- Pasos: tablas y permisos del modelo de datos; colas creadas en el paso de migración, como las demás.
+- Pruebas (Postgres de pruebas): FK compuestas que impiden cruzar espacios; único parcial de enlace activo; único `(report_id, period_key)`; permisos «falta y sobra»; migración sobre datos de la 0.4.0 sin pérdida.
+- Riesgo: medio. Rollback: migración aditiva; revertir y restaurar el `pg_dump`.
+
+## 3. Secretos de informes
+
+- Ficheros: `src/server/reports/secrets.ts` y su prueba, `src/server/crypto/keyring.ts` (derivación HKDF), `src/server/redact.ts`, `src/server/logger.ts` (redacción de `/informe/<token>`).
+- Pasos: `newLinkToken`, `hashToken`, `newAccessCode`, `hashCode(linkId, code)`, `verifyCode` en tiempo constante, `recipientHash(correo)` con normalización (minúsculas, recorte).
+- Pruebas: longitud y alfabeto; HMAC distinto por enlace; canarios redactados en logs y errores; el path del informe nunca aparece en logs.
+- Riesgo: bajo. Rollback: `git revert`.
+
+## 4. Conector de Resend
+
+- Ficheros: `src/server/connectors/resend/` (cliente, cuenta, runtime), `src/server/connectors/read-endpoints.ts` (entrada cerrada solo para `POST /emails` de Resend) y su prueba, `src/server/env.ts` (`RESEND_API_KEY` opcional, `RESEND_FROM`).
+- Pasos: credencial de la `provider_account` `resend` cifrada o, si no hay, la del entorno; cerrojo `isActive` (cuenta activa e interruptor) antes de cada salida, como CRMDev (`ConnectorInactiveError`); envío de texto y HTML escapado; `Idempotency-Key` obligatorio en la firma.
+- Pruebas: conector apagado sin peticiones (transporte grabador a cero); la clave no aparece en logs, errores ni respuestas; 429 y 5xx transitorios, 401 y 422 definitivos.
+- Riesgo: medio. Rollback: `git revert`.
+
+## 5. Lectura del contacto del cliente en CRMDev
+
+- Ficheros: `src/server/connectors/crmdev/read-tools.ts` (herramienta nueva en la lista cerrada, con argumentos fijos), `src/server/connectors/crmdev/contact.ts` (nuevo) y pruebas.
+- Pasos: web → vínculo de proyecto en `external_refs` (`src/server/connectors/crmdev/link.ts:14`) → `clientId` del proyecto → contacto. Zod valida solo `email` (`z.string().email()`, máx. 254); el resto se descarta. Devuelve `{correo, huella}` en memoria; nunca se guarda ni se registra el correo. Contacto ausente, varios contactos (decisión abierta 5) o web sin vínculo: resultado tipado `sin_contacto` con motivo.
+- Pruebas: CRMDev apagado sin peticiones; el correo no aparece en logs; texto del cliente tratado como dato.
+- Riesgo: alto (depende de P2). Rollback: `git revert`.
+
+## 6. Repositorio y servicio de informes
+
+- Ficheros: `src/server/db/repositories/reports.ts`, `src/server/reports/service.ts` y pruebas.
+- Pasos: crear, editar, activar y desactivar (sin borrado: `active = false`); cálculo de `next_send_at` en Madrid evitando 02:00 a 02:59 (reutiliza `madridInstant`, `src/server/sync/schedule.ts:94`); listado por web con columnas públicas explícitas.
+- Pruebas: lecturas que no cruzan espacios; cambio de hora de marzo y octubre; día 28 en febrero.
+- Riesgo: bajo. Rollback: `git revert`.
+
+## 7. Enlaces
+
+- Ficheros: `src/server/reports/links.ts` y prueba.
+- Pasos: `issueLink` (en transacción: revoca el activo con `regenerado`, inserta el nuevo con `expires_at = ahora + 90 días`, revoca las sesiones del anterior); `revokeLink`; `resolveLink(token)` que devuelve el enlace solo si existe, no está revocado y no ha caducado; tarea de purga en `informes-purgar`.
+- Pruebas: dos regeneraciones concurrentes dejan un solo enlace activo; el anterior y sus sesiones dejan de valer; caducidad al segundo exacto.
+- Riesgo: medio. Rollback: `git revert`.
+
+## 8. Composición del informe por secciones
+
+- Ficheros: `src/server/reports/compose.ts`, `src/server/reports/sections/{analiticas,seo,campanas,estado-tecnico}.ts` y pruebas.
+- Pasos: cada sección reutiliza los repositorios de su fase (métricas, SEO, campañas con conversión a EUR, comprobación de etiquetas y auditoría para estado técnico, decisión abierta 7); módulo apagado = sección omitida; cada sección lleva `actualizadoEl` y estado de frescura (`src/server/sync/freshness.ts`). Salida con un esquema Zod de vista pública sin ids internos, sin `workspace_id` y sin nombres de cuentas de Atalaya.
+- Pruebas: módulo apagado sin cálculo ni peticiones; dato viejo marcado; texto externo escapado.
+- Riesgo: medio. Rollback: `git revert`.
+
+## 9. Código de un solo uso
+
+- Ficheros: `src/server/reports/access-code.ts`, `src/server/http/rate-limiter.ts` (reglas de informes) y pruebas.
+- Pasos: `requestCode(token, ip)`: límites, resolución del enlace, contacto de CRMDev, código nuevo que anula el anterior, correo por Resend con `Idempotency-Key` del código; respuesta uniforme siempre. `verifyCode(token, código, ip)`: límites, intentos, consumo atómico (`UPDATE ... WHERE consumed_at IS NULL AND attempts < 5 AND expires_at > now()`), compara la huella del contacto actual con la del código.
+- Pruebas: 6.º intento rechazado aunque sea correcto; código reutilizado rechazado; dos verificaciones simultáneas del mismo código, una sola sesión; respuesta igual con enlace válido, revocado e inexistente.
+- Riesgo: alto. Rollback: `git revert`.
+
+## 10. Sesión del informe
+
+- Ficheros: `src/server/reports/session.ts` y prueba.
+- Pasos: emitir cookie tras verificar; validar en cada vista (hash, no revocada, no caducada, enlace activo, misma huella que `report_recipient_state`); sin renovación.
+- Pruebas: la cookie de Better Auth no abre el informe y la del informe no abre el panel ni la API; sesión de otro enlace rechazada; cambio de contacto la invalida.
+- Riesgo: medio. Rollback: `git revert`.
+
+## 11. Ruta pública y cabeceras
+
+- Ficheros: `src/routes/informe/$token.tsx`, `src/routes/informe/$token/codigo.tsx` (o search param `?paso=codigo`), server functions en `src/server/reports/public-handlers.ts`, cabeceras en `src/server/http/`.
+- Pasos: cabeceras de la sección de seguridad; errores uniformes; registro con id de enlace y sin token.
+- Pruebas: cabeceras presentes; ningún recurso de terceros; `no-store`; el token no sale en logs.
+- Riesgo: medio. Rollback: `git revert`.
+
+## 12. Planificador de envíos
+
+- Ficheros: `src/server/reports/scheduler.ts`, `src/server/worker/jobs.ts` (registro de la cola) y pruebas.
+- Pasos: paso 1 del envío idempotente; un informe desactivado no planifica; reloj inyectable.
+- Pruebas: dos planificadores a la vez crean un solo `report_delivery`; reinicio no duplica; periodo correcto en cambio de hora.
+- Riesgo: medio. Rollback: `git revert`.
+
+## 13. Envío por correo idempotente
+
+- Ficheros: `src/server/reports/deliver.ts`, `src/server/reports/email-template.ts` y pruebas.
+- Pasos: pasos 2 a 6 del envío idempotente; plantilla de marca blanca (decisión abierta 8) con texto plano y HTML escapado, solo con el enlace; avisos en el panel para `sin_destinatario`, `fallido` e `incierto`.
+- Pruebas: muerte simulada tras la llamada a Resend y reintento con la misma `Idempotency-Key`; contacto ausente; Resend apagado sin peticiones; nombre del cliente con HTML inyectado escapado.
+- Riesgo: alto. Rollback: `git revert`.
+
+## 14. API REST
+
+- Ficheros: `src/server/api/routes-reports.ts`, `src/server/api/routes.ts`, pruebas.
+- Pasos: listar, crear, editar, activar, revocar y regenerar (alcance `escritura:nucleo`; lectura con `lectura`); historial de envíos; el enlace en claro nunca se devuelve (decisión abierta 10 sobre regenerar desde la API).
+- Pruebas: alcances; ningún correo ni token en respuestas; no cruza espacios.
+- Riesgo: bajo. Rollback: `git revert`.
+
+## 15. MCP
+
+- Ficheros: `src/server/mcp/tools-reports.ts`, `src/server/mcp/tools.ts`, pruebas.
+- Pasos: herramientas de lectura (`listar_informes`, `ver_envios`); escrituras solo las de la API con el mismo esquema Zod; texto externo en `datosExternos`.
+- Pruebas: canario de inyección; sin token ni correo.
+- Riesgo: bajo. Rollback: `git revert`.
+
+## 16. Interfaz del panel: informes, secciones y programación
+
+- Ficheros: `src/routes/_panel/webs/$webId/informes/{route,index,nuevo,$informeId}.tsx`, componentes en `src/components/informes/`.
+- Pasos: listado y formulario con `Select`, casillas de secciones y programación; errores junto al campo; URL por vista (`?pestana=envios`).
+- Pruebas: Playwright del alta y edición; axe sin errores.
+- Riesgo: bajo. Rollback: `git revert`.
+
+## 17. Interfaz del panel: enlace, envíos y avisos
+
+- Ficheros: `src/routes/_panel/webs/$webId/informes/$informeId.tsx` (pestañas), `src/components/informes/link-panel.tsx`, `deliveries-table.tsx`.
+- Pasos: emitir, revocar y regenerar con `AlertDialog`; el enlace se muestra una vez con botón de copiar; fecha de caducidad en Madrid; historial de envíos con estados y avisos.
+- Pruebas: Playwright; foco devuelto al cerrar el diálogo.
+- Riesgo: bajo. Rollback: `git revert`.
+
+## 18. Interfaz pública: código y vista del informe
+
+- Ficheros: `src/routes/informe/`, `src/components/informe-publico/`.
+- Pasos: pantalla del código (`inputMode="numeric"`, `autoComplete="one-time-code"`, etiqueta, error junto al campo), vista con secciones, gráficas Recharts con tabla accesible, frescura por sección, sin marca de Atalaya.
+- Pruebas: axe y teclado; móvil 44 px; `prefers-reduced-motion`.
+- Riesgo: medio. Rollback: `git revert`.
+
+## 19. Pruebas de seguridad y e2e
+
+- Ficheros: `e2e/informes.spec.ts`, `src/server/reports/security.test.ts`.
+- Pasos: recorrido completo con dobles de Resend y CRMDev; fuerza bruta del código; enumeración (respuestas idénticas); fugas (token, código, cookie, clave y correo ausentes de logs, respuestas de API y MCP); módulos y conectores apagados sin peticiones; Referer.
+- Riesgo: bajo. Rollback: `git revert`.
+
+## 20. Verificación real y cierre
+
+- Pasos: con P1 a P3, envío real mensual al contacto de prueba, apertura con código y regeneración; repaso de la aceptación punto por punto; CHANGELOG, README (variables `RESEND_*`), `docs/informes-correo.md`; versión 0.5.0.
+- Riesgo: medio. Rollback: no publicar; `git revert`.
+
+## Red team (resumen)
+
+Informe completo en `plans/reports/261202-1645-GH-0-planner-fase-4-red-team.md`. Todo lo marcado como «incorporado» ya está en los tramos.
+
+| Ángulo | Riesgo | Mitigación (tramo) |
+|---|---|---|
+| Abuso del enlace | El enlace reenviado o filtrado da acceso | El enlace solo no basta: hace falta el código del correo del contacto (9) |
+| Abuso del enlace | Envío masivo de códigos al cliente (acoso, coste) | 3 cada 15 min y 10 al día por enlace; 10 por minuto por IP (9) |
+| Fuerza bruta | 10⁶ combinaciones | 5 intentos por código, código nuevo anula el anterior, 20 fallos al día bloquean el enlace (9) |
+| Carrera | Doble verificación del mismo código | Consumo atómico con `UPDATE ... RETURNING` (9) |
+| Enumeración | Distinguir enlaces válidos o revocados | Token de 256 bits, respuestas idénticas (7, 9, 11) |
+| Logs | Token en la ruta, código o correo en registros | Redacción de ruta y canarios (3, 11, 19); el correo no se guarda (5) |
+| Referer | Token de la ruta en el Referer de recursos o enlaces | `no-referrer`, CSP sin terceros, `rel=noreferrer` (11) |
+| Caché | Proxies o navegador guardan el informe | `no-store`, `noindex` (11) |
+| Envío duplicado | Reinicio a mitad, dos planificadores | Único por periodo, toma atómica, `Idempotency-Key` y estado `incierto` (12, 13) |
+| Contacto ausente | Envío al vacío o error silencioso | `sin_destinatario` y aviso (5, 13) |
+| Contacto cambiado | El contacto anterior sigue entrando | Huella del contacto en código y sesión; al cambiar, sesiones invalidadas (9, 10) |
+| Caducidad | Envíos programados con enlace caducado | Comprobación en el envío; política pendiente (decisión abierta 3) |
+| Sesión | Confusión con Better Auth | Cookie y tablas separadas; pruebas cruzadas (10) |
+| Inyección | Texto de CRMDev o de plataformas en correo y vista | Escapado y `datosExternos` (8, 13, 15) |
+
+## Decisiones abiertas (las toma Paulo)
+
+1. PDF del informe: ¿entra en la 0.5.0? Recomendación: dejarlo fuera; la vista web basta y el PDF exige navegador sin interfaz en el trabajador.
+2. Resumen por IA: ¿entra en la 0.5.0 y con qué proveedor? Recomendación: fuera de la 0.5.0.
+3. Envío programado con el enlace caducado o a menos de N días: ¿se regenera solo (invalida el que tiene el cliente) o se avisa y no se envía? Recomendación: regenerar automáticamente al enviar si quedan menos de 14 días, porque el correo ya lleva el enlace nuevo.
+4. Programación «personalizada»: ¿cada N días, quincenal, trimestral o una expresión libre? Recomendación: cada N días (7 a 90).
+5. Contacto en CRMDev: si el cliente tiene varios, ¿cuál? (principal, todos o uno elegido en el informe). Recomendación: el principal; sin principal, `sin_destinatario`.
+6. ¿La pantalla del código muestra el correo enmascarado (`p***@dominio.es`)? Recomendación: no, para no revelar datos a quien tenga solo el enlace.
+7. Composición de «estado técnico»: comprobación de etiquetas, auditoría GTM, problemas SEO y Core Web Vitals. Recomendación: etiquetas, GTM y Core Web Vitals; los problemas SEO van en la sección SEO.
+8. Marca blanca: ¿qué marca aparece (nombre y logo de la agencia de Paulo, de nadie o configurable por espacio) y desde qué remitente y dominio sale el correo?
+9. Purga de códigos y sesiones caducados (excepción de `DELETE` en tablas nuevas). Recomendación: aceptarla.
+10. ¿Se permite regenerar o emitir el enlace desde la API y el MCP (devolviendo el enlace una vez) o solo desde la web? Recomendación: solo desde la web, como dice la decisión del 02/12/2026.
+11. Periodo del informe: ¿datos en vivo del periodo al abrir o instantánea congelada al enviar? Recomendación: en vivo con frescura por sección.
