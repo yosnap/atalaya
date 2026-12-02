@@ -12,14 +12,14 @@ export const connectionSourceSchema = z.enum(CONNECTION_SOURCES, {
  * Tareas diarias que no leen métricas por día (comprobación de etiquetas, auditoría de GTM): comparten el
  * registro `sync_job` y las solicitudes a demanda con las fuentes, pero no pasan por un lector.
  */
-export const TASK_SOURCES = ["etiquetas", "auditoria_gtm"] as const;
+export const TASK_SOURCES = ["etiquetas", "auditoria_gtm", "seo_posiciones", "seo_auditoria", "crux"] as const;
 export type TaskSource = (typeof TASK_SOURCES)[number];
 export const SYNC_SOURCES = [...CONNECTION_SOURCES, ...TASK_SOURCES] as const;
 export const syncSourceSchema = z.enum(SYNC_SOURCES, { error: `La fuente debe ser una de: ${SYNC_SOURCES.join(", ")}` });
 export const isTaskSource = (fuente: string): fuente is TaskSource => (TASK_SOURCES as readonly string[]).includes(fuente);
 
 /** Proveedores de cuenta con credenciales propias. */
-export const PROVIDERS = ["google", "crmdev"] as const;
+export const PROVIDERS = ["google", "crmdev", "dataforseo"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export const PROVIDER_ACCOUNT_STATUSES = ["activa", "error", "revocada"] as const;

@@ -52,6 +52,13 @@ export const PERMISOS_WEB: MapaDePermisos = {
   alert_event: ["SELECT", "UPDATE"],
   site_key_page: ["SELECT", "INSERT", "UPDATE"],
   rate_limit_counter: DML,
+  // SEO: la web gestiona palabras clave y ajustes y solicita auditorías; posiciones y problemas los escribe el trabajador.
+  // Las palabras clave se desactivan, no se borran: ninguna de estas tablas da DELETE.
+  seo_site_setting: ["SELECT", "INSERT", "UPDATE"],
+  seo_keyword: ["SELECT", "INSERT", "UPDATE"],
+  seo_rank: ["SELECT"],
+  seo_audit: ["SELECT", "INSERT"],
+  seo_issue: ["SELECT"],
 };
 
 export const PERMISOS_TRABAJADOR: MapaDePermisos = {
@@ -76,6 +83,11 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   annotation: ["SELECT"],
   alert_event: ["SELECT", "INSERT", "UPDATE"],
   site_key_page: ["SELECT"],
+  seo_site_setting: ["SELECT"],
+  seo_keyword: ["SELECT"],
+  seo_rank: ["SELECT", "INSERT", "UPDATE"],
+  seo_audit: ["SELECT", "UPDATE"],
+  seo_issue: ["SELECT", "INSERT", "UPDATE"],
 };
 
 /** Tablas del esquema `public` que ningún rol de ejecución puede tocar. */

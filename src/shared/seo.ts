@@ -1,0 +1,47 @@
+/** Constantes compartidas del módulo SEO (esquema de base de datos, validación y servidor). */
+
+export const SEO_DEVICES = ["escritorio", "movil"] as const;
+export type SeoDevice = (typeof SEO_DEVICES)[number];
+
+/** Por defecto: España, español y móvil (códigos de DataForSEO). */
+export const SEO_DEFAULT_LOCATION_CODE = 2724;
+export const SEO_DEFAULT_LANGUAGE_CODE = "es";
+export const SEO_DEFAULT_DEVICE: SeoDevice = "movil";
+
+/** Máximo de palabras clave activas por web. */
+export const SEO_MAX_ACTIVE_KEYWORDS = 100;
+export const SEO_KEYWORD_MAX_LENGTH = 200;
+/** Posiciones leídas por palabra: los 100 primeros resultados orgánicos. */
+export const SEO_RANK_DEPTH = 100;
+
+export const SEO_AUDIT_STATUSES = ["solicitada", "rastreando", "procesando", "terminada", "fallida", "cancelada_por_presupuesto"] as const;
+export type SeoAuditStatus = (typeof SEO_AUDIT_STATUSES)[number];
+/** Estados en los que la auditoría sigue en curso: solo puede haber una por web. */
+export const SEO_AUDIT_ACTIVE_STATUSES = ["solicitada", "rastreando", "procesando"] as const satisfies readonly SeoAuditStatus[];
+
+/** Auditoría a demanda (por defecto) o mensual automática. */
+export const SEO_AUDIT_MODES = ["demanda", "mensual"] as const;
+export type SeoAuditMode = (typeof SEO_AUDIT_MODES)[number];
+export const SEO_AUDIT_DEFAULT_MAX_PAGES = 500;
+/** Tope duro de servidor para el número de páginas de una auditoría. */
+export const SEO_AUDIT_HARD_MAX_PAGES = 1000;
+
+export const SEO_ISSUE_SEVERITIES = ["critica", "alta", "media", "baja"] as const;
+export type SeoIssueSeverity = (typeof SEO_ISSUE_SEVERITIES)[number];
+export const SEO_ISSUE_STATUSES = ["abierto", "resuelto"] as const;
+export type SeoIssueStatus = (typeof SEO_ISSUE_STATUSES)[number];
+
+export const SEO_COST_KINDS = ["posiciones", "auditoria"] as const;
+export type SeoCostKind = (typeof SEO_COST_KINDS)[number];
+export const SEO_COST_STATUSES = ["reservado", "confirmado", "liberado"] as const;
+export type SeoCostStatus = (typeof SEO_COST_STATUSES)[number];
+
+/** Presupuesto mensual por defecto de DataForSEO por espacio, en USD (0 apaga todo gasto). */
+export const SEO_DEFAULT_MONTHLY_BUDGET_USD = 10;
+
+/** Minúsculas, espacios colapsados y recortados; sin saltos de línea. Devuelve `null` si queda vacía o es demasiado larga. */
+export function normalizeKeyword(texto: string): string | null {
+  const normalizada = texto.toLowerCase().replace(/\s+/g, " ").trim();
+  if (normalizada.length === 0 || normalizada.length > SEO_KEYWORD_MAX_LENGTH) return null;
+  return normalizada;
+}

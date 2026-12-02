@@ -77,6 +77,11 @@ describe("roles de base de datos", () => {
       annotation: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
       alert_event: { web: ["SELECT", "UPDATE"], worker: ["INSERT", "SELECT", "UPDATE"] },
       site_key_page: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
+      seo_site_setting: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
+      seo_keyword: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
+      seo_rank: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
+      seo_audit: { web: ["INSERT", "SELECT"], worker: ["SELECT", "UPDATE"] },
+      seo_issue: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
     };
 
     async function concedidos(rol: string, tabla: string): Promise<string[]> {
