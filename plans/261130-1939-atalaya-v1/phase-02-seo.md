@@ -30,3 +30,7 @@ Detalle por tramos, prerrequisitos, red team y decisiones pendientes: [`phase-02
 ## Decisiones
 
 - 30/11/2026: versión 0.3.0.
+- 02/12/2026: presupuesto por defecto de DataForSEO de 10 USD al mes por espacio, editable.
+- 02/12/2026: posiciones con lectura diaria, España, español y móvil, con un máximo de 100 palabras activas por web.
+- 02/12/2026: la auditoría es configurable por web: a demanda (por defecto) o mensual automática, con tope de páginas (500 por defecto) y la opción de ejecutar el JavaScript de la web (apagada por defecto).
+- 02/12/2026: la investigación de palabras clave, los competidores, los enlaces entrantes y la visibilidad en IA quedan fuera de la 0.3.0.
