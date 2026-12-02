@@ -94,7 +94,7 @@ describe("presupuesto mensual de SEO", () => {
   });
 
   it("estimaciones", () => {
-    expect(estimateRanksUsd(100)).toBe(2.4);
+    expect(estimateRanksUsd(100)).toBe(0.48);
     expect(estimateAuditUsd(500, false)).toBeGreaterThan(estimateAuditUsd(0, false));
     expect(estimateAuditUsd(500, true)).toBeGreaterThan(estimateAuditUsd(500, false));
   });

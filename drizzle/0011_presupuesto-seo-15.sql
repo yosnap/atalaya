@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_setting" ALTER COLUMN "seo_monthly_budget_usd" SET DEFAULT '15';

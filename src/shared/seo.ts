@@ -12,8 +12,8 @@ export const SEO_DEFAULT_DEVICE: SeoDevice = "movil";
 /** Máximo de palabras clave activas por web. */
 export const SEO_MAX_ACTIVE_KEYWORDS = 100;
 export const SEO_KEYWORD_MAX_LENGTH = 200;
-/** Posiciones leídas por palabra: los 100 primeros resultados orgánicos. */
-export const SEO_RANK_DEPTH = 100;
+/** Posiciones leídas por palabra: los 20 primeros resultados orgánicos (2 SERP). */
+export const SEO_RANK_DEPTH = 20;
 
 export const SEO_AUDIT_STATUSES = ["solicitada", "rastreando", "procesando", "terminada", "fallida", "cancelada_por_presupuesto"] as const;
 export type SeoAuditStatus = (typeof SEO_AUDIT_STATUSES)[number];
@@ -38,7 +38,7 @@ export const SEO_COST_STATUSES = ["reservado", "confirmado", "liberado"] as cons
 export type SeoCostStatus = (typeof SEO_COST_STATUSES)[number];
 
 /** Presupuesto mensual por defecto de DataForSEO por espacio, en USD (0 apaga todo gasto). */
-export const SEO_DEFAULT_MONTHLY_BUDGET_USD = 10;
+export const SEO_DEFAULT_MONTHLY_BUDGET_USD = 15;
 /** Presupuesto mensual editable: de 0 (apaga todo gasto) a un tope razonable, con céntimos. */
 export const seoBudgetSchema = z.number().finite("Escribe un importe").min(0, "El presupuesto no puede ser negativo").max(10_000, "El presupuesto es demasiado alto");
 
