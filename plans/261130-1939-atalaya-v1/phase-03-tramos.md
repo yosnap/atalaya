@@ -2,6 +2,8 @@
 
 Documento de ejecución de `phase-03-campanas-lectura.md` (allí están Seguimiento, Alcance, Aceptación y decisiones). Escrito el 02/12/2026 sobre `develop` tras integrar la 0.3.0, y revisado con un red team propio (sección final; informe en `plans/reports/261202-1300-GH-0-planner-fase-3-plan.md`). Un tramo es un commit verificable. Rama `feat/0.4.0-campanas-lectura`.
 
+Decisiones de producto de Paulo del 02/12/2026 (registradas en `phase-03-campanas-lectura.md`): relectura de 7 días; una cuenta publicitaria por web; conversión de Meta y TikTok = todas las que da la plataforma; CPA con gasto y sin conversiones salta si el gasto del día supera el CPA máximo; Meta con token de usuario del sistema; Google Ads sin verificar el proyecto (usuario de prueba); monedas convertidas a EUR con el tipo del BCE solo para sumar.
+
 Punto de partida decidido el 02/12/2026: no hay ningún acceso aprobado. Los tres conectores se construyen y se prueban con fixtures; la aceptación con datos reales (tramo 20) queda pendiente hasta tener los accesos.
 
 Reglas comunes:
@@ -28,10 +30,10 @@ Reglas comunes:
 | Id | Qué | Quién | Bloquea |
 |---|---|---|---|
 | P1 | Token de desarrollador de Google Ads con acceso básico, cuenta de administrador (MCC) y la API de Google Ads habilitada en el proyecto de Google Cloud del OAuth existente | Paulo | Solo el tramo 20. El resto se construye con fixtures |
-| P2 | App de Meta de tipo empresa con `ads_read` aprobado en la revisión y la empresa verificada | Paulo | Tramo 20 |
+| P2 | Business Manager de Meta con la empresa verificada y un usuario del sistema con `ads_read` sobre la cuenta publicitaria (sin revisión de app ni OAuth de usuario) | Paulo | Tramo 20 |
 | P3 | App de TikTok for Business aprobada con permiso de lectura de informes y de cuentas | Paulo | Tramo 20 |
 | P4 | Una cuenta real de cada plataforma con 30 días de gasto, ligada a una web que ya tenga GA4 en la 0.2.0 | Paulo | Tramo 20 |
-| P5 | Respuestas a las decisiones del final de este documento | Paulo | Tramos 9, 10, 14 y 15 (se arranca con las recomendaciones si no hay respuesta) |
+| P5 | Decisiones de producto | Paulo | Resueltas el 02/12/2026 (ver cabecera) |
 
 ## Mapa
 
@@ -43,7 +45,7 @@ Reglas comunes:
 | 4 | Transporte: endpoints de Ads, Meta y TikTok | 2 |
 | 5 | Cifrado y ciclo de vida de los tokens | 3, 4 |
 | 6 | Google Ads: consentimiento incremental | 4, 5 |
-| 7 | OAuth de Meta | 4, 5 |
+| 7 | Meta con token de usuario del sistema | 4, 5 |
 | 8 | OAuth de TikTok | 4, 5 |
 | 9 | Descubrimiento y vínculo de cuentas publicitarias a una web | 6, 7, 8 |
 | 10 | Lector de Google Ads | 9 |
@@ -85,10 +87,11 @@ Reglas comunes:
 - Pasos:
   1. `PROVIDERS` admite `meta` y `tiktok`. Google Ads reutiliza la cuenta `google` (consentimiento incremental, tramo 6).
   2. `CONNECTION_SOURCES` admite `google_ads`, `meta_ads` y `tiktok_ads`.
+  2b. `fx_rate_daily` (tipos de cambio del BCE, datos públicos sin `workspace_id`): `rate_date` (fecha de publicación del BCE), `currency_code` (ISO 4217), `eur_rate` (unidades de la moneda por 1 EUR, `numeric`), `fetched_at`. Único `(rate_date, currency_code)`; la escritura es un `INSERT ... ON CONFLICT DO NOTHING` (idempotente). Permisos: SELECT para la web y SELECT, INSERT para el trabajador.
   3. `ad_account`: `workspace_id`, `provider_account_id`, `platform` (`google_ads`, `meta_ads`, `tiktok_ads`), `external_id` (Google: id de cliente sin guiones; Meta: `act_` más número; TikTok: `advertiser_id`), `login_customer_id` (solo Google, MCC), `currency_code` (ISO 4217), `time_zone` (IANA, de la plataforma), `status` (`activa`, `sin_acceso`, `retirada`), `discovered_at`, `checked_at`. Único `(workspace_id, platform, external_id)`. Nombre de cuenta en `display_name` como dato externo acotado.
-  4. Vínculo web y cuenta: una fila de `connection` por web con `source` de la plataforma y la referencia a `ad_account` en su configuración validada por Zod (sin credenciales propias: las da la `provider_account`). Una cuenta publicitaria puede ir a varias webs solo con filtro de campañas (decisión 2).
+  4. Vínculo web y cuenta: una fila de `connection` por web con `source` de la plataforma y la referencia a `ad_account` en su configuración validada por Zod (sin credenciales propias: las da la `provider_account`). Una cuenta publicitaria va a una sola web (decisión 2 del 02/12/2026): único `(workspace_id, platform, external_id)` en `ad_account` más una sola `connection` por web y fuente (`connection_site_source_uq`), y el vínculo rechaza una cuenta ya ligada a otra web.
   5. `ad_campaign`: `workspace_id`, `ad_account_id`, `external_id`, `name` (externo, acotado a 300), `status` normalizado (`activa`, `pausada`, `terminada`, `otra`), `first_seen_at`, `last_seen_at`. Único `(ad_account_id, external_id)`. Clave foránea compuesta con `workspace_id`.
-  6. Métricas diarias en `metric_daily` con `module = campanas`, `source` de la plataforma, `dimension_key = campaign` y `dimension_value` = id interno de `ad_campaign`; métricas `gasto`, `impresiones`, `clics`, `conversiones`, `valor_conversiones`. El gasto se guarda en la moneda de la cuenta, en unidades (los micros de Google se dividen por 1 000 000 con aritmética decimal, nunca con coma flotante).
+  6. Métricas diarias en `metric_daily` con `module = campanas`, `source` de la plataforma, `dimension_key = campaign` y `dimension_value` = id interno de `ad_campaign`; métricas `gasto`, `impresiones`, `clics`, `conversiones`, `valor_conversiones`. El gasto se guarda siempre en la moneda original de la cuenta (la moneda vive en `ad_account.currency_code`; el importe original nunca se sustituye por el convertido), en unidades (los micros de Google se dividen por 1 000 000 con aritmética decimal, nunca con coma flotante).
   7. Permisos:
 
 | Tabla | Web | Trabajador |
@@ -106,7 +109,7 @@ Reglas comunes:
 - Estado verificado: `READ_ENDPOINTS` en `src/server/connectors/read-endpoints.ts`; `Authorization` solo la añade el requester; canarios en `src/server/redact.ts`.
 - Ficheros: `read-endpoints.ts` y su prueba, `connector.ts` (esquemas de autenticación: `Bearer` más `developer-token` y `login-customer-id` para Google Ads; `access_token` de Meta **en cabecera `Authorization`, nunca en la consulta**; `Access-Token` para TikTok), `src/server/redact.ts`.
 - Pasos:
-  1. Entradas nuevas exactas por host, ruta con la versión fijada y método: `googleads.googleapis.com` (`customers:listAccessibleCustomers`, `googleAds:searchStream`); `graph.facebook.com` (`/me/adaccounts`, `/act_{id}`, `/act_{id}/insights`, `/act_{id}/campaigns` en GET, `/oauth/access_token`, `/debug_token`); `business-api.tiktok.com` (`oauth2/access_token`, `oauth2/advertiser/get`, `advertiser/info`, `campaign/get`, `report/integrated/get`). La versión vive en una constante por plataforma, no repartida por el código.
+  1. Entradas nuevas exactas por host, ruta con la versión fijada y método: `googleads.googleapis.com` (`customers:listAccessibleCustomers`, `googleAds:searchStream`); `graph.facebook.com` (`/me/adaccounts`, `/act_{id}`, `/act_{id}/insights`, `/act_{id}/campaigns` en GET, `/debug_token`); `www.ecb.europa.eu` (`/stats/eurofxref/eurofxref-hist-90d.xml` en GET, tipos diarios del BCE, sin credenciales); `business-api.tiktok.com` (`oauth2/access_token`, `oauth2/advertiser/get`, `advertiser/info`, `campaign/get`, `report/integrated/get`). La versión vive en una constante por plataforma, no repartida por el código.
   2. `searchStream` es POST con GAQL: el cuerpo lo construye solo el lector (consultas fijas con parámetros validados: id numérico y fechas ISO), nunca desde la entrada del usuario. Prueba: una consulta con `mutate` o con un recurso fuera de la lista no sale.
   3. Límites por llamada: informes 30 s y 8 MB, con paginación (`nextPageToken` de Google, `paging.next` de Meta, `page` de TikTok) y tope de páginas por lectura; resto 15 s y 1 MB. Respuesta mayor: `ResponseTooLarge`, nunca cuerpo cortado. `paging.next` de Meta solo se sigue si apunta al mismo host y ruta de la lista.
   4. Redacción: token de desarrollador, tokens de acceso y refresco de las tres plataformas, `client_secret` de Meta y TikTok, `appsecret_proof` y el parámetro `access_token=` si apareciera en una URL de paginación.
@@ -121,7 +124,7 @@ Reglas comunes:
 - Pasos:
   1. Tokens de acceso y refresco cifrados; `token_expires_at` y `scopes_granted` en claro para poder avisar sin descifrar.
   2. Renovación con bloqueo por cuenta (`pg_advisory_xact_lock`) para que dos trabajos no renueven a la vez y uno invalide el refresco del otro.
-  3. Aviso previo: una regla incorporada `token_por_caducar` salta 7 días antes de `token_expires_at` (Meta) y `fuente_desfasada` sigue cubriendo el resto. Tras `AuthExpired` la cuenta pasa a `error` y deja de leerse hasta reconectar; nunca se reintenta en bucle.
+  3. Aviso previo: una regla incorporada `token_por_caducar` salta 7 días antes de `token_expires_at` cuando existe (TikTok; el token de usuario del sistema de Meta no caduca y su `token_expires_at` queda vacío) y `fuente_desfasada` sigue cubriendo el resto. Tras `AuthExpired` la cuenta pasa a `error` y deja de leerse hasta reconectar; nunca se reintenta en bucle.
   4. Sin la variable de una plataforma, esa plataforma queda desactivada con aviso concreto en interfaz y API, sin fallar el arranque.
   5. `db:reencrypt` recorre las cuentas `meta` y `tiktok`.
 - Pruebas: canario de cada token en respuestas, logs y errores; dos renovaciones concurrentes hacen una sola llamada; `AuthExpired` deja la cuenta en `error` y el siguiente trabajo no sale; arranque sin variables.
@@ -134,14 +137,14 @@ Reglas comunes:
 - Ficheros: `google-config.ts`, `google.ts`, `google.test.ts`.
 - Pasos: nuevo flujo `conectarAds` que añade `include_granted_scopes=true` y solo `https://www.googleapis.com/auth/adwords`, con su propio `state` y PKCE; solo se ofrece con el módulo `campanas` activo y el token de desarrollador configurado. Al volver, se comprueba en `scope` que `adwords` está concedido (si no, error concreto). El acceso con Google sigue sin guardar tokens y sin este alcance. El flujo de la fase 1 no cambia sus alcances.
 - Pruebas: la URL lleva `include_granted_scopes` y `adwords`; concesión parcial sin `adwords` devuelve error y no marca la plataforma; el login no pide `adwords`; módulo apagado: no se genera URL.
-- Riesgo: medio (pantalla de consentimiento de Google con alcance sensible: puede exigir verificación del proyecto; decisión 5). Rollback: revertir.
+- Riesgo: medio (pantalla de consentimiento de Google con alcance sensible: el proyecto queda sin verificar, con Paulo como usuario de prueba, y los tokens de refresco de una app en modo de prueba caducan a los 7 días: se avisa en interfaz). Rollback: revertir.
 
-## 7. OAuth de Meta
+## 7. Meta con token de usuario del sistema
 
-- Objetivo: conectar un usuario de Meta con `ads_read` y obtener un token de larga duración.
-- Ficheros: `src/server/oauth/meta.ts`, `meta-config.ts`, `meta.test.ts`, ruta de callback propia.
-- Pasos: autorización en `facebook.com/v26.0/dialog/oauth` con `state` firmado y de un solo uso (como Google), `scope=ads_read,business_management` (este último solo si la decisión 4 elige usuario del sistema); intercambio de código y cambio a token de larga duración en el servidor; `appsecret_proof` en cada llamada; `debug_token` para guardar caducidad y permisos concedidos. Revocación: baja local con `status = revocada` y llamada a `DELETE /me/permissions` **no** (es una escritura en la plataforma): se documenta que Paulo la retira en Meta.
-- Pruebas: `state` reutilizado o caducado rechazado; permiso `ads_read` denegado da error concreto; canario del secreto de la app; módulo apagado sin redirección.
+- Objetivo: conectar Meta con el token de un usuario del sistema del Business Manager (decisión 5 del 02/12/2026): no hay OAuth de usuario, ni redirección, ni caducidad de 60 días.
+- Ficheros: `src/server/oauth/meta.ts`, `meta-config.ts`, `meta.test.ts`.
+- Pasos: la conexión recibe el token por una server function (alcance de administrador del espacio), valida con `debug_token` que es de tipo usuario del sistema, que no ha caducado y que concede `ads_read`; lo guarda cifrado en una `provider_account` `meta` con `scopes_granted` y sin `token_expires_at` si no caduca; `appsecret_proof` en cada llamada. Sin `META_APP_ID` y `META_APP_SECRET` la plataforma queda desactivada con aviso. Revocación: baja local con `status = revocada`; retirar el token en Meta lo hace Paulo (una escritura en la plataforma queda fuera).
+- Pruebas: token sin `ads_read` rechazado con error concreto; token caducado o de usuario personal rechazado; canario del token y del secreto de la app ausente en respuestas, logs y errores; módulo apagado sin salidas.
 - Riesgo: alto. Rollback: revertir.
 
 ## 8. OAuth de TikTok
@@ -172,8 +175,8 @@ Reglas comunes:
 
 - Objetivo: como el tramo 10, con Insights.
 - Ficheros: `src/server/sources/meta/reader.ts`, `fixtures/`, pruebas.
-- Pasos: `act_{id}/insights` con `level=campaign`, `time_increment=1`, `time_range` y `fields` fijos; conversiones a partir de `actions` con la lista de tipos de acción de la decisión 3; respeto de `X-Business-Use-Case-Usage`: por encima del 75 % se aplaza el resto del lote; por encima del 100 % `QuotaExceeded` con reintento tras `estimated_time_to_regain_access`. Los días son los de la zona de la cuenta.
-- Pruebas: con fixtures, extracción de conversiones por tipo, paginación, aplazamiento por uso alto, código 190 a `AuthExpired`.
+- Pasos: `act_{id}/insights` con `level=campaign`, `time_increment=1`, `time_range` y `fields` fijos; conversiones = todas las acciones de conversión que devuelve Meta en `actions` (decisión 3 del 02/12/2026), sin lista de tipos por cuenta; respeto de `X-Business-Use-Case-Usage`: por encima del 75 % se aplaza el resto del lote; por encima del 100 % `QuotaExceeded` con reintento tras `estimated_time_to_regain_access`. Los días son los de la zona de la cuenta.
+- Pruebas: con fixtures, suma de todas las conversiones de `actions`, paginación, aplazamiento por uso alto, código 190 a `AuthExpired`.
 - Riesgo: medio. Rollback: revertir.
 
 ## 12. Lector de TikTok
@@ -189,7 +192,7 @@ Reglas comunes:
 - Objetivo: que las tres plataformas se lean cada día con la misma garantía que la fase 1.
 - Estado verificado: motor en `src/server/sync/engine.ts`, programación en `src/server/sync/schedule.ts` y `daily.ts`, frescura en `freshness.ts`.
 - Ficheros: `src/server/sync/daily.ts` (registro de los tres lectores), `src/server/sources/default-readers.ts`, pruebas.
-- Pasos: misma hora configurable por espacio (04:00 de Madrid por defecto, sin franja 02:00 a 02:59); cola con `singletonKey` por web y fuente y bloqueo por web y fuente; cada lectura relee **los últimos 7 días** de la cuenta (las plataformas corrigen conversiones atribuidas a posteriori; decisión 1) y reemplaza en una transacción las filas de esa web y fuente en ese rango (excepción ya aprobada el 01/12/2026). Relleno inicial de 30 días en trabajos de 5 días. Reintentos con espera exponencial solo para `Transient` y `QuotaExceeded`; `AuthExpired` y `PermissionDenied` no se reintentan. Cada fuente falla por separado y queda en `sync_job`. Los días se calculan con la zona de la cuenta, no con la de Madrid.
+- Pasos: misma hora configurable por espacio (04:00 de Madrid por defecto, sin franja 02:00 a 02:59); cola con `singletonKey` por web y fuente y bloqueo por web y fuente; cada lectura relee **los últimos 7 días** de la cuenta (las plataformas corrigen conversiones atribuidas a posteriori; decisión 1 del 02/12/2026) y reemplaza en una transacción las filas de esa web y fuente en ese rango (excepción ya aprobada el 01/12/2026). Relleno inicial de 30 días en trabajos de 5 días. Lectura diaria de tipos del BCE (tarea `tipos_cambio`, tras el interruptor `campanas` y solo si hay alguna cuenta en moneda distinta de EUR, idempotente por `(fecha, moneda)`). Reintentos con espera exponencial solo para `Transient` y `QuotaExceeded`; `AuthExpired` y `PermissionDenied` no se reintentan. Cada fuente falla por separado y queda en `sync_job`. Los días se calculan con la zona de la cuenta, no con la de Madrid.
 - Pruebas: dos ejecuciones del mismo día dejan las mismas filas; fallo de Meta no detiene Google ni TikTok; reintento tras caída a mitad no duplica; cuenta en zona `America/Los_Angeles` lee el día correcto a las 04:00 de Madrid; módulo apagado: el trabajo encolado termina sin salir.
 - Riesgo: medio (cuotas). Rollback: revertir; apagar el módulo detiene la lectura.
 
@@ -198,7 +201,7 @@ Reglas comunes:
 - Objetivo: gasto diario máximo y CPA máximo por campaña, visibles solo en interfaz y MCP (decisión del 02/12/2026).
 - Estado verificado: reglas en `src/server/db/schema/alerts.ts`, tipos en `src/shared/alert-schema.ts:10-41`, evaluación en `src/server/alerts/evaluate.ts`.
 - Ficheros: `alerts.ts` (columna `campaign_id` opcional en la regla, con clave foránea compuesta a `ad_campaign`), `alert-schema.ts`, `evaluate.ts`, migración generada, `roles.ts`, `roles.test.ts`.
-- Pasos: dos métricas derivadas, `gasto` (suma del día) y `cpa` (gasto entre conversiones; sin conversiones y con gasto, CPA infinito que supera cualquier umbral, decisión 6). Regla de tipo `umbral` con `campaign_id`, en la moneda de la cuenta. Se evalúa tras cada lectura sobre el último día **completo** de la cuenta (nunca el día en curso) y, como el rango de 7 días se relee, un evento no se duplica (clave por regla y día). Texto de la alerta sin nombre de campaña: el nombre va en `datosExternos`. Regla incorporada `token_por_caducar` por cuenta (tramo 5).
+- Pasos: dos métricas derivadas, `gasto` (suma del día) y `cpa` (gasto entre conversiones; sin conversiones y con gasto, la regla de CPA salta si el gasto del día supera el CPA máximo, decisión 4 del 02/12/2026). Regla de tipo `umbral` con `campaign_id`, en la moneda de la cuenta. Se evalúa tras cada lectura sobre el último día **completo** de la cuenta (nunca el día en curso) y, como el rango de 7 días se relee, un evento no se duplica (clave por regla y día). Texto de la alerta sin nombre de campaña: el nombre va en `datosExternos`. Regla incorporada `token_por_caducar` por cuenta (tramo 5).
 - Pruebas: umbral superado y no superado; CPA sin conversiones; relectura del mismo día no duplica el evento; regla de otro espacio no se ve; campaña de otra cuenta rechazada.
 - Riesgo: medio. Rollback: migración aditiva; revertir.
 
@@ -206,8 +209,8 @@ Reglas comunes:
 
 - Objetivo: gasto, impresiones, clics, CTR, CPC, conversiones, CPA y ROAS por plataforma y campaña, y comparación con lo que mide GA4.
 - Ficheros: `src/server/campaigns/kpis.ts`, `src/server/campaigns/ga4-cross.ts`, pruebas.
-- Pasos: KPIs derivados en servidor con aritmética decimal (ratio sin denominador: nulo, nunca 0). Sumas entre plataformas solo si comparten moneda; si no, se muestran por moneda sin convertir (decisión 7). Cruce con GA4: sesiones, conversiones e ingresos de GA4 por `sessionSource`/`sessionMedium` y `sessionCampaignName` (lectura añadida al lector de GA4 existente como dimensión nueva en `metric_daily`, sin otra llamada por campaña), unidas por nombre de campaña normalizado o por UTM; lo que no casa se muestra como «sin cruzar», nunca se reparte. Se avisa de que cada fuente usa su propia atribución.
-- Pruebas: CTR y CPA con divisiones por cero; dos monedas no se suman; cruce con y sin coincidencia; GA4 apagado (módulo `analiticas`) deja el cruce vacío con aviso, sin leer.
+- Pasos: KPIs derivados en servidor con aritmética decimal (ratio sin denominador: nulo, nunca 0). Las sumas entre plataformas se hacen en EUR con el tipo del BCE del día de cada cifra (decisión 7 del 02/12/2026); el importe original y su moneda se muestran siempre. Si falta el tipo de ese día no se inventa ni se arrastra el anterior: la cifra queda marcada `sin_convertir`, se excluye de la suma en EUR y se avisa. Cruce con GA4: sesiones, conversiones e ingresos de GA4 por `sessionSource`/`sessionMedium` y `sessionCampaignName` (lectura añadida al lector de GA4 existente como dimensión nueva en `metric_daily`, sin otra llamada por campaña), unidas por nombre de campaña normalizado o por UTM; lo que no casa se muestra como «sin cruzar», nunca se reparte. Se avisa de que cada fuente usa su propia atribución.
+- Pruebas: CTR y CPA con divisiones por cero; dos monedas se suman en EUR con el tipo del día; sin tipo del día, la cifra queda sin convertir; cruce con y sin coincidencia; GA4 apagado (módulo `analiticas`) deja el cruce vacío con aviso, sin leer.
 - Riesgo: medio (expectativas sobre la atribución). Rollback: revertir.
 
 ## 16. API REST del módulo
@@ -266,18 +269,18 @@ Revisión propia del plan antes de entregarlo. Lo incorporado ya está en los tr
 | Zonas horarias | Cada cuenta reporta días en su zona; leer con días de Madrid desplaza gasto | Tramos 3, 10 a 13: zona IANA por cuenta y días civiles de la cuenta; cambio de zona salta alerta |
 | Zonas horarias | Evaluar el umbral sobre el día en curso daría falsos negativos | Tramo 14: solo días completos de la cuenta |
 | Datos | Conversiones atribuidas a posteriori cambian días pasados | Tramo 13: relectura de 7 días con reemplazo transaccional |
-| Datos | Sumar monedas distintas | Tramo 15: sin suma entre monedas |
+| Datos | Sumar monedas distintas | Tramo 15: conversión a EUR con el tipo del BCE del día; sin tipo, cifra sin convertir |
 | Dinero | Coma flotante con micros | Tramos 3 y 10: aritmética decimal |
 | Versiones | La v26 de Google Ads se retira en un año y Meta retira versiones cada dos años | Tramo 2: fecha de retirada anotada en `docs/campanas-apis.md` y versión en una sola constante |
 
-Sin tratar a propósito: conversión de moneda (decisión 7) y niveles de grupo de anuncios y anuncio (fuera del alcance de la 0.4.0).
+Sin tratar a propósito: niveles de grupo de anuncios y anuncio (fuera del alcance de la 0.4.0).
 
-## Decisiones que necesitan a Paulo
+## Decisiones de producto (resueltas el 02/12/2026)
 
-1. **Ventana de relectura.** Recomendación: 7 días cada día; 28 si se quiere cuadrar con la atribución por defecto de Meta, a cambio de cuatro veces más peticiones.
-2. **Una cuenta publicitaria en varias webs.** Recomendación: una cuenta, una web en la 0.4.0; el filtro de campañas por web se añade si aparece el caso.
-3. **Qué cuenta como conversión en Meta y TikTok.** Recomendación: compras y clientes potenciales (`offsite_conversion.fb_pixel_purchase`, `lead`) por defecto, editable por cuenta.
-4. **Token de Meta: usuario personal o usuario del sistema de la empresa.** Recomendación: usuario del sistema (no caduca y no depende de la cuenta personal), si la empresa de Paulo está verificada en Business Manager.
-5. **Verificación del proyecto de Google para el alcance `adwords`.** Recomendación: mantener el proyecto en modo de prueba con Paulo como usuario de prueba mientras solo él use la app, y pedir la verificación solo si hace falta.
-6. **CPA con gasto y sin conversiones.** Recomendación: cuenta como umbral superado si el gasto del día supera el propio umbral de CPA.
-7. **Conversión de moneda.** Recomendación: ninguna en la 0.4.0; cifras por moneda.
+1. Ventana de relectura: 7 días cada día.
+2. Una cuenta publicitaria por web.
+3. Conversión en Meta y TikTok: todas las conversiones que da la plataforma.
+4. CPA con gasto y sin conversiones: salta si el gasto del día supera el CPA máximo.
+5. Meta: token de usuario del sistema del Business Manager.
+6. Google Ads: proyecto sin verificar, Paulo como usuario de prueba.
+7. Monedas: conversión a EUR con el tipo diario del BCE solo para sumar; original y moneda siempre guardados; sin tipo del día, cifra sin convertir.

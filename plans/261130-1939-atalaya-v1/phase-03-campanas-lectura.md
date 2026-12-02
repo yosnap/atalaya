@@ -6,7 +6,7 @@
 |---|---|
 | Versión | 0.4.0 (se sube al final de la rama, antes de integrar en `develop`) |
 | Rama | `feat/0.4.0-campanas-lectura` |
-| Estado | 🟡 En curso: planificando |
+| Estado | 🟡 En curso: implementando |
 | Inicio | 02/12/2026 |
 | Fin | — |
 | Commits | — |
@@ -32,3 +32,11 @@ Detalle por tramos: [phase-03-tramos.md](phase-03-tramos.md).
 - 02/12/2026: aún no hay ningún acceso aprobado (Google Ads con token de desarrollador y MCC, Meta con `ads_read`, TikTok for Business). Se construyen los tres conectores probados con fixtures y la aceptación con datos reales (una cuenta de cada plataforma con 30 días) queda pendiente hasta tener los accesos.
 - 02/12/2026: alertas por umbral por campaña, con gasto diario máximo y CPA máximo, visibles solo en la interfaz y por MCP, como las de la fase 1 (sin correo).
 - 02/12/2026: Google Ads entra con consentimiento incremental sobre el OAuth de Google existente (decisión del 01/12/2026 en `AGENTS.md`); Meta y TikTok tienen OAuth propio.
+- 02/12/2026: decisiones de producto de Paulo (cierran las siete del final de los tramos):
+  1. Relectura de 7 días cada día.
+  2. Una cuenta publicitaria por web (y por plataforma); una cuenta no se reparte entre varias webs.
+  3. Conversión en Meta y TikTok: todas las conversiones que da la plataforma (en Meta, el total de `actions` de conversión de la cuenta; en TikTok, `conversion`).
+  4. CPA con gasto y cero conversiones: alerta si el gasto del día supera el CPA máximo.
+  5. Meta con token de usuario del sistema del Business Manager (sin OAuth de usuario ni caducidad de 60 días).
+  6. Google Ads sin verificar el proyecto de Google por ahora: Paulo como usuario de prueba.
+  7. Monedas convertidas a EUR con el tipo de cambio diario del BCE solo para sumar. Se guarda siempre el importe original y su moneda; la conversión es un conector más, tras el interruptor del módulo, idempotente, y si falta el tipo del día no se inventa: la cifra se marca como sin convertir.
