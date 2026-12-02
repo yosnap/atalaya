@@ -138,13 +138,13 @@ export const auditarGtmJob = defineJob({
 });
 
 /**
- * Evaluación de las reglas de alerta de una web tras una lectura. Solo lee la base de datos (módulo `analiticas`):
+ * Evaluación de las reglas de alerta de una web tras una lectura. Solo lee la base de datos:
  * no sale a la red. `trigger` distingue evaluaciones seguidas para que la deduplicación no se coma una lectura posterior.
  */
 export const evaluarAlertasJob = defineJob({
   queue: QUEUE_NAMES.evaluarAlertas,
   schema: z.object({ workspaceId, siteId: z.uuid(), trigger: z.string().trim().min(1).max(80) }).strict(),
-  module: "analiticas",
+  // Sin puerta de módulo: cada regla comprueba el suyo (analíticas o campañas) y se salta si está apagado.
   dedupeKey: (c) => [c.workspaceId, c.siteId, c.trigger].join(":"),
   options: () => ({ expireInSeconds: 300 }),
   run: async (carga, { getData, logger }) => {

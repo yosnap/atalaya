@@ -207,6 +207,7 @@ export async function linkAdAccount(deps: AdAccountsDeps, input: { workspaceId: 
     resourceMeta: { currencyCode: cuenta.currencyCode, timeZone: cuenta.timeZone, reportingCurrency: REPORTING_CURRENCY },
     dayBasis: adsDayBasis(cuenta.timeZone, cuenta.currencyCode),
   });
+  await data.alerts.rules.ensureTokenRule(input.siteId, cuenta.platform);
   const ahora = (deps.now ?? (() => new Date()))();
   await data.syncRequests.create({ siteId: input.siteId, source: cuenta.platform, kind: "relleno", range: { rangeFrom: haceUtc(ahora, BACKFILL_DAYS), rangeTo: haceUtc(ahora, 1) } });
   (deps.logger ?? getLogger()).info({ evento: "campanas.cuenta.vinculada", workspaceId: input.workspaceId, siteId: input.siteId, plataforma: cuenta.platform, conexionId: conexion.id }, "Cuenta publicitaria vinculada a la web");
