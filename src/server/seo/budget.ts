@@ -147,6 +147,33 @@ export function createSeoBudget(deps: SeoBudgetDeps) {
       return filas.length > 0;
     },
 
+    /**
+     * Cierra con el coste real la reserva abierta de una referencia (la auditoría se lanza y se termina en trabajos
+     * distintos, así que el permiso en memoria ya no existe). Devuelve false si no hay reserva abierta.
+     */
+    async settleByReference(referenceId: string, realUsd: number): Promise<boolean> {
+      if (!Number.isFinite(realUsd) || realUsd < 0) throw new RangeError("El coste real no es válido.");
+      const real = redondearUsd(realUsd);
+      const filas = await db
+        .update(seoCostLedger)
+        .set({ status: "confirmado", actualUsd: real.toFixed(6) })
+        .where(and(eq(seoCostLedger.workspaceId, workspaceId), eq(seoCostLedger.referenceId, referenceId), eq(seoCostLedger.status, "reservado")))
+        .returning({ id: seoCostLedger.id });
+      if (filas.length > 0) log().info({ evento: "seo.presupuesto.confirmado", workspaceId, referenceId, realUsd: real }, "Gasto de SEO confirmado por referencia");
+      return filas.length > 0;
+    },
+
+    /** Libera la reserva abierta de una referencia cuando se sabe que no hubo cobro. */
+    async releaseByReference(referenceId: string): Promise<boolean> {
+      const filas = await db
+        .update(seoCostLedger)
+        .set({ status: "liberado" })
+        .where(and(eq(seoCostLedger.workspaceId, workspaceId), eq(seoCostLedger.referenceId, referenceId), eq(seoCostLedger.status, "reservado")))
+        .returning({ id: seoCostLedger.id });
+      if (filas.length > 0) log().info({ evento: "seo.presupuesto.liberado", workspaceId, referenceId }, "Reserva de gasto de SEO liberada por referencia");
+      return filas.length > 0;
+    },
+
     comprobarPermiso(permiso: SpendPermit): void {
       if (!isIssuedSpendPermit(permiso) || permiso.workspaceId !== workspaceId) throw new ReservationNotFoundError();
     },
