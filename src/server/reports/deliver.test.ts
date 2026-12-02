@@ -2,7 +2,7 @@ import { Writable } from "node:stream";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { forWorkspace } from "../db";
-import { reportDelivery, reportLink } from "../db/schema/reports";
+import { reportDelivery, reportLink, reportRecipientState } from "../db/schema/reports";
 import { closeDatabasesAfterAll, ownerDb, testKeyring, webDb, workerDb } from "../db/test/helpers";
 import { saveCrmdevAccount } from "../connectors/crmdev/account";
 import { createCrmdevSseDouble } from "../connectors/crmdev/sse-double";
@@ -117,6 +117,23 @@ describe("envío del informe", () => {
     expect(await markStaleDeliveries(workerDb())).toBeGreaterThanOrEqual(1);
     expect((await s.estado()).status).toBe("incierto");
     expect(await s.llamar()).toBe("omitido");
+  });
+
+  it("un enviando abandonado hace más de cinco minutos se retoma con la misma clave de idempotencia", async () => {
+    const s = await montar();
+    await ownerDb().update(reportDelivery).set({ status: "enviando", startedAt: new Date(Date.now() - 6 * 60_000), attempts: 1 }).where(eq(reportDelivery.id, s.envio.id));
+    expect(await s.llamar()).toBe("enviado");
+    expect(s.resend.calls).toHaveLength(1);
+    expect((await s.estado()).attempts).toBe(2);
+  });
+
+  it("cada envío actualiza la huella del contacto vigente", async () => {
+    const s = await montar();
+    await ownerDb().insert(reportRecipientState).values({ reportId: s.informe.id, workspaceId: s.workspaceId, recipientHash: "huella-anterior" });
+    expect(await s.llamar()).toBe("enviado");
+    const [estado] = await ownerDb().select().from(reportRecipientState).where(eq(reportRecipientState.reportId, s.informe.id));
+    expect(estado!.recipientHash).not.toBe("huella-anterior");
+    expect(estado!.recipientHash).toBe((await s.estado()).recipientHash);
   });
 
   it("sin contacto en CRMDev queda sin_destinatario y no sale ningún correo", async () => {

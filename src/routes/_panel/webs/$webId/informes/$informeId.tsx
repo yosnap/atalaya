@@ -43,6 +43,7 @@ function Informe() {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-base font-semibold">{consulta.data.informe.name}</h2>
+            {consulta.data.puedeGestionar ? (
             <PdfButton
               pedir={async () => unwrap(await pedirPdfInforme({ data: { siteId: webId, reportId: informeId } }))}
               bajar={async () => {
@@ -50,6 +51,7 @@ function Informe() {
                 return new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: "application/pdf" });
               }}
             />
+            ) : null}
           </div>
           <nav aria-label="Vistas del informe" className="flex flex-wrap">
             <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: undefined }} aria-current={pestana === "ajustes" ? "page" : undefined} className={enlace}>Ajustes</Link>

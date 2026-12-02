@@ -3,6 +3,7 @@ import { z } from "zod";
 import { reportPeriodSchema, reportSectionSchema } from "../../../shared/report-schema";
 import type { Database, WorkspaceData } from "../../db";
 import { resolveBranding } from "../branding";
+import { servedSummary } from "../ai-summary";
 import { composeReport } from "../compose";
 import type { PdfRunner } from "./pdf-runner";
 import { renderReportHtml } from "./render-html";
@@ -35,7 +36,7 @@ async function generateOne(deps: PdfGenerationDeps, fila: PendingPdf): Promise<v
       periodo: reportPeriodSchema.parse(informe.period),
       siteId: informe.siteId,
       secciones: z.array(reportSectionSchema).parse(informe.sections),
-      resumen: informe.aiSummary ? async (r) => (await data.reportAiSummaries.latest(informe.id, `${r.desde}_${r.hasta}`))?.text : undefined,
+      resumen: informe.aiSummary ? servedSummary(data, informe.id) : undefined,
     },
     fila.createdAt,
   );

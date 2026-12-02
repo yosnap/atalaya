@@ -72,6 +72,17 @@ export function sanitizeSummary(bruto: string): string | undefined {
   return r.success ? r.data : undefined;
 }
 
+/**
+ * Resumen que se sirve en la vista: solo el guardado para el mismo periodo y la misma huella de cifras. Si los datos
+ * han cambiado desde que se generó, o el rango móvil ya es otro, no se muestra nada hasta que el trabajador lo regenere.
+ */
+export function servedSummary(data: WorkspaceData, reportId: string) {
+  return async (vista: { rango: { desde: string; hasta: string }; secciones: ReportView["secciones"] }): Promise<string | undefined> => {
+    const huella = summaryInputHash(buildSummaryInput(vista as ReportView));
+    return (await data.reportAiSummaries.find(reportId, `${vista.rango.desde}_${vista.rango.hasta}`, huella))?.text;
+  };
+}
+
 export interface EnsureSummaryDeps {
   data: WorkspaceData;
   /** Sin proveedor (apagado o sin credenciales) no se hace ninguna petición. */

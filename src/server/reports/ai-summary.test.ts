@@ -6,7 +6,7 @@ import { SummaryProviderError, type SummaryProvider } from "../connectors/ai/pro
 import { forWorkspace } from "../db";
 import { closeDatabasesAfterAll, workerDb } from "../db/test/helpers";
 import { seedSpaceWithSite } from "../worker/test/helpers";
-import { buildSummaryInput, ensureAiSummary, sanitizeSummary } from "./ai-summary";
+import { buildSummaryInput, ensureAiSummary, sanitizeSummary, servedSummary } from "./ai-summary";
 import { createReport } from "./service";
 import { crearLogger } from "../logger";
 
@@ -91,6 +91,16 @@ describe("resumen por IA", () => {
     expect(await data.reportAiSummaries.latest(informe.id, "2026-11-01_2026-11-30")).toMatchObject({ provider: "claude-agent-sdk", model: "modelo-prueba" });
   });
 
+  it("solo se sirve el resumen guardado para las mismas cifras y el mismo rango", async () => {
+    const { data, informe, logger } = await montar();
+    await ensureAiSummary({ data, provider: proveedorFalso(), logger }, informe.id, vista());
+    const servir = servedSummary(data, informe.id);
+    expect(await servir(vista())).toBe("Las sesiones subieron un 25 %.");
+    const otras = vista({ secciones: [{ seccion: "analiticas", fuentes: [{ fuente: "ga4", metricas: [{ nombre: "Sesiones", unidad: "numero", valor: 999, anterior: 80 }] }] }] as ReportView["secciones"] });
+    expect(await servir(otras)).toBeUndefined();
+    expect(await servir(vista({ rango: { desde: "2026-11-02", hasta: "2026-12-01" } }))).toBeUndefined();
+  });
+
   it("el canario de inyección va solo dentro del bloque de datos y no sale en el texto final", async () => {
     const { data, informe, logger } = await montar();
     const p = proveedorFalso(`Resumen. ${CANARIO}`);
@@ -136,6 +146,11 @@ describe("resumen por IA", () => {
     };
     const p = createClaudeAgentSdkProvider({ model: "m", oauthToken: "t", query: query as never });
     expect(await p.generate({ system: "s", user: "u", maxTokens: 10 })).toEqual({ text: "ok", inputTokens: 3, outputTokens: 2 });
-    expect(opciones).toMatchObject({ allowedTools: [], maxTurns: 1, settingSources: [] });
+    expect(opciones).toMatchObject({ tools: [], allowedTools: [], maxTurns: 1, settingSources: [], permissionMode: "dontAsk" });
+    expect(opciones.disallowedTools).toEqual(expect.arrayContaining(["Bash", "Read", "Write", "Edit", "WebFetch"]));
+    // Directorio de trabajo propio y vacío, no el del trabajador.
+    expect(typeof opciones.cwd).toBe("string");
+    expect(opciones.cwd).not.toBe(process.cwd());
+    expect(opciones.env).not.toHaveProperty("DATABASE_URL");
   });
 });

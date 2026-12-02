@@ -240,7 +240,7 @@ export const seoAuditoriaSondearJob = defineJob({
 export const informeEnviarJob = defineJob({
   queue: QUEUE_NAMES.informeEnviar,
   schema: z.object({ workspaceId, deliveryId: z.string().trim().min(1) }).strict(),
-  options: () => ({ expireInSeconds: 300, retryLimit: DELIVERY_MAX_ATTEMPTS - 1, retryDelay: 60 }),
+  options: () => ({ expireInSeconds: 300, retryLimit: DELIVERY_MAX_ATTEMPTS - 1, retryDelay: 120 }),
   dedupeKey: (carga) => carga.deliveryId,
   run: async (carga, { db, getData, transport, logger }) => {
     await deliverReport(

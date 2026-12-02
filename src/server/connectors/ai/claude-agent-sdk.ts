@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { AI_REQUEST_TIMEOUT_MS, SummaryProviderError, type SummaryProvider, type SummaryRequest } from "./provider";
 
 /** Lo mínimo del SDK que se usa; permite sustituirlo en pruebas sin lanzar el binario de Claude Code. */
@@ -18,6 +21,9 @@ interface MensajeResultado {
   usage?: { input_tokens?: number; output_tokens?: number };
 }
 
+/** Herramientas integrales de Claude Code que se deniegan además de `tools: []`, por si una versión del SDK ignorase la lista vacía. */
+export const SDK_TOOLS_DENEGADAS = ["Bash", "BashOutput", "KillShell", "Read", "Write", "Edit", "MultiEdit", "NotebookEdit", "Glob", "Grep", "WebFetch", "WebSearch", "Task", "Agent", "TodoWrite", "SlashCommand", "Skill"];
+
 const esResultado = (m: unknown): m is MensajeResultado => typeof m === "object" && m !== null && (m as { type?: unknown }).type === "result";
 
 async function sdkPorDefecto(): Promise<AgentSdkQuery> {
@@ -36,6 +42,8 @@ export function createClaudeAgentSdkProvider(opciones: ClaudeAgentSdkOptions): S
     model: opciones.model,
     async generate(peticion: SummaryRequest) {
       const consulta = opciones.query ?? (await sdkPorDefecto());
+      // Directorio vacío y propio de cada llamada: aunque el modelo consiguiese una herramienta, no vería nada del trabajador.
+      const directorio = await mkdtemp(join(tmpdir(), "atalaya-resumen-"));
       const control = new AbortController();
       const plazo = setTimeout(() => control.abort(), opciones.timeoutMs ?? AI_REQUEST_TIMEOUT_MS);
       peticion.signal?.addEventListener("abort", () => control.abort(), { once: true });
@@ -45,7 +53,11 @@ export function createClaudeAgentSdkProvider(opciones: ClaudeAgentSdkOptions): S
           options: {
             model: opciones.model,
             systemPrompt: peticion.system,
+            tools: [],
             allowedTools: [],
+            disallowedTools: SDK_TOOLS_DENEGADAS,
+            permissionMode: "dontAsk",
+            cwd: directorio,
             maxTurns: 1,
             settingSources: [],
             abortController: control,
@@ -63,6 +75,7 @@ export function createClaudeAgentSdkProvider(opciones: ClaudeAgentSdkOptions): S
         throw new SummaryProviderError(control.signal.aborted ? "tiempo_agotado" : "no_disponible");
       } finally {
         clearTimeout(plazo);
+        await rm(directorio, { recursive: true, force: true }).catch(() => undefined);
       }
     },
   };

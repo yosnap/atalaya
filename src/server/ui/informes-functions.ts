@@ -162,7 +162,7 @@ export const pedirPdfInforme = createServerFn({ method: "POST" })
   .handler(({ data: bruto }) =>
     runUi<PdfEstadoUi>("informes.pdf.pedir", {}, async () => {
       const { siteId, reportId } = entradaInforme.parse(bruto);
-      const sesion = await requireSesionDePanel();
+      const sesion = await gestor();
       const informe = await informeDe(sesion, siteId, reportId);
       const estado = await requestPdf(getAuthDatabase(), sesion.workspaceId, informe.id, pdfRangeKey(informe.period as ReportPeriod, new Date()));
       return { estado: estado.status, codigoError: estado.errorCode };

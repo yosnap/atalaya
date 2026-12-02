@@ -14,7 +14,8 @@ export const REPORT_LINK_KEY_LABEL = "atalaya-enlaces-v1";
 /**
  * Token del enlace derivado: HMAC-SHA256 del id del enlace con una subclave HKDF del llavero (256 bits, base64url).
  * No se guarda en claro en ningún sitio: se recomputa cuando hace falta reutilizar el enlace. Si se retira la versión
- * más baja del llavero, los tokens derivados dejan de coincidir con su hash y todos los enlaces quedan revocados.
+ * más baja del llavero, los enlaces ya emitidos siguen valiendo (se comparan contra el hash guardado); solo se deja de
+ * poder recomputar su token, así que `ensureLink` no los reutiliza y emite otro.
  */
 export function deriveLinkToken(keyring: KeyringProvider, linkId: string): string {
   return createHmac("sha256", keyring().derive(REPORT_LINK_KEY_LABEL)).update(`link\u0000${linkId}`).digest("base64url");

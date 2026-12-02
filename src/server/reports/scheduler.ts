@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, lte } from "drizzle-orm";
+import { and, eq, isNotNull, lt, lte } from "drizzle-orm";
 import type { Logger } from "pino";
 import type { ReportPeriod, ReportSchedule } from "../../shared/report-schema";
 import type { Database } from "../db";
@@ -69,4 +69,18 @@ export async function planDueReports(db: Database, ahora: Date = new Date(), log
   }
   if (creados.length > 0) logger?.info({ evento: "informes.planificados", total: creados.length }, "Envíos de informe planificados");
   return creados;
+}
+
+/** Un envío `pendiente` más viejo que esto no tiene trabajo en cola: el proceso cayó entre la transacción y el encolado. */
+const PENDIENTE_HUERFANO_MS = 5 * 60_000;
+
+/**
+ * Envíos `pendiente` con más de cinco minutos para volver a encolar. Es idempotente: el encolado usa el id del envío
+ * como clave única y `deliverReport` solo toma la fila desde `pendiente` o `fallido`, así que un duplicado no reenvía.
+ */
+export async function listOrphanedPending(db: Database, ahora: Date = new Date()): Promise<{ id: string; workspaceId: string }[]> {
+  return db
+    .select({ id: reportDelivery.id, workspaceId: reportDelivery.workspaceId })
+    .from(reportDelivery)
+    .where(and(eq(reportDelivery.status, "pendiente"), lt(reportDelivery.createdAt, new Date(ahora.getTime() - PENDIENTE_HUERFANO_MS))));
 }

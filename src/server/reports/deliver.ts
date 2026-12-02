@@ -8,14 +8,14 @@ import { mensajeSinContacto, resolveReportContact } from "../connectors/crmdev/c
 import type { CrmdevDeps } from "../connectors/crmdev/account";
 import type { Keyring } from "../crypto/keyring";
 import type { Database } from "../db";
-import { report, reportDelivery } from "../db/schema/reports";
+import { report, reportDelivery, reportRecipientState } from "../db/schema/reports";
 import { getLogger } from "../logger";
 import { periodRange } from "./compose";
 import { buildReportEmail } from "./email-template";
 import { ensureLink } from "./links";
 
-/** Una fila `enviando` más vieja que esto se considera un proceso muerto y puede retomarse con la misma clave. */
-const RETOMAR_TRAS_MS = 10 * 60_000;
+/** Una fila `enviando` más vieja que esto (igual al plazo de la cola, 300 s) se considera un proceso muerto y puede retomarse con la misma clave. */
+const RETOMAR_TRAS_MS = 5 * 60_000;
 /** Una fila `enviando` más vieja que esto pasa a `incierto`: Resend ya no respeta la clave de idempotencia. */
 const INCIERTO_TRAS_MS = 23 * 3_600_000;
 export const DELIVERY_MAX_ATTEMPTS = 3;
@@ -90,6 +90,12 @@ export async function deliverReport(deps: DeliverDeps, input: { workspaceId: str
     logger.warn({ ...cuenta, motivo: contacto.motivo }, mensajeSinContacto(contacto.motivo));
     return "sin_destinatario";
   }
+
+  // La huella del contacto vigente se guarda en cada envío: si el contacto cambia, las sesiones del anterior caen ya.
+  await deps.db
+    .insert(reportRecipientState)
+    .values({ reportId: envio.reportId, workspaceId, recipientHash: contacto.huella, checkedAt: ahora })
+    .onConflictDoUpdate({ target: reportRecipientState.reportId, set: { recipientHash: contacto.huella, checkedAt: ahora } });
 
   // Sin cuenta de Resend activa no se emite enlace ni se hace ninguna petición.
   let cliente;

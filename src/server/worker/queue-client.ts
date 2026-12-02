@@ -25,7 +25,7 @@ import { purgeReportAccess } from "../reports/links";
 import { markStaleDeliveries } from "../reports/deliver";
 import { processPendingPdfs } from "../reports/pdf/generate";
 import { purgeExpiredPdfs } from "../reports/pdf/store";
-import { planDueReports } from "../reports/scheduler";
+import { listOrphanedPending, planDueReports } from "../reports/scheduler";
 import { ALL_QUEUES, QUEUE_NAMES } from "./queues";
 
 /** El esquema o las colas de pg-boss no existen: lo crea la migración con el rol propietario. */
@@ -160,7 +160,11 @@ export async function registerReportJobs(boss: PgBoss, contexto: JobContext): Pr
   await boss.work(QUEUE_NAMES.informesPlanificar, { batchSize: 1 }, async () => {
     const incierto = await markStaleDeliveries(contexto.db);
     if (incierto > 0) contexto.logger.warn({ evento: "informes.envios_inciertos", total: incierto }, "Envíos de informe sin confirmar tras 23 horas");
-    const envios = await planDueReports(contexto.db, new Date(), contexto.logger);
+    const ahora = new Date();
+    const planificados = await planDueReports(contexto.db, ahora, contexto.logger);
+    // Los pendientes huérfanos (el proceso cayó antes de encolar) se reencolan con la misma clave: sin duplicados.
+    const huerfanos = await listOrphanedPending(contexto.db, ahora);
+    const envios = [...planificados, ...huerfanos.filter((h) => !planificados.some((p) => p.id === h.id))];
     for (const envio of envios) {
       await boss.send(QUEUE_NAMES.informeEnviar, { workspaceId: envio.workspaceId, deliveryId: envio.id }, { ...RETRY, singletonKey: envio.id });
     }

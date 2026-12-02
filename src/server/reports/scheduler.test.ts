@@ -4,7 +4,7 @@ import { forWorkspace } from "../db";
 import { report, reportDelivery } from "../db/schema/reports";
 import { closeDatabasesAfterAll, ownerDb, testKeyring, webDb, workerDb } from "../db/test/helpers";
 import { seedSpaceWithSite } from "../worker/test/helpers";
-import { isoWeekKey, periodKeyFor, planDueReports } from "./scheduler";
+import { isoWeekKey, listOrphanedPending, periodKeyFor, planDueReports } from "./scheduler";
 import { createReport } from "./service";
 
 closeDatabasesAfterAll();
@@ -70,5 +70,22 @@ describe("planificador de informes", () => {
     const n = await informe({});
     expect(await planDueReports(workerDb(), new Date("2026-12-02T10:00:00Z"))).not.toContainEqual(expect.objectContaining({ reportId: n.r.id }));
     expect(await entregas(s.r.id)).toHaveLength(0);
+  });
+});
+
+describe("envíos pendientes huérfanos", () => {
+  it("solo se reencolan los pendientes con más de cinco minutos", async () => {
+    const { r, workspaceId } = await informe({});
+    const ahora = new Date();
+    const crear = async (periodKey: string, status: string, hace: number) => {
+      const [f] = await ownerDb().insert(reportDelivery).values({ workspaceId, reportId: r.id, periodKey, scheduledFor: ahora, status, createdAt: new Date(ahora.getTime() - hace) }).returning({ id: reportDelivery.id });
+      return f!.id;
+    };
+    const viejo = await crear("2026-01", "pendiente", 10 * 60_000);
+    await crear("2026-02", "pendiente", 60_000);
+    await crear("2026-03", "enviado", 10 * 60_000);
+    const ids = (await listOrphanedPending(workerDb(), ahora)).map((f) => f.id);
+    expect(ids).toContain(viejo);
+    expect(ids).toHaveLength(1);
   });
 });

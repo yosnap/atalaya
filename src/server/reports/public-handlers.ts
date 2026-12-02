@@ -12,6 +12,7 @@ import { guardTransport, readLimitedBody } from "../http/transport-guard";
 import { getLogger } from "../logger";
 import { requestAccessCode, verifyAccessCode, type AccessCodeDeps } from "./access-code";
 import { resolveBranding } from "./branding";
+import { servedSummary } from "./ai-summary";
 import { composeReport } from "./compose";
 import { pdfRangeKey, readPdfBytes, requestPdf } from "./pdf/store";
 import { resolveLink } from "./links";
@@ -115,7 +116,7 @@ export async function handleReportRequest(request: Request, deps: ReportPublicDe
     }
     const vista = await composeReport(
       data,
-      { marca: await resolveBranding(deps.db, data, sesion.workspaceId), nombre: informe.name, periodo: reportPeriodSchema.parse(informe.period), siteId: informe.siteId, secciones: z.array(reportSectionSchema).parse(informe.sections), resumen: informe.aiSummary ? async (r) => (await data.reportAiSummaries.latest(informe.id, `${r.desde}_${r.hasta}`))?.text : undefined },
+      { marca: await resolveBranding(deps.db, data, sesion.workspaceId), nombre: informe.name, periodo: reportPeriodSchema.parse(informe.period), siteId: informe.siteId, secciones: z.array(reportSectionSchema).parse(informe.sections), resumen: informe.aiSummary ? servedSummary(data, informe.id) : undefined },
       ahora,
     );
     return salida(200, vista);
