@@ -130,7 +130,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pasos: confirmar con la documentación de Resend (context7 o web, con URL y fecha) `POST https://api.resend.com/emails`, cabecera `Authorization: Bearer`, `Idempotency-Key` y su ventana, códigos de error y límites. Listar las herramientas del MCP de CRMDev (hoy solo se usan `list_clients` y `list_projects`, `src/server/connectors/crmdev/read-tools.ts:5`) y localizar la que da el contacto del cliente y su forma; si no existe, anotar P2 como bloqueante del tramo 20.
 - Pruebas: ninguna de código. Riesgo: medio (contacto quizá no expuesto). Rollback: `git revert`.
 
-## 2. Esquema de informes y permisos
+## 2. Esquema de informes y permisos (hecho)
 
 - Ficheros: `src/server/db/schema/reports.ts` (nuevo, reexportado en `index.ts`), `src/shared/report-schema.ts` (Zod de secciones, periodo y programación), migración generada, `src/server/db/roles.ts`, `roles.test.ts`, `src/shared/connection-sources.ts` (`PROVIDERS` admite `resend`, hoy en la línea 22), `src/server/worker/queues.ts` (colas `informes-planificar`, `informe-enviar`, `informes-purgar`).
 - Pasos: tablas y permisos del modelo de datos; colas creadas en el paso de migración, como las demás.

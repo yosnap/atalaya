@@ -86,6 +86,14 @@ describe("roles de base de datos", () => {
       ad_account: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT", "UPDATE"] },
       ad_campaign: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
       fx_rate_daily: { web: ["SELECT"], worker: ["INSERT", "SELECT"] },
+      report: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT", "UPDATE"] },
+      report_link: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["INSERT", "SELECT", "UPDATE"] },
+      report_access_code: { web: ["DELETE", "INSERT", "SELECT", "UPDATE"], worker: [] },
+      report_session: { web: ["DELETE", "INSERT", "SELECT", "UPDATE"], worker: ["SELECT", "UPDATE"] },
+      report_delivery: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
+      report_recipient_state: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["INSERT", "SELECT", "UPDATE"] },
+      report_branding: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
+      report_ai_summary: { web: ["SELECT"], worker: ["INSERT", "SELECT"] },
     };
 
     async function concedidos(rol: string, tabla: string): Promise<string[]> {

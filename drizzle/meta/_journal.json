@@ -120,6 +120,13 @@
       "when": 1796223645497,
       "tag": "0016_chubby_chamber",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796228628540,
+      "tag": "0017_workable_silver_fox",
+      "breakpoints": true
     }
   ]
 }
