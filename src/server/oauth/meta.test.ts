@@ -81,6 +81,15 @@ describe("conexión de Meta con usuario del sistema", () => {
     expect(sinPermiso.rec.calls).toHaveLength(0);
   });
 
+  it("acepta un token con ads_management, avisa en el registro y lo señala al usuario", async () => {
+    const s = await montar();
+    const lectura = JSON.parse(adsFixture("meta/debug-token-usuario-sistema.json")) as { data: { scopes: string[] } };
+    const rec = createRecordingTransport({ [DEBUG]: { body: JSON.stringify({ data: { ...lectura.data, scopes: [...lectura.data.scopes, "ads_management"] } }) } });
+    const r = await connectMetaSystemUser({ ...s.deps, transport: rec.transport }, { userId: s.userId, workspaceId: s.workspaceId, token: TOKEN });
+    expect(r).toMatchObject({ result: "conectada", alcanceExcesivo: true });
+    expect(s.lines().join("")).toContain("oauth.meta.alcance_excesivo");
+  });
+
   it("sin META_APP_ID y META_APP_SECRET queda desactivado y sin salidas", async () => {
     const s = await montar({ app: undefined });
     expect((await connectMetaSystemUser(s.deps, { userId: s.userId, workspaceId: s.workspaceId, token: TOKEN })).result).toBe("no_configurado");

@@ -21,7 +21,17 @@ Summary: Aplicadas A2, M1 a M8 y las dos decisiones de Paulo. Typecheck, lint, 1
 
 typecheck, lint, vitest completa (122 ficheros, 1062 tests) y build en verde. Sin servidores ni push.
 
+## Hallazgos bajos
+
+- B1: `resolve` de Google comprueba que la cuenta tenga el alcance `adwords` y, si falta, lanza `AuthExpiredError` con un mensaje claro antes de pedir nada. Prueba en `account-auth.test.ts`.
+- B2: el token de Meta con `ads_management` se acepta, se registra un aviso (`oauth.meta.alcance_excesivo`) y el formulario muestra un aviso de mínimo privilegio. Prueba en `meta.test.ts`.
+- B3: no se toca. El bloqueo consultivo mantiene una transacción abierta durante la lectura de red; solo es un riesgo si se sube la concurrencia.
+- B4: `upsertDiscovered` conserva `providerAccountId` si la cuenta ya tiene otra conexión activa. Prueba en `accounts.test.ts`.
+- B5: el relleno usa el día de la zona de la cuenta (Europe/Madrid si no tiene). Prueba en `accounts.test.ts`.
+- B6: `campaignDetail` usa la cuenta de la plataforma de la campaña. La carga ya se filtraba por plataforma, así que no cambia el comportamiento y no añade prueba propia.
+- B7: el CPA del umbral se calcula con enteros BigInt en micros; lo cubren las pruebas de alertas existentes.
+- Marca «Tipo del <fecha>»: ahora también aparece en la tabla de campañas y en el detalle (`eur.rateDate`), además de en la tarjeta de plataforma.
+
 ## Pendiente
 
-- B1 a B7.
-- La interfaz solo muestra «tipo del <fecha>» en la tarjeta de plataforma; el detalle y la tabla muestran la cifra convertida sin marca propia.
+- Nada de lo pedido.

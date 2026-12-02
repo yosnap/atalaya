@@ -33,8 +33,8 @@ export const conectarMeta = createServerFn({ method: "POST" })
     // El token no se registra: solo la presencia de etiqueta.
     runUi("meta.conectar", { conEtiqueta: entrada.label !== undefined }, async () => {
       const sesion = await gestorDeEspacio();
-      const { result, accountId } = await connectMetaSystemUser(getMetaDeps(), { userId: sesion.userId, workspaceId: sesion.workspaceId, token: entrada.token, ...(entrada.label ? { label: entrada.label } : {}) });
-      return { result, message: META_RESULT_MESSAGES[result], accountId: accountId ?? null };
+      const { result, accountId, alcanceExcesivo } = await connectMetaSystemUser(getMetaDeps(), { userId: sesion.userId, workspaceId: sesion.workspaceId, token: entrada.token, ...(entrada.label ? { label: entrada.label } : {}) });
+      return { result, message: META_RESULT_MESSAGES[result], accountId: accountId ?? null, alcanceExcesivo: alcanceExcesivo === true };
     }),
   );
 

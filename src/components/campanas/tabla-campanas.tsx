@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ETIQUETA_ESTADO_CAMPANA, ETIQUETA_PLATAFORMA, SEGMENTO_PLATAFORMA, type RangoCampanas } from "@/shared/campanas-ui";
 import type { CAMPAIGN_ORDERS } from "@/shared/campaigns-api-schema";
 import type { AdPlatform } from "@/shared/campaigns";
+import { formatearFecha } from "@/lib/format";
 import { formatearDecimal, formatearDinero, formatearEntero, formatearEuros, formatearRoas } from "./formato";
 
 export interface LineaCampana {
@@ -14,7 +15,7 @@ export interface LineaCampana {
   status: string | null;
   currency: string;
   kpis: { spend: number; clicks: number; conversions: number; cpa: number | null; roas: number | null };
-  eur: { spend: number | null; unconverted: boolean };
+  eur: { spend: number | null; unconverted: boolean; rateDate?: string | null };
   datosExternos: { name: string };
 }
 
@@ -69,7 +70,7 @@ export function TablaCampanas({ webId, lineas, total, pagina, tamano, rango, ord
                 {plataforma ? null : <td className="px-3 py-2">{ETIQUETA_PLATAFORMA[l.platform]}</td>}
                 <td className="px-3 py-2">{l.status ? (ETIQUETA_ESTADO_CAMPANA[l.status] ?? l.status) : "Sin dato"}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{formatearDinero(l.kpis.spend, l.currency)}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{formatearEuros(l.eur.spend, l.eur.unconverted)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{formatearEuros(l.eur.spend, l.eur.unconverted)}{l.eur.rateDate ? <span className="block text-tenue">Tipo del {formatearFecha(l.eur.rateDate)}</span> : null}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{formatearDecimal(l.kpis.conversions)}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{l.kpis.conversions === 0 ? "Sin conversiones" : formatearDinero(l.kpis.cpa, l.currency)}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{formatearRoas(l.kpis.roas)}</td>

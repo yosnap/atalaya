@@ -26,7 +26,7 @@ export interface CampaignLine {
   /** KPIs en la moneda de la cuenta. */
   kpis: Kpis;
   /** Gasto y conversiones en euros; `null` si el gasto no tiene tipo de cambio. */
-  eur: { spend: number | null; cpa: number | null; roas: number | null; unconverted: boolean };
+  eur: { spend: number | null; cpa: number | null; roas: number | null; unconverted: boolean; /** Fecha del tipo del BCE cuando se usa uno anterior al día de la cifra. */ rateDate: string | null };
 }
 
 export interface DayPoint {
@@ -70,7 +70,7 @@ function lineOf(clave: string, filas: Figure[], nombres: Map<string, AdCampaignR
     status: conocida?.status ?? null,
     currency: primera.currency,
     kpis: resumen.byCurrency[0]!.kpis,
-    eur: { spend: spendEur(resumen), cpa: sin ? null : resumen.eur.kpis.cpa, roas: sin ? null : resumen.eur.kpis.roas, unconverted: sin },
+    eur: { spend: spendEur(resumen), cpa: sin ? null : resumen.eur.kpis.cpa, roas: sin ? null : resumen.eur.kpis.roas, unconverted: sin, rateDate: resumen.eur.carriedRates.map((c) => c.rateDate).sort().at(-1) ?? null },
   };
 }
 
@@ -125,7 +125,7 @@ export async function campaignsOverview(data: WorkspaceData, siteId: string, ran
 export async function campaignDetail(data: WorkspaceData, siteId: string, platform: AdPlatform, externalId: string, range: Range) {
   const carga = await loadCampaignFigures(data, siteId, range, platform);
   if (!carga.moduleActive) return { moduleActive: false as const };
-  const cuenta = carga.accounts[0];
+  const cuenta = carga.accounts.find((c) => c.platform === platform);
   const nombres = await namesFor(data, carga.accounts);
   const conocida = nombres.get(`${platform}:${externalId}`);
   if (!cuenta || !conocida) return { moduleActive: true as const, found: false as const };

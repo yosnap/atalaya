@@ -112,6 +112,23 @@ describe("vínculo de una cuenta publicitaria con una web", () => {
     expect(await s.data.syncRequests.listPending()).toHaveLength(1);
   });
 
+  it("el relleno se calcula con el día de la zona de la cuenta, no con el de UTC", async () => {
+    const s = await montar();
+    const [cuenta] = await discoverAdAccounts(s.deps, { workspaceId: s.workspaceId, platform: "meta_ads", providerAccountId: s.meta.id });
+    const web = await s.data.sites.create({ name: "Web", domain: uniqueDomain() });
+    // 23:30 UTC del 2 de diciembre ya es 3 de diciembre en Madrid.
+    await linkAdAccount({ ...s.deps, now: () => new Date("2026-12-02T23:30:00Z") }, { workspaceId: s.workspaceId, siteId: web.id, adAccountId: cuenta!.id });
+    expect((await s.data.syncRequests.listPending())[0]).toMatchObject({ rangeFrom: "2026-11-03", rangeTo: "2026-12-02" });
+  });
+
+  it("redescubrir una cuenta no la quita de la conexión activa que ya la tiene", async () => {
+    const s = await montar();
+    const [cuenta] = await discoverAdAccounts(s.deps, { workspaceId: s.workspaceId, platform: "meta_ads", providerAccountId: s.meta.id });
+    const otra = await s.data.providerAccounts.create({ provider: "meta", label: "Otra", scopesGranted: ["ads_read"], createdBy: s.userId, credentials: "{}", externalId: "otro-usuario" });
+    const vuelta = await s.data.adAccounts.upsertDiscovered({ providerAccountId: otra.id, platform: "meta_ads", externalId: cuenta!.externalId, currencyCode: cuenta!.currencyCode, timeZone: cuenta!.timeZone });
+    expect(vuelta.providerAccountId).toBe(s.meta.id);
+  });
+
   it("una cuenta solo va a una web y una web solo tiene una cuenta por plataforma", async () => {
     const s = await montar();
     const [cuenta] = await discoverAdAccounts(s.deps, { workspaceId: s.workspaceId, platform: "meta_ads", providerAccountId: s.meta.id });

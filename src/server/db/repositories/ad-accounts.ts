@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AD_ACCOUNT_STATUSES, EXTERNAL_ID_PATTERNS, boundExternalName, currencyCodeSchema, type AdAccountStatus, type AdPlatform, adPlatformSchema } from "../../../shared/campaigns";
 import type { Database } from "../connection";
 import { AdAccountLinkError, AdAccountNotFoundError, findPgError } from "../errors";
+import { providerAccount } from "../schema/accounts";
 import { adAccount } from "../schema/campaigns";
 import { site } from "../schema/core";
 
@@ -99,13 +100,20 @@ export function createAdAccountsRepository(db: Database, workspaceId: string) {
         status: "activa" as const,
         checkedAt: ahora,
       };
+      // Si la cuenta ya está vinculada a otra conexión activa, esa conexión se conserva: no se le quita la cuenta.
+      const [previa] = await db
+        .select({ providerAccountId: adAccount.providerAccountId, estado: providerAccount.status })
+        .from(adAccount)
+        .innerJoin(providerAccount, eq(providerAccount.id, adAccount.providerAccountId))
+        .where(and(eq(adAccount.workspaceId, workspaceId), eq(adAccount.platform, valida.platform), eq(adAccount.externalId, valida.externalId)));
+      const conservar = previa && previa.providerAccountId !== valida.providerAccountId && previa.estado === "activa";
       const [fila] = await db
         .insert(adAccount)
         .values(valores)
         .onConflictDoUpdate({
           target: [adAccount.workspaceId, adAccount.platform, adAccount.externalId],
           set: {
-            providerAccountId: valores.providerAccountId,
+            ...(conservar ? {} : { providerAccountId: valores.providerAccountId }),
             loginCustomerId: valores.loginCustomerId,
             displayName: valores.displayName,
             currencyCode: valores.currencyCode,

@@ -3,7 +3,7 @@ import type { ConnectorTransport } from "../connector";
 import { AuthExpiredError } from "../source-reader";
 import type { Database, WorkspaceData } from "../../db";
 import { getEnv } from "../../env";
-import { googleConfigFromEnv, type GoogleOAuthConfig } from "../../oauth/google-config";
+import { GOOGLE_ADS_SCOPE, googleConfigFromEnv, type GoogleOAuthConfig } from "../../oauth/google-config";
 import { createGoogleTokenManager } from "../../oauth/google-tokens";
 import { createTokenLifecycle } from "../../oauth/token-lifecycle";
 import type { AdPlatform } from "../../../shared/campaigns";
@@ -46,6 +46,8 @@ export function createAdsAuth(deps: AdsAuthDeps) {
   async function resolve(workspaceId: string, platform: AdPlatform, accountId: string, opciones: { loginCustomerId?: string | null } = {}): Promise<AdsCredentials> {
     if (platform === "google_ads") {
       if (!google || !ajustes.developerToken) throw new AuthExpiredError("Google Ads no está configurado en este servidor.");
+      const cuenta = await deps.getData(workspaceId).providerAccounts.get(accountId);
+      if (cuenta && !cuenta.scopesGranted.includes(GOOGLE_ADS_SCOPE)) throw new AuthExpiredError("La cuenta de Google no tiene el permiso de Google Ads (adwords). Vuelve a conectar Google Ads y concede ese permiso.");
       const autorizacion = await google.getAuthorization(workspaceId, accountId);
       const login = opciones.loginCustomerId ?? ajustes.loginCustomerId;
       return { platform, accessToken: autorizacion.replace(/^Bearer /, ""), developerToken: ajustes.developerToken, ...(login ? { loginCustomerId: login } : {}) };

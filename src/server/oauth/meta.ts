@@ -36,7 +36,7 @@ const debugToken = z.object({
 export async function connectMetaSystemUser(
   deps: MetaOAuthDeps,
   input: { userId: string; workspaceId: string; token: string; label?: string },
-): Promise<{ result: MetaResult; accountId?: string }> {
+): Promise<{ result: MetaResult; accountId?: string; alcanceExcesivo?: true }> {
   const log = deps.logger ?? getLogger();
   const contexto = { workspaceId: input.workspaceId, userId: input.userId };
   if (!deps.app) return { result: "no_configurado" };
@@ -64,6 +64,9 @@ export async function connectMetaSystemUser(
   if (datos.type !== META_SYSTEM_USER_TYPE || (datos.expires_at ?? 0) !== 0) return { result: "no_es_usuario_del_sistema" };
   const alcances = datos.scopes ?? [];
   if (!alcances.includes(META_REQUIRED_SCOPE)) return { result: "sin_ads_read" };
+  // Mínimo privilegio: Atalaya solo lee. Se avisa en el registro, pero el token se acepta.
+  const excesivo = alcances.includes("ads_management");
+  if (excesivo) log.warn({ evento: "oauth.meta.alcance_excesivo", workspaceId: input.workspaceId, alcance: "ads_management" }, "El token de Meta tiene ads_management; Atalaya solo necesita ads_read");
 
   const data = deps.getData(input.workspaceId);
   const etiqueta = (input.label?.trim() || `Meta Ads (usuario ${datos.user_id ?? "del sistema"})`).slice(0, 120);
@@ -80,7 +83,7 @@ export async function connectMetaSystemUser(
     accountId = creada.id;
   }
   log.info({ evento: "oauth.meta.conectada", accountId, ...contexto }, "Meta Ads conectado con un usuario del sistema");
-  return { result: "conectada", accountId };
+  return { result: "conectada", accountId, ...(excesivo ? { alcanceExcesivo: true as const } : {}) };
 }
 
 /** Desconexión local: la cuenta queda `revocada` sin credenciales y se conservan los datos. No llama a Meta. */

@@ -3,13 +3,14 @@ import { Dato } from "@/components/seo/dato";
 import type { FreshnessState } from "@/server/sync/freshness";
 import { ETIQUETA_ESTADO_CAMPANA, ETIQUETA_PLATAFORMA } from "@/shared/campanas-ui";
 import type { AdPlatform } from "@/shared/campaigns";
+import { formatearFecha } from "@/lib/format";
 import { formatearDecimal, formatearDinero, formatearEntero, formatearEuros, formatearPorcentaje, formatearRoas } from "./formato";
 import { SeriesCampanas } from "./series-campanas";
 
 interface Detalle {
   campaign: { externalId: string; platform: AdPlatform; status: string | null; currency: string; timeZone: string; datosExternos: { name: string } };
   kpis: { spend: number; impressions: number; clicks: number; ctr: number | null; cpc: number | null; conversions: number; cpa: number | null; conversionValue: number; roas: number | null } | null;
-  eur: { spend: number | null; unconverted: boolean } | null;
+  eur: { spend: number | null; unconverted: boolean; rateDate?: string | null } | null;
   series: { date: string; spendEur: number | null; unconverted: boolean; conversions: number }[];
   freshness: Record<string, { ultimoDia: string | null; estado: string }>;
 }
@@ -30,7 +31,7 @@ export function DetalleCampana({ detalle }: { detalle: Detalle }) {
       </div>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Dato titulo={`Gasto (${c.currency})`}>{formatearDinero(k.spend, c.currency)}</Dato>
-        <Dato titulo="Gasto (EUR)" nota={detalle.eur?.unconverted ? "Falta tipo de cambio: no se suma" : undefined}>{formatearEuros(detalle.eur?.spend ?? null, detalle.eur?.unconverted ?? false)}</Dato>
+        <Dato titulo="Gasto (EUR)" nota={detalle.eur?.unconverted ? "Falta tipo de cambio: no se suma" : detalle.eur?.rateDate ? `Tipo del ${formatearFecha(detalle.eur.rateDate)}` : undefined}>{formatearEuros(detalle.eur?.spend ?? null, detalle.eur?.unconverted ?? false)}</Dato>
         <Dato titulo="Impresiones">{formatearEntero(k.impressions)}</Dato>
         <Dato titulo="Clics" nota={`CTR ${formatearPorcentaje(k.ctr)}`}>{formatearEntero(k.clicks)}</Dato>
         <Dato titulo="CPC">{formatearDinero(k.cpc, c.currency)}</Dato>

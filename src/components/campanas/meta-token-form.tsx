@@ -25,6 +25,7 @@ export function MetaTokenForm({ alConectar }: { alConectar: () => Promise<unknow
         return;
       }
       toast.success(r.message);
+      if (r.alcanceExcesivo) toast.warning("El token tiene permiso ads_management. Atalaya solo lee: para mínimo privilegio, genera un token solo con ads_read.");
       setEtiqueta("");
       await alConectar();
     },

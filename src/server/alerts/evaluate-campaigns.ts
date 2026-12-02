@@ -1,6 +1,7 @@
 import type { AlertRule } from "../db/repositories/alerts";
 import type { WorkspaceData } from "../db";
 import { TOKEN_EXPIRY_WARNING_DAYS, type RuleOutcome } from "../../shared/alert-schema";
+import { toMicros } from "../campaigns/decimal";
 import { adsDayBasis, type AdPlatform } from "../../shared/campaigns";
 import { addDays, dayInZone } from "../../shared/sync-schema";
 
@@ -49,7 +50,8 @@ export async function evaluateCampaignThreshold(data: WorkspaceData, regla: Aler
   }
   const conversiones = valor("conversiones") ?? 0;
   if (conversiones > 0) {
-    const cpa = gasto / conversiones;
+    // CPA en micros enteros (BigInt) para no arrastrar error de coma flotante.
+    const cpa = Number((toMicros(gasto) * 1_000_000n) / toMicros(conversiones)) / 1e6;
     return { status: compara(cpa) ? "cumple" : "no_cumple", period: dia, code, values: { valor: redondear(cpa), umbral, conversiones } };
   }
   // Sin conversiones el CPA es indefinido: sin gasto no hay nada que juzgar; con gasto, el gasto ya es peor que cualquier CPA.

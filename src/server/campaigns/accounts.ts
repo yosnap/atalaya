@@ -11,6 +11,7 @@ import { SiteNotFoundError } from "../db/errors";
 import type { AdAccountRow } from "../db/repositories/ad-accounts";
 import { getLogger } from "../logger";
 import { BACKFILL_DAYS } from "../sources/google/resources";
+import { addDays, dayInZone } from "../../shared/sync-schema";
 import { REPORTING_CURRENCY, adsDayBasis, currencyCodeSchema, type AdPlatform } from "../../shared/campaigns";
 
 export { adsDayBasis, parseAdsDayBasis } from "../../shared/campaigns";
@@ -185,7 +186,8 @@ export async function discoverAdAccounts(deps: AdAccountsDeps, input: { workspac
   }
 }
 
-const haceUtc = (ahora: Date, dias: number) => new Date(ahora.getTime() - dias * 86_400_000).toISOString().slice(0, 10);
+/** Hoy en la zona de la cuenta (Europe/Madrid si no tiene), para que el relleno no cuente un día de más o de menos. */
+const hoyEnZona = (ahora: Date, zona: string | null | undefined, moneda: string) => dayInZone(ahora, adsDayBasis(zona || "Europe/Madrid", moneda));
 
 /**
  * Vincula una cuenta publicitaria descubierta a una web: una cuenta por plataforma y web. Crea la conexión de la
@@ -211,8 +213,9 @@ export async function linkAdAccount(deps: AdAccountsDeps, input: { workspaceId: 
   const ahora = (deps.now ?? (() => new Date()))();
   // Cada paso anterior es idempotente; este también: volver a vincular no apila rellenos pendientes.
   const pendientes = await data.syncRequests.listPending();
+  const hoy = hoyEnZona(ahora, cuenta.timeZone, cuenta.currencyCode);
   if (!pendientes.some((p) => p.siteId === input.siteId && p.source === cuenta.platform && p.kind === "relleno")) {
-    await data.syncRequests.create({ siteId: input.siteId, source: cuenta.platform, kind: "relleno", range: { rangeFrom: haceUtc(ahora, BACKFILL_DAYS), rangeTo: haceUtc(ahora, 1) } });
+    await data.syncRequests.create({ siteId: input.siteId, source: cuenta.platform, kind: "relleno", range: { rangeFrom: addDays(hoy, -BACKFILL_DAYS), rangeTo: addDays(hoy, -1) } });
   }
   (deps.logger ?? getLogger()).info({ evento: "campanas.cuenta.vinculada", workspaceId: input.workspaceId, siteId: input.siteId, plataforma: cuenta.platform, conexionId: conexion.id }, "Cuenta publicitaria vinculada a la web");
   return { adAccount: ligada, connectionId: conexion.id, backfillRequested: true };
