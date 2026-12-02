@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
-## [Sin publicar]
+## [0.2.0] - 2026-12-02
 
 ### Cambiado
 
@@ -29,7 +29,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Cifrado con contexto de cuenta (AAD propio) y rotación de la clave maestra sobre conexiones y cuentas.
 - Permisos por rol de las tablas nuevas. El trabajador puede borrar y reemplazar filas de `metric_daily`. La web ya no puede borrar conexiones.
 
-- OAuth de Google en solo lectura (cliente propio `GOOGLE_READ_CLIENT_ID`/`GOOGLE_READ_CLIENT_SECRET`, distinto del del acceso): inicio solo para propietario o administrador con `state` hasheado, de un solo uso y con caducidad de 10 minutos, PKCE S256, `redirect_uri` fijo por entorno y `return_to` relativo validado; callback con verificación de alcances (cuenta parcial), refresh token cifrado y access token solo en memoria; renovación en un único punto con `invalid_grant` marcando cuenta y conexiones en `error` una sola vez; desconexión con revocación en Google, trabajos descartados y métricas conservadas. Rutas `/api/conexiones/google/iniciar` y `/api/conexiones/google/callback` dentro de la guarda de transporte con límite por IP. La rotación de la clave maestra incluye los verificadores de OAuth en curso.
+- OAuth de Google en solo lectura (cliente propio `GOOGLE_READ_CLIENT_ID`/`GOOGLE_READ_CLIENT_SECRET`; si no se definen, reutiliza el cliente del acceso `GOOGLE_CLIENT_*` con su propio callback y su propio consentimiento): inicio solo para propietario o administrador con `state` hasheado, de un solo uso y con caducidad de 10 minutos, PKCE S256, `redirect_uri` fijo por entorno y `return_to` relativo validado; callback con verificación de alcances (cuenta parcial), refresh token cifrado y access token solo en memoria; renovación en un único punto con `invalid_grant` marcando cuenta y conexiones en `error` una sola vez; desconexión con revocación en Google, trabajos descartados y métricas conservadas. Rutas `/api/conexiones/google/iniciar` y `/api/conexiones/google/callback` dentro de la guarda de transporte con límite por IP. La rotación de la clave maestra incluye los verificadores de OAuth en curso.
 
 - Motor de sincronización: trabajo `sync-fuente` (una web, una fuente y un rango, con caducidad de 900 s la diaria y 1800 s el bloque de relleno) y trabajo `recoger-solicitudes` cada minuto, que convierte las solicitudes que inserta la web en bloques de relleno de 5 días o lecturas bajo demanda y retoma los bloques pendientes tras un reinicio. Exclusión por web y fuente con bloqueo consultivo de Postgres, reemplazo transaccional por día, errores por fuente en `sync_job` (redactados) y la conexión pasa a `error` solo ante un fallo de autorización. Las colas nuevas las crea la migración.
 

@@ -48,6 +48,7 @@ Si falta una obligatoria, el arranque aborta y nombra la variable, sin mostrar v
 - `ATALAYA_MASTER_KEYS` y `ATALAYA_MASTER_KEY_ACTIVE`: llavero de claves maestras `versión:base64` de 32 bytes.
 - `ATALAYA_TRUSTED_ORIGINS` y `ATALAYA_TRUSTED_PROXIES`: opcionales.
 - `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`: opcionales, se definen las dos o ninguna.
+- `GOOGLE_READ_CLIENT_ID` y `GOOGLE_READ_CLIENT_SECRET`: opcionales, cliente de la lectura de analíticas (ver «Conexión de Google para analíticas»).
 
 ### Proxies de confianza
 
@@ -56,6 +57,33 @@ Si falta una obligatoria, el arranque aborta y nombra la variable, sin mostrar v
 ### Custodia de la clave maestra
 
 Las credenciales de las integraciones se cifran con las claves del llavero. Guarda una copia del llavero fuera del servidor y del repositorio: sin ella, los datos cifrados no se pueden recuperar. Para rotar, añade una versión nueva al llavero, activa esa versión y conserva las anteriores mientras queden datos cifrados con ellas.
+
+### Custodia de las credenciales de integraciones
+
+- Los secretos de cliente de Google (`GOOGLE_CLIENT_SECRET` y `GOOGLE_READ_CLIENT_SECRET`) van solo en `.env`, nunca en el repositorio ni en la interfaz.
+- Los tokens de Google (renovación, y el de acceso solo en memoria), los tokens de Cloudflare y Clarity y la URL y la clave de CRMDev se guardan cifrados en la base con la clave maestra activa, y se redactan en logs, errores y respuestas.
+- Desconectar Google revoca el permiso en Google y descarta los tokens guardados. Desvincular Cloudflare o Clarity descarta su token. En ambos casos las métricas ya leídas se conservan.
+- Guarda el llavero de claves maestras fuera del servidor. Sin él, esos tokens no se pueden recuperar y hay que volver a conectar cada fuente.
+
+## Conexión de Google para analíticas
+
+La lectura de Google Analytics (GA4), Tag Manager y Search Console usa OAuth en solo lectura, con su propio callback y su propio consentimiento, separado del acceso a Atalaya.
+
+### Cliente OAuth
+
+- Si defines `GOOGLE_READ_CLIENT_ID` y `GOOGLE_READ_CLIENT_SECRET`, Atalaya usa ese cliente.
+- Si no los defines, reutiliza el cliente del acceso (`GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`). En ese caso añade el callback de lectura a ese mismo cliente, sin quitar el de acceso.
+- Redirección autorizada, en local: `http://localhost:3060/api/conexiones/google/callback`. En producción: `<BETTER_AUTH_URL>/api/conexiones/google/callback`. La ruta es fija; solo cambia el origen.
+
+### Google Cloud y Google Auth Platform
+
+1. En el proyecto de Google Cloud, activa las APIs de Google Analytics Data, Google Analytics Admin, Tag Manager y Search Console.
+2. En Google Auth Platform, configura la pantalla de consentimiento con el nombre de la aplicación y un correo de contacto. Pide solo alcances de solo lectura de Analytics, Tag Manager y Search Console, más el correo.
+3. Crea un cliente OAuth de tipo «Aplicación web» con la redirección indicada arriba.
+4. Publica la aplicación («En producción»). Mientras esté en «Pruebas», Google caduca los tokens de renovación a los 7 días y la fuente pasa a «volver a conectar». Para una cuenta propia no hace falta verificar la aplicación, pero Google muestra un aviso de aplicación no verificada al conectar.
+5. Para publicarla, Google pide una página principal y una política de privacidad en un dominio propio, verificado en Google. La política se publica en el dominio de Atalaya antes de pedir esa publicación.
+
+Con las variables definidas, conecta cada web desde su ficha, en «Conexiones», con el módulo `analiticas` encendido (ver «Módulos»).
 
 ## Acceso y sesión
 
@@ -206,10 +234,45 @@ Las herramientas salen de un registro cerrado (`src/server/mcp/tools.ts`) con su
 El trabajador es un proceso aparte, sin puerto, con el mismo código y pg-boss sobre Postgres:
 
 ```bash
-bun run build        # empaqueta los scripts de servidor en .output/scripts
-bun run db:migrate   # instala el esquema de pg-boss y crea las colas (rol propietario)
-bun run worker       # arranca el trabajador con Node (rol DATABASE_WORKER_URL)
+bun run build:scripts   # empaqueta los scripts de servidor en .output/scripts y copia las migraciones
+bun run db:migrate      # instala el esquema de pg-boss y crea las colas (rol propietario)
+bun run worker          # arranca el trabajador con Node (rol DATABASE_WORKER_URL)
 ```
+
+Tras cambiar el código de los scripts o del trabajador, vuelve a ejecutar `bun run build:scripts` antes de arrancarlo.
+
+## Módulos
+
+Un módulo solo lee, muestra y expone datos cuando está encendido en el espacio de trabajo y en la web. Basta con que uno de los dos esté apagado para que no salga ninguna petición externa. Sin fila, el módulo está apagado.
+
+Todavía no hay interfaz para encenderlos. Hasta que la haya, se hace con SQL sobre la base de datos de desarrollo (puerto 5460), con el rol propietario de `DATABASE_OWNER_URL`. Los módulos válidos son `seo`, `analiticas` y `campanas`; el ejemplo es para `analiticas`.
+
+1. Busca el identificador del espacio de trabajo (la tabla `organization` tiene una fila por espacio) y de la web:
+
+   ```sql
+   SELECT id FROM organization;
+   SELECT id, domain FROM site;
+   ```
+
+2. Enciende el módulo en el espacio de trabajo:
+
+   ```sql
+   INSERT INTO workspace_module (workspace_id, module, enabled, updated_at)
+   VALUES ('<id del espacio>', 'analiticas', true, now())
+   ON CONFLICT (workspace_id, module)
+   DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = now();
+   ```
+
+3. Enciende el módulo en cada web que quieras leer:
+
+   ```sql
+   INSERT INTO site_module (workspace_id, site_id, module, enabled, updated_at)
+   VALUES ('<id del espacio>', '<id de la web>', 'analiticas', true, now())
+   ON CONFLICT (site_id, module)
+   DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = now();
+   ```
+
+Para apagarlo, repite el paso con `enabled` en `false`. En producción, antes de cualquier cambio de este tipo, haz una copia con `pg_dump` y confirma el cambio explícitamente.
 
 Usa el rol de permisos mínimos `DATABASE_WORKER_URL`, que no puede crear ni alterar tablas, así que el esquema de pg-boss y sus colas los crea la migración y el trabajador solo los verifica: si faltan, no arranca y dice que hay que ejecutar `bun run db:migrate`. Todo trabajo lleva el espacio de trabajo en su carga, validada con Zod; uno sin espacio o inválido se descarta y se registra. Un trabajo cuyo módulo está apagado se descarta, se registra y no hace ninguna petición. Los trabajos se reintentan con espera creciente y dos iguales encolados en la misma ventana se funden en uno. Con `SIGTERM` (o `SIGINT`) termina los trabajos en curso, cierra las conexiones y sale con código 0. Los trabajos están en `src/server/worker/jobs.ts`.
 
@@ -227,3 +290,8 @@ docker build --target worker -t atalaya-worker .   # con Chromium en /opt/pw-bro
 - Medido en local (Docker 29, Chromium 159): un Chromium con una página en blanco más el proceso de Node suman unos 500 MB de RSS. Conviene reservar al menos 1 GB de memoria para el contenedor del trabajador.
 
 Pendiente en Coolify, a cargo de Paulo (no se ha tocado ningún servidor): hoy no consta cómo construye Coolify el trabajador. Hay que crear o ajustar la aplicación del trabajador con compilación por Dockerfile y objetivo `worker`, y la de la web con objetivo `web`; fijar un límite de memoria de 1 GB o más para el trabajador; y darle más memoria compartida (`/dev/shm`, por ejemplo `--shm-size=1g` en las opciones personalizadas de Docker) o `--ipc=host`, porque Chromium puede quedarse sin memoria y caer sin ello. El sandbox de Chromium está activo (nunca `--no-sandbox`) y **no arranca con el perfil seccomp por defecto de Docker**: comprobado en la imagen `worker`, el navegador falla al arrancar y la comprobación cae al HTML. Hay que arrancar el contenedor del trabajador con `--security-opt seccomp=docker/seccomp-chromium.json` (perfil oficial de Playwright, copiado de `utils/docker/seccomp_profile.json`; en Coolify, en las opciones personalizadas de Docker, con el fichero accesible en el servidor). Con ese perfil el sandbox funciona con el usuario `node`, sin `SYS_ADMIN` ni `seccomp=unconfined`, y no queda ningún Chromium vivo al terminar. Mientras no se aplique, el trabajador sigue funcionando por HTML y la pantalla indica que no se pudo confirmar con navegador.
+
+## Migraciones pendientes en producción
+
+- `0004_retirar-registration-state` elimina la tabla `registration_state`, que ya no escribe ningún código. Está aplicada solo en desarrollo y en producción queda pendiente. Es destructiva: antes de aplicarla en producción, haz una copia con `pg_dump` y confirma el paso explícitamente. `bun run db:migrate` aplica todas las migraciones pendientes a la vez, así que sin un paso previo se ejecutaría también con el primer despliegue de esta versión.
+- Las migraciones `0005` a `0008` no borran tablas ni columnas: añaden el esquema de conexiones y sincronización (0005), la hora de lectura (0006), las etiquetas y la auditoría de GTM (0007) y los objetivos, alertas y anotaciones (0008).
