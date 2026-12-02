@@ -21,6 +21,17 @@ Evidencia fijada el 02/12/2026 con la documentación vigente (context7: `/websit
 - Modelo por defecto verificado: `claude-sonnet-5-5` (Claude Sonnet 5.5, ID de la API sin sufijo de fecha). Fuentes: https://platform.claude.com/docs/en/models/sonnet-5-5/overview y la lista de IDs recomendados de la guía de la API. Consultado el 02/12/2026.
 - Se mantiene en la constante configurable `AI_MODEL`.
 
+## Mailpit (correo local de desarrollo)
+
+Mientras el dominio no esté verificado en Resend, el correo se prueba en local con Mailpit (decisión del 02/12/2026).
+
+- Arranque: `docker compose up -d mailpit`. SMTP en el puerto 1460 y interfaz web y API en el 8460 (solo en loopback): http://localhost:8460.
+- Activación: `MAIL_TRANSPORT=mailpit` y `MAILPIT_URL=http://localhost:8460` en `.env`. Por defecto `MAIL_TRANSPORT=resend`.
+- Envío por `POST {MAILPIT_URL}/api/v1/send` (JSON: `From`, `To`, `Subject`, `Text`, `HTML`, `Attachments` con `ContentID` para el logo en línea). Sin dependencias nuevas. Respuesta `200` con `{ "ID": "..." }`.
+- No necesita cuenta ni clave de Resend: el remitente es `RESEND_FROM` o, si falta, `Atalaya <atalaya@atalaya.local>`. Pasa por el mismo logger con su redacción y por la misma entrega, con los mismos errores.
+- Solo desarrollo y pruebas: con `NODE_ENV=production` la configuración rechaza `MAIL_TRANSPORT=mailpit` al arrancar.
+- Comprobar lo recibido: `curl http://localhost:8460/api/v1/messages`.
+
 ## Resumen por IA
 
 El resumen lo redacta un proveedor configurable (`AI_PROVIDER`): `claude-agent-sdk` (por defecto, con la suscripción de Claude mediante `CLAUDE_CODE_OAUTH_TOKEN`), `anthropic` (`ANTHROPIC_API_KEY`) u `openai` (`OPENAI_API_KEY` y `OPENAI_BASE_URL`, API compatible). Sin las credenciales del proveedor elegido el resumen queda apagado y el informe sale sin él.

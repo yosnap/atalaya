@@ -142,6 +142,8 @@ Se concreta con los entornos de la capa 3: desarrollo sobre Postgres propio en D
 |----------|--------|
 | Web, API REST y MCP | 3060 |
 | Postgres de desarrollo | 5460 |
+| Mailpit, SMTP (desarrollo) | 1460 |
+| Mailpit, interfaz web y API (desarrollo) | 8460 |
 | Trabajador | Sin puerto |
 
 - Entornos y base de datos: desarrollo con Postgres propio en Docker (puerto 5460), nunca producción; producción. Sin entorno de ensayo por ahora. Migraciones versionadas: se generan con `drizzle-kit generate` y en producción las ejecuta el despliegue tras un `pg_dump` automático. Copia diaria programada en el servidor.
@@ -174,3 +176,4 @@ Se concreta con los entornos de la capa 3: desarrollo sobre Postgres propio en D
 - 01/12/2026 — Fase 1: gráficas con Recharts 3 y tabla alternativa accesible; `registration_state` se retira con migración generada y copia previa, aplicada solo en local en esta fase; todo se desarrolla y verifica en local (Postgres 5460) y las solicitudes de acceso de Ads, Meta y TikTok van a nombre de la empresa de Paulo tras publicar una política de privacidad.
 - 01/12/2026 — Google en lectura reutiliza el cliente OAuth del acceso (`GOOGLE_CLIENT_*`) si no hay `GOOGLE_READ_*`; el consentimiento de GA4, GTM y Search Console sigue siendo aparte, con su propio callback, y el acceso sigue sin guardar tokens. Sustituye a «cliente OAuth propio distinto del del acceso».
 - 02/12/2026 — Se cierra y publica la 0.4.0. D5 detallada para la fase 4: enlace de 90 días con revocación y regeneración, secciones configurables por informe, envío programado por correo con Resend al contacto de CRMDev y acceso con código de un solo uso por correo y sesión de 7 días.
+- 02/12/2026 — Mientras el dominio de Paulo no esté verificado en Resend, el correo se prueba en local con Mailpit (`axllent/mailpit`, contenedor `atalaya-mailpit`, SMTP 1460 y web/API 8460). Transporte alternativo `MAIL_TRANSPORT=mailpit` con `MAILPIT_URL`, por la API HTTP de Mailpit; la configuración lo rechaza en producción y Resend sigue por defecto.

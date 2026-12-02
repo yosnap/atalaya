@@ -8,6 +8,7 @@ import { getLogger } from "../../logger";
 import { ConnectorInactiveError, createGuardedRequester, type ConnectorTransport } from "../connector";
 import { withReadAllowlist } from "../read-endpoints";
 import { createResendClient, type ResendClient } from "./client";
+import { createMailpitClient, MAILPIT_DEFAULT_FROM } from "./mailpit-client";
 
 export interface ResendDeps {
   db: Database;
@@ -17,6 +18,14 @@ export interface ResendDeps {
   /** Valores de respaldo cuando no hay cuenta; por defecto `RESEND_API_KEY` y `RESEND_FROM` del entorno validado. */
   respaldo?: { RESEND_API_KEY?: string; RESEND_FROM?: string };
   sleep?: (ms: number) => Promise<void>;
+  /** Transporte de correo; por defecto `MAIL_TRANSPORT` y `MAILPIT_URL` del entorno validado. */
+  mail?: { transport: "resend" | "mailpit"; mailpitUrl: string; fetch?: typeof fetch };
+}
+
+function mailDe(deps: ResendDeps): NonNullable<ResendDeps["mail"]> {
+  if (deps.mail) return deps.mail;
+  const entorno = getEnv();
+  return { transport: entorno.MAIL_TRANSPORT, mailpitUrl: entorno.MAILPIT_URL };
 }
 
 const credencialesSchema = z.object({ key: z.string(), from: z.string() });
@@ -48,6 +57,8 @@ function estaActiva(cuenta: ProviderAccountSummary | undefined): cuenta is Provi
 }
 
 export async function getResendState(deps: ResendDeps, workspaceId: string): Promise<ResendAccountState> {
+  const mail = mailDe(deps);
+  if (mail.transport === "mailpit") return { configurada: false, usaEntorno: true, from: respaldoDe(deps).RESEND_FROM ?? MAILPIT_DEFAULT_FROM, enabled: true, status: null, accountId: null };
   const data = deps.getData(workspaceId);
   const cuenta = await cuentaDe(data);
   if (!cuenta) {
@@ -66,6 +77,9 @@ export async function getResendState(deps: ResendDeps, workspaceId: string): Pro
  * antes de leer la clave y antes de cada salida.
  */
 export async function getResendClient(deps: ResendDeps, workspaceId: string): Promise<ResendClient> {
+  // Desarrollo: Mailpit local, sin cuenta ni clave. La configuración lo rechaza en producción.
+  const mail = mailDe(deps);
+  if (mail.transport === "mailpit") return createMailpitClient({ baseUrl: mail.mailpitUrl, from: respaldoDe(deps).RESEND_FROM, logger: deps.logger, fetch: mail.fetch });
   const data = deps.getData(workspaceId);
   const cuenta = await cuentaDe(data);
   let key: string;
