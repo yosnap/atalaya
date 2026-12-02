@@ -1,5 +1,5 @@
 import { REPORT_SECTIONS, type ReportPeriod, type ReportSection } from "../../shared/report-schema";
-import { reportViewSchema, type ReportSectionView, type ReportView } from "../../shared/report-view-schema";
+import { reportViewSchema, type BrandView, type ReportSectionView, type ReportView } from "../../shared/report-view-schema";
 import type { WorkspaceData } from "../db";
 import { addDays, isoWeekday, madridDay } from "./schedule";
 import { composeAnaliticas } from "./sections/analiticas";
@@ -29,6 +29,7 @@ export function periodRange(periodo: ReportPeriod, ahora: Date): { desde: string
 }
 
 export interface ComposeInput {
+  marca: BrandView;
   nombre: string;
   periodo: ReportPeriod;
   siteId: string;
@@ -49,5 +50,5 @@ export async function composeReport(data: WorkspaceData, input: ComposeInput, ah
     if (vista) secciones.push(vista);
     else omitidas.push(s);
   }
-  return reportViewSchema.parse({ nombre: input.nombre, periodo: input.periodo, rango, generadoEl: ahora.toISOString(), secciones, omitidas });
+  return reportViewSchema.parse({ marca: input.marca, nombre: input.nombre, periodo: input.periodo, rango, generadoEl: ahora.toISOString(), secciones, omitidas });
 }

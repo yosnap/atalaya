@@ -59,6 +59,7 @@ async function montar() {
 describe("rutas públicas del informe", () => {
   it("flujo completo: código, verificación, cookie y datos, con las cabeceras del informe", async () => {
     const s = await montar();
+    await forWorkspace(webDb(), s.workspaceId, testKeyring).reportBranding.upsert({ companyName: "Estudio Norte" });
     const pedir = await s.llamar("POST", s.enlace.token, "codigo");
     expect(pedir.status).toBe(200);
     expect(await pedir.json()).toMatchObject({ mensaje: REPORT_CODE_REQUEST_MESSAGE });
@@ -70,6 +71,7 @@ describe("rutas públicas del informe", () => {
     expect(datos.status).toBe(200);
     const vista = (await datos.json()) as { nombre: string; secciones: unknown[]; omitidas: string[] };
     expect(vista.nombre).toBe("Mensual <b>");
+    expect(vista).toMatchObject({ marca: { nombre: "Estudio Norte", logo: null } });
     expect(JSON.stringify(vista)).not.toContain(s.workspaceId);
     for (const r of [pedir, verificar, datos]) {
       expect(r.headers.get("referrer-policy")).toBe("no-referrer");

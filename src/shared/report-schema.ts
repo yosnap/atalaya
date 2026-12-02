@@ -95,6 +95,23 @@ export const BRANDING_LOGO_MAX_BYTES = 256 * 1024;
 export const BRANDING_LOGO_MAX_PX = 1024;
 export const BRANDING_LOGO_MIMES = ["image/png", "image/jpeg"] as const;
 
+const sinControles = (texto: string): boolean => !Array.from(texto).some((c) => /\p{Cc}|\p{Zl}|\p{Zp}/u.test(c));
+
+export const brandingNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Escribe el nombre de tu empresa.")
+  .max(BRANDING_NAME_MAX, `El nombre no puede pasar de ${BRANDING_NAME_MAX} caracteres.`)
+  .refine(sinControles, "El nombre no puede tener saltos de línea ni caracteres de control.");
+
+/** Entrada de la marca blanca del espacio. El logo viaja en base64; el servidor comprueba su firma, peso y medidas. */
+export const brandingInputSchema = z.strictObject({
+  name: brandingNameSchema,
+  logo: z.string().max(Math.ceil((BRANDING_LOGO_MAX_BYTES * 4) / 3) + 8, "El logo pesa más de 256 KB.").optional(),
+  quitarLogo: z.boolean().optional(),
+});
+export type BrandingInput = z.infer<typeof brandingInputSchema>;
+
 /** Respuesta única al pedir un código: no revela si el enlace existe, si hay contacto ni a qué dirección va. */
 export const REPORT_CODE_REQUEST_MESSAGE = "Si el enlace es válido, hemos enviado un código al correo del cliente.";
 export const REPORT_CODE_INVALID_MESSAGE = "El código no es correcto o ha caducado. Pide uno nuevo.";

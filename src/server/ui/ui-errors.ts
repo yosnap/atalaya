@@ -41,6 +41,14 @@ export class AnaliticasPermissionError extends Error {
   }
 }
 
+/** El rol del usuario no permite cambiar la marca de los informes. */
+export class MarcaPermissionError extends Error {
+  constructor() {
+    super("Solo el propietario y los administradores pueden cambiar la marca de los informes.");
+    this.name = "MarcaPermissionError";
+  }
+}
+
 /** El módulo de analíticas está apagado: las lecturas salen vacías y no se escribe nada. */
 export class ModuloApagadoError extends Error {
   constructor() {
@@ -152,6 +160,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof AnaliticasPermissionError) {
     return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden cambiar objetivos, reglas y anotaciones." } };
+  }
+  if (error instanceof MarcaPermissionError) {
+    return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden cambiar la marca de los informes." } };
   }
   if (error instanceof ModuloApagadoError) {
     return { nivel: "warn", error: { code: "validacion", message: "El módulo de analíticas está apagado en esta web. Actívalo para guardar cambios." } };

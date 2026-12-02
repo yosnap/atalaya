@@ -255,7 +255,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pasos: recorrido completo con dobles de Resend y CRMDev; fuerza bruta del código; enumeración (respuestas idénticas); fugas (token, código, cookie, clave y correo ausentes de logs, respuestas de API y MCP); módulos y conectores apagados sin peticiones; Referer.
 - Riesgo: bajo. Rollback: `git revert`.
 
-## 20. Marca blanca por espacio
+## 20. Marca blanca por espacio (hecho)
 
 - Ficheros: `src/server/reports/branding.ts`, `src/routes/_panel/ajustes/marca.tsx`, `src/shared/report-schema.ts` y pruebas.
 - Pasos: nombre (1 a 80) y logo validados por Zod: tipo real comprobado por la firma de bytes (PNG o JPEG, nunca SVG), máximo 256 KB y 1024 px; se sirve como `data:` en la vista, el PDF y el correo, sin recursos externos. Sin marca configurada, solo el nombre del espacio.

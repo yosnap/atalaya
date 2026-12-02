@@ -14,6 +14,7 @@ import { Route as PanelRouteImport } from './routes/_panel'
 import { Route as AccederRouteImport } from './routes/acceder'
 import { Route as PanelIntegracionesRouteRouteImport } from './routes/_panel/integraciones/route'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
+import { Route as PanelAjustesMarcaRouteImport } from './routes/_panel/ajustes/marca'
 import { Route as PanelClavesDeApiIndexRouteImport } from './routes/_panel/claves-de-api/index'
 import { Route as PanelClavesDeApiNuevaRouteImport } from './routes/_panel/claves-de-api/nueva'
 import { Route as PanelIntegracionesIndexRouteImport } from './routes/_panel/integraciones/index'
@@ -81,6 +82,11 @@ const ApiMcpRoute = ApiMcpRouteImport.update({
   id: '/api/mcp',
   path: '/api/mcp',
   getParentRoute: () => rootRouteImport,
+} as any)
+const PanelAjustesMarcaRoute = PanelAjustesMarcaRouteImport.update({
+  id: '/ajustes/marca',
+  path: '/ajustes/marca',
+  getParentRoute: () => PanelRoute,
 } as any)
 const PanelClavesDeApiIndexRoute = PanelClavesDeApiIndexRouteImport.update({
   id: '/claves-de-api/',
@@ -331,6 +337,7 @@ export interface FileRoutesByFullPath {
   '/integraciones': typeof PanelIntegracionesRouteRouteWithChildren
   '/api/mcp': typeof ApiMcpRoute
   '/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
+  '/ajustes/marca': typeof PanelAjustesMarcaRoute
   '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
   '/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
@@ -378,6 +385,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/acceder': typeof AccederRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/ajustes/marca': typeof PanelAjustesMarcaRoute
   '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
   '/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
@@ -426,6 +434,7 @@ export interface FileRoutesById {
   '/_panel/integraciones': typeof PanelIntegracionesRouteRouteWithChildren
   '/api/mcp': typeof ApiMcpRoute
   '/_panel/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
+  '/_panel/ajustes/marca': typeof PanelAjustesMarcaRoute
   '/_panel/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
   '/_panel/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/_panel/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
@@ -477,6 +486,7 @@ export interface FileRouteTypes {
     | '/integraciones'
     | '/api/mcp'
     | '/webs/$webId'
+    | '/ajustes/marca'
     | '/claves-de-api/nueva'
     | '/integraciones/crmdev'
     | '/integraciones/dataforseo'
@@ -524,6 +534,7 @@ export interface FileRouteTypes {
     | '/'
     | '/acceder'
     | '/api/mcp'
+    | '/ajustes/marca'
     | '/claves-de-api/nueva'
     | '/integraciones/crmdev'
     | '/integraciones/dataforseo'
@@ -571,6 +582,7 @@ export interface FileRouteTypes {
     | '/_panel/integraciones'
     | '/api/mcp'
     | '/_panel/webs/$webId'
+    | '/_panel/ajustes/marca'
     | '/_panel/claves-de-api/nueva'
     | '/_panel/integraciones/crmdev'
     | '/_panel/integraciones/dataforseo'
@@ -668,6 +680,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/mcp'
       preLoaderRoute: typeof ApiMcpRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_panel/ajustes/marca': {
+      id: '/_panel/ajustes/marca'
+      path: '/ajustes/marca'
+      fullPath: '/ajustes/marca'
+      preLoaderRoute: typeof PanelAjustesMarcaRouteImport
+      parentRoute: typeof PanelRoute
     }
     '/_panel/claves-de-api/': {
       id: '/_panel/claves-de-api/'
@@ -1093,6 +1112,7 @@ const PanelWebsWebIdRouteRouteWithChildren =
 interface PanelRouteChildren {
   PanelIntegracionesRouteRoute: typeof PanelIntegracionesRouteRouteWithChildren
   PanelWebsWebIdRouteRoute: typeof PanelWebsWebIdRouteRouteWithChildren
+  PanelAjustesMarcaRoute: typeof PanelAjustesMarcaRoute
   PanelClavesDeApiNuevaRoute: typeof PanelClavesDeApiNuevaRoute
   PanelWebsNuevaRoute: typeof PanelWebsNuevaRoute
   PanelClavesDeApiIndexRoute: typeof PanelClavesDeApiIndexRoute
@@ -1102,6 +1122,7 @@ interface PanelRouteChildren {
 const PanelRouteChildren: PanelRouteChildren = {
   PanelIntegracionesRouteRoute: PanelIntegracionesRouteRouteWithChildren,
   PanelWebsWebIdRouteRoute: PanelWebsWebIdRouteRouteWithChildren,
+  PanelAjustesMarcaRoute: PanelAjustesMarcaRoute,
   PanelClavesDeApiNuevaRoute: PanelClavesDeApiNuevaRoute,
   PanelWebsNuevaRoute: PanelWebsNuevaRoute,
   PanelClavesDeApiIndexRoute: PanelClavesDeApiIndexRoute,

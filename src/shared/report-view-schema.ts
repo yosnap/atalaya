@@ -60,7 +60,19 @@ export const estadoTecnicoViewSchema = z.strictObject({
 export const reportSectionViewSchema = z.discriminatedUnion("seccion", [analiticasViewSchema, seoViewSchema, campanasViewSchema, estadoTecnicoViewSchema]);
 export type ReportSectionView = z.infer<typeof reportSectionViewSchema>;
 
+/** Marca blanca: nombre de la empresa y logo como `data:` (PNG o JPEG), sin recursos externos. */
+export const brandViewSchema = z.strictObject({
+  nombre: z.string().max(80),
+  logo: z
+    .string()
+    .max(360_000)
+    .regex(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/)
+    .nullable(),
+});
+export type BrandView = z.infer<typeof brandViewSchema>;
+
 export const reportViewSchema = z.strictObject({
+  marca: brandViewSchema,
   nombre: textoSchema,
   periodo: z.enum(REPORT_PERIODS),
   rango: z.strictObject({ desde: dia, hasta: dia }),

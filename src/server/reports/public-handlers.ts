@@ -11,6 +11,7 @@ import { errorResponse, jsonResponse, type ErrorLogContext } from "../http/respo
 import { guardTransport, readLimitedBody } from "../http/transport-guard";
 import { getLogger } from "../logger";
 import { requestAccessCode, verifyAccessCode, type AccessCodeDeps } from "./access-code";
+import { resolveBranding } from "./branding";
 import { composeReport } from "./compose";
 import { resolveLink } from "./links";
 import { clearSessionCookie, closeReportSession, openReportSession, readSessionCookie, sessionCookie, validateReportSession } from "./session";
@@ -100,7 +101,7 @@ export async function handleReportRequest(request: Request, deps: ReportPublicDe
     if (!informe?.active) throw SIN_SESION;
     const vista = await composeReport(
       data,
-      { nombre: informe.name, periodo: reportPeriodSchema.parse(informe.period), siteId: informe.siteId, secciones: z.array(reportSectionSchema).parse(informe.sections) },
+      { marca: await resolveBranding(deps.db, data, sesion.workspaceId), nombre: informe.name, periodo: reportPeriodSchema.parse(informe.period), siteId: informe.siteId, secciones: z.array(reportSectionSchema).parse(informe.sections) },
       ahora,
     );
     return salida(200, vista);

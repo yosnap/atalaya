@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { resolveBranding } from "../reports/branding";
 import { ModuleDisabledError, type ConnectorTransport } from "../connectors/connector";
 import { createSiteAvailabilityConnector } from "../connectors/site-availability";
 import { isModuleActive, type Database, type ModuleName, type WorkspaceData } from "../db";
@@ -245,6 +246,7 @@ export const informeEnviarJob = defineJob({
         crmdev: { db, getData, transport, logger },
         resend: { db, getData, transport, logger },
         publicOrigin: new URL(getEnv().BETTER_AUTH_URL).origin,
+        marca: async (espacio) => (await resolveBranding(db, getData(espacio), espacio)).nombre,
         logger,
       },
       carga,

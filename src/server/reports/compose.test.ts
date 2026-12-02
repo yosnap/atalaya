@@ -31,7 +31,7 @@ describe("composición del informe", () => {
   it("con los módulos apagados omite las secciones y no lee ninguna métrica", async () => {
     const s = await montar([]);
     const consulta = vi.spyOn(s.data.metrics, "query");
-    const vista = await composeReport(s.data, { nombre: "Informe", periodo: "mes_anterior", siteId: s.site.id, secciones: TODAS }, AHORA);
+    const vista = await composeReport(s.data, { marca: { nombre: "Marca", logo: null }, nombre: "Informe", periodo: "mes_anterior", siteId: s.site.id, secciones: TODAS }, AHORA);
     expect(vista.secciones).toEqual([]);
     expect(vista.omitidas).toEqual([...TODAS]);
     expect(consulta).not.toHaveBeenCalled();
@@ -39,7 +39,7 @@ describe("composición del informe", () => {
 
   it("con los módulos activos marca como desfasado lo que no tiene datos recientes y no lleva ids ni espacio", async () => {
     const s = await montar(["analiticas", "seo", "campanas"]);
-    const vista = await composeReport(s.data, { nombre: "Informe <b>", periodo: "mes_anterior", siteId: s.site.id, secciones: TODAS }, AHORA);
+    const vista = await composeReport(s.data, { marca: { nombre: "Marca", logo: null }, nombre: "Informe <b>", periodo: "mes_anterior", siteId: s.site.id, secciones: TODAS }, AHORA);
     expect(vista.secciones.map((x) => x.seccion)).toEqual([...TODAS]);
     const seo = vista.secciones.find((x) => x.seccion === "seo")!;
     expect(seo.frescura.estado).not.toBe("al_dia");
@@ -51,7 +51,7 @@ describe("composición del informe", () => {
 
   it("solo compone las secciones pedidas", async () => {
     const s = await montar(["seo", "campanas"]);
-    const vista = await composeReport(s.data, { nombre: "Informe", periodo: "semana_anterior", siteId: s.site.id, secciones: ["seo"] }, AHORA);
+    const vista = await composeReport(s.data, { marca: { nombre: "Marca", logo: null }, nombre: "Informe", periodo: "semana_anterior", siteId: s.site.id, secciones: ["seo"] }, AHORA);
     expect(vista.secciones.map((x) => x.seccion)).toEqual(["seo"]);
     expect(vista.omitidas).toEqual([]);
   });

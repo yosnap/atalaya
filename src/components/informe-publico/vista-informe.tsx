@@ -12,6 +12,10 @@ export function VistaInforme({ informe, saliendo, onSalir }: { informe: ReportVi
     <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
+          <div className="mb-3 flex items-center gap-3">
+            {informe.marca.logo ? <img src={informe.marca.logo} alt="" className="max-h-12 max-w-40 object-contain" /> : null}
+            <p className="font-medium">{informe.marca.nombre}</p>
+          </div>
           <h1 className="text-xl font-semibold">{informe.nombre}</h1>
           <p className="mt-1 text-tenue">
             {REPORT_PERIOD_LABELS[informe.periodo]}: del {dia(informe.rango.desde)} al {dia(informe.rango.hasta)}. Generado el {formatearFechaHora(informe.generadoEl, "Europe/Madrid")} (hora de Madrid).
