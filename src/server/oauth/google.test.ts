@@ -11,8 +11,8 @@ import { reencryptAll } from "../db/reencrypt";
 import { closeDatabasesAfterAll, ownerDb, testKeyring, uniqueDomain, webDb } from "../db/test/helpers";
 import { oauthState } from "../db/schema/analytics";
 import { providerAccount } from "../db/schema/accounts";
-import { completeGoogleConnection, disconnectGoogleAccount, startGoogleConnection, type GoogleOAuthDeps } from "./google";
-import { GOOGLE_READ_SCOPES, hashState, type GoogleOAuthConfig } from "./google-config";
+import { completeGoogleAdsConnection, completeGoogleConnection, disconnectGoogleAccount, startGoogleAdsConnection, startGoogleConnection, type GoogleOAuthDeps } from "./google";
+import { GOOGLE_ADS_SCOPE, GOOGLE_READ_SCOPES, hashState, type GoogleOAuthConfig } from "./google-config";
 import { handleGoogleCallback, handleGoogleStart, type GoogleEndpointDeps } from "./google-endpoint";
 import { createGoogleTokenManager } from "./google-tokens";
 
@@ -404,5 +404,73 @@ describe("rotación de la clave maestra", () => {
     const consumido = await conNueva.oauthStates.consume({ stateHash: hashState(estadoDe(inicio.url)), userId: s.userId });
     expect(consumido.ok).toBe(true);
     await reencryptAll(ownerDb(), new Keyring(new Map([[1, antigua.get(1)!], [2, nueva.get(2)!]]), 1));
+  });
+});
+
+describe("consentimiento incremental de Google Ads", () => {
+  const ads = async (opciones: Parameters<typeof montar>[0] & { adsEnabled?: boolean; campanas?: boolean } = {}) => {
+    const s = await montar(opciones);
+    if (opciones.campanas !== false) await s.data.modules.setForWorkspace("campanas", true);
+    s.oauth.adsEnabled = opciones.adsEnabled ?? true;
+    return s;
+  };
+  const iniciar = async (s: Awaited<ReturnType<typeof ads>>) => {
+    const inicio = await startGoogleAdsConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/campanas" });
+    if (!inicio.ok) throw new Error("no inició");
+    return inicio;
+  };
+
+  it("el acceso y la conexión de analíticas no piden adwords", async () => {
+    expect(GOOGLE_READ_SCOPES).not.toContain(GOOGLE_ADS_SCOPE);
+  });
+
+  it("la URL pide solo adwords con include_granted_scopes, PKCE y su propio callback", async () => {
+    const s = await ads();
+    const url = new URL((await iniciar(s)).url);
+    expect(url.searchParams.get("scope")).toBe(GOOGLE_ADS_SCOPE);
+    expect(url.searchParams.get("include_granted_scopes")).toBe("true");
+    expect(url.searchParams.get("code_challenge_method")).toBe("S256");
+    expect(url.searchParams.get("redirect_uri")).toBe("https://atalaya.test/api/conexiones/google-ads/callback");
+  });
+
+  it("con el módulo apagado, sin developer token o sin cliente no hay URL ni estado", async () => {
+    const datos = (s: Awaited<ReturnType<typeof ads>>) => ({ userId: s.userId, workspaceId: s.workspaceId, returnTo: "/campanas" });
+    const apagado = await ads({ campanas: false });
+    expect(await startGoogleAdsConnection(apagado.oauth, datos(apagado))).toEqual({ ok: false, result: "modulo_apagado" });
+    const sinToken = await ads({ adsEnabled: false });
+    expect(await startGoogleAdsConnection(sinToken.oauth, datos(sinToken))).toEqual({ ok: false, result: "ads_no_configurado" });
+    const sinCliente = await ads({ config: undefined });
+    expect(await startGoogleAdsConnection(sinCliente.oauth, datos(sinCliente))).toEqual({ ok: false, result: "no_configurado" });
+    expect(await ownerDb().select().from(oauthState).where(eq(oauthState.userId, apagado.userId))).toHaveLength(0);
+  });
+
+  it("con adwords concedido amplía los alcances de la cuenta sin dejar tokens en logs ni base", async () => {
+    const s = await ads({ scope: `${TODOS} ${GOOGLE_ADS_SCOPE}` });
+    const inicio = await iniciar(s);
+    const r = await completeGoogleAdsConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, state: estadoDe(inicio.url), code: "c", error: null });
+    expect(r).toEqual({ result: "ads_conectada", returnTo: "/campanas" });
+    const [cuenta] = await s.data.providerAccounts.list("google");
+    expect(cuenta?.scopesGranted).toContain(GOOGLE_ADS_SCOPE);
+    const volcado = (await volcadoDeBase()) + s.lines().join("\n") + JSON.stringify(r);
+    for (const secreto of [ACCESS, REFRESH]) expect(volcado).not.toContain(secreto);
+  });
+
+  it("sin adwords en el alcance devuelve un error concreto y no marca la plataforma", async () => {
+    const s = await ads({ scope: TODOS });
+    const inicio = await iniciar(s);
+    const r = await completeGoogleAdsConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, state: estadoDe(inicio.url), code: "c", error: null });
+    expect(r.result).toBe("ads_sin_permiso");
+    expect(await s.data.providerAccounts.list("google")).toHaveLength(0);
+  });
+
+  it("un state ya usado se rechaza y el módulo apagado a mitad de camino no hace peticiones", async () => {
+    const s = await ads({ scope: `${TODOS} ${GOOGLE_ADS_SCOPE}` });
+    const inicio = await iniciar(s);
+    await s.data.modules.setForWorkspace("campanas", false);
+    const r = await completeGoogleAdsConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, state: estadoDe(inicio.url), code: "c", error: null });
+    expect(r.result).toBe("modulo_apagado");
+    expect(s.rec.calls).toHaveLength(0);
+    const otra = await completeGoogleAdsConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, state: estadoDe(inicio.url), code: "c", error: null });
+    expect(otra.result).toBe("error");
   });
 });

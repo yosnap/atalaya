@@ -6,11 +6,14 @@ import { ProviderAccountNotFoundError } from "../db/errors";
 import { isModuleActive, type Database, type WorkspaceData } from "../db";
 import { getLogger } from "../logger";
 import {
+  GOOGLE_ADS_SCOPE,
   GOOGLE_RESOURCE_SCOPES,
   GOOGLE_REVOKE_URL,
   GOOGLE_STATE_TTL_MS,
   GOOGLE_TOKEN_URL,
   GOOGLE_USERINFO_URL,
+  adsRedirectUri,
+  buildAdsAuthorizationUrl,
   buildAuthorizationUrl,
   hashState,
   newPkce,
@@ -20,7 +23,7 @@ import {
 import { parseTokenResponse, type GoogleTokenManager } from "./google-tokens";
 
 /** Resultado que se devuelve a la pantalla en `?google=`; la pantalla que lo muestra es de la interfaz de conexiones. */
-export type GoogleResult = "conectada" | "parcial" | "denegada" | "error" | "modulo_apagado" | "no_configurado";
+export type GoogleResult = "conectada" | "parcial" | "denegada" | "error" | "modulo_apagado" | "no_configurado" | "ads_conectada" | "ads_sin_permiso" | "ads_no_configurado";
 
 export interface GoogleOAuthDeps {
   db: Database;
@@ -29,6 +32,8 @@ export interface GoogleOAuthDeps {
   config: GoogleOAuthConfig | undefined;
   transport: ConnectorTransport;
   tokens?: Pick<GoogleTokenManager, "forget">;
+  /** Hay `GOOGLE_ADS_DEVELOPER_TOKEN`: sin él Google Ads queda desactivado. */
+  adsEnabled?: boolean;
   logger?: Logger;
   now?: () => Date;
 }
@@ -180,6 +185,113 @@ export async function completeGoogleConnection(deps: GoogleOAuthDeps, input: Goo
   } catch (error) {
     if (error instanceof ModuleDisabledError) return { result: "modulo_apagado", returnTo };
     log.error({ evento: "oauth.google.callback_fallido", err: error instanceof Error ? { name: error.name } : undefined, ...contexto }, "Fallo al completar la conexión con Google");
+    return { result: "error", returnTo };
+  }
+}
+
+/** Inicio del consentimiento incremental de Google Ads: solo con el módulo `campanas` activo y el developer token configurado. */
+export async function startGoogleAdsConnection(
+  deps: GoogleOAuthDeps,
+  input: { userId: string; workspaceId: string; returnTo: string },
+): Promise<{ ok: true; url: string } | { ok: false; result: GoogleResult }> {
+  if (!deps.config) return { ok: false, result: "no_configurado" };
+  if (!deps.adsEnabled) return { ok: false, result: "ads_no_configurado" };
+  if (!(await isModuleActive(deps.db, { workspaceId: input.workspaceId, module: "campanas" }))) return { ok: false, result: "modulo_apagado" };
+  const { ahora } = flow(deps);
+  const state = newState();
+  const { codeVerifier, codeChallenge } = newPkce();
+  await deps.getData(input.workspaceId).oauthStates.create({
+    stateHash: hashState(state),
+    userId: input.userId,
+    codeVerifier,
+    returnTo: input.returnTo,
+    expiresAt: new Date(ahora().getTime() + GOOGLE_STATE_TTL_MS),
+  });
+  return { ok: true, url: buildAdsAuthorizationUrl(deps.config, { state, codeChallenge }) };
+}
+
+/**
+ * Vuelta del consentimiento de Ads. Comprueba que `adwords` está concedido: si no, error concreto y la
+ * cuenta no se marca. Con el correo de la cuenta ya conectada de Google actualiza su refresh token y sus
+ * alcances; si no existía, la crea.
+ */
+export async function completeGoogleAdsConnection(deps: GoogleOAuthDeps, input: GoogleCallbackInput): Promise<{ result: GoogleResult; returnTo: string | undefined }> {
+  const { log, ahora, transport } = flow(deps);
+  const contexto = { workspaceId: input.workspaceId, userId: input.userId };
+  if (!deps.config) return { result: "no_configurado", returnTo: undefined };
+  if (!deps.adsEnabled) return { result: "ads_no_configurado", returnTo: undefined };
+  if (!input.state) {
+    log.warn({ evento: "oauth.google_ads.state_rechazado", causa: "ausente", ...contexto }, "Vuelta de Google Ads sin state");
+    return { result: "error", returnTo: undefined };
+  }
+  const data = deps.getData(input.workspaceId);
+  const consumido = await data.oauthStates.consume({ stateHash: hashState(input.state), userId: input.userId, now: ahora() });
+  if (!consumido.ok) {
+    log.warn({ evento: "oauth.google_ads.state_rechazado", causa: consumido.reason, ...contexto }, "State de OAuth rechazado");
+    return { result: "error", returnTo: undefined };
+  }
+  const returnTo = consumido.returnTo;
+  if (input.error) {
+    log.warn({ evento: "oauth.google_ads.no_concedido", error: input.error.slice(0, 80), ...contexto }, "Google no concedió el acceso a Ads");
+    return { result: input.error === "access_denied" ? "denegada" : "error", returnTo };
+  }
+  if (!input.code) return { result: "error", returnTo };
+
+  try {
+    const requester = createGuardedRequester({ db: deps.db, module: "campanas", transport });
+    const respuesta = await requester(
+      { workspaceId: input.workspaceId },
+      {
+        url: GOOGLE_TOKEN_URL,
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code: input.code,
+          redirect_uri: adsRedirectUri(deps.config),
+          client_id: deps.config.clientId,
+          client_secret: deps.config.clientSecret,
+          code_verifier: consumido.codeVerifier,
+        }).toString(),
+      },
+    );
+    const token = parseTokenResponse(respuesta.status, respuesta.body);
+    if (!token.ok) {
+      log.warn({ evento: "oauth.google_ads.intercambio_fallido", estado: respuesta.status, error: token.grantError, ...contexto }, "Google rechazó el intercambio del código de Ads");
+      return { result: "error", returnTo };
+    }
+    const concedidos = token.token.scope.split(" ").filter(Boolean);
+    if (!concedidos.includes(GOOGLE_ADS_SCOPE)) {
+      log.warn({ evento: "oauth.google_ads.sin_alcance", ...contexto }, "Google no concedió el alcance de Ads");
+      return { result: "ads_sin_permiso", returnTo };
+    }
+    const refresh = token.token.refresh_token;
+    if (!refresh) {
+      log.warn({ evento: "oauth.google_ads.sin_refresh_token", ...contexto }, "Google no devolvió refresh token");
+      return { result: "error", returnTo };
+    }
+    const bearer = `Bearer ${token.token.access_token}`;
+    const lectorDePerfil = createGuardedRequester({ db: deps.db, module: "campanas", transport, getAuthorization: () => bearer });
+    const perfil = await lectorDePerfil({ workspaceId: input.workspaceId }, { url: GOOGLE_USERINFO_URL });
+    const correo = perfil.status === 200 ? userinfo.safeParse(safeJson(perfil.body)) : undefined;
+    if (!correo?.success) {
+      log.warn({ evento: "oauth.google_ads.perfil_fallido", estado: perfil.status, ...contexto }, "No se pudo leer el correo de la cuenta de Google");
+      return { result: "error", returnTo };
+    }
+    const email = correo.data.email.toLowerCase();
+    const previa = (await data.providerAccounts.list("google")).find((c) => c.accountEmail?.toLowerCase() === email);
+    const alcances = [...new Set([...(previa?.scopesGranted ?? []), ...concedidos])];
+    if (previa) {
+      await data.providerAccounts.reconnect(previa.id, { credentials: JSON.stringify({ refresh_token: refresh }), scopesGranted: alcances, accountEmail: email });
+      deps.tokens?.forget(input.workspaceId, previa.id);
+    } else {
+      await data.providerAccounts.create({ provider: "google", label: email, accountEmail: email, scopesGranted: alcances, createdBy: input.userId, credentials: JSON.stringify({ refresh_token: refresh }) });
+    }
+    log.info({ evento: "oauth.google_ads.conectada", ...contexto }, "Google Ads conectado");
+    return { result: "ads_conectada", returnTo };
+  } catch (error) {
+    if (error instanceof ModuleDisabledError) return { result: "modulo_apagado", returnTo };
+    log.error({ evento: "oauth.google_ads.callback_fallido", err: error instanceof Error ? { name: error.name } : undefined, ...contexto }, "Fallo al completar la conexión con Google Ads");
     return { result: "error", returnTo };
   }
 }
