@@ -36,9 +36,10 @@ async function escritura(siteId: string) {
 
 /** Etiquetas de una web: hallazgos abiertos de GTM y última comprobación de cada página clave, con su modo. */
 export const getEtiquetasWeb = createServerFn({ method: "GET" })
-  .validator((entrada: unknown) => entradaWeb.parse(entrada))
-  .handler(({ data: entrada }) =>
-    runUi<EtiquetasUi>("etiquetas.leer", { siteId: entrada.siteId }, async () => {
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<EtiquetasUi>("etiquetas.leer", {}, async () => {
+      const entrada = entradaWeb.parse(bruto);
       const { data, comun } = await seccion(entrada.siteId);
       const [conexiones, hallazgos, paginas, comprobaciones] = await Promise.all([
         data.connections.list(comun.web.id),
@@ -74,9 +75,10 @@ export const getEtiquetasWeb = createServerFn({ method: "GET" })
 
 /** Alertas de una web (abiertas o todas) y sus reglas vivas. */
 export const getAlertasWeb = createServerFn({ method: "GET" })
-  .validator((entrada: unknown) => entradaAlertas.parse(entrada))
-  .handler(({ data: entrada }) =>
-    runUi<AlertasUi>("alertas.leer", { siteId: entrada.siteId, estado: entrada.estado }, async () => {
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<AlertasUi>("alertas.leer", {}, async () => {
+      const entrada = entradaAlertas.parse(bruto);
       const { data, comun } = await seccion(entrada.siteId);
       const [eventos, reglas, todasLasReglas] = await Promise.all([
         data.alerts.events.list(comun.web.id, { state: entrada.estado === "abiertas" ? "abierta" : undefined, limit: 100 }),
@@ -119,9 +121,10 @@ export const getAlertasWeb = createServerFn({ method: "GET" })
   );
 
 export const getObjetivosWeb = createServerFn({ method: "GET" })
-  .validator((entrada: unknown) => entradaWeb.parse(entrada))
-  .handler(({ data: entrada }) =>
-    runUi<ObjetivosUi>("objetivos.leer", { siteId: entrada.siteId }, async () => {
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<ObjetivosUi>("objetivos.leer", {}, async () => {
+      const entrada = entradaWeb.parse(bruto);
       const { data, comun } = await seccion(entrada.siteId);
       const objetivos = await data.alerts.goals.list(comun.web.id, { includeArchived: true });
       return {
@@ -141,9 +144,10 @@ export const getObjetivosWeb = createServerFn({ method: "GET" })
   );
 
 export const getAnotacionesWeb = createServerFn({ method: "GET" })
-  .validator((entrada: unknown) => entradaWeb.parse(entrada))
-  .handler(({ data: entrada }) =>
-    runUi<AnotacionesUi>("anotaciones.leer", { siteId: entrada.siteId }, async () => {
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<AnotacionesUi>("anotaciones.leer", {}, async () => {
+      const entrada = entradaWeb.parse(bruto);
       const { data, comun } = await seccion(entrada.siteId);
       const notas = await data.alerts.annotations.list(comun.web.id);
       return { ...comun, anotaciones: [...notas].reverse().map((a) => ({ id: a.id, date: a.date, text: a.text })) };

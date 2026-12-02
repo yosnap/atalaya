@@ -54,9 +54,10 @@ export const guardarCrmdev = createServerFn({ method: "POST" })
 
 /** Enciende o apaga la cuenta; apagada, Atalaya no hace ninguna petición a CRMDev. */
 export const cambiarCrmdev = createServerFn({ method: "POST" })
-  .validator((entrada: unknown) => entradaApagado.parse(entrada))
-  .handler(({ data: entrada }) =>
-    runUi<CrmdevEstadoUi>("crmdev.cambiar", entrada, async () => {
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<CrmdevEstadoUi>("crmdev.cambiar", {}, async () => {
+      const entrada = entradaApagado.parse(bruto);
       const sesion = await gestorDeEspacio();
       const estado = await setCrmdevEnabled(await getCrmdevDeps(), { workspaceId: sesion.workspaceId, enabled: entrada.enabled });
       crmdevListCache.invalidar(sesion.workspaceId);
@@ -83,9 +84,10 @@ export const listarCrmdev = createServerFn({ method: "GET" }).handler(() =>
 
 /** Vínculo guardado de una web con CRMDev: no consulta a CRMDev, así que funciona con CRMDev caído. */
 export const getVinculoCrmdev = createServerFn({ method: "GET" })
-  .validator((entrada: unknown) => entradaWeb.parse(entrada))
-  .handler(({ data: entrada }) =>
-    runUi<CrmdevVinculoUi | null>("crmdev.vinculo", entrada, async () => {
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<CrmdevVinculoUi | null>("crmdev.vinculo", {}, async () => {
+      const entrada = entradaWeb.parse(bruto);
       const { data } = await requireSesionDePanel();
       const web = await data.sites.get(entrada.siteId);
       return web ? vinculoDe(web.externalRefs) : null;
@@ -115,9 +117,10 @@ export const vincularCrmdev = createServerFn({ method: "POST" })
   );
 
 export const desvincularCrmdev = createServerFn({ method: "POST" })
-  .validator((entrada: unknown) => entradaWeb.parse(entrada))
-  .handler(({ data: entrada }) =>
-    runUi("crmdev.desvincular", entrada, async () => {
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi("crmdev.desvincular", {}, async () => {
+      const entrada = entradaWeb.parse(bruto);
       const sesion = await gestorDeEspacio();
       await unlinkCrmdevProject(await getCrmdevDeps(), { workspaceId: sesion.workspaceId, siteId: entrada.siteId });
       return { desvinculada: true };
