@@ -232,6 +232,10 @@ test("conexiones: una fuente activa se puede cambiar y CRMDev muestra cliente y 
   await expect(page.getByRole("button", { name: /Cambiar\s+Google Analytics 4/ })).toBeVisible();
   await conectarCrmdev();
   await page.goto(`/webs/${ids.conCrm}/conexiones`, { waitUntil: "networkidle" });
+  // La web ya está vinculada: se ve el vínculo guardado y los selectores salen al pedir cambiarlo.
+  await expect(page.getByRole("button", { name: "Cambiar vínculo" })).toBeVisible();
+  await page.getByRole("button", { name: "Cambiar vínculo" }).click();
+  await expect(page.getByLabel("Cliente de CRMDev (opcional)")).toBeVisible();
   const cliente = await page.getByLabel("Cliente de CRMDev (opcional)").boundingBox();
   const proyecto = await page.getByLabel("Proyecto de CRMDev (opcional)").boundingBox();
   expect(cliente && proyecto).toBeTruthy();
