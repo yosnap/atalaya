@@ -94,6 +94,7 @@ describe("roles de base de datos", () => {
       report_recipient_state: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["INSERT", "SELECT", "UPDATE"] },
       report_branding: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
       report_ai_summary: { web: ["SELECT"], worker: ["INSERT", "SELECT"] },
+      report_pdf: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["DELETE", "SELECT", "UPDATE"] },
     };
 
     async function concedidos(rol: string, tabla: string): Promise<string[]> {

@@ -75,6 +75,8 @@ export const PERMISOS_WEB: MapaDePermisos = {
   report_recipient_state: ["SELECT", "INSERT", "UPDATE"],
   report_branding: ["SELECT", "INSERT", "UPDATE"],
   report_ai_summary: ["SELECT"],
+  // PDF temporal: la web pide (INSERT) y sirve (SELECT); el trabajador lo genera y purga los caducados.
+  report_pdf: ["SELECT", "INSERT", "UPDATE"],
 };
 
 export const PERMISOS_TRABAJADOR: MapaDePermisos = {
@@ -119,6 +121,7 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   report_recipient_state: ["SELECT", "INSERT", "UPDATE"],
   report_branding: ["SELECT"],
   report_ai_summary: ["SELECT", "INSERT"],
+  report_pdf: ["SELECT", "UPDATE", "DELETE"],
 };
 
 /** Tablas del esquema `public` que ningún rol de ejecución puede tocar. */

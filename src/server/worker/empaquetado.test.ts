@@ -50,11 +50,11 @@ describe("empaquetado del trabajador con Chromium", () => {
     expect(paquete.scripts["build:scripts"]).toContain("--external playwright-core");
   });
 
-  it("solo el código del comprobador del trabajador importa playwright-core", () => {
-    const permitido = join("src", "server", "sources", "tag-check");
+  it("solo el comprobador de etiquetas y el generador de PDF del trabajador importan playwright-core", () => {
+    const permitidos = [join("src", "server", "sources", "tag-check"), join("src", "server", "reports", "pdf")];
     const infractores = ficheros(join(raiz, "src"))
       .filter((ruta) => /\.(ts|tsx)$/.test(ruta) && !ruta.endsWith("empaquetado.test.ts"))
-      .filter((ruta) => !relative(raiz, ruta).startsWith(permitido))
+      .filter((ruta) => !permitidos.some((p) => relative(raiz, ruta).startsWith(p)))
       .filter((ruta) => /from ["']playwright(-core)?["']|import\(["']playwright/.test(readFileSync(ruta, "utf8")));
     expect(infractores).toEqual([]);
   });

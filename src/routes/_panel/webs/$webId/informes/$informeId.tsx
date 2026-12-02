@@ -4,6 +4,9 @@ import { ArrowLeft } from "lucide-react";
 import { ErrorPanel } from "@/components/error-panel";
 import { DeliveriesTable } from "@/components/informes/deliveries-table";
 import { FormularioInforme } from "@/components/informes/formulario-informe";
+import { PdfButton } from "@/components/informes/pdf-button";
+import { unwrap } from "@/lib/app-error";
+import { descargarPdfInforme, pedirPdfInforme } from "@/server/ui/informes-functions";
 import { LinkPanel } from "@/components/informes/link-panel";
 import { InlineNotice } from "@/components/inline-notice";
 import { buttonVariants } from "@/components/ui/button";
@@ -38,7 +41,16 @@ function Informe() {
         <ErrorPanel error={consulta.error} onRetry={() => void consulta.refetch()} titulo="No se ha podido cargar el informe" />
       ) : (
         <>
-          <h2 className="text-base font-semibold">{consulta.data.informe.name}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-semibold">{consulta.data.informe.name}</h2>
+            <PdfButton
+              pedir={async () => unwrap(await pedirPdfInforme({ data: { siteId: webId, reportId: informeId } }))}
+              bajar={async () => {
+                const { base64 } = unwrap(await descargarPdfInforme({ data: { siteId: webId, reportId: informeId } }));
+                return new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: "application/pdf" });
+              }}
+            />
+          </div>
           <nav aria-label="Vistas del informe" className="flex flex-wrap">
             <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: undefined }} aria-current={pestana === "ajustes" ? "page" : undefined} className={enlace}>Ajustes</Link>
             <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: "enlace" }} aria-current={pestana === "enlace" ? "page" : undefined} className={enlace}>Enlace</Link>

@@ -1,3 +1,4 @@
+import type { PdfRunner } from "../reports/pdf/pdf-runner";
 import { z } from "zod";
 import { generarResumenDeInforme } from "../reports/ai-summary-job";
 import { resolveBranding } from "../reports/branding";
@@ -38,6 +39,8 @@ export interface JobContext {
   gtmAuditor?: ReturnType<typeof createGtmAuditor>;
   /** Navegador del comprobador de etiquetas; sin él (interruptor apagado o sin Chromium) solo se comprueba el HTML. */
   browserRunner?: BrowserRunner;
+  /** Generador de PDF de informes; sin él (sin Chromium empaquetado) los PDF pedidos quedan como fallidos. */
+  pdfRunner?: PdfRunner;
   /** Encola la evaluación de alertas de una web; el motor de lectura lo llama tras cada lectura. Sin él no se encola. */
   enqueueEvaluation?: (carga: { workspaceId: string; siteId: string; trigger: string }) => Promise<unknown>;
   /** Piezas del módulo SEO del trabajador. Sin cada una, su lectura se omite con un aviso en el registro. */

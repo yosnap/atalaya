@@ -23,6 +23,8 @@ import {
 } from "./jobs";
 import { purgeReportAccess } from "../reports/links";
 import { markStaleDeliveries } from "../reports/deliver";
+import { processPendingPdfs } from "../reports/pdf/generate";
+import { purgeExpiredPdfs } from "../reports/pdf/store";
 import { planDueReports } from "../reports/scheduler";
 import { ALL_QUEUES, QUEUE_NAMES } from "./queues";
 
@@ -165,9 +167,16 @@ export async function registerReportJobs(boss: PgBoss, contexto: JobContext): Pr
   });
   await boss.work(QUEUE_NAMES.informesPurgar, { batchSize: 1 }, async () => {
     const purgados = await purgeReportAccess(contexto.db);
-    contexto.logger.info({ evento: "informes.purga", ...purgados }, "Accesos de informe caducados purgados");
+    const pdf = await purgeExpiredPdfs(contexto.db);
+    contexto.logger.info({ evento: "informes.purga", ...purgados, pdf }, "Accesos y PDF de informe caducados purgados");
   });
-  contexto.logger.info({ colas: [QUEUE_NAMES.informesPlanificar, QUEUE_NAMES.informesPurgar] }, "Colas de informes registradas en el trabajador");
+  // La web solo deja filas pendientes: el trabajador las recoge cada minuto y genera el PDF con el navegador aislado.
+  await boss.work(QUEUE_NAMES.informePdf, { batchSize: 1 }, async () => {
+    const runner = contexto.pdfRunner ?? { run: async () => ({ ok: false as const, code: "sin_navegador_pdf" }) };
+    await processPendingPdfs({ db: contexto.db, getData: contexto.getData, runner, logger: contexto.logger });
+  });
+  contexto.logger.info({ colas: [QUEUE_NAMES.informesPlanificar, QUEUE_NAMES.informesPurgar, QUEUE_NAMES.informePdf] }, "Colas de informes registradas en el trabajador");
   await boss.schedule(QUEUE_NAMES.informesPlanificar, "* * * * *", {}, { key: "informes-planificar" });
+  await boss.schedule(QUEUE_NAMES.informePdf, "* * * * *", {}, { key: "informe-pdf" });
   await boss.schedule(QUEUE_NAMES.informesPurgar, "30 3 * * *", {}, { key: "informes-purgar", tz: "Europe/Madrid" });
 }

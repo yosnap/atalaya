@@ -1,3 +1,4 @@
+import type { PdfEstadoUi } from "@/shared/informes-ui";
 import { reportViewSchema, type ReportView } from "@/shared/report-view-schema";
 
 /** Fallo de la parte pública del informe: el servidor siempre responde con `{ error: { code, message } }`. */
@@ -44,3 +45,24 @@ export async function pedirCodigo(token: string): Promise<string> {
 export const verificarCodigo = async (token: string, codigo: string): Promise<void> => void (await llamar(token, "verificar", { codigo }));
 
 export const salirDelInforme = async (token: string): Promise<void> => void (await llamar(token, "salir", {}));
+
+/** Pide el PDF del informe (lo genera el trabajador) o consulta su estado. */
+export async function pedirPdf(token: string): Promise<PdfEstadoUi> {
+  const r = (await llamar(token, "pdf", {})) as { status?: PdfEstadoUi["estado"]; errorCode?: string | null };
+  return { estado: r.status ?? "pendiente", codigoError: r.errorCode ?? null };
+}
+
+/** Descarga los bytes del PDF listo con la sesión del informe. */
+export async function descargarPdf(token: string): Promise<Blob> {
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(RUTA(token, "descargar"), { method: "POST", referrerPolicy: "no-referrer" });
+  } catch {
+    throw new ErrorInformePublico(0, "sin_conexion", "No hemos podido conectar. Comprueba tu conexión e inténtalo de nuevo.");
+  }
+  if (!respuesta.ok) {
+    const datos = (await respuesta.json().catch(() => undefined)) as { error?: { code?: string; message?: string } } | undefined;
+    throw new ErrorInformePublico(respuesta.status, datos?.error?.code ?? "error", datos?.error?.message ?? "No hemos podido descargar el PDF.");
+  }
+  return respuesta.blob();
+}

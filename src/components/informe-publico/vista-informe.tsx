@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { formatearFechaHora } from "@/lib/format";
 import { REPORT_PERIOD_LABELS, REPORT_SECTION_LABELS } from "@/shared/report-schema";
@@ -7,7 +8,7 @@ import { SeccionInforme } from "./secciones";
 const dia = (d: string) => d.split("-").reverse().join("/");
 
 /** Informe de marca blanca: título, periodo, secciones y salida. Sin marca de Atalaya. */
-export function VistaInforme({ informe, saliendo, onSalir }: { informe: ReportView; saliendo: boolean; onSalir: () => void }) {
+export function VistaInforme({ informe, saliendo, onSalir, acciones }: { informe: ReportView; saliendo: boolean; onSalir: () => void; acciones?: ReactNode }) {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -21,9 +22,12 @@ export function VistaInforme({ informe, saliendo, onSalir }: { informe: ReportVi
             {REPORT_PERIOD_LABELS[informe.periodo]}: del {dia(informe.rango.desde)} al {dia(informe.rango.hasta)}. Generado el {formatearFechaHora(informe.generadoEl, "Europe/Madrid")} (hora de Madrid).
           </p>
         </div>
-        <Button type="button" variant="secondary" disabled={saliendo} onClick={onSalir}>
-          Salir
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {acciones}
+          <Button type="button" variant="secondary" disabled={saliendo} onClick={onSalir}>
+            Salir
+          </Button>
+        </div>
       </header>
       {informe.omitidas.length > 0 ? (
         <p className="text-tenue">

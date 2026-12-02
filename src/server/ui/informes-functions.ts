@@ -1,13 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { reportInputSchema, reportUpdateSchema } from "../../shared/report-schema";
-import type { EnlaceEmitidoUi, EnlaceInformeUi, EnvioUi, InformeDetalleUi, InformesUi, InformeUi } from "../../shared/informes-ui";
+import type { EnlaceEmitidoUi, EnlaceInformeUi, EnvioUi, PdfEstadoUi, InformeDetalleUi, InformesUi, InformeUi } from "../../shared/informes-ui";
 import { esGestorDeEspacio } from "../../shared/roles";
 import { getAuthDatabase, SiteNotFoundError } from "../db";
 import { ReportNotFoundError } from "../db/errors";
 import type { Report } from "../db/repositories/reports";
 import { getEnv } from "../env";
 import { activeLinkInfo, issueLink, revokeLink } from "../reports/links";
+import type { ReportPeriod } from "../../shared/report-schema";
+import { pdfRangeKey, readPdfBytes, requestPdf } from "../reports/pdf/store";
 import { createReport, updateReport } from "../reports/service";
 import { runUi } from "./run-ui";
 import { requireSesionDePanel, type SesionDePanel } from "./session";
@@ -150,5 +152,32 @@ export const revocarEnlaceInforme = createServerFn({ method: "POST" })
       const sesion = await gestor();
       await informeDe(sesion, siteId, reportId);
       return { revocado: await revokeLink(getAuthDatabase(), { workspaceId: sesion.workspaceId, reportId }) };
+    }),
+  );
+
+/** Pide el PDF del informe (lo genera el trabajador) y devuelve su estado. */
+export const pedirPdfInforme = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<PdfEstadoUi>("informes.pdf.pedir", {}, async () => {
+      const { siteId, reportId } = entradaInforme.parse(bruto);
+      const sesion = await requireSesionDePanel();
+      const informe = await informeDe(sesion, siteId, reportId);
+      const estado = await requestPdf(getAuthDatabase(), sesion.workspaceId, informe.id, pdfRangeKey(informe.period as ReportPeriod, new Date()));
+      return { estado: estado.status, codigoError: estado.errorCode };
+    }),
+  );
+
+/** Bytes del PDF listo, en base64 (la descarga del panel va por función de servidor). */
+export const descargarPdfInforme = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<{ base64: string }>("informes.pdf.descargar", {}, async () => {
+      const { siteId, reportId } = entradaInforme.parse(bruto);
+      const sesion = await requireSesionDePanel();
+      const informe = await informeDe(sesion, siteId, reportId);
+      const pdf = await readPdfBytes(getAuthDatabase(), sesion.workspaceId, informe.id, pdfRangeKey(informe.period as ReportPeriod, new Date()));
+      if (!pdf) throw new ReportNotFoundError();
+      return { base64: pdf.toString("base64") };
     }),
   );

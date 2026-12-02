@@ -78,3 +78,9 @@ export const ESTADO_ENVIO: Record<ReportDeliveryStatus, { etiqueta: string; avis
   fallido: { etiqueta: "Fallido", aviso: "El envío ha fallado y no se ha reintentado más. Comprueba la cuenta de Resend en los ajustes." },
   incierto: { etiqueta: "Incierto", aviso: "No se pudo confirmar si el correo salió. No se reenvía solo para no duplicarlo; revísalo antes de enviarlo a mano." },
 };
+
+/** Estado del PDF de un informe, tal como lo ve el cliente (la interfaz sondea hasta que está listo). */
+export interface PdfEstadoUi {
+  estado: "pendiente" | "generando" | "listo" | "fallido";
+  codigoError: string | null;
+}

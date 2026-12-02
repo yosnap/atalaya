@@ -4,7 +4,7 @@ import { z } from "zod";
 import { REPORT_CODE_INVALID_MESSAGE, REPORT_CODE_REQUEST_MESSAGE, reportPeriodSchema, reportSectionSchema } from "../../shared/report-schema";
 import type { Database, WorkspaceData } from "../db";
 import { ApiError } from "../http/api-error";
-import { REPORT_VIEW_IP_LIMITS } from "../http/rate-limiter";
+import { REPORT_PDF_SESSION_LIMITS, REPORT_VIEW_IP_LIMITS } from "../http/rate-limiter";
 import { resolveRequestContext, type TransportConfig } from "../http/request-context";
 import { reportHeaders } from "../http/report-headers";
 import { errorResponse, jsonResponse, type ErrorLogContext } from "../http/responses";
@@ -13,6 +13,7 @@ import { getLogger } from "../logger";
 import { requestAccessCode, verifyAccessCode, type AccessCodeDeps } from "./access-code";
 import { resolveBranding } from "./branding";
 import { composeReport } from "./compose";
+import { pdfRangeKey, readPdfBytes, requestPdf } from "./pdf/store";
 import { resolveLink } from "./links";
 import { clearSessionCookie, closeReportSession, openReportSession, readSessionCookie, sessionCookie, validateReportSession } from "./session";
 
@@ -23,7 +24,7 @@ export interface ReportPublicDeps extends AccessCodeDeps {
 }
 
 const cuerpoCodigo = z.object({ codigo: z.string().max(32) }).strict();
-const ACCIONES = ["codigo", "verificar", "datos", "salir"] as const;
+const ACCIONES = ["codigo", "verificar", "datos", "pdf", "descargar", "salir"] as const;
 
 /** Muestra del token para el log: nunca el valor, solo el id del enlace cuando se llegó a resolver. */
 const SIN_SESION = new ApiError(401, "sesion_no_valida", "Tu acceso al informe ha caducado. Pide un código nuevo para volver a entrar.");
@@ -99,6 +100,19 @@ export async function handleReportRequest(request: Request, deps: ReportPublicDe
     const data = deps.getData(sesion.workspaceId);
     const informe = await data.reports.get(sesion.reportId);
     if (!informe?.active) throw SIN_SESION;
+    if (accion === "pdf" || accion === "descargar") {
+      const periodo = reportPeriodSchema.parse(informe.period);
+      const clave = pdfRangeKey(periodo, ahora);
+      if (accion === "pdf") {
+        const estado = await requestPdf(deps.db, sesion.workspaceId, informe.id, clave, ahora);
+        return salida(estado.status === "listo" || estado.status === "fallido" ? 200 : 202, estado);
+      }
+      const porSesion = await deps.limiter.consume(`informe-pdf-sesion:${sesion.sessionId}`, REPORT_PDF_SESSION_LIMITS);
+      if (!porSesion.ok) throw deps.limiter.exceeded(porSesion, { ruta: contexto.ruta, ip: transporte.ip });
+      const pdf = await readPdfBytes(deps.db, sesion.workspaceId, informe.id, clave, ahora);
+      if (!pdf) throw new ApiError(404, "pdf_no_disponible", "El PDF ya no está disponible. Genera uno nuevo.");
+      return new Response(new Uint8Array(pdf), { status: 200, headers: { ...cabeceras, "content-type": "application/pdf", "content-disposition": 'attachment; filename="informe.pdf"', "content-length": String(pdf.byteLength) } });
+    }
     const vista = await composeReport(
       data,
       { marca: await resolveBranding(deps.db, data, sesion.workspaceId), nombre: informe.name, periodo: reportPeriodSchema.parse(informe.period), siteId: informe.siteId, secciones: z.array(reportSectionSchema).parse(informe.sections), resumen: informe.aiSummary ? async (r) => (await data.reportAiSummaries.latest(informe.id, `${r.desde}_${r.hasta}`))?.text : undefined },

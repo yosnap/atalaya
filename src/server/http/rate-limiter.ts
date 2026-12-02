@@ -32,6 +32,8 @@ export const REPORT_CODE_LINK_LIMITS: readonly RateWindow[] = [
 export const REPORT_VERIFY_IP_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 10 }];
 export const REPORT_VERIFY_LINK_LIMITS: readonly RateWindow[] = [{ seconds: 86_400, max: 20 }];
 export const REPORT_VIEW_IP_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 60 }];
+/** Descargas del PDF de un informe: 5 por minuto y sesión. */
+export const REPORT_PDF_SESSION_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 5 }];
 
 export interface RateLimiterDeps {
   db: Database;

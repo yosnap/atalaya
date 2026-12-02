@@ -5,7 +5,8 @@ import { VistaInforme } from "@/components/informe-publico/vista-informe";
 import { InlineNotice } from "@/components/inline-notice";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ErrorInformePublico, leerInforme, salirDelInforme } from "@/lib/informe-publico-api";
+import { PdfButton } from "@/components/informes/pdf-button";
+import { descargarPdf, ErrorInformePublico, leerInforme, pedirPdf, salirDelInforme } from "@/lib/informe-publico-api";
 import { reportPageHeaders } from "@/server/http/report-headers";
 
 /** Página pública del informe (`/informe/<token>`): sin marca de Atalaya, sin buscadores y sin referer. */
@@ -49,5 +50,5 @@ function InformePublico() {
       </main>
     );
   }
-  return <VistaInforme informe={consulta.data} saliendo={salir.isPending} onSalir={() => salir.mutate()} />;
+  return <VistaInforme informe={consulta.data} saliendo={salir.isPending} onSalir={() => salir.mutate()} acciones={<PdfButton pedir={() => pedirPdf(token)} bajar={() => descargarPdf(token)} />} />;
 }

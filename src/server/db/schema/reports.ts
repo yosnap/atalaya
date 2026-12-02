@@ -216,3 +216,33 @@ export const reportAiSummary = pgTable(
     check("report_ai_summary_text_ck", sql`length(${tabla.text}) between 1 and 1500`),
   ],
 );
+
+/**
+ * Entrega temporal del PDF de un informe: la web pide, el trabajador genera y la web sirve. Los bytes caducan
+ * (`expires_at`) y se purgan; nunca es un archivo permanente. Una fila por informe y rango.
+ */
+export const REPORT_PDF_STATUSES = ["pendiente", "generando", "listo", "fallido"] as const;
+export const REPORT_PDF_MAX_BYTES = 10 * 1024 * 1024;
+
+export const reportPdf = pgTable(
+  "report_pdf",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    reportId: uuid("report_id").notNull(),
+    rangeKey: text("range_key").notNull(),
+    status: text("status").notNull().default("pendiente"),
+    pdf: bytea("pdf"),
+    errorCode: text("error_code"),
+    expiresAt: fecha("expires_at").notNull(),
+    createdAt: fecha("created_at").defaultNow().notNull(),
+  },
+  (tabla) => [
+    unique("report_pdf_range_uq").on(tabla.reportId, tabla.rangeKey),
+    foreignKey({ name: "report_pdf_report_fk", columns: [tabla.reportId, tabla.workspaceId], foreignColumns: [report.id, report.workspaceId] }).onDelete("cascade"),
+    index("report_pdf_expires_idx").on(tabla.expiresAt),
+    index("report_pdf_status_idx").on(tabla.status, tabla.createdAt),
+    check("report_pdf_status_ck", sql`${enLista(tabla.status, REPORT_PDF_STATUSES)}`),
+    check("report_pdf_bytes_ck", sql`(${tabla.status} = 'listo') = (${tabla.pdf} is not null) and (${tabla.pdf} is null or octet_length(${tabla.pdf}) <= ${sql.raw(String(REPORT_PDF_MAX_BYTES))})`),
+  ],
+);
