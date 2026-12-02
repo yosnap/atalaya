@@ -8,6 +8,7 @@ import { MODULES, type WorkspaceData } from "../db";
 import type { CrmdevDeps } from "../connectors/crmdev/account";
 import { ANALYTICS_ROUTES } from "./routes-analytics";
 import { CRMDEV_ROUTES } from "./routes-crmdev";
+import { SEO_ROUTES } from "./routes-seo";
 import { parse, queryOf, readJsonBody, requireSite, serializeSite } from "./route-kit";
 import { serializeMetric } from "./analytics-serializers";
 
@@ -117,6 +118,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
     },
   },
   ...ANALYTICS_ROUTES,
+  ...SEO_ROUTES,
   ...CRMDEV_ROUTES,
 ];
 

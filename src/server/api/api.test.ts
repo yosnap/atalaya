@@ -164,7 +164,7 @@ describe("métricas y aislamiento entre espacios", () => {
 
   it("cada ruta del registro da 404 con un id de otro espacio, también para un miembro de ambos", async () => {
     const { deps } = buildApiDeps();
-    const todos = ["lectura", "escritura:nucleo", "escritura:analiticas"] as const;
+    const todos = ["lectura", "escritura:nucleo", "escritura:analiticas", "escritura:seo"] as const;
     const a = await seedSpace([...todos]);
     const b = await seedSpace([...todos]);
     const webB = await seedSite(b.workspaceId);
