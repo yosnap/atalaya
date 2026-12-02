@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { closeDatabasesAfterAll } from "../db/test/helpers";
+import { listActiveSeoAudits } from "../db";
+import { buildJobContext, seedSpaceWithSite } from "../worker/test/helpers";
+import type { SyncEnqueuePayload } from "./collect";
+import { runDailyReads } from "./daily";
+
+closeDatabasesAfterAll();
+
+describe("lectura diaria del módulo SEO", () => {
+  it("con SEO apagado no programa nada de SEO", async () => {
+    const s = await seedSpaceWithSite();
+    const base = buildJobContext();
+    const encoladas: SyncEnqueuePayload[] = [];
+    await runDailyReads(s.workspaceId, base.contexto, async (carga) => void encoladas.push(carga), new Date("2026-12-10T10:00:00Z"));
+    expect(encoladas.filter((e) => e.source === "crux" || e.source === "seo_posiciones")).toEqual([]);
+  });
+
+  it("con SEO activo encola CrUX y, solo con palabras activas, las posiciones; y lanza Search Console de SEO", async () => {
+    const s = await seedSpaceWithSite();
+    await s.data.modules.setForWorkspace("seo", true);
+    await s.data.modules.setForSite(s.site.id, "seo", true);
+    const base = buildJobContext();
+    const searchConsole: { workspaceId: string; siteId: string; day: string }[] = [];
+    const contexto = { ...base.contexto, seo: { enqueueSearchConsole: async (c: { workspaceId: string; siteId: string; day: string }) => void searchConsole.push(c) } };
+    const encoladas: SyncEnqueuePayload[] = [];
+    const ahora = new Date("2026-12-10T10:00:00Z");
+    await runDailyReads(s.workspaceId, contexto, async (carga) => void encoladas.push(carga), ahora);
+    expect(encoladas.map((e) => e.source)).toContain("crux");
+    expect(encoladas.map((e) => e.source)).not.toContain("seo_posiciones");
+    expect(searchConsole).toEqual([{ workspaceId: s.workspaceId, siteId: s.site.id, day: "2026-12-10" }]);
+
+    await s.data.seo.addKeyword(s.site.id, "reformas valencia");
+    const segunda: SyncEnqueuePayload[] = [];
+    await runDailyReads(s.workspaceId, contexto, async (carga) => void segunda.push(carga), ahora);
+    expect(segunda.map((e) => e.source)).toContain("seo_posiciones");
+  });
+
+  it("en modo mensual solicita una sola auditoría por mes y no duplica si ya hay una en curso", async () => {
+    const s = await seedSpaceWithSite();
+    await s.data.modules.setForWorkspace("seo", true);
+    await s.data.modules.setForSite(s.site.id, "seo", true);
+    await s.data.seo.setSiteSetting(s.site.id, { auditMode: "mensual", auditMaxPages: 100, auditJavascript: false });
+    const base = buildJobContext();
+    const ahora = new Date("2026-12-10T10:00:00Z");
+    await runDailyReads(s.workspaceId, base.contexto, async () => undefined, ahora);
+    await runDailyReads(s.workspaceId, base.contexto, async () => undefined, ahora);
+    const auditorias = await s.data.seo.listAudits(s.site.id, 10);
+    expect(auditorias).toHaveLength(1);
+    const activas = await listActiveSeoAudits(base.contexto.db);
+    expect(activas.filter((a) => a.siteId === s.site.id)).toHaveLength(1);
+  });
+
+  it("en modo a demanda no solicita auditorías", async () => {
+    const s = await seedSpaceWithSite();
+    await s.data.modules.setForWorkspace("seo", true);
+    await s.data.modules.setForSite(s.site.id, "seo", true);
+    const base = buildJobContext();
+    await runDailyReads(s.workspaceId, base.contexto, async () => undefined, new Date("2026-12-10T10:00:00Z"));
+    expect(await s.data.seo.listAudits(s.site.id, 10)).toEqual([]);
+  });
+});

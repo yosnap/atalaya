@@ -8,6 +8,11 @@ export const QUEUE_NAMES = {
   comprobarEtiquetas: "comprobar-etiquetas",
   auditarGtm: "auditar-gtm",
   evaluarAlertas: "evaluar-alertas",
+  seoPosiciones: "seo-posiciones",
+  crux: "crux",
+  seoSearchConsole: "seo-search-console",
+  seoAuditoriaLanzar: "seo-auditoria-lanzar",
+  seoAuditoriaSondear: "seo-auditoria-sondear",
 } as const;
 
 export const ALL_QUEUES: readonly string[] = Object.values(QUEUE_NAMES);

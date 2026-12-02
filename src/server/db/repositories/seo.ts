@@ -198,3 +198,24 @@ export function createSeoRepository(db: Database, workspaceId: string) {
     },
   };
 }
+
+export interface ActiveSeoAudit {
+  workspaceId: string;
+  siteId: string;
+  auditId: string;
+  status: string;
+}
+
+/**
+ * Lado del trabajador, entre espacios por diseño: auditorías en curso (solicitada, rastreando o procesando) para
+ * encolar su paso siguiente. Cada una lleva su espacio y se atiende ya con `forWorkspace`.
+ */
+export async function listActiveSeoAudits(db: Database, limit = 200): Promise<ActiveSeoAudit[]> {
+  const filas = await db
+    .select({ workspaceId: seoAudit.workspaceId, siteId: seoAudit.siteId, auditId: seoAudit.id, status: seoAudit.status })
+    .from(seoAudit)
+    .where(inArray(seoAudit.status, [...SEO_AUDIT_ACTIVE_STATUSES]))
+    .orderBy(seoAudit.requestedAt)
+    .limit(limit);
+  return filas;
+}

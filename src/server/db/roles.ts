@@ -87,7 +87,8 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   seo_site_setting: ["SELECT"],
   seo_keyword: ["SELECT"],
   seo_rank: ["SELECT", "INSERT", "UPDATE"],
-  seo_audit: ["SELECT", "UPDATE"],
+  // INSERT: la auditoría mensual la programa el trabajador; las demás las solicita la web.
+  seo_audit: ["SELECT", "INSERT", "UPDATE"],
   seo_issue: ["SELECT", "INSERT", "UPDATE"],
   seo_cost_ledger: ["SELECT", "INSERT", "UPDATE"],
 };

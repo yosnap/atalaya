@@ -3,6 +3,7 @@ import type { SyncSourcePayload } from "../../shared/sync-schema";
 import type { JobContext } from "../worker/jobs";
 import type { EnqueueSync } from "./collect";
 import { SOURCE_STAGGER_SECONDS, planDailyRead } from "./schedule";
+import { scheduleSeoTasks } from "./daily-seo";
 
 export interface DailyResult {
   webs: number;
@@ -65,6 +66,11 @@ export async function runDailyReads(workspaceId: string, contexto: JobContext, e
             logger.error({ evento: "sync.diaria_fallida", espacio: workspaceId, siteId: web.id, fuente, err: error }, "No se pudo preparar la tarea diaria de una web");
           }
         }
+      }
+      if (seoActivo) {
+        const seo = await scheduleSeoTasks({ workspaceId, siteId: web.id }, contexto, enqueue, orden, ahora);
+        resultado.bloques += seo.bloques;
+        resultado.fallidas += seo.fallidas;
       }
     }
     cursor = pagina.nextCursor ?? undefined;
