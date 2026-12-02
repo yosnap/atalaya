@@ -5,6 +5,9 @@ import { CrmdevKeyRequiredError } from "../connectors/crmdev/account";
 import { CrmdevError } from "../connectors/crmdev/client";
 import { CrmdevSelectionError } from "../connectors/crmdev/link";
 import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError } from "../connectors/source-reader";
+import { BudgetExceededError } from "../seo/budget";
+import { SeoAuditInProgressError, SeoKeywordInvalidError, SeoKeywordLimitError } from "../db/repositories/seo";
+import { DataforseoRejectedError } from "../sources/dataforseo/envelope";
 import { ClarityError } from "../sources/clarity/link";
 import { CloudflareError } from "../sources/cloudflare/zones";
 import { GoogleResourceError } from "../sources/google/resources";
@@ -43,6 +46,22 @@ export class ModuloApagadoError extends Error {
   constructor() {
     super("El módulo de analíticas está apagado.");
     this.name = "ModuloApagadoError";
+  }
+}
+
+/** El rol del usuario no permite cambiar palabras clave, auditorías ni la cuenta de DataForSEO. */
+export class SeoPermissionError extends Error {
+  constructor() {
+    super("Solo el propietario y los administradores pueden cambiar el SEO.");
+    this.name = "SeoPermissionError";
+  }
+}
+
+/** El módulo SEO está apagado en la web: las lecturas salen vacías y no se escribe nada. */
+export class SeoModuloApagadoError extends Error {
+  constructor() {
+    super("El módulo SEO está apagado.");
+    this.name = "SeoModuloApagadoError";
   }
 }
 
@@ -120,6 +139,18 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof ModuloApagadoError) {
     return { nivel: "warn", error: { code: "validacion", message: "El módulo de analíticas está apagado en esta web. Actívalo para guardar cambios." } };
+  }
+  if (error instanceof SeoPermissionError) {
+    return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden cambiar el SEO." } };
+  }
+  if (error instanceof SeoModuloApagadoError) {
+    return { nivel: "warn", error: { code: "validacion", message: "El módulo SEO está apagado en esta web. Actívalo para guardar cambios." } };
+  }
+  if (error instanceof SeoKeywordLimitError || error instanceof SeoKeywordInvalidError || error instanceof SeoAuditInProgressError || error instanceof BudgetExceededError) {
+    return { nivel: "warn", error: { code: "validacion", message: error instanceof BudgetExceededError ? "Este mes ya no queda presupuesto de DataForSEO para esa operación. Sube el presupuesto en Integraciones o espera al mes que viene." : error.message } };
+  }
+  if (error instanceof DataforseoRejectedError) {
+    return { nivel: "warn", error: { code: "validacion", message: "DataForSEO ha rechazado el acceso. Comprueba el correo y la contraseña de la API (no es la contraseña de la web) y vuelve a probar.", fields: { password: ["DataForSEO ha rechazado estas credenciales."] } } };
   }
   if (error instanceof AlertItemNotFoundError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Ese elemento ya no existe en este espacio. Recarga la lista para ver el estado actual." } };
