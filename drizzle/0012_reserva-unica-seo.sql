@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "seo_cost_ledger_ref_live_uq" ON "seo_cost_ledger" USING btree ("workspace_id","reference_id") WHERE "seo_cost_ledger"."status" in ('reservado', 'confirmado');

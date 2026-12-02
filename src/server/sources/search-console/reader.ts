@@ -4,6 +4,7 @@ import { NotFoundError, QuotaExceededError, TransientError, type SourceReader, t
 import type { Database, WorkspaceData } from "../../db";
 import type { MetricRowInput } from "../../db/repositories/metrics";
 import type { GoogleTokenManager } from "../../oauth/google-tokens";
+import { isReaderActive } from "../../sync/reader-gate";
 import { errorFromGoogleResponse } from "../google/errors";
 import { DEFAULT_TOP_N, GSC_DELAY_DAYS, GSC_DIMENSIONS, GSC_TIME_ZONE, OTHERS_LABEL, dimensionQuery, queryResponseSchema, totalsQuery, type GscQuery, type GscResponse } from "./queries";
 
@@ -45,7 +46,8 @@ export function createSearchConsoleReader(deps: SearchConsoleReaderDeps): Source
 
   async function consultar(scope: SourceScope<never>, accountId: string, sitio: string, consulta: GscQuery): Promise<GscResponse> {
     const requester = createGuardedRequester({
-      db: deps.db,
+      // Fuente compartida: sale si Analíticas o SEO están activos en la web.
+      isActive: (s) => isReaderActive(deps.db, s, { module: "analiticas", sharedWith: ["seo"] }),
       module: "analiticas",
       transport: withReadAllowlist(deps.transport),
       getAuthorization: (s) => deps.tokens.getAuthorization(s.workspaceId, accountId),
@@ -77,6 +79,7 @@ export function createSearchConsoleReader(deps: SearchConsoleReaderDeps): Source
   return {
     source: "search_console",
     module: "analiticas",
+    sharedWith: ["seo"],
     async readDay(scope, day) {
       const data = deps.getData(scope.workspaceId);
       const conexion = await data.connections.get(scope.connectionId);

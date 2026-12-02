@@ -149,11 +149,15 @@ describe("conexiones ampliadas", () => {
 describe("ajustes, solicitudes y trabajos de sincronización", () => {
   it("los ajustes tienen 04:00 por defecto, se cambian y validan el formato", async () => {
     const { espacio } = await espacioConWeb();
-    expect(await espacio.settings.get()).toEqual({ syncHourMadrid: "04:00" });
-    expect(await espacio.settings.setSyncHourMadrid("05:30")).toEqual({ syncHourMadrid: "05:30" });
-    expect(await espacio.settings.setSyncHourMadrid("06:00")).toEqual({ syncHourMadrid: "06:00" });
-    expect(await espacio.settings.get()).toEqual({ syncHourMadrid: "06:00" });
+    expect(await espacio.settings.get()).toMatchObject({ syncHourMadrid: "04:00" });
+    expect(await espacio.settings.setSyncHourMadrid("05:30")).toMatchObject({ syncHourMadrid: "05:30" });
+    expect(await espacio.settings.setSyncHourMadrid("06:00")).toMatchObject({ syncHourMadrid: "06:00" });
+    expect(await espacio.settings.get()).toMatchObject({ syncHourMadrid: "06:00" });
     await expect(espacio.settings.setSyncHourMadrid("25:00")).rejects.toThrow(/HH:MM/);
+    expect(await espacio.settings.get()).toMatchObject({ seoMonthlyBudgetUsd: 15, dataforseoBalanceUsd: null });
+    expect((await espacio.settings.setSeoMonthlyBudgetUsd(0)).seoMonthlyBudgetUsd).toBe(0);
+    expect((await espacio.settings.setSeoMonthlyBudgetUsd(25.5)).seoMonthlyBudgetUsd).toBe(25.5);
+    await expect(espacio.settings.setSeoMonthlyBudgetUsd(-1)).rejects.toThrow();
   });
 
   it("las claves foráneas compuestas impiden mezclar espacios en solicitudes y trabajos", async () => {

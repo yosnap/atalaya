@@ -2,6 +2,47 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.3.0] - 2026-12-02
+
+### Añadido
+
+- Módulo SEO, encendido por espacio de trabajo y por web (ver el README). Pantallas en la ficha de cada web: resumen (`/webs/:id/seo`), palabras clave (`/seo/palabras-clave`), auditoría (`/seo/auditoria`), problemas (`/seo/problemas`), Search Console (`/seo/search-console`) y Core Web Vitals (`/seo/core-web-vitals`). Cada una muestra su estado vacío, su frescura y un error con «Reintentar».
+- Palabras clave: alta en bloque con un aviso por línea, tope de 100 palabras activas por web y reactivación. Posiciones diarias en España, en español, para escritorio o móvil (móvil por defecto), hasta el puesto 20; más allá se cuenta como «fuera del top 20».
+- Auditoría técnica con DataForSEO On-Page: a demanda (por defecto) o mensual automática, con tope de páginas (500 por defecto y 1000 como máximo) y ejecución de JavaScript opcional (apagada por defecto). Solo una auditoría en curso por web.
+- Problemas de auditoría con identificador estable, reapertura si vuelven a aparecer y puntuación de salud.
+- Search Console dentro del módulo: consultas y páginas, sitemaps, inspección de URL con tope diario y relleno de 16 meses. Las páginas se cruzan con las conversiones orgánicas de GA4 cuando Analíticas está encendido.
+- Core Web Vitals: datos de campo diarios del origen (CrUX) y PageSpeed a demanda. Necesitan `GOOGLE_PUBLIC_DATA_API_KEY`; sin ella no sale ninguna petición.
+- Cuenta de DataForSEO en Integraciones: se comprueban las credenciales, se muestran el saldo y el estado, y se fija el presupuesto mensual por espacio (15 USD por defecto). Cada llamada de pago reserva su coste antes de salir y, si no cabe en el presupuesto del mes, no sale.
+- API REST `/api/v1/sites/:id/seo/...` (resumen, palabras clave, posiciones, auditorías, problemas, Search Console, Core Web Vitals e indexación) y herramientas MCP de solo lectura del módulo. Las escrituras de palabras clave y la solicitud de auditorías exigen `escritura:seo`.
+- Pruebas e2e de las seis pantallas del módulo y de Integraciones > DataForSEO, con axe (WCAG 2.2 AA), teclado y dos anchos de pantalla (escritorio y móvil).
+
+### Cambiado
+
+- Las pruebas e2e aceptan `ATALAYA_E2E_PORT` para servir la web en otro puerto; por defecto, 3060.
+
+### Seguridad
+
+- Las credenciales de DataForSEO se guardan cifradas con la clave maestra activa, no vuelven a la interfaz y se redactan en logs y errores.
+- Un cobro ambiguo (fallo de red, 5xx o respuesta sin identificador) mantiene la reserva y el reintento no vuelve a pagar; solo un rechazo seguro la libera.
+- Un cerrojo por auditoría y un índice único por referencia impiden que dos peticiones simultáneas paguen dos veces.
+
+### Configuración
+
+- Variables nuevas, ambas opcionales: `GOOGLE_PUBLIC_DATA_API_KEY` (clave de Google para CrUX y PageSpeed) y `ATALAYA_E2E_PORT` (solo pruebas e2e).
+
+### Migraciones
+
+Antes de aplicar las migraciones 0009 a 0012 en producción, haz una copia con `pg_dump` y confirma el paso explícitamente.
+
+- `0009`: tablas del módulo SEO y restricción de `provider_account` que admite `dataforseo`. No borra datos.
+- `0010`: presupuesto, saldo y libro de costes de DataForSEO. Las filas de `workspace_setting` que ya existían reciben 10 USD.
+- `0011`: el presupuesto por defecto pasa a 15 USD. Solo afecta a las filas nuevas; un espacio existente se cambia en Integraciones > DataForSEO.
+- `0012`: índice único parcial que impide dos reservas vivas para la misma referencia. Antes de aplicarla, comprueba que no hay duplicados con la consulta del README (sección «Migraciones pendientes en producción»). Si devuelve filas, no la apliques hasta resolverlas: el índice fallaría.
+
+### Pendiente de verificar
+
+- Con datos reales: el código de ubicación 2724 (España) y las rutas de On-Page de DataForSEO, que aún no se han comprobado contra su API.
+
 ## [0.2.0] - 2026-12-02
 
 ### Cambiado

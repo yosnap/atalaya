@@ -95,6 +95,8 @@ const envSchema = z
     // Cliente OAuth de solo lectura de analíticas (GA4, GTM, Search Console); distinto del del acceso.
     GOOGLE_READ_CLIENT_ID: z.string().min(1).optional(),
     GOOGLE_READ_CLIENT_SECRET: z.string().min(1).optional(),
+    // Clave de API para los datos públicos de Google (CrUX y PageSpeed). Opcional: sin ella, esas dos fuentes quedan desactivadas.
+    GOOGLE_PUBLIC_DATA_API_KEY: z.string().min(1).optional(),
   })
   .superRefine((env, ctx) => {
     if (!env.ATALAYA_MASTER_KEYS.has(env.ATALAYA_MASTER_KEY_ACTIVE)) {

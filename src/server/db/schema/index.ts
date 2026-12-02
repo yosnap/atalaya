@@ -4,3 +4,4 @@ export * from "./core";
 export * from "./analytics";
 export * from "./access";
 export * from "./alerts";
+export * from "./seo";

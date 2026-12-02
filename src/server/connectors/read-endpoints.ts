@@ -1,4 +1,5 @@
 import type { ConnectorRequest, ConnectorTransport } from "./connector";
+import { isIssuedSpendPermit, SpendPermitRequiredError } from "./spend-permit";
 
 type ReadMethod = "GET" | "POST";
 
@@ -13,14 +14,16 @@ export interface ReadEndpoint {
   example: string;
   timeoutMs: number;
   maxBytes: number;
+  /** Llamada con coste: no sale sin un permiso de gasto emitido por el presupuesto. */
+  paid?: true;
 }
 
 const KB = 1024;
 const MB = 1024 * KB;
 const SEG = "[^/?#]+";
 
-function endpoint(id: string, host: string, method: ReadMethod, path: string, example: string, timeoutMs: number, maxBytes: number): ReadEndpoint {
-  return { id, host, method, path: new RegExp(`^${path}$`), example, timeoutMs, maxBytes };
+function endpoint(id: string, host: string, method: ReadMethod, path: string, example: string, timeoutMs: number, maxBytes: number, paid?: true): ReadEndpoint {
+  return { id, host, method, path: new RegExp(`^${path}$`), example, timeoutMs, maxBytes, ...(paid ? { paid } : {}) };
 }
 
 /**
@@ -49,6 +52,18 @@ export const READ_ENDPOINTS: readonly ReadEndpoint[] = [
   endpoint("cloudflare.verify", "api.cloudflare.com", "GET", "/client/v4/user/tokens/verify", "/client/v4/user/tokens/verify", 10_000, 16 * KB),
   endpoint("cloudflare.zones", "api.cloudflare.com", "GET", "/client/v4/zones", "/client/v4/zones", 10_000, 512 * KB),
   endpoint("cloudflare.graphql", "api.cloudflare.com", "POST", "/client/v4/graphql", "/client/v4/graphql", 20_000, 2 * MB),
+  endpoint("gsc.sitemaps", "searchconsole.googleapis.com", "GET", `/webmasters/v3/sites/${SEG}/sitemaps`, "/webmasters/v3/sites/sc-domain%3Aejemplo.com/sitemaps", 10_000, 512 * KB),
+  // Inspección de URL: aunque es POST, solo lee el estado de indexación.
+  endpoint("gsc.urlInspection", "searchconsole.googleapis.com", "POST", "/v1/urlInspection/index:inspect", "/v1/urlInspection/index:inspect", 20_000, 512 * KB),
+  endpoint("crux.queryRecord", "chromeuxreport.googleapis.com", "POST", "/v1/records:queryRecord", "/v1/records:queryRecord", 30_000, 2 * MB),
+  endpoint("psi.runPagespeed", "pagespeedonline.googleapis.com", "GET", "/pagespeedonline/v5/runPagespeed", "/pagespeedonline/v5/runPagespeed", 30_000, 2 * MB),
+  // DataForSEO. `user_data` es gratuita; las demás cuestan y exigen permiso de gasto, salvo las de lectura de resultados ya pagados.
+  endpoint("dataforseo.userData", "api.dataforseo.com", "GET", "/v3/appendix/user_data", "/v3/appendix/user_data", 20_000, 64 * KB),
+  endpoint("dataforseo.serpLive", "api.dataforseo.com", "POST", "/v3/serp/google/organic/live/regular", "/v3/serp/google/organic/live/regular", 20_000, MB, true),
+  endpoint("dataforseo.onPageTaskPost", "api.dataforseo.com", "POST", "/v3/on_page/task_post", "/v3/on_page/task_post", 20_000, 256 * KB, true),
+  endpoint("dataforseo.onPageTasksReady", "api.dataforseo.com", "GET", "/v3/on_page/tasks_ready", "/v3/on_page/tasks_ready", 20_000, 256 * KB),
+  endpoint("dataforseo.onPageSummary", "api.dataforseo.com", "GET", `/v3/on_page/summary/${SEG}`, "/v3/on_page/summary/00000000-0000-0000-0000-000000000000", 20_000, 512 * KB),
+  endpoint("dataforseo.onPagePages", "api.dataforseo.com", "POST", "/v3/on_page/pages", "/v3/on_page/pages", 30_000, 4 * MB),
   endpoint("clarity.liveInsights", "www.clarity.ms", "GET", "/export-data/api/v1/project-live-insights", "/export-data/api/v1/project-live-insights", 20_000, 4 * MB),
 ];
 
@@ -81,6 +96,7 @@ export function withReadAllowlist(transport: ConnectorTransport, extra: readonly
   return async (peticion) => {
     const permitido = findReadEndpoint(peticion, extra);
     if (!permitido) throw new EndpointNotAllowedError(safeHost(peticion.url), peticion.method ?? "GET");
+    if (permitido.paid && !isIssuedSpendPermit(peticion.spendPermit)) throw new SpendPermitRequiredError(permitido.id);
     return transport({ ...peticion, timeoutMs: peticion.timeoutMs ?? permitido.timeoutMs, maxBytes: peticion.maxBytes ?? permitido.maxBytes });
   };
 }

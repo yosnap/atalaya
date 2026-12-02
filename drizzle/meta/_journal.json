@@ -64,6 +64,34 @@
       "when": 1796120332997,
       "tag": "0008_objetivos-alertas-y-anotaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796207804552,
+      "tag": "0009_esquema-seo",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796208161543,
+      "tag": "0010_presupuesto-seo",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796209156804,
+      "tag": "0011_presupuesto-seo-15",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796211691331,
+      "tag": "0012_reserva-unica-seo",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,7 @@ import { closeDatabases, forWorkspace, getWorkerConnectionUrl, getWorkerDatabase
 import { PGBOSS_SCHEMA } from "../db/migrate";
 import { createBrowserRunner, defaultChildAvailable } from "../sources/tag-check/browser-runner";
 import { getEnv } from "../env";
-import { buildDefaultReaders, buildGtmAuditor } from "../sources/default-readers";
+import { buildDefaultReaders, buildGtmAuditor, buildSeoDeps } from "../sources/default-readers";
 import { getLogger } from "../logger";
 import type { JobContext } from "./jobs";
 import { registerWorkers, startAndVerify } from "./queue-client";
@@ -54,6 +54,7 @@ export async function startWorker(contexto?: Partial<JobContext>): Promise<Runni
       readers: contexto?.readers ?? buildDefaultReaders({ db, getData, transport, logger }),
       gtmAuditor: contexto?.gtmAuditor ?? buildGtmAuditor({ db, getData, transport, logger }),
       browserRunner,
+      seo: contexto?.seo ?? buildSeoDeps({ db, getData, transport, logger }),
     });
   } catch (error) {
     await closeDatabases();

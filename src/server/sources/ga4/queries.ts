@@ -19,9 +19,21 @@ export const GA4_DIMENSIONS = [
   { key: "pais", api: "country" },
 ] as const;
 
+/** Dimensión con las páginas de entrada del tráfico orgánico, para cruzarlas con las páginas de Search Console. */
+export const ORGANIC_LANDING_DIMENSION = "pagina_entrada_organica";
+/** Canal de GA4 que cuenta como búsqueda orgánica. */
+export const ORGANIC_CHANNEL = "Organic Search";
+/** Métricas del cruce con SEO: lo que cada página de entrada orgánica produce. */
+export const ORGANIC_LANDING_METRICS = [
+  { metric: "sesiones", api: "sessions" },
+  { metric: "eventos_clave", api: "keyEvents" },
+  { metric: "ingresos", api: "totalRevenue" },
+] as const;
+
 export interface Ga4Query {
   dateRanges: { startDate: string; endDate: string }[];
   dimensions?: { name: string }[];
+  dimensionFilter?: { filter: { fieldName: string; stringFilter: { matchType: "EXACT"; value: string } } };
   metrics: { name: string }[];
   orderBys?: { metric: { metricName: string }; desc: boolean }[];
   limit?: string;
@@ -40,6 +52,18 @@ export function dimensionQuery(day: string, dimensionApi: string, topN: number):
     dateRanges: [{ startDate: day, endDate: day }],
     dimensions: [{ name: dimensionApi }],
     metrics: metricas,
+    orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
+    limit: String(topN),
+  };
+}
+
+/** Las `topN` páginas de entrada con más sesiones del canal orgánico en el día. */
+export function organicLandingQuery(day: string, topN: number): Ga4Query {
+  return {
+    dateRanges: [{ startDate: day, endDate: day }],
+    dimensions: [{ name: "landingPagePlusQueryString" }],
+    dimensionFilter: { filter: { fieldName: "sessionDefaultChannelGroup", stringFilter: { matchType: "EXACT", value: ORGANIC_CHANNEL } } },
+    metrics: ORGANIC_LANDING_METRICS.map((m) => ({ name: m.api })),
     orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
     limit: String(topN),
   };
