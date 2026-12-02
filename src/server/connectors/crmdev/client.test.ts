@@ -29,8 +29,8 @@ function montar(opciones: CrmdevDoubleOptions = {}, extra: { activo?: boolean; t
 }
 
 describe("cliente MCP de CRMDev por SSE", () => {
-  it("la lista cerrada solo contiene las dos herramientas de lectura", () => {
-    expect([...CRMDEV_READ_TOOLS]).toEqual(["list_clients", "list_projects"]);
+  it("la lista cerrada solo contiene las herramientas de lectura", () => {
+    expect([...CRMDEV_READ_TOOLS]).toEqual(["list_clients", "list_projects", "get_client_contact"]);
   });
 
   it("hace la secuencia initialize, initialized y tools/call, con limit 200 y solo id y nombre del cliente", async () => {

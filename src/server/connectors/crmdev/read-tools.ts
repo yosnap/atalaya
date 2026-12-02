@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CRMDEV_LIST_LIMIT, type CrmdevCliente, type CrmdevListado, type CrmdevProyecto } from "../../../shared/crmdev-schema";
 
 /** Lista cerrada de herramientas del MCP de CRMDev que Atalaya puede llamar. Todo lo demás se rechaza antes de salir. */
-export const CRMDEV_READ_TOOLS = ["list_clients", "list_projects"] as const;
+export const CRMDEV_READ_TOOLS = ["list_clients", "list_projects", "get_client_contact"] as const;
 export type CrmdevReadTool = (typeof CRMDEV_READ_TOOLS)[number];
 
 /** Se pidió una herramienta fuera de la lista cerrada: no se envió nada. */
@@ -32,6 +32,20 @@ const proyectoSchema = z.object({
 
 function listado<T>(items: T[]): CrmdevListado<T> {
   return { items, posiblesMas: items.length >= CRMDEV_LIST_LIMIT };
+}
+
+/**
+ * Contacto de un cliente. La herramienta y la forma son una suposición hasta confirmar el MCP real de CRMDev:
+ * `{ contacts: [{ email, primary }] }`. Solo se lee el correo y si es el principal; nombre y demás se descartan.
+ */
+const contactoSchema = z.object({
+  contacts: z
+    .array(z.object({ email: z.string().trim().max(254).pipe(z.email()), primary: z.boolean().nullish().transform((v) => v === true) }))
+    .max(50),
+});
+
+export function parseContacts(json: unknown): { email: string; primary: boolean }[] {
+  return contactoSchema.parse(json).contacts;
 }
 
 export function parseClients(json: unknown): CrmdevListado<CrmdevCliente> {

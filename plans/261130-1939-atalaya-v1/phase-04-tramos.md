@@ -151,7 +151,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: conector apagado sin peticiones (transporte grabador a cero); la clave no aparece en logs, errores ni respuestas; 429 y 5xx transitorios, 401 y 422 definitivos.
 - Riesgo: medio. Rollback: `git revert`.
 
-## 5. Lectura del contacto del cliente en CRMDev
+## 5. Lectura del contacto del cliente en CRMDev (hecho)
 
 - Ficheros: `src/server/connectors/crmdev/read-tools.ts` (herramienta nueva en la lista cerrada, con argumentos fijos), `src/server/connectors/crmdev/contact.ts` (nuevo) y pruebas.
 - Pasos: web → vínculo de proyecto en `external_refs` (`src/server/connectors/crmdev/link.ts:14`) → `clientId` del proyecto → contacto. Zod valida solo `email` (`z.string().email()`, máx. 254); el resto se descarta. Devuelve `{correo, huella}` en memoria; nunca se guarda ni se registra el correo. Contacto ausente, varios contactos (se usa el principal; sin principal, `sin_contacto`) o web sin vínculo: resultado tipado `sin_contacto` con motivo.
