@@ -8,6 +8,7 @@ import { finDeDia } from "../../shared/caducidad";
 import { scopeListSchema } from "../../shared/scopes";
 import type { ClaveEmitidaUi, ClaveUi, EspacioUi, WebUi } from "../../shared/ui-contract";
 import { getSiteFreshness } from "../sync/freshness";
+import { vinculoDe } from "../connectors/crmdev/link";
 import { estadoDeWeb } from "./ficha-functions";
 import { runUi } from "./run-ui";
 import { requireSesionDePanel } from "./session";
@@ -69,6 +70,10 @@ export const listWebs = createServerFn({ method: "GET" }).handler(() =>
         updatedAt: web.updatedAt.toISOString(),
         lastReadAt: aIso(lecturas.get(web.id) ?? null),
         modules: modulos.get(web.id) ?? [],
+        crmdev: (() => {
+          const vinculo = vinculoDe(web.externalRefs);
+          return vinculo ? { logo: vinculo.logo, clientName: vinculo.clientName, projectName: vinculo.projectName } : null;
+        })(),
       }))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }),

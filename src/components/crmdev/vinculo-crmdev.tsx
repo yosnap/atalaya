@@ -17,6 +17,8 @@ export function VinculoCrmdev({ siteId, puedeGestionar }: { siteId: string; pued
   const [clienteId, setClienteId] = useState<string | null>(null);
   const [proyectoId, setProyectoId] = useState<string | null>(null);
   const [errores, setErrores] = useState<string[] | undefined>();
+  // Con vínculo ya guardado se muestran la información y los botones; el selector solo al vincular o al pedir cambiar.
+  const [cambiando, setCambiando] = useState(false);
   const refrescar = () => cliente.invalidateQueries({ queryKey: ["crmdev", "vinculo", siteId] });
 
   const vincular = useMutation({
@@ -24,6 +26,8 @@ export function VinculoCrmdev({ siteId, puedeGestionar }: { siteId: string; pued
     onMutate: () => setErrores(undefined),
     onSuccess: async () => {
       setProyectoId(null);
+      setClienteId(null);
+      setCambiando(false);
       toast.success("Web vinculada con CRMDev.");
       await refrescar();
     },
@@ -39,6 +43,15 @@ export function VinculoCrmdev({ siteId, puedeGestionar }: { siteId: string; pued
   });
 
   const guardado = vinculo.data;
+  // Sin vínculo el selector sale siempre; con vínculo, solo cuando se ha pedido cambiarlo.
+  const muestraSelector = !guardado || (cambiando && puedeGestionar);
+  const cerrarCambio = () => {
+    setCambiando(false);
+    setClienteId(null);
+    setProyectoId(null);
+    setErrores(undefined);
+  };
+
   return (
     <div className="mt-3 flex flex-col gap-4">
       {guardado ? (
@@ -51,21 +64,31 @@ export function VinculoCrmdev({ siteId, puedeGestionar }: { siteId: string; pued
             </span>
           </p>
           {puedeGestionar ? (
-            <Button variant="secondary" disabled={desvincular.isPending} onClick={() => desvincular.mutate()}>Quitar vínculo</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={() => { setErrores(undefined); setCambiando(true); }}>
+                Cambiar vínculo
+              </Button>
+              <Button variant="secondary" disabled={desvincular.isPending} onClick={() => desvincular.mutate()}>
+                Quitar vínculo
+              </Button>
+            </div>
           ) : null}
         </div>
       ) : (
         <p className="text-tenue">Esta web no está vinculada con CRMDev.</p>
       )}
-      {puedeGestionar ? (
-        <>
+      {puedeGestionar && muestraSelector ? (
+        <div className="flex flex-col gap-4" data-testid="vinculo-crmdev-cambiar">
           <SelectorCrmdev idBase="vinculo" horizontal clienteId={clienteId} proyectoId={proyectoId} onClienteChange={setClienteId} onProyectoChange={setProyectoId} errores={errores} />
-          <div>
+          <div className="flex flex-wrap gap-3">
             <Button disabled={!proyectoId || vincular.isPending} onClick={() => proyectoId && vincular.mutate(proyectoId)}>
-              {vincular.isPending ? "Vinculando…" : guardado ? "Cambiar vínculo" : "Vincular con CRMDev"}
+              {vincular.isPending ? "Guardando…" : guardado ? "Guardar cambios" : "Vincular con CRMDev"}
             </Button>
+            {guardado ? (
+              <Button variant="secondary" onClick={cerrarCambio}>Cancelar</Button>
+            ) : null}
           </div>
-        </>
+        </div>
       ) : null}
       {vinculo.isError ? <InlineNotice nivel="aviso">No se ha podido leer el vínculo guardado.</InlineNotice> : null}
     </div>

@@ -33,6 +33,9 @@ test.describe.configure({ mode: "serial" });
 
 test("configurar CRMDev en Integraciones, crear la web desde un proyecto y verla vinculada", async ({ page }) => {
   const dominio = `crm-${sufijo()}.example.com`;
+  // El logo de CRMDev se sirve como una imagen 1×1 para que el listado la cargue y se compruebe el <img>.
+  const png1x1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BkDgwAEzIAAON4bsUAAAAASUVORK5CYII=", "base64");
+  await page.route(/logos\.ejemplo\.com/, (ruta) => ruta.fulfill({ status: 200, contentType: "image/png", body: png1x1 }));
 
   // Sin cuenta: el alta avisa con enlace a la configuración y la página de integraciones lo explica.
   await page.goto("/webs/nueva", { waitUntil: "networkidle" });
@@ -70,12 +73,19 @@ test("configurar CRMDev en Integraciones, crear la web desde un proyecto y verla
   await expect(page).toHaveURL(/\/webs$/);
   await expect(page.getByText(`Web ${dominio} añadida.`)).toBeVisible();
 
-  // La ficha muestra el vínculo con el nombre y su fecha de lectura.
+  // El listado muestra el logo (el proyecto Web Aurora no tiene, así que sale el del cliente Aurora)
+  // y el nombre del cliente como línea secundaria.
+  const filaWeb = page.getByRole("row", { name: /Web con CRMDev/ });
+  await expect(filaWeb.getByRole("img", { name: "Logo de Cliente Aurora" })).toBeVisible();
+  await expect(filaWeb.getByText("Cliente Aurora", { exact: true })).toBeVisible();
+
+  // La ficha muestra el vínculo (con su logo) y el nombre con su fecha de lectura.
   await page.getByRole("link", { name: "Web con CRMDev" }).click();
   const linea = page.getByTestId("ficha-crmdev");
   await expect(linea).toContainText("Web Aurora");
   await expect(linea).toContainText("Cliente Aurora");
   await expect(linea).toContainText("nombre leído el");
+  await expect(linea.getByRole("img", { name: "Logo de Cliente Aurora" })).toBeVisible();
 
   // Integraciones ya enseña el proyecto como vinculado, con enlace a la web; el otro sigue sin web.
   await page.goto("/integraciones", { waitUntil: "networkidle" });
@@ -89,6 +99,13 @@ test("configurar CRMDev en Integraciones, crear la web desde un proyecto y verla
   await page.getByRole("link", { name: "Conexiones", exact: true }).click();
   await expect(page.getByLabel("Dirección del MCP de CRMDev")).toHaveCount(0);
   await expect(page.getByTestId("vinculo-crmdev")).toContainText("Web Aurora");
+
+  // Con el vínculo ya guardado no se ven los desplegables: solo la información y los botones.
+  await expect(page.getByLabel("Proyecto de CRMDev (opcional)")).toHaveCount(0);
+  // «Cambiar vínculo» vuelve a mostrar los desplegables para elegir otro proyecto.
+  await page.getByRole("button", { name: "Cambiar vínculo" }).click();
+  await expect(page.getByLabel("Proyecto de CRMDev (opcional)")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Guardar cambios" })).toBeVisible();
 
   // Un id que no existe deja el selector vacío y sin error.
   await page.goto("/webs/nueva?cliente=nada&proyecto=nada", { waitUntil: "networkidle" });

@@ -22,12 +22,28 @@ export const CRMDEV_TOOL_ARGS = { limit: CRMDEV_LIST_LIMIT } as const;
 
 // Solo se leen los campos necesarios: el resto (correo, teléfono, dirección) son datos personales que no se guardan.
 const idSchema = z.union([z.string().min(1), z.number()]).transform(String);
-const clienteSchema = z.object({ id: idSchema, name: z.string().trim().min(1).max(128) });
+// El logo viene como URL https o `null`. No se exige que esté presente ni se valida de forma estricta:
+// cualquier valor que no sea una URL https se descarta (null) en vez de tumbar el listado entero.
+const logoSchema = z
+  .unknown()
+  .transform((v): string | null => {
+    if (typeof v !== "string") return null;
+    const texto = v.trim();
+    if (texto === "") return null;
+    try {
+      return new URL(texto).protocol === "https:" ? texto : null;
+    } catch {
+      return null;
+    }
+  })
+  .default(null);
+const clienteSchema = z.object({ id: idSchema, name: z.string().trim().min(1).max(128), logo: logoSchema });
 const proyectoSchema = z.object({
   id: idSchema,
   name: z.string().trim().min(1).max(128),
   status: z.string().nullish().transform((v) => v ?? null),
   clientId: idSchema.nullish().transform((v) => v ?? null),
+  logo: logoSchema,
 });
 
 function listado<T>(items: T[]): CrmdevListado<T> {

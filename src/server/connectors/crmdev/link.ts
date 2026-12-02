@@ -14,7 +14,7 @@ export class CrmdevSelectionError extends Error {
 export function vinculoDe(refs: readonly ExternalRef[]): CrmdevVinculoUi | null {
   const ref = refs.find((r) => r.source === "crmdev");
   if (!ref) return null;
-  return { clientId: ref.org ?? null, clientName: ref.orgName ?? null, projectId: ref.id, projectName: ref.name ?? null, nameAt: ref.nameAt ?? null };
+  return { clientId: ref.org ?? null, clientName: ref.orgName ?? null, projectId: ref.id, projectName: ref.name ?? null, logo: ref.logo ?? null, nameAt: ref.nameAt ?? null };
 }
 
 /**
@@ -29,12 +29,15 @@ export async function linkCrmdevProject(
   const proyecto = proyectos.items.find((p) => p.id === input.projectId);
   if (!proyecto) throw new CrmdevSelectionError();
   const cliente = proyecto.clientId ? clientes.items.find((c) => c.id === proyecto.clientId) : undefined;
+  // El logo que se guarda es el del proyecto; si no tiene, el del cliente; si ninguno, null.
+  const logo = proyecto.logo ?? cliente?.logo ?? null;
   const ref: ExternalRef = {
     source: "crmdev",
     id: proyecto.id,
     ...(proyecto.clientId ? { org: proyecto.clientId } : {}),
     name: proyecto.name,
     ...(cliente ? { orgName: cliente.name } : {}),
+    ...(logo ? { logo } : {}),
     nameAt: (input.now ?? new Date()).toISOString(),
   };
   // Las lecturas a CRMDev ya han terminado: la mezcla con las demás referencias es una sola transacción corta.

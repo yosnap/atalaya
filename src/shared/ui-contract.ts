@@ -30,6 +30,13 @@ export interface EspacioUi {
   userName: string;
 }
 
+export interface CrmdevWebUi {
+  /** Logo (URL https) del proyecto vinculado, o el del cliente si el proyecto no tiene; null si ninguno. */
+  logo: string | null;
+  clientName: string | null;
+  projectName: string | null;
+}
+
 export interface WebUi {
   id: string;
   name: string;
@@ -43,6 +50,8 @@ export interface WebUi {
   estado: EstadoWebUi;
   /** Alertas abiertas que la persona aún no ha visto. */
   alertasSinVer: number;
+  /** Vínculo con CRMDev si lo tiene; null si no. Sale de lo guardado, sin consulta a CRMDev. */
+  crmdev: CrmdevWebUi | null;
 }
 
 export type EstadoFuenteUi = "al_dia" | "desfasado" | "sin_datos" | "error" | "desconectada";
@@ -215,5 +224,7 @@ export interface CrmdevVinculoUi {
   clientName: string | null;
   projectId: string;
   projectName: string | null;
+  /** Logo (URL https) guardado al vincular; null si proyecto y cliente no lo tenían. */
+  logo: string | null;
   nameAt: string | null;
 }

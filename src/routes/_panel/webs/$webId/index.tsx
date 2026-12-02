@@ -3,6 +3,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BellRing, Plug } from "lucide-react";
 import { ErrorPanel } from "@/components/error-panel";
 import { ColumnaFuentes } from "@/components/escrutinio/barra-escrutado";
+import { LogoWeb } from "@/components/webs/logo-web";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
@@ -37,11 +38,14 @@ function Resumen() {
   return (
     <div className="flex flex-col gap-6">
       {vinculo.data ? (
-        <p className="text-tenue" data-testid="ficha-crmdev">
-          CRMDev: <span className="font-medium text-texto">{vinculo.data.projectName ?? vinculo.data.projectId}</span>
-          {vinculo.data.clientName ? <> · {vinculo.data.clientName}</> : null}
-          {vinculo.data.nameAt ? <>, nombre leído el {formatearFechaHora(vinculo.data.nameAt, "Europe/Madrid")}</> : null}
-        </p>
+        <div className="flex items-center gap-2 text-tenue" data-testid="ficha-crmdev">
+          <LogoWeb logo={vinculo.data.logo} nombre={vinculo.data.clientName ?? vinculo.data.projectName ?? ""} />
+          <p>
+            CRMDev: <span className="font-medium text-texto">{vinculo.data.projectName ?? vinculo.data.projectId}</span>
+            {vinculo.data.clientName ? <> · {vinculo.data.clientName}</> : null}
+            {vinculo.data.nameAt ? <>, nombre leído el {formatearFechaHora(vinculo.data.nameAt, "Europe/Madrid")}</> : null}
+          </p>
+        </div>
       ) : null}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]" data-testid="resumen-rejilla">
       <div className="flex min-w-0 flex-col gap-6">
