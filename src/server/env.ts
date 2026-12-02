@@ -97,6 +97,17 @@ const envSchema = z
     GOOGLE_READ_CLIENT_SECRET: z.string().min(1).optional(),
     // Clave de API para los datos públicos de Google (CrUX y PageSpeed). Opcional: sin ella, esas dos fuentes quedan desactivadas.
     GOOGLE_PUBLIC_DATA_API_KEY: z.string().min(1).optional(),
+    // Plataformas de anuncios (módulo campañas). Sin las variables de una plataforma, esa plataforma queda desactivada.
+    GOOGLE_ADS_DEVELOPER_TOKEN: z.string().min(1).optional(),
+    GOOGLE_ADS_LOGIN_CUSTOMER_ID: z
+      .string()
+      .transform((valor) => valor.replace(/-/g, ""))
+      .pipe(z.string().regex(/^\d{10}$/, "debe tener 10 dígitos (se admiten guiones)"))
+      .optional(),
+    META_APP_ID: z.string().min(1).optional(),
+    META_APP_SECRET: z.string().min(1).optional(),
+    TIKTOK_APP_ID: z.string().min(1).optional(),
+    TIKTOK_APP_SECRET: z.string().min(1).optional(),
   })
   .superRefine((env, ctx) => {
     if (!env.ATALAYA_MASTER_KEYS.has(env.ATALAYA_MASTER_KEY_ACTIVE)) {
@@ -119,6 +130,14 @@ const envSchema = z
         path: [env.GOOGLE_READ_CLIENT_ID ? "GOOGLE_READ_CLIENT_SECRET" : "GOOGLE_READ_CLIENT_ID"],
         message: "GOOGLE_READ_CLIENT_ID y GOOGLE_READ_CLIENT_SECRET se definen juntas o ninguna",
       });
+    }
+    for (const [id, secreto, nombre] of [
+      ["META_APP_ID", "META_APP_SECRET", "META"],
+      ["TIKTOK_APP_ID", "TIKTOK_APP_SECRET", "TIKTOK"],
+    ] as const) {
+      if (Boolean(env[id]) !== Boolean(env[secreto])) {
+        ctx.addIssue({ code: "custom", path: [env[id] ? secreto : id], message: `${nombre}_APP_ID y ${nombre}_APP_SECRET se definen juntas o ninguna` });
+      }
     }
   })
   .transform((env) => ({
