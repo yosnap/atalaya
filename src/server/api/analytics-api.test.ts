@@ -37,7 +37,7 @@ describe("API de analíticas: lecturas", () => {
   it("con el módulo apagado responde vacío con aviso y las escrituras dan 409", async () => {
     const { deps } = buildApiDeps();
     const p = await prepare(false);
-    for (const ruta of ["analytics/summary", "freshness", "gtm/findings", "tag-checks", "goals", "alert-rules", "annotations", "alerts"]) {
+    for (const ruta of ["analytics/summary", "freshness", "connections", "gtm/findings", "tag-checks", "goals", "alert-rules", "annotations", "alerts"]) {
       const cuerpo = await json(await get(deps, p.key, `/sites/${p.web.id}/${ruta}`));
       expect(cuerpo.moduleActive, ruta).toBe(false);
       expect(cuerpo.warning, ruta).toContain("apagado");

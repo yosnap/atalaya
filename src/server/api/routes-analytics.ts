@@ -111,16 +111,9 @@ export const ANALYTICS_ROUTES: readonly ApiRoute[] = [
   readRoute("/sites/:id/freshness", "Frescura de cada fuente conectada de una web.", {}, async (c, web) => ({
     data: await freshnessOf(c.data, web.id),
   })),
-  {
-    method: "GET",
-    path: "/sites/:id/connections",
-    scope: "lectura",
-    summary: "Conexiones de una web con columnas públicas: nunca credenciales.",
-    handler: async (c) => {
-      const web = await siteOf(c);
-      return { status: 200, body: { data: (await c.data.connections.list(web.id)).map(serializeConnection) } };
-    },
-  },
+  readRoute("/sites/:id/connections", "Conexiones de una web con columnas públicas: nunca credenciales.", [], async (c, web) => ({
+    data: (await c.data.connections.list(web.id)).map(serializeConnection),
+  })),
   readRoute("/sites/:id/gtm/findings", "Hallazgos de la auditoría de GTM (por defecto, los abiertos).", [], async (c, web) => {
     const consulta = parse(gtmFindingsQuerySchema, queryOf(c.url));
     return { data: (await c.data.gtmFindings.list(web.id, { includeResolved: consulta.resolved })).map(serializeFinding) };
