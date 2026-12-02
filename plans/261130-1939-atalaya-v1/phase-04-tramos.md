@@ -186,7 +186,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: 6.º intento rechazado aunque sea correcto; código reutilizado rechazado; dos verificaciones simultáneas del mismo código, una sola sesión; respuesta igual con enlace válido, revocado e inexistente.
 - Riesgo: alto. Rollback: `git revert`.
 
-## 10. Sesión del informe
+## 10. Sesión del informe (hecho)
 
 - Ficheros: `src/server/reports/session.ts` y prueba.
 - Pasos: emitir cookie tras verificar; validar en cada vista (hash, no revocada, no caducada, enlace activo, misma huella que `report_recipient_state`); sin renovación.
