@@ -5,49 +5,77 @@
 @import "@fontsource/ibm-plex-mono/latin-400.css";
 @import "@fontsource/ibm-plex-mono/latin-500.css";
 
-/* Tema claro por defecto; el oscuro sigue la preferencia del sistema desde el primer render. */
+/* Noche de escrutinio. Tema claro por defecto; el oscuro sigue la preferencia del sistema desde el primer render. */
 :root {
   color-scheme: light;
-  --fondo: #f2f2ee;
-  --panel: #fbfbf9;
-  --texto: #14181d;
-  --tenue: #55606b;
-  --linea: #d5d7d2;
-  --linea-fuerte: #8a939e;
-  --campo: #6b7580;
-  --hover: #e6e7e2;
-  --foco: #14181d;
-  --ambar: #f2b705;
-  --ambar-texto: #14181d;
-  --ambar-tinte: rgba(242, 183, 5, 0.24);
+  --barra: #0f1f3a;
+  --barra-texto: #c9d3e6;
+  --barra-hover: #1a2d4f;
+  --fondo: #f7f7f4;
+  --panel: #ffffff;
+  --texto: #0f1f3a;
+  --tenue: #4b5a73;
+  --linea: #dcdfe4;
+  --linea-fuerte: #8995a8;
+  --campo: #66758c;
+  --hover: #eef0f4;
+  --foco: #1f6feb;
+  /* Un solo color para lo seleccionado: navegación activa y pestaña o fila seleccionada. */
+  --activo: #6d3fc0;
+  --activo-texto: #ffffff;
+  --serie-ga4: #1f6feb;
+  --serie-search-console: #e0662d;
+  --serie-cloudflare: #2a9d6f;
+  --serie-otra: #8a5cd6;
+  --serie-pista: #e6e9ee;
+  --ambar: #e8b96a;
+  --ambar-fondo: #fff4e0;
+  --ambar-texto: #7a4500;
+  --ambar-tinte: #fff4e0;
   --error: #b3261e;
-  --seleccion: #14181d;
-  --seleccion-texto: #f2f2ee;
+  --positivo: #1d7a54;
+  --seleccion: #c9d3e6;
+  --seleccion-texto: #0f1f3a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --fondo: #14181d;
-    --panel: #1c2229;
-    --texto: #f2f2ee;
-    --tenue: #a3acb6;
-    --linea: #2e3640;
-    --linea-fuerte: #4a5560;
-    --campo: #7a8591;
-    --hover: #27303a;
-    --foco: #f2f2ee;
-    --ambar-texto: #f2b705;
-    --ambar-tinte: rgba(242, 183, 5, 0.12);
+    --barra: #0a1428;
+    --barra-texto: #c9d3e6;
+    --barra-hover: #14223e;
+    --fondo: #10161f;
+    --panel: #161e2a;
+    --texto: #e6eaf2;
+    --tenue: #9aa8bf;
+    --linea: #2a3445;
+    --linea-fuerte: #5a6880;
+    --campo: #7a889f;
+    --hover: #1f2938;
+    --foco: #6ea4ff;
+    --activo: #6d3fc0;
+    --serie-ga4: #4c8df5;
+    --serie-search-console: #ee7f4d;
+    --serie-cloudflare: #3bb98a;
+    --serie-otra: #a483e4;
+    --serie-pista: #243044;
+    --ambar: #7a5a24;
+    --ambar-fondo: #2e2210;
+    --ambar-texto: #f2c078;
+    --ambar-tinte: #2e2210;
     --error: #ff9d92;
-    --seleccion: #f2f2ee;
-    --seleccion-texto: #14181d;
+    --positivo: #4cc38a;
+    --seleccion: #2f4a7a;
+    --seleccion-texto: #ffffff;
   }
 }
 
 @theme inline {
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-barra: var(--barra);
+  --color-barra-texto: var(--barra-texto);
+  --color-barra-hover: var(--barra-hover);
   --color-fondo: var(--fondo);
   --color-panel: var(--panel);
   --color-texto: var(--texto);
@@ -57,12 +85,17 @@
   --color-campo: var(--campo);
   --color-hover: var(--hover);
   --color-foco: var(--foco);
+  --color-activo: var(--activo);
+  --color-activo-texto: var(--activo-texto);
+  --color-serie-pista: var(--serie-pista);
   --color-ambar: var(--ambar);
+  --color-ambar-fondo: var(--ambar-fondo);
   --color-ambar-texto: var(--ambar-texto);
   --color-ambar-tinte: var(--ambar-tinte);
   --color-error: var(--error);
-  --radius-sm: 4px;
-  --radius-md: 4px;
+  --color-positivo: var(--positivo);
+  --radius-sm: 6px;
+  --radius-md: 8px;
 }
 
 @layer base {
@@ -73,6 +106,7 @@
     font-size: 100%;
     font-variant-numeric: tabular-nums;
     scrollbar-color: var(--linea-fuerte) var(--fondo);
+    scrollbar-width: thin;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -92,7 +126,7 @@
 
   input,
   textarea {
-    caret-color: var(--texto);
+    caret-color: var(--foco);
   }
 
   :focus-visible {
@@ -127,31 +161,25 @@
 }
 
 @layer components {
-  /* Fila encendida: tinte ámbar de fila completa que se apaga en 200 ms. */
+  /* Filas del listado de webs. */
   .fila-web > :is(th, td) {
     background: transparent;
     border-top: 1px solid var(--linea);
     transition: background-color 200ms ease-out, border-color 200ms ease-out;
   }
 
-  .fila-web:first-child > :is(th, td) {
-    border-top-width: 0;
+  .fila-web:hover > :is(th, td) {
+    background: var(--hover);
   }
 
-  .fila-web[data-sin-ver="true"] > :is(th, td) {
-    background: var(--ambar-tinte);
-    border-top-color: var(--ambar);
+  .fila-web:first-child > :is(th, td) {
+    border-top-width: 0;
   }
 
   .bloque-web {
     border: 1px solid var(--linea);
     background: var(--panel);
-    border-radius: 4px;
+    border-radius: 8px;
     transition: background-color 200ms ease-out, border-color 200ms ease-out;
-  }
-
-  .bloque-web[data-sin-ver="true"] {
-    background: color-mix(in srgb, var(--ambar-tinte), var(--panel));
-    border-color: var(--ambar);
   }
 }

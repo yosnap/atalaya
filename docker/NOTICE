@@ -1,0 +1,11 @@
+seccomp-chromium.json
+
+Este fichero es el perfil seccomp de Playwright, copiado sin cambios de
+https://github.com/microsoft/playwright (utils/docker/seccomp_profile.json).
+
+Portions Copyright (c) Microsoft Corporation.
+Portions Copyright 2017 Google Inc.
+
+Licenciado bajo la Apache License, Version 2.0. El texto completo de la
+licencia está en seccomp-chromium.LICENSE, junto a este aviso. Puedes obtener
+una copia en http://www.apache.org/licenses/LICENSE-2.0

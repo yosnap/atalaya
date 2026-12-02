@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Logger } from "pino";
 import { authenticateApiKey, requireScope } from "../auth/api-key-auth";
+import type { ConnectorTransport } from "../connectors/connector";
 import type { Database, WorkspaceData } from "../db";
 import { ApiError } from "../http/api-error";
 import { API_ANONYMOUS_LIMITS, API_KEY_LIMITS, type RateLimiter } from "../http/rate-limiter";
@@ -10,6 +11,10 @@ import { guardTransport, securityHeaders } from "../http/transport-guard";
 import { getLogger } from "../logger";
 import { matchRoute, routeId, type ApiRoute } from "./routes";
 
+const sinTransporte: ConnectorTransport = async () => {
+  throw new Error("No hay transporte de conectores configurado.");
+};
+
 export interface ApiDeps {
   db: Database;
   config: TransportConfig;
@@ -18,6 +23,8 @@ export interface ApiDeps {
   getData: (workspaceId: string) => WorkspaceData;
   logger?: Logger;
   now?: () => Date;
+  /** Transporte de los conectores (CRMDev); sin él, las rutas que salen a una plataforma fallan sin hacer ninguna petición. */
+  transport?: ConnectorTransport;
   /** Rutas a servir; por defecto el registro de la API. Solo lo cambian las pruebas. */
   routes?: readonly ApiRoute[];
 }
@@ -79,6 +86,7 @@ export async function handleApiRequest(request: Request, deps: ApiDeps, peerOver
       params,
       grant,
       data: deps.getData(grant.workspaceId),
+      crmdev: { db: deps.db, getData: deps.getData, transport: deps.transport ?? sinTransporte, logger },
       maxBodyBytes: deps.config.maxBodyBytes,
     });
     return jsonResponse(resultado.status, resultado.body, { ...securityHeaders(deps.config), "x-request-id": requestId });

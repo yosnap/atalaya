@@ -4,6 +4,8 @@ import { z } from "zod";
 import { externalRefsSchema, siteInputSchema, type ExternalRef } from "../../../shared/site-schema";
 import type { Database } from "../connection";
 import { ExternalRefTakenError, InvalidCursorError, SiteDomainTakenError, SiteNotFoundError, findPgError } from "../errors";
+import { BUILTIN_RULES } from "../../../shared/alert-schema";
+import { alertRule } from "../schema/alerts";
 import { site, siteExternalRef } from "../schema/core";
 
 const cursorSchema = z.object({ d: z.string() });
@@ -42,6 +44,8 @@ export function createSitesRepository(db: Database, workspaceId: string) {
             .values({ workspaceId, name: datos.name, domain: datos.domain, externalRefs: datos.externalRefs })
             .returning();
           await writeRefs(tx, workspaceId, creada!.id, datos.externalRefs);
+          // Reglas incorporadas: las crea la web porque el trabajador no puede insertar reglas.
+          await tx.insert(alertRule).values(BUILTIN_RULES.map((regla) => ({ workspaceId, siteId: creada!.id, kind: regla.kind, source: regla.source, builtin: true })));
           return creada!;
         });
       } catch (error) {
@@ -103,6 +107,36 @@ export function createSitesRepository(db: Database, workspaceId: string) {
           if (!actualizada) throw new SiteNotFoundError();
           await writeRefs(tx, workspaceId, siteId, refs);
           return actualizada;
+        });
+      } catch (error) {
+        if (error instanceof SiteNotFoundError) throw error;
+        return translate(error);
+      }
+    },
+
+    /**
+     * Sustituye (o quita, con `null`) las referencias de una fuente conservando las demás. La mezcla se hace
+     * dentro de una transacción con la fila de la web bloqueada (`for update`), de modo que dos cambios
+     * simultáneos se aplican uno tras otro y ninguno pierde la referencia del otro.
+     */
+    async replaceExternalRefsOfSource(siteId: string, source: string, ref: ExternalRef | null): Promise<Site> {
+      try {
+        return await db.transaction(async (tx) => {
+          const [actual] = await tx
+            .select()
+            .from(site)
+            .where(and(eq(site.workspaceId, workspaceId), eq(site.id, siteId)))
+            .for("update");
+          if (!actual) throw new SiteNotFoundError();
+          const otras = actual.externalRefs.filter((r) => r.source !== source);
+          const refs = externalRefsSchema.parse(ref ? [...otras, ref] : otras);
+          const [actualizada] = await tx
+            .update(site)
+            .set({ externalRefs: refs })
+            .where(and(eq(site.workspaceId, workspaceId), eq(site.id, siteId)))
+            .returning();
+          await writeRefs(tx, workspaceId, siteId, refs);
+          return actualizada!;
         });
       } catch (error) {
         if (error instanceof SiteNotFoundError) throw error;

@@ -1,0 +1,57 @@
+import { Link } from "@tanstack/react-router";
+import { LogOut } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const ENLACE = cn(
+  "flex min-h-11 items-center rounded-md px-3 text-barra-texto hover:bg-barra-hover hover:text-white",
+  "aria-[current=page]:bg-activo aria-[current=page]:font-medium aria-[current=page]:text-activo-texto",
+);
+
+interface Propiedades {
+  nombreEspacio?: string;
+  saliendo: boolean;
+  onSalir: () => void;
+  /** Se llama al navegar, para cerrar el menú en móvil. */
+  onNavegar?: () => void;
+}
+
+/** Contenido de la barra lateral; el mismo en la columna fija de escritorio y en el menú de móvil. */
+export function BarraLateral({ nombreEspacio, saliendo, onSalir, onNavegar }: Propiedades) {
+  return (
+    <div className="flex h-full flex-col px-3 py-5">
+      <Link to="/webs" search={{ buscar: undefined }} onClick={onNavegar} className="mb-5 flex min-h-11 items-center px-3 text-lg font-semibold text-white">
+        Atalaya
+      </Link>
+      <nav aria-label="Principal" className="flex flex-col gap-0.5">
+        <Link to="/webs" search={{ buscar: undefined }} onClick={onNavegar} className={ENLACE}>
+          Webs
+        </Link>
+        <Link to="/integraciones/crmdev" onClick={onNavegar} className={ENLACE}>
+          Integraciones
+        </Link>
+      </nav>
+      <nav aria-label="Administración" className="mt-auto flex flex-col gap-0.5">
+        <Link to="/claves-de-api" onClick={onNavegar} className={ENLACE}>
+          Claves de API
+        </Link>
+      </nav>
+      <div className="mt-4 flex items-center gap-1 border-t border-barra-hover pt-3">
+        <span className="min-w-0 flex-1 truncate px-3 text-sm" title={nombreEspacio}>
+          {nombreEspacio}
+        </span>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-barra-texto hover:bg-barra-hover hover:text-white active:bg-barra-hover"
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+          onClick={onSalir}
+          disabled={saliendo}
+        >
+          <LogOut aria-hidden="true" />
+        </Button>
+      </div>
+    </div>
+  );
+}

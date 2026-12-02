@@ -1,0 +1,14 @@
+{
+  "containerVersionId": "12",
+  "tag": [
+    { "tagId": "1", "name": "GA4 principal", "type": "gaawc", "firingTriggerId": ["10"] },
+    { "tagId": "2", "name": "Etiqueta huérfana", "type": "html", "firingTriggerId": [] },
+    { "tagId": "3", "name": "Pausada sin activador", "type": "html", "paused": true, "firingTriggerId": [] },
+    { "tagId": "4", "name": "Preparación", "type": "html", "firingTriggerId": ["10"], "setupTag": [{ "tagName": "Cierre por secuencia" }] },
+    { "tagId": "5", "name": "Cierre por secuencia", "type": "html", "firingTriggerId": [] }
+  ],
+  "trigger": [
+    { "triggerId": "10", "name": "Todas las páginas", "type": "pageview" },
+    { "triggerId": "11", "name": "Consentimiento", "type": "consentInit" }
+  ]
+}

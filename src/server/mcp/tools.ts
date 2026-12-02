@@ -1,48 +1,11 @@
 import { z } from "zod";
-import type { AccessRequirement, Scope } from "../../shared/scopes";
+import type { AccessRequirement } from "../../shared/scopes";
 import pkg from "../../../package.json";
-import type { ApiKeyGrant } from "../auth/api-key-auth";
 import { createSiteAvailabilityConnector } from "../connectors/site-availability";
-import type { ConnectorTransport } from "../connectors/connector";
-import type { Database, ModuleName, WorkspaceData } from "../db";
+import { defineTool, ToolFailure, type McpTool } from "./tool-kit";
+import { ANALYTICS_TOOLS } from "./tools-analytics";
 
-/** Fallo esperado de una herramienta: el mensaje llega tal cual al cliente. */
-export class ToolFailure extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ToolFailure";
-  }
-}
-
-export interface ToolContext {
-  grant: ApiKeyGrant;
-  /** Acceso a los datos del espacio de la clave: la única vía para tocar datos. */
-  data: WorkspaceData;
-  db: Database;
-  /** Transporte de los conectores; en las pruebas cuenta las peticiones salientes. */
-  transport: ConnectorTransport;
-}
-
-/**
- * Una herramienta registrada. Es la única fuente de verdad del MCP: solo se sirve lo que está
- * aquí, `tools/list` sale de este registro y de él salen las pruebas de la matriz de alcances.
- */
-export interface McpTool {
-  name: string;
-  title: string;
-  description: string;
-  scope: Scope;
-  /** Módulo al que pertenece. Con el módulo apagado la herramienta ni se lista ni existe. */
-  module?: ModuleName;
-  input: z.ZodObject;
-  run: (args: never, contexto: ToolContext) => Promise<unknown>;
-}
-
-function defineTool<S extends z.ZodObject>(
-  def: Omit<McpTool, "input" | "run"> & { input: S; run: (args: z.infer<S>, contexto: ToolContext) => Promise<unknown> },
-): McpTool {
-  return def as unknown as McpTool;
-}
+export { ToolFailure, type McpTool, type ToolContext } from "./tool-kit";
 
 export const MCP_TOOLS: readonly McpTool[] = [
   defineTool({
@@ -70,6 +33,7 @@ export const MCP_TOOLS: readonly McpTool[] = [
       return { dominio: web.domain, estado: resultado.status, datosExternos: { titulo: resultado.externalTitle } };
     },
   }),
+  ...ANALYTICS_TOOLS,
 ];
 
 export const findTool = (nombre: string, herramientas: readonly McpTool[] = MCP_TOOLS): McpTool | undefined =>

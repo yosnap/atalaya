@@ -2,6 +2,9 @@ import { PgBoss } from "pg-boss";
 import { safeFetchTransport } from "../connectors/safe-fetch";
 import { closeDatabases, forWorkspace, getWorkerConnectionUrl, getWorkerDatabase } from "../db";
 import { PGBOSS_SCHEMA } from "../db/migrate";
+import { createBrowserRunner, defaultChildAvailable } from "../sources/tag-check/browser-runner";
+import { getEnv } from "../env";
+import { buildDefaultReaders, buildGtmAuditor } from "../sources/default-readers";
 import { getLogger } from "../logger";
 import type { JobContext } from "./jobs";
 import { registerWorkers, startAndVerify } from "./queue-client";
@@ -10,6 +13,19 @@ export interface RunningWorker {
   boss: PgBoss;
   /** Parada limpia: deja terminar los trabajos en curso, cierra pg-boss y los pools de base de datos. */
   stop: () => Promise<void>;
+}
+
+/** Navegador del comprobador: solo con el interruptor activo y el subproceso empaquetado a mano; si no, comprobación por HTML. */
+function buildBrowserRunner(logger: ReturnType<typeof getLogger>) {
+  if (!getEnv().ATALAYA_BROWSER_CHECK) {
+    logger.info({ evento: "trabajador.sin_navegador", causa: "interruptor-apagado" }, "Comprobación con navegador apagada: solo HTML");
+    return undefined;
+  }
+  if (!defaultChildAvailable()) {
+    logger.warn({ evento: "trabajador.sin_navegador", causa: "sin-subproceso" }, "Sin el subproceso del navegador empaquetado: solo HTML");
+    return undefined;
+  }
+  return createBrowserRunner();
 }
 
 /** Arranca el trabajador con el rol de permisos mínimos. Lanza `QueueSchemaMissingError` si falta el esquema. */
@@ -27,11 +43,17 @@ export async function startWorker(contexto?: Partial<JobContext>): Promise<Runni
 
   try {
     await startAndVerify(boss);
+    const getData = (espacio: string) => forWorkspace(db, espacio);
+    const transport = contexto?.transport ?? safeFetchTransport;
+    const browserRunner = contexto?.browserRunner ?? buildBrowserRunner(logger);
     await registerWorkers(boss, {
       db,
-      getData: (espacio) => forWorkspace(db, espacio),
-      transport: contexto?.transport ?? safeFetchTransport,
+      getData,
+      transport,
       logger,
+      readers: contexto?.readers ?? buildDefaultReaders({ db, getData, transport, logger }),
+      gtmAuditor: contexto?.gtmAuditor ?? buildGtmAuditor({ db, getData, transport, logger }),
+      browserRunner,
     });
   } catch (error) {
     await closeDatabases();

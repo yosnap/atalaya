@@ -1,3 +1,4 @@
+import { safeFetchTransport } from "../connectors/safe-fetch";
 import { getAuthDatabase, getWorkspaceData } from "../db";
 import { transportConfigFromEnv } from "../http/config";
 import { createRateLimiter } from "../http/rate-limiter";
@@ -13,6 +14,7 @@ export function getApiDeps(): ApiDeps {
       db,
       config: transportConfigFromEnv(),
       limiter: createRateLimiter({ db }),
+      transport: safeFetchTransport,
       getData: (workspaceId: string) => getWorkspaceData(workspaceId, "web"),
     };
   })();

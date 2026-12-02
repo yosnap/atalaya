@@ -1,0 +1,46 @@
+# syntax=docker/dockerfile:1
+# Dos objetivos: `web` (sin navegador) y `worker` (con Chromium).
+#   docker build --target web    -t atalaya-web .
+#   docker build --target worker -t atalaya-worker .
+
+ARG NODE_IMAGE=node:22-bookworm-slim
+ARG BUN_IMAGE=oven/bun:1.4.2-debian
+
+# Construcción: Bun solo gestiona paquetes y empaqueta; el runtime es Node.
+FROM ${BUN_IMAGE} AS build
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+COPY . .
+RUN bun run build
+
+# Dependencias de producción (del trabajador solo se copia playwright-core).
+FROM ${BUN_IMAGE} AS worker-deps
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production
+
+# Web: sin Chromium ni playwright-core.
+FROM ${NODE_IMAGE} AS web
+ENV NODE_ENV=production PORT=3060
+WORKDIR /app
+COPY --from=build --chown=node:node /app/.output ./.output
+USER node
+EXPOSE 3060
+CMD ["node", ".output/server/index.mjs"]
+
+# Trabajador: Chromium en ruta fija, tini como PID 1 y usuario sin privilegios.
+# Ejecutar con `--ipc=host` o `/dev/shm` ampliado (ver README).
+FROM ${NODE_IMAGE} AS worker
+ENV NODE_ENV=production PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers
+WORKDIR /app
+COPY --from=worker-deps /app/node_modules/playwright-core ./node_modules/playwright-core
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tini \
+ && node node_modules/playwright-core/cli.js install --with-deps chromium \
+ && rm -rf /var/lib/apt/lists/* \
+ && chmod -R a+rX /opt/pw-browsers
+COPY --from=build --chown=node:node /app/.output ./.output
+USER node
+ENTRYPOINT ["tini", "--"]
+CMD ["node", ".output/scripts/worker.mjs"]

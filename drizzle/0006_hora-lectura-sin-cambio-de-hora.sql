@@ -1,0 +1,2 @@
+ALTER TABLE "workspace_setting" DROP CONSTRAINT "workspace_setting_sync_hour_ck";--> statement-breakpoint
+ALTER TABLE "workspace_setting" ADD CONSTRAINT "workspace_setting_sync_hour_ck" CHECK ("workspace_setting"."sync_hour_madrid" ~ '^(0[013-9]|1[0-9]|2[0-3]):[0-5][0-9]$');

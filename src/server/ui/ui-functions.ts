@@ -6,6 +6,8 @@ import { siteInputSchema } from "../../shared/site-schema";
 import { finDeDia } from "../../shared/caducidad";
 import { scopeListSchema } from "../../shared/scopes";
 import type { ClaveEmitidaUi, ClaveUi, EspacioUi, WebUi } from "../../shared/ui-contract";
+import { getSiteFreshness } from "../sync/freshness";
+import { estadoDeWeb } from "./ficha-functions";
 import { runUi } from "./run-ui";
 import { requireSesionDePanel } from "./session";
 
@@ -40,8 +42,24 @@ export const listWebs = createServerFn({ method: "GET" }).handler(() =>
       data.modules.listActiveBySite(),
       data.metrics.lastLoadedBySite(),
     ]);
+    const ahora = new Date();
+    const detalle = new Map(
+      await Promise.all(
+        webs.map(async (web) => {
+          const [frescura, alertas, conexiones] = await Promise.all([
+            getSiteFreshness(data, web.id, ahora),
+            data.alerts.events.list(web.id, { state: "abierta", unseenOnly: true, limit: 100 }),
+            data.connections.list(web.id),
+          ]);
+          const metricas = conexiones.filter((c) => c.source !== "gtm").map((c) => frescura[c.source]?.estado ?? "sin_datos");
+          return [web.id, { estado: estadoDeWeb(metricas), alertasSinVer: alertas.length }] as const;
+        }),
+      ),
+    );
     return webs
       .map((web) => ({
+        estado: detalle.get(web.id)?.estado ?? ("sin_fuentes" as const),
+        alertasSinVer: detalle.get(web.id)?.alertasSinVer ?? 0,
         id: web.id,
         name: web.name,
         domain: web.domain,

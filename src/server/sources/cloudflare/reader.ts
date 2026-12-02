@@ -1,0 +1,110 @@
+import { createGuardedRequester, type ConnectorTransport } from "../../connectors/connector";
+import { withReadAllowlist } from "../../connectors/read-endpoints";
+import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError, errorFromStatus, type SourceReader } from "../../connectors/source-reader";
+import type { Database, WorkspaceData } from "../../db";
+import type { MetricRowInput } from "../../db/repositories/metrics";
+import { CF_DAY_BASIS, CF_DERIVED_METRICS, CF_SUM_METRICS, dailyQuery, graphqlSchema, type CloudflareGraphql } from "./queries";
+
+export interface CloudflareReaderDeps {
+  db: Database;
+  getData: (workspaceId: string) => WorkspaceData;
+  transport: ConnectorTransport;
+  quotaBackoffMs?: readonly number[];
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => Date;
+}
+
+const BACKOFF_POR_DEFECTO = [2000, 5000, 15000] as const;
+const ID_ZONA = /^[a-f0-9]{32}$/;
+const DIA_MS = 86_400_000;
+
+/** Traduce los errores de GraphQL (llegan con 200) sin copiar su texto. */
+function errorDeGraphql(errores: NonNullable<CloudflareGraphql["errors"]>): Error {
+  const texto = errores.map((e) => `${e.extensions?.code ?? ""} ${e.message}`).join(" ").toLowerCase();
+  if (/authz|not authori[sz]ed|permission|access denied/.test(texto)) return new AuthExpiredError("El token de Cloudflare no tiene permiso para leer esta zona.");
+  if (/rate limit|budget|quota/.test(texto)) return new QuotaExceededError("Límite de peticiones de Cloudflare agotado.");
+  return new TransientError("Cloudflare devolvió un error al leer las analíticas.");
+}
+
+/**
+ * Lector diario de Cloudflare (analíticas HTTP de la zona, día UTC, base `cf:UTC`). El token vive cifrado en la
+ * conexión. Un día en curso, o el de ayer sin filas, lanza error en lugar de devolver un vacío que borraría datos buenos.
+ */
+export function createCloudflareReader(deps: CloudflareReaderDeps): SourceReader<never> {
+  const esperas = deps.quotaBackoffMs ?? BACKOFF_POR_DEFECTO;
+  const dormir = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const ahora = deps.now ?? (() => new Date());
+
+  return {
+    source: "cloudflare",
+    module: "analiticas",
+    async readDay(scope, day) {
+      const data = deps.getData(scope.workspaceId);
+      const conexion = await data.connections.get(scope.connectionId);
+      if (!conexion || !conexion.resourceId || !ID_ZONA.test(conexion.resourceId)) throw new NotFoundError("La conexión de Cloudflare no tiene una zona válida.");
+      const zona = conexion.resourceId;
+      if (conexion.dayBasis && conexion.dayBasis !== CF_DAY_BASIS) throw new NotFoundError("La conexión de Cloudflare tiene una base de día que no es UTC.");
+
+      const requester = createGuardedRequester({
+        db: deps.db,
+        module: "analiticas",
+        transport: withReadAllowlist(deps.transport),
+        getAuthorization: async () => {
+          const token = await data.connections.readCredentials(scope.connectionId);
+          if (!token) throw new AuthExpiredError("La conexión de Cloudflare no tiene token.");
+          return `Bearer ${token}`;
+        },
+      });
+
+      let respuesta: CloudflareGraphql | undefined;
+      for (let intento = 0; !respuesta; intento++) {
+        const r = await requester(
+          { workspaceId: scope.workspaceId, siteId: scope.siteId },
+          { url: "https://api.cloudflare.com/client/v4/graphql", method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(dailyQuery(zona, day)) },
+        );
+        const fallo = errorFromStatus(r.status);
+        if (fallo) throw fallo;
+        let json: unknown;
+        try {
+          json = JSON.parse(r.body);
+        } catch {
+          json = undefined;
+        }
+        const valido = graphqlSchema.safeParse(json);
+        if (!valido.success) throw new TransientError("Cloudflare devolvió una respuesta que no se puede leer.", r.status);
+        if (valido.data.errors?.length) {
+          const error = errorDeGraphql(valido.data.errors);
+          if (error instanceof QuotaExceededError && intento < esperas.length) {
+            await dormir(esperas[intento]!);
+            continue;
+          }
+          throw error;
+        }
+        respuesta = valido.data;
+      }
+
+      const zonas = respuesta.data?.viewer.zones ?? [];
+      if (zonas.length === 0) throw new NotFoundError("Cloudflare no devuelve esta zona: el token ya no tiene acceso o la zona se eliminó.");
+      const grupo = zonas[0]!.httpRequests1dGroups.find((g) => g.dimensions.date === day);
+
+      const hoy = ahora().toISOString().slice(0, 10);
+      const ayer = new Date(ahora().getTime() - DIA_MS).toISOString().slice(0, 10);
+      if (day >= hoy || (!grupo && day >= ayer)) throw new TransientError(`Cloudflare aún no ha procesado el día ${day}.`);
+
+      const fila = (metric: string, value: number): MetricRowInput => ({
+        siteId: scope.siteId, module: "analiticas", source: "cloudflare", metric, dimensionKey: "", dimensionValue: "", date: day, value,
+      });
+      const estados = grupo?.sum.responseStatusMap ?? [];
+      const clase = (desde: number) => estados.filter((e) => e.edgeResponseStatus >= desde && e.edgeResponseStatus < desde + 100).reduce((s, e) => s + e.requests, 0);
+      const derivadas: Record<(typeof CF_DERIVED_METRICS)[number], number> = {
+        visitantes_unicos: grupo?.uniq.uniques ?? 0,
+        peticiones_4xx: clase(400),
+        peticiones_5xx: clase(500),
+      };
+      return [
+        ...CF_SUM_METRICS.map((m) => fila(m.metric, grupo?.sum[m.api] ?? 0)),
+        ...CF_DERIVED_METRICS.map((m) => fila(m, derivadas[m])),
+      ];
+    },
+  };
+}

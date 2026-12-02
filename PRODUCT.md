@@ -45,7 +45,7 @@ Atalaya mide y gestiona las webs de los clientes en un solo sitio, por cliente y
 - Acceso: una sola cuenta, la del administrador, con correo y contraseña o con Google. El alta por la web está cerrada.
 - Prohibiciones de interfaz del proyecto, recogidas en `AGENTS.md`: sin diálogos nativos del navegador, sin `<select>` nativo, sin emoticonos y sin borde de acento lateral.
 - Términos del producto: espacio de trabajo, web, conexión, módulo, objetivo, alerta, anotación, informe, clave de API.
-- Sin decidir: el registro maestro de clientes y proyectos (Central o CRMDev). Una web admite vínculos a los dos.
+- Decidido el 01/12/2026: el registro maestro de clientes y proyectos es CRMDev, que Atalaya lee por su MCP. Una web admite además vínculos a Central y a AgoraOne (`external_refs`).
 - Sin decidir: el detalle del acceso por enlace de los clientes finales (caducidad, revocación y qué datos incluye un informe compartido).
 
 ## Brand Commitments

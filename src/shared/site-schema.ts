@@ -11,6 +11,10 @@ export const externalRefSchema = z.strictObject({
   source: z.enum(EXTERNAL_SOURCES, { error: `La fuente debe ser una de: ${EXTERNAL_SOURCES.join(", ")}` }),
   id: textoAcotado,
   org: textoAcotado.optional(),
+  /** Último nombre conocido del proyecto (CRMDev) y del cliente, con la fecha en la que se leyó. */
+  name: textoAcotado.optional(),
+  orgName: textoAcotado.optional(),
+  nameAt: z.iso.datetime().optional(),
 });
 
 export type ExternalRef = z.infer<typeof externalRefSchema>;

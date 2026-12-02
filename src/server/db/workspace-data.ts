@@ -1,10 +1,19 @@
 import { Keyring } from "../crypto/keyring";
 import { getDatabase, type Database, type DbRole } from "./connection";
+import { createAlertsRepository } from "./repositories/alerts";
 import { createApiKeysRepository } from "./repositories/api-keys";
+import { createGtmFindingsRepository } from "./repositories/gtm-findings";
 import { createConnectionsRepository } from "./repositories/connections";
+import { createOauthStatesRepository } from "./repositories/oauth-states";
 import { createMetricsRepository } from "./repositories/metrics";
 import { createModulesRepository } from "./repositories/modules";
+import { createProviderAccountsRepository } from "./repositories/provider-accounts";
+import { createSiteKeyPagesRepository } from "./repositories/site-key-pages";
 import { createSitesRepository } from "./repositories/sites";
+import { createSyncJobsRepository } from "./repositories/sync-jobs";
+import { createSyncRequestsRepository } from "./repositories/sync-requests";
+import { createTagChecksRepository } from "./repositories/tag-checks";
+import { createWorkspaceSettingsRepository } from "./repositories/workspace-settings";
 
 /**
  * Única puerta de entrada a los datos del núcleo: obliga a indicar el espacio de trabajo y
@@ -18,9 +27,18 @@ export function forWorkspace(db: Database, workspaceId: string, keyring: () => K
     workspaceId,
     sites: createSitesRepository(db, workspaceId),
     connections: createConnectionsRepository(db, workspaceId, keyring),
+    oauthStates: createOauthStatesRepository(db, workspaceId, keyring),
+    providerAccounts: createProviderAccountsRepository(db, workspaceId, keyring),
+    settings: createWorkspaceSettingsRepository(db, workspaceId),
+    syncJobs: createSyncJobsRepository(db, workspaceId),
+    syncRequests: createSyncRequestsRepository(db, workspaceId),
     metrics: createMetricsRepository(db, workspaceId),
+    gtmFindings: createGtmFindingsRepository(db, workspaceId),
+    tagChecks: createTagChecksRepository(db, workspaceId),
+    siteKeyPages: createSiteKeyPagesRepository(db, workspaceId),
     modules: createModulesRepository(db, workspaceId),
     apiKeys: createApiKeysRepository(db, workspaceId),
+    alerts: createAlertsRepository(db, workspaceId),
   };
 }
 

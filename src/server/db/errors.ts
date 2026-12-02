@@ -35,6 +35,20 @@ export class ConnectionNotFoundError extends Error {
   }
 }
 
+export class ProviderAccountNotFoundError extends Error {
+  constructor() {
+    super("La cuenta no existe en este espacio.");
+    this.name = "ProviderAccountNotFoundError";
+  }
+}
+
+export class ConnectionSourceTakenError extends Error {
+  constructor(readonly source: string) {
+    super(`Esta web ya tiene una conexión de la fuente ${source}.`);
+    this.name = "ConnectionSourceTakenError";
+  }
+}
+
 interface PgErrorLike {
   code?: string;
   constraint?: string;

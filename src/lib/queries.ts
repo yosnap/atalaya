@@ -1,6 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
 import { unwrap } from "@/lib/app-error";
-import { vistoActions } from "@/lib/seen";
+import { getAlertasWeb, getAnotacionesWeb, getEtiquetasWeb, getObjetivosWeb } from "@/server/ui/alertas-functions";
+import type { EstadoAlertas } from "@/shared/alertas-ui";
+import { getAnaliticasWeb } from "@/server/ui/analiticas-functions";
+import { getConexionesWeb, getFichaWeb } from "@/server/ui/ficha-functions";
+import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
+import { getCrmdevEstado, getProyectosVinculadosCrmdev, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
 import { getEspacio, listClaves, listWebs } from "@/server/ui/ui-functions";
 
 export const espacioQuery = () =>
@@ -12,17 +17,70 @@ export const espacioQuery = () =>
 
 export const websQuery = (workspaceId: string) =>
   queryOptions({
-    queryKey: ["webs"],
-    queryFn: async () => {
-      const webs = unwrap(await listWebs());
-      // La referencia de «visto» se fija con el primer listado que llega al navegador.
-      vistoActions.asegurarReferencia(workspaceId, webs);
-      return webs;
-    },
+    queryKey: ["webs", workspaceId],
+    queryFn: async () => unwrap(await listWebs()),
   });
 
 export const clavesQuery = () =>
   queryOptions({
     queryKey: ["claves"],
     queryFn: async () => unwrap(await listClaves()),
+  });
+
+export const fichaQuery = (siteId: string) =>
+  queryOptions({
+    queryKey: ["ficha", siteId],
+    queryFn: async () => unwrap(await getFichaWeb({ data: { siteId } })),
+  });
+
+export const conexionesQuery = (siteId: string) =>
+  queryOptions({
+    queryKey: ["conexiones", siteId],
+    queryFn: async () => unwrap(await getConexionesWeb({ data: { siteId } })),
+  });
+
+export const analiticasQuery = (siteId: string, periodo: Periodo, fuente: FuenteUrl, comparar: Comparar) =>
+  queryOptions({
+    queryKey: ["analiticas", siteId, periodo, fuente, comparar],
+    queryFn: async () => unwrap(await getAnaliticasWeb({ data: { siteId, periodo, fuente, comparar } })),
+  });
+
+export const etiquetasQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["etiquetas", siteId], queryFn: async () => unwrap(await getEtiquetasWeb({ data: { siteId } })) });
+
+export const alertasQuery = (siteId: string, estado: EstadoAlertas) =>
+  queryOptions({ queryKey: ["alertas", siteId, estado], queryFn: async () => unwrap(await getAlertasWeb({ data: { siteId, estado } })) });
+
+export const objetivosQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["objetivos", siteId], queryFn: async () => unwrap(await getObjetivosWeb({ data: { siteId } })) });
+
+export const anotacionesQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["anotaciones", siteId], queryFn: async () => unwrap(await getAnotacionesWeb({ data: { siteId } })) });
+
+export const crmdevEstadoQuery = () =>
+  queryOptions({
+    queryKey: ["crmdev", "estado"],
+    queryFn: async () => unwrap(await getCrmdevEstado()),
+  });
+
+/** Clientes y proyectos de CRMDev; un fallo no se reintenta solo para no frenar el formulario. */
+export const crmdevListadoQuery = () =>
+  queryOptions({
+    queryKey: ["crmdev", "listado"],
+    queryFn: async () => unwrap(await listarCrmdev()),
+    retry: false,
+    staleTime: 60_000,
+  });
+
+export const crmdevVinculoQuery = (siteId: string) =>
+  queryOptions({
+    queryKey: ["crmdev", "vinculo", siteId],
+    queryFn: async () => unwrap(await getVinculoCrmdev({ data: { siteId } })),
+  });
+
+/** Webs vinculadas a proyectos de CRMDev (lo guardado; no hace peticiones a CRMDev). */
+export const crmdevProyectosVinculadosQuery = () =>
+  queryOptions({
+    queryKey: ["crmdev", "proyectos-vinculados"],
+    queryFn: async () => unwrap(await getProyectosVinculadosCrmdev()),
   });

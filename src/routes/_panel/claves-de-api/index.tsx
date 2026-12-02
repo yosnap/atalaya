@@ -46,7 +46,7 @@ function Claves() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl leading-tight font-semibold">Claves de API</h1>
+          <h1 className="text-2xl leading-tight font-semibold">Claves de API</h1>
           <p className="mt-1 text-tenue">Claves del espacio para la API REST y el servidor MCP.</p>
         </div>
         <Link to="/claves-de-api/nueva" className={buttonVariants({ variant: "primary" })}>

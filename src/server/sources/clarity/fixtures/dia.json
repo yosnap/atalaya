@@ -1,0 +1,35 @@
+[
+  {
+    "metricName": "Traffic",
+    "information": [
+      { "totalSessionCount": "900", "totalBotSessionCount": "100", "distantUserCount": "700", "PagesPerSessionPercentage": 1.4, "Url": "https://ejemplo.com/", "Device": "PC" },
+      { "totalSessionCount": "600", "totalBotSessionCount": "50", "distantUserCount": "500", "PagesPerSessionPercentage": 1.2, "Url": "https://ejemplo.com/", "Device": "Mobile" }
+    ]
+  },
+  {
+    "metricName": "DeadClickCount",
+    "information": [
+      { "sessionsCount": "900", "sessionsWithMetricPercentage": 5.5, "sessionsWithoutMetricPercentage": 94.5, "pagesViews": "1000", "subTotal": "50", "Url": "https://ejemplo.com/", "Device": "PC" },
+      { "sessionsCount": "600", "sessionsWithMetricPercentage": 3.0, "sessionsWithoutMetricPercentage": 97.0, "pagesViews": "700", "subTotal": "18", "Url": "https://ejemplo.com/", "Device": "Mobile" }
+    ]
+  },
+  {
+    "metricName": "RageClickCount",
+    "information": [
+      { "sessionsCount": "900", "sessionsWithMetricPercentage": 1.0, "sessionsWithoutMetricPercentage": 99.0, "pagesViews": "1000", "subTotal": "9", "Url": "https://ejemplo.com/", "Device": "PC" }
+    ]
+  },
+  {
+    "metricName": "QuickbackClick",
+    "information": [
+      { "sessionsCount": "900", "sessionsWithMetricPercentage": 2.0, "sessionsWithoutMetricPercentage": 98.0, "pagesViews": "1000", "subTotal": "18", "Url": "https://ejemplo.com/", "Device": "PC" }
+    ]
+  },
+  {
+    "metricName": "ScrollDepth",
+    "information": [
+      { "averageScrollDepth": 61.5, "Url": "https://ejemplo.com/", "Device": "PC" },
+      { "averageScrollDepth": 48.2, "Url": "https://ejemplo.com/", "Device": "Mobile" }
+    ]
+  }
+]

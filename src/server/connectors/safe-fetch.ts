@@ -1,66 +1,21 @@
 import { lookup as resolverNombre } from "node:dns";
+import type { IncomingMessage } from "node:http";
 import { request } from "node:https";
-import { BlockList, isIP, type LookupFunction } from "node:net";
-import type { ConnectorRequest, ConnectorResponse, ConnectorTransport } from "./connector";
+import { isIP, type LookupFunction } from "node:net";
+import { StringDecoder } from "node:string_decoder";
+import {
+  MAX_REQUEST_BODY_BYTES,
+  ResponseTooLargeError,
+  type ConnectorRequest,
+  type ConnectorResponse,
+  type ConnectorTransport,
+} from "./connector";
+import { isPrivateAddress } from "./private-address";
 
-const TIEMPO_MAXIMO_MS = 5000;
-const CUERPO_MAXIMO_BYTES = 64 * 1024;
+export { isPrivateAddress };
 
-/**
- * Redes que nunca son un destino público: «este equipo», privadas, bucle local, enlace local,
- * CGNAT, rangos de documentación y de pruebas, reservados, multidifusión, y los prefijos IPv6 que
- * encapsulan IPv4 (compatible, traducida, NAT64, 6to4, Teredo) porque esconden una dirección que
- * habría que comprobar aparte. Una IPv4 mapeada en IPv6, en cualquier notación, se comprueba contra
- * las redes IPv4 (así lo hace `BlockList`).
- */
-const REDES_NO_PERMITIDAS = new BlockList();
-for (const [red, prefijo] of [
-  ["0.0.0.0", 8],
-  ["10.0.0.0", 8],
-  ["100.64.0.0", 10],
-  ["127.0.0.0", 8],
-  ["169.254.0.0", 16],
-  ["172.16.0.0", 12],
-  ["192.0.0.0", 24],
-  ["192.0.2.0", 24],
-  ["192.88.99.0", 24],
-  ["192.168.0.0", 16],
-  ["198.18.0.0", 15],
-  ["198.51.100.0", 24],
-  ["203.0.113.0", 24],
-  ["224.0.0.0", 4],
-  ["240.0.0.0", 4],
-] as const) {
-  REDES_NO_PERMITIDAS.addSubnet(red, prefijo, "ipv4");
-}
-for (const [red, prefijo] of [
-  ["::", 96], // sin especificar, bucle local e IPv4 compatible
-  ["::ffff:0:0:0", 96], // IPv4 traducida (SIIT)
-  ["64:ff9b::", 96], // NAT64
-  ["64:ff9b:1::", 48], // NAT64 local
-  ["100::", 64], // descarte
-  ["2001::", 32], // Teredo
-  ["2001:db8::", 32], // documentación
-  ["2002::", 16], // 6to4
-  ["3fff::", 20], // documentación
-  ["fc00::", 7], // local única
-  ["fe80::", 10], // enlace local
-  ["fec0::", 10], // local de sitio (en desuso)
-  ["ff00::", 8], // multidifusión
-] as const) {
-  REDES_NO_PERMITIDAS.addSubnet(red, prefijo, "ipv6");
-}
-
-/**
- * Direcciones que nunca son un destino público. Cualquier texto que no sea una IP válida cuenta
- * como no permitido: ante la duda, se rechaza.
- */
-export function isPrivateAddress(direccion: string): boolean {
-  const limpia = direccion.trim().replace(/^\[|\]$/g, "").replace(/%.*$/, "").toLowerCase();
-  const familia = isIP(limpia);
-  if (familia === 0) return true;
-  return REDES_NO_PERMITIDAS.check(limpia, familia === 4 ? "ipv4" : "ipv6");
-}
+const TIEMPO_POR_DEFECTO_MS = 5000;
+const CUERPO_POR_DEFECTO_BYTES = 64 * 1024;
 
 /**
  * Resolución de nombres que usa la propia conexión: valida todas las direcciones y entrega solo
@@ -78,6 +33,52 @@ export const lookupSeguro: LookupFunction = (nombre, opciones, respuesta) => {
   });
 };
 
+function cabecerasPlanas(respuesta: IncomingMessage): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(respuesta.headers).map(([nombre, valor]) => [nombre, Array.isArray(valor) ? valor.join(", ") : (valor ?? "")]),
+  );
+}
+
+/** Entrega el cuerpo trozo a trozo, acotado en bytes totales; con un estado no 2xx no entrega nada. */
+function leerFlujo(
+  respuesta: IncomingMessage,
+  alRecibir: (trozo: string, parar: () => void) => void,
+  maximo: number,
+  resolver: (r: ConnectorResponse) => void,
+  rechazar: (e: unknown) => void,
+): void {
+  const estado = respuesta.statusCode ?? 0;
+  const cabeceras = cabecerasPlanas(respuesta);
+  let terminado = false;
+  const terminar = () => {
+    if (terminado) return;
+    terminado = true;
+    respuesta.destroy();
+    resolver({ status: estado, headers: cabeceras, body: "" });
+  };
+  if (estado < 200 || estado >= 300) return terminar();
+  let total = 0;
+  const decodificador = new StringDecoder("utf8");
+  respuesta.on("data", (trozo: Buffer) => {
+    if (terminado) return;
+    total += trozo.byteLength;
+    if (total > maximo) {
+      terminado = true;
+      respuesta.destroy();
+      return rechazar(new ResponseTooLargeError(maximo));
+    }
+    alRecibir(decodificador.write(trozo), terminar);
+  });
+  respuesta.on("end", () => {
+    if (terminado) return;
+    terminado = true;
+    resolver({ status: estado, headers: cabeceras, body: "" });
+  });
+  respuesta.on("error", (error) => {
+    if (!terminado) rechazar(error);
+  });
+}
+
 /**
  * Transporte real de los conectores: solo HTTPS, sin seguir redirecciones (una respuesta 3xx se
  * devuelve tal cual, así que ninguna redirección llega a un destino sin validar), con tiempo y
@@ -93,41 +94,44 @@ export const safeFetchTransport: ConnectorTransport = (peticion: ConnectorReques
     return Promise.reject(new Error("El destino es una dirección privada."));
   }
 
+  const tiempoMs = peticion.timeoutMs ?? TIEMPO_POR_DEFECTO_MS;
+  const maximo = peticion.maxBytes ?? CUERPO_POR_DEFECTO_BYTES;
+  if (peticion.body !== undefined && Buffer.byteLength(peticion.body) > MAX_REQUEST_BODY_BYTES) {
+    return Promise.reject(new Error("El cuerpo de la petición supera el máximo permitido."));
+  }
+  const cabecerasSalida: Record<string, string> = { "user-agent": "Atalaya/1.0 (+comprobacion-de-disponibilidad)", accept: "text/html,*/*;q=0.5" };
+  for (const [nombre, valor] of Object.entries(peticion.headers ?? {})) cabecerasSalida[nombre.toLowerCase()] = valor;
+  if (peticion.body !== undefined) cabecerasSalida["content-length"] = String(Buffer.byteLength(peticion.body));
+
   return new Promise((resolver, rechazar) => {
     const peticionHttp = request(
       url,
-      {
-        method: peticion.method ?? "GET",
-        lookup: lookupSeguro,
-        signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
-        headers: { "user-agent": "Atalaya/1.0 (+comprobacion-de-disponibilidad)", accept: "text/html,*/*;q=0.5" },
-      },
+      { method: peticion.method ?? "GET", lookup: lookupSeguro, signal: peticion.signal ? AbortSignal.any([AbortSignal.timeout(tiempoMs), peticion.signal]) : AbortSignal.timeout(tiempoMs), headers: cabecerasSalida },
       (respuesta) => {
+        if (peticion.onData) return leerFlujo(respuesta, peticion.onData, maximo, resolver, rechazar);
+        const declarado = Number(respuesta.headers["content-length"]);
+        if (Number.isFinite(declarado) && declarado > maximo) {
+          respuesta.destroy();
+          return rechazar(new ResponseTooLargeError(maximo));
+        }
         const trozos: Buffer[] = [];
         let total = 0;
-        const terminar = () => {
-          const cuerpo = Buffer.concat(trozos).subarray(0, CUERPO_MAXIMO_BYTES).toString("utf8");
-          const cabeceras = Object.fromEntries(
-            Object.entries(respuesta.headers).map(([nombre, valor]) => [nombre, Array.isArray(valor) ? valor.join(", ") : (valor ?? "")]),
-          );
-          resolver({ status: respuesta.statusCode ?? 0, headers: cabeceras, body: cuerpo });
-        };
         respuesta.on("data", (trozo: Buffer) => {
-          trozos.push(trozo);
           total += trozo.byteLength;
-          if (total >= CUERPO_MAXIMO_BYTES) {
+          if (total > maximo) {
             respuesta.removeAllListeners("data");
             respuesta.destroy();
-            terminar();
+            return rechazar(new ResponseTooLargeError(maximo));
           }
+          trozos.push(trozo);
         });
-        respuesta.on("end", terminar);
-        respuesta.on("error", (error) => {
-          if (total < CUERPO_MAXIMO_BYTES) rechazar(error);
+        respuesta.on("end", () => {
+          resolver({ status: respuesta.statusCode ?? 0, headers: cabecerasPlanas(respuesta), body: Buffer.concat(trozos).toString("utf8") });
         });
+        respuesta.on("error", rechazar);
       },
     );
     peticionHttp.on("error", rechazar);
-    peticionHttp.end();
+    peticionHttp.end(peticion.body);
   });
 };

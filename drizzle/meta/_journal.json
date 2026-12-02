@@ -29,6 +29,41 @@
       "when": 1796081327525,
       "tag": "0003_sesion-caducidad-absoluta",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796114811539,
+      "tag": "0004_retirar-registration-state",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796115416676,
+      "tag": "0005_esquema-conexiones-y-sincronizacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796116121922,
+      "tag": "0006_hora-lectura-sin-cambio-de-hora",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796118259132,
+      "tag": "0007_etiquetas-y-auditoria-gtm",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796120332997,
+      "tag": "0008_objetivos-alertas-y-anotaciones",
+      "breakpoints": true
     }
   ]
 }

@@ -59,4 +59,61 @@ describe("roles de base de datos", () => {
     const { rows } = await ownerDb().execute(sql`select version from pgboss.version`);
     expect((rows as { version: number }[])[0]?.version).toBeGreaterThan(0);
   });
+
+  describe("tabla de permisos de la lectura de analíticas", () => {
+    // Copia literal de la tabla cerrada del plan: lo no listado es sin permiso y esta prueba falla si falta o sobra.
+    const ESPERADO: Record<string, { web: string[]; worker: string[] }> = {
+      provider_account: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT", "UPDATE"] },
+      connection: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT", "UPDATE"] },
+      oauth_state: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["DELETE", "SELECT"] },
+      workspace_setting: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
+      sync_request: { web: ["INSERT", "SELECT"], worker: ["SELECT", "UPDATE"] },
+      sync_job: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
+      metric_daily: { web: ["SELECT"], worker: ["DELETE", "INSERT", "SELECT", "UPDATE"] },
+      gtm_finding: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
+      tag_check: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
+      goal: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
+      alert_rule: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
+      annotation: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
+      alert_event: { web: ["SELECT", "UPDATE"], worker: ["INSERT", "SELECT", "UPDATE"] },
+      site_key_page: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
+    };
+
+    async function concedidos(rol: string, tabla: string): Promise<string[]> {
+      const { rows } = await ownerDb().execute(
+        sql`select privilege_type from information_schema.role_table_grants
+            where grantee = ${rol} and table_schema = 'public' and table_name = ${tabla} order by 1`,
+      );
+      return (rows as { privilege_type: string }[]).map((r) => r.privilege_type);
+    }
+
+    it("cada tabla concede exactamente lo previsto a la web y al trabajador", async () => {
+      for (const [tabla, { web, worker }] of Object.entries(ESPERADO)) {
+        expect(await concedidos("atalaya_test_web", tabla), `web en ${tabla}`).toEqual(web);
+        expect(await concedidos("atalaya_test_worker", tabla), `trabajador en ${tabla}`).toEqual(worker);
+      }
+    });
+
+    it("ningún DELETE ni UPDATE fuera de lo previsto", async () => {
+      const { rows } = await ownerDb().execute(
+        sql`select grantee, table_name, privilege_type from information_schema.role_table_grants
+            where grantee in ('atalaya_test_web', 'atalaya_test_worker') and table_schema = 'public'
+              and privilege_type in ('DELETE', 'UPDATE') order by 1, 2, 3`,
+      );
+      const concesiones = (rows as { grantee: string; table_name: string; privilege_type: string }[]).map(
+        (r) => `${r.grantee === "atalaya_test_web" ? "web" : "trabajador"}:${r.table_name}:${r.privilege_type}`,
+      );
+      // Tablas de analíticas: solo lo de la tabla del plan.
+      const nuevas = new Set(Object.keys(ESPERADO));
+      const deAnaliticas = concesiones.filter((c) => nuevas.has(c.split(":")[1]!));
+      const previstas = Object.entries(ESPERADO).flatMap(([tabla, { web, worker }]) => [
+        ...web.filter((p) => p === "DELETE" || p === "UPDATE").map((p) => `web:${tabla}:${p}`),
+        ...worker.filter((p) => p === "DELETE" || p === "UPDATE").map((p) => `trabajador:${tabla}:${p}`),
+      ]);
+      expect(deAnaliticas.sort()).toEqual(previstas.sort());
+      // El trabajador nunca borra ni actualiza fuera de las tablas del plan, salvo las de la 0.1.x que ya tenía.
+      const trabajadorFuera = concesiones.filter((c) => c.startsWith("trabajador:") && !nuevas.has(c.split(":")[1]!));
+      expect(trabajadorFuera).toEqual([]);
+    });
+  });
 });
