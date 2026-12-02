@@ -41,7 +41,7 @@ function Webs() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl leading-tight font-semibold">Webs</h1>
+          <h1 className="text-2xl leading-tight font-semibold">Webs</h1>
           <p className="mt-1 text-tenue">
             Ordenado por último cambio{total !== undefined ? ` · ${total} ${total === 1 ? "web" : "webs"}` : ""}
           </p>
@@ -151,19 +151,19 @@ function TablaWebs({ webs }: { webs: WebUi[] }) {
     <table className="w-full border-collapse text-left">
       <caption className="sr-only">Webs ordenadas por último cambio</caption>
       <thead>
-        <tr className="h-9 text-xs font-medium tracking-[0.08em] text-tenue uppercase">
-          <th scope="col" className="border-b border-linea-fuerte px-3 whitespace-nowrap">Web</th>
-          <th scope="col" className="border-b border-linea-fuerte px-3 whitespace-nowrap">Dominio</th>
-          <th scope="col" className="border-b border-linea-fuerte px-3 whitespace-nowrap">Módulos</th>
-          <th scope="col" className="border-b border-linea-fuerte px-3 whitespace-nowrap">Última lectura</th>
-          <th scope="col" className="border-b border-linea-fuerte px-3 whitespace-nowrap">Lectura</th>
-          <th scope="col" className="border-b border-linea-fuerte px-3 whitespace-nowrap">Cambio</th>
+        <tr className="h-9 text-xs font-medium text-tenue">
+          <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Web</th>
+          <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Dominio</th>
+          <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Módulos</th>
+          <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Última lectura</th>
+          <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Lectura</th>
+          <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Cambio</th>
         </tr>
       </thead>
       <tbody>
         {webs.map((web) => {
           return (
-            <tr key={web.id} className="fila-web h-11">
+            <tr key={web.id} className="fila-web h-10">
               <th scope="row" className="px-3 font-semibold whitespace-nowrap">
                 <Link to="/webs/$webId" params={{ webId: web.id }} search={{ fuente: undefined }} className="block max-w-32 truncate underline-offset-4 hover:underline xl:max-w-48" title={web.name}>{web.name}</Link>
               </th>
@@ -195,21 +195,21 @@ function BloquesWebs({ webs }: { webs: WebUi[] }) {
             <p className="font-mono text-sm">{web.domain}</p>
             <dl className="mt-3 grid gap-2">
               <div>
-                <dt className="text-xs font-medium tracking-[0.06em] text-tenue uppercase">Módulos</dt>
+                <dt className="text-xs font-medium text-tenue">Módulos</dt>
                 <dd className="mt-1"><ModuleChips modules={web.modules} /></dd>
               </div>
               <div>
-                <dt className="text-xs font-medium tracking-[0.06em] text-tenue uppercase">Última lectura</dt>
+                <dt className="text-xs font-medium text-tenue">Última lectura</dt>
                 <dd className="font-mono text-sm">
                   {web.lastReadAt ? formatearFechaHora(web.lastReadAt) : <span className="font-sans text-tenue">Sin lecturas</span>}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-medium tracking-[0.06em] text-tenue uppercase">Lectura</dt>
+                <dt className="text-xs font-medium text-tenue">Lectura</dt>
                 <dd><Lectura web={web} /></dd>
               </div>
               <div>
-                <dt className="text-xs font-medium tracking-[0.06em] text-tenue uppercase">Cambio</dt>
+                <dt className="text-xs font-medium text-tenue">Cambio</dt>
                 <dd><Estado web={web} /></dd>
               </div>
             </dl>

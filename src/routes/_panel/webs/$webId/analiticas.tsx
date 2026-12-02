@@ -3,8 +3,9 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plug } from "lucide-react";
 import { Desgloses } from "@/components/analiticas/desgloses";
 import { FiltrosAnaliticas } from "@/components/analiticas/filtros";
-import { diaLargo, type SerieLinea } from "@/components/chart-line-data";
+import { diaLargo, hoyEnZona, marcarIncompletos, type SerieLinea } from "@/components/chart-line-data";
 import { ChartLine } from "@/components/chart-line";
+import { colorSerie } from "@/components/escrutinio/barra-escrutado";
 import { ErrorPanel } from "@/components/error-panel";
 import { FreshnessBadge } from "@/components/freshness-badge";
 import { InlineNotice } from "@/components/inline-notice";
@@ -22,7 +23,8 @@ export const Route = createFileRoute("/_panel/webs/$webId/analiticas")({
 });
 
 function aSeries(s: SerieMetricaUi, baseDia: string): SerieLinea[] {
-  const actual: SerieLinea = { id: s.metric, nombre: s.nombre, baseDia, puntos: s.actual };
+  const hoy = hoyEnZona(baseDia);
+  const actual: SerieLinea = { id: s.metric, nombre: s.nombre, baseDia, puntos: marcarIncompletos(s.actual, hoy) };
   return s.anterior ? [actual, { id: `${s.metric}-anterior`, nombre: "Periodo anterior", baseDia, puntos: s.anterior }] : [actual];
 }
 
@@ -76,7 +78,7 @@ function Analiticas() {
       {filtros}
 
       <header>
-        <h2 className="text-xl font-semibold">{nombreFuente}</h2>
+        <h2 className="text-base font-semibold">{nombreFuente}</h2>
         <p className="text-tenue">
           Del <span className="font-mono">{diaLargo(d.desde)}</span> al <span className="font-mono">{diaLargo(d.hasta)}</span>, fechas en <span className="font-mono">Europe/Madrid</span>.
           {c ? <> Esta fuente cuenta el día según <span className="font-mono">{baseDia}</span>.</> : null}
@@ -105,11 +107,11 @@ function Analiticas() {
           {d.comparando ? <p className="text-sm text-tenue">El periodo anterior se dibuja sobre los mismos días relativos del actual.</p> : null}
           <section aria-label="Gráficas" className="grid gap-6 lg:grid-cols-2">
             {d.series.map((s) => (
-              <ChartLine key={s.metric} titulo={s.nombre} series={aSeries(s, baseDia)} anotaciones={d.anotaciones} unidad={s.unidad} altura={200} />
+              <ChartLine key={s.metric} titulo={s.nombre} series={aSeries(s, baseDia)} anotaciones={d.anotaciones} unidad={s.unidad} altura={200} color={colorSerie(c?.source ?? "")} />
             ))}
           </section>
           <section aria-labelledby="titulo-desgloses">
-            <h2 id="titulo-desgloses" className="mb-3 text-xl font-semibold">Desgloses del periodo</h2>
+            <h2 id="titulo-desgloses" className="mb-3 text-base font-semibold">Desgloses del periodo</h2>
             <Desgloses desgloses={d.desgloses} />
           </section>
         </>

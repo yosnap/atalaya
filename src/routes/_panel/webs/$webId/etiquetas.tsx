@@ -25,7 +25,7 @@ function Etiquetas() {
       hijos={(d) => (
         <section aria-labelledby="titulo-etiquetas">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="titulo-etiquetas" className="text-xl font-semibold">Etiquetas</h2>
+            <h2 id="titulo-etiquetas" className="text-base font-semibold">Etiquetas</h2>
             <nav aria-label="Vistas de etiquetas" className="flex">
               <Link to="/webs/$webId/etiquetas" params={{ webId }} search={{ pestana: undefined }} aria-current={pestana === "gtm" ? "page" : undefined} className={enlace}>Google Tag Manager</Link>
               <Link to="/webs/$webId/etiquetas" params={{ webId }} search={{ pestana: "comprobador" }} aria-current={pestana === "comprobador" ? "page" : undefined} className={enlace}>Comprobador de páginas</Link>

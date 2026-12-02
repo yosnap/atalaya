@@ -18,13 +18,15 @@ interface Propiedades {
   unidad?: string;
   /** Alto fijo del lienzo en píxeles. */
   altura?: number;
+  /** Color de la serie principal; por defecto el del texto. */
+  color?: string;
 }
 
 /**
  * Gráfica de líneas con tabla alternativa accesible («Ver como tabla»). Indica la base de día de su fuente y
  * se niega a mezclar series de bases distintas.
  */
-export function ChartLine({ titulo, series, anotaciones = [], unidad, altura = 240 }: Propiedades) {
+export function ChartLine({ titulo, series, anotaciones = [], unidad, altura = 240, color = "var(--texto)" }: Propiedades) {
   const [tabla, setTabla] = useState(false);
   const idTabla = useId();
   const bases = basesDeDia(series);
@@ -53,15 +55,23 @@ export function ChartLine({ titulo, series, anotaciones = [], unidad, altura = 2
       </figcaption>
       <div className="rounded-md border border-linea bg-panel p-2">
         <Suspense fallback={<Skeleton className="w-full" style={{ height: altura }} />}>
-          <Lienzo titulo={titulo} series={series} anotaciones={anotaciones} unidad={unidad} altura={altura} />
+          <Lienzo titulo={titulo} series={series} anotaciones={anotaciones} unidad={unidad} altura={altura} color={color} />
         </Suspense>
       </div>
+      {series.some((s) => s.puntos.some((p) => p.incompleto)) ? (
+        <p className="mt-2 flex items-center gap-2 text-xs text-tenue">
+          <svg width="24" height="8" aria-hidden="true">
+            <line x1="0" y1="4" x2="24" y2="4" stroke={color} strokeWidth="2" strokeDasharray="6 5" />
+          </svg>
+          Línea discontinua: día incompleto
+        </p>
+      ) : null}
       {series.length > 1 ? (
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-tenue" aria-label="Series">
           {series.map((s, i) => (
             <li key={s.id} className="flex items-center gap-2">
               <svg width="24" height="8" aria-hidden="true">
-                <line x1="0" y1="4" x2="24" y2="4" stroke={["var(--texto)", "var(--tenue)", "var(--linea-fuerte)"][i % 3]} strokeWidth="2" strokeDasharray={[undefined, "6 4", "2 3"][i % 3]} />
+                <line x1="0" y1="4" x2="24" y2="4" stroke={i === 0 ? color : ["var(--tenue)", "var(--linea-fuerte)"][(i - 1) % 2]} strokeWidth="2" strokeDasharray={i === 0 ? undefined : "2 3"} />
               </svg>
               {s.nombre}
             </li>
@@ -77,7 +87,7 @@ export function ChartLine({ titulo, series, anotaciones = [], unidad, altura = 2
           <table className="w-full border-collapse text-left">
             <caption className="sr-only">{titulo}: valores por día</caption>
             <thead>
-              <tr className="border-b border-linea-fuerte text-xs tracking-[0.08em] text-tenue uppercase">
+              <tr className="border-b border-linea-fuerte text-xs text-tenue">
                 <th scope="col" className="px-3 py-2 font-medium">Día</th>
                 {series.map((s) => (
                   <th key={s.id} scope="col" className="px-3 py-2 text-right font-medium">{s.nombre}</th>

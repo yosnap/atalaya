@@ -46,7 +46,7 @@ export function ProyectosCrmdev() {
 
   return (
     <section aria-labelledby="t-proyectos-crmdev" className="flex flex-col gap-4">
-      <h2 id="t-proyectos-crmdev" className="text-xl font-semibold">Proyectos de CRMDev</h2>
+      <h2 id="t-proyectos-crmdev" className="text-base font-semibold">Proyectos de CRMDev</h2>
       {posiblesMas ? <InlineNotice nivel="aviso">La lista de CRMDev llega al máximo de 200 resultados: puede haber más proyectos que no aparecen aquí.</InlineNotice> : null}
       {vinculadas.isError ? <InlineNotice nivel="aviso">No se han podido leer las webs vinculadas, así que no se indica cuáles lo están.</InlineNotice> : null}
       {proyectos.length === 0 ? (

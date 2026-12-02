@@ -78,7 +78,7 @@ function NuevaWeb() {
         <ArrowLeft aria-hidden="true" />
         Webs
       </Link>
-      <h1 className="mt-2 text-3xl leading-tight font-semibold">Añadir web</h1>
+      <h1 className="mt-2 text-2xl leading-tight font-semibold">Añadir web</h1>
       <form
         noValidate
         className="mt-6 flex flex-col gap-4"

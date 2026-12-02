@@ -76,7 +76,7 @@ function Alertas() {
           <>
             <section aria-labelledby="titulo-alertas-web">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="titulo-alertas-web" className="text-xl font-semibold">Alertas</h2>
+                <h2 id="titulo-alertas-web" className="text-base font-semibold">Alertas</h2>
                 <nav aria-label="Filtro de alertas" className="flex">
                   <Link to="/webs/$webId/alertas" params={{ webId }} search={{ estado: undefined }} aria-current={estado === "abiertas" ? "page" : undefined} className={filtro}>Abiertas</Link>
                   <Link to="/webs/$webId/alertas" params={{ webId }} search={{ estado: "todas" }} aria-current={estado === "todas" ? "page" : undefined} className={filtro}>Todas</Link>
@@ -119,13 +119,13 @@ function Alertas() {
               )}
             </section>
             <section aria-labelledby="titulo-reglas">
-              <h2 id="titulo-reglas" className="text-xl font-semibold">Reglas</h2>
+              <h2 id="titulo-reglas" className="text-base font-semibold">Reglas</h2>
               <p className="mt-1 text-tenue">Qué vigila Atalaya en cada lectura diaria. Los objetivos se gestionan en su pestaña.</p>
               <ListaReglas siteId={webId} datos={d} />
             </section>
             {d.puedeGestionar && d.moduloActivo ? (
               <section aria-labelledby="titulo-nueva-regla">
-                <h2 id="titulo-nueva-regla" className="mb-3 text-xl font-semibold">Nueva regla</h2>
+                <h2 id="titulo-nueva-regla" className="mb-3 text-base font-semibold">Nueva regla</h2>
                 <FormularioRegla siteId={webId} />
               </section>
             ) : null}

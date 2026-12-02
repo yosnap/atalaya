@@ -43,7 +43,7 @@ function Objetivos() {
         return (
           <>
             <section aria-labelledby="titulo-objetivos">
-              <h2 id="titulo-objetivos" className="text-xl font-semibold">Objetivos</h2>
+              <h2 id="titulo-objetivos" className="text-base font-semibold">Objetivos</h2>
               <p className="mt-1 text-tenue">Una meta de una métrica por día, semana o mes. Si no se cumple, aparece como alerta.</p>
               {d.objetivos.length === 0 ? (
                 <p className="mt-3 text-tenue">Todavía no hay objetivos.</p>
@@ -90,7 +90,7 @@ function Objetivos() {
             </section>
             {puede ? (
               <section aria-labelledby="titulo-nuevo-objetivo">
-                <h2 id="titulo-nuevo-objetivo" className="mb-3 text-xl font-semibold">Nuevo objetivo</h2>
+                <h2 id="titulo-nuevo-objetivo" className="mb-3 text-base font-semibold">Nuevo objetivo</h2>
                 <FormularioObjetivo siteId={webId} />
               </section>
             ) : null}

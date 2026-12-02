@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BellRing, Plug } from "lucide-react";
 import { ErrorPanel } from "@/components/error-panel";
-import { FreshnessBadge } from "@/components/freshness-badge";
+import { ColumnaFuentes } from "@/components/escrutinio/barra-escrutado";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
@@ -35,18 +35,18 @@ function Resumen() {
   const fuentesConKpi = [...new Set(ficha.kpis.map((k) => k.source))];
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       {vinculo.data ? (
-        <p className="text-tenue" data-testid="ficha-crmdev">
+        <p className="text-tenue lg:col-span-2" data-testid="ficha-crmdev">
           CRMDev: <span className="font-medium text-texto">{vinculo.data.projectName ?? vinculo.data.projectId}</span>
           {vinculo.data.clientName ? <> · {vinculo.data.clientName}</> : null}
           {vinculo.data.nameAt ? <>, nombre leído el {formatearFechaHora(vinculo.data.nameAt, "Europe/Madrid")}</> : null}
         </p>
       ) : null}
-      <section aria-labelledby="titulo-kpis">
+      <section aria-labelledby="titulo-kpis" className="lg:col-start-1">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="titulo-kpis" className="text-xl font-semibold">Últimos 30 días</h2>
+            <h2 id="titulo-kpis" className="text-base font-semibold">Últimos 30 días</h2>
             <p className="text-tenue">Del {ficha.desde} al {ficha.hasta}, día completo de cada fuente.</p>
           </div>
           {fuentesConKpi.length > 1 ? (
@@ -70,11 +70,11 @@ function Resumen() {
             </Link>
           </div>
         ) : (
-          <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {kpis.map((k) => (
-              <div key={k.id} className="rounded-md border border-linea bg-panel p-4">
-                <dt className="text-sm text-tenue">{k.nombre} <span className="sr-only">de {ETIQUETA_FUENTE[k.source] ?? k.source}</span></dt>
-                <dd className="mt-1 font-mono text-3xl font-semibold">{numero.format(k.valor)}</dd>
+              <div key={k.id} className="rounded-md border border-linea bg-panel px-3.5 py-3">
+                <dt className="text-xs text-tenue">{k.nombre} <span className="sr-only">de {ETIQUETA_FUENTE[k.source] ?? k.source}</span></dt>
+                <dd className="mt-1 font-mono text-[28px] leading-tight font-medium tracking-tight">{numero.format(k.valor)}</dd>
                 <dd className="text-xs text-tenue">{ETIQUETA_FUENTE[k.source] ?? k.source}, día según {k.baseDia}</dd>
               </div>
             ))}
@@ -82,27 +82,10 @@ function Resumen() {
         )}
       </section>
 
-      <section aria-labelledby="titulo-frescura">
-        <h2 id="titulo-frescura" className="text-xl font-semibold">Estado de las fuentes</h2>
-        {ficha.fuentes.length === 0 ? (
-          <p className="mt-2 text-tenue">Esta web no tiene fuentes conectadas.</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-linea rounded-md border border-linea bg-panel">
-            {ficha.fuentes.map((f) => (
-              <li key={f.connectionId} className="flex flex-wrap items-center justify-between gap-2 p-3">
-                <div>
-                  <p className="font-medium">{ETIQUETA_FUENTE[f.source] ?? f.source}</p>
-                  {f.label ? <p className="font-mono text-sm text-tenue">{f.label}</p> : null}
-                </div>
-                <FreshnessBadge estado={f.estado} ultimoDia={f.ultimoDia} ultimaLecturaOk={f.ultimaLecturaOk} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <ColumnaFuentes fuentes={ficha.fuentes} desde={ficha.desde} hasta={ficha.hasta} className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start" />
 
-      <section aria-labelledby="titulo-alertas">
-        <h2 id="titulo-alertas" className="text-xl font-semibold">Alertas abiertas</h2>
+      <section aria-labelledby="titulo-alertas" className="lg:col-start-1">
+        <h2 id="titulo-alertas" className="text-base font-semibold">Alertas abiertas</h2>
         {ficha.alertas.length === 0 ? (
           <p className="mt-2 text-tenue">No hay alertas abiertas.</p>
         ) : (

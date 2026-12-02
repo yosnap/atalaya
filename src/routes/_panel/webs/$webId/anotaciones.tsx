@@ -36,7 +36,7 @@ function Anotaciones() {
       hijos={(d) => (
         <>
           <section aria-labelledby="titulo-anotaciones">
-            <h2 id="titulo-anotaciones" className="text-xl font-semibold">Anotaciones</h2>
+            <h2 id="titulo-anotaciones" className="text-base font-semibold">Anotaciones</h2>
             <p className="mt-1 text-tenue">Cada anotación marca un día en las gráficas de Analíticas, por ejemplo un cambio en la web o una campaña.</p>
             {d.anotaciones.length === 0 ? (
               <p className="mt-3 text-tenue">Todavía no hay anotaciones.</p>
@@ -67,7 +67,7 @@ function Anotaciones() {
           </section>
           {d.puedeGestionar && d.moduloActivo ? (
             <section aria-labelledby="titulo-nueva-anotacion">
-              <h2 id="titulo-nueva-anotacion" className="mb-3 text-xl font-semibold">Nueva anotación</h2>
+              <h2 id="titulo-nueva-anotacion" className="mb-3 text-base font-semibold">Nueva anotación</h2>
               <FormularioAnotacion siteId={webId} />
             </section>
           ) : null}

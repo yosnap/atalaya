@@ -11,7 +11,7 @@ export function Desgloses({ desgloses }: { desgloses: DesgloseUi[] }) {
           <table className="w-full border-collapse text-left">
             <caption className="px-3 pt-3 pb-1 text-left text-lg font-semibold">{d.etiqueta}</caption>
             <thead>
-              <tr className="border-b border-linea-fuerte text-xs tracking-[0.08em] text-tenue uppercase">
+              <tr className="border-b border-linea-fuerte text-xs text-tenue">
                 <th scope="col" className="px-3 py-2 font-medium">{d.etiqueta}</th>
                 {d.columnas.map((c) => (
                   <th key={c.metric} scope="col" className="px-3 py-2 text-right font-medium">{c.nombre}</th>

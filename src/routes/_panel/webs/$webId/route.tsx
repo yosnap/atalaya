@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_panel/webs/$webId")({
   component: FichaLayout,
 });
 
-const PESTANA = "inline-flex min-h-11 items-center px-3 text-tenue hover:bg-hover hover:text-texto aria-[current=page]:font-semibold aria-[current=page]:text-texto aria-[current=page]:underline aria-[current=page]:underline-offset-8";
+const PESTANA = "-mb-px inline-flex min-h-11 items-center border-b-2 border-transparent px-3 whitespace-nowrap text-tenue hover:bg-hover hover:text-texto aria-[current=page]:border-activo aria-[current=page]:font-semibold aria-[current=page]:text-texto";
 
 function FichaLayout() {
   const { webId } = Route.useParams();
@@ -24,7 +24,7 @@ function FichaLayout() {
       </Link>
       {web ? (
         <div className="mt-2">
-          <h1 className="text-3xl leading-tight font-semibold">{web.name}</h1>
+          <h1 className="text-2xl leading-tight font-semibold">{web.name}</h1>
           <p className="font-mono text-tenue">{web.domain}</p>
         </div>
       ) : consulta.isError ? (

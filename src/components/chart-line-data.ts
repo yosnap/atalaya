@@ -2,6 +2,8 @@ export interface PuntoSerie {
   /** Día `AAAA-MM-DD` en la base de día de la serie. */
   dia: string;
   valor: number | null;
+  /** Día aún en curso en la base de día de la fuente: se dibuja en línea discontinua. */
+  incompleto?: boolean;
 }
 
 export interface SerieLinea {
@@ -54,4 +56,43 @@ export function formatearValor(valor: number | null | undefined, unidad?: string
   if (valor === null || valor === undefined) return "Sin dato";
   const texto = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 }).format(valor);
   return unidad ? `${texto} ${unidad}` : texto;
+}
+
+/** Día de hoy (`AAAA-MM-DD`) en la zona de la fuente; es el día que todavía no está completo. */
+export function hoyEnZona(zona: string, ahora: Date = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat("sv-SE", { timeZone: zona, year: "numeric", month: "2-digit", day: "2-digit" }).format(ahora);
+  } catch {
+    return ahora.toISOString().slice(0, 10);
+  }
+}
+
+/** Marca como incompletos los puntos del día en curso o posteriores. */
+export function marcarIncompletos(puntos: PuntoSerie[], hoy: string): PuntoSerie[] {
+  return puntos.map((p) => (p.dia >= hoy ? { ...p, incompleto: true } : p));
+}
+
+/** Sufijo de la clave que lleva el tramo discontinuo de una serie. */
+export const SUFIJO_PARCIAL = "~parcial";
+
+/**
+ * Une las series y separa cada una en tramo completo y tramo incompleto. El tramo incompleto arranca en el
+ * último día completo para que la línea no se corte.
+ */
+export function unirSeriesConParciales(series: SerieLinea[]): FilaGrafica[] {
+  const filas = unirSeries(series);
+  const incompletos = new Map(series.map((s) => [s.id, new Set(s.puntos.filter((p) => p.incompleto).map((p) => p.dia))]));
+  return filas.map((fila, i) => {
+    const salida: FilaGrafica = { ...fila };
+    for (const serie of series) {
+      const marcados = incompletos.get(serie.id);
+      if (!marcados || marcados.size === 0) continue;
+      const valor = fila[serie.id] ?? null;
+      const siguiente = filas[i + 1]?.dia;
+      const esParcial = marcados.has(fila.dia);
+      salida[serie.id] = esParcial ? null : valor;
+      salida[`${serie.id}${SUFIJO_PARCIAL}`] = esParcial || (siguiente !== undefined && marcados.has(siguiente)) ? valor : null;
+    }
+    return salida;
+  });
 }
