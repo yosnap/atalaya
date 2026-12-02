@@ -12,7 +12,7 @@ export const connectionSourceSchema = z.enum(CONNECTION_SOURCES, {
  * Tareas diarias que no leen métricas por día (comprobación de etiquetas, auditoría de GTM): comparten el
  * registro `sync_job` y las solicitudes a demanda con las fuentes, pero no pasan por un lector.
  */
-export const TASK_SOURCES = ["etiquetas", "auditoria_gtm", "seo_posiciones", "seo_auditoria", "crux"] as const;
+export const TASK_SOURCES = ["etiquetas", "auditoria_gtm", "seo_posiciones", "seo_auditoria", "crux", "tipos_cambio"] as const;
 export type TaskSource = (typeof TASK_SOURCES)[number];
 export const SYNC_SOURCES = [...CONNECTION_SOURCES, ...TASK_SOURCES] as const;
 export const syncSourceSchema = z.enum(SYNC_SOURCES, { error: `La fuente debe ser una de: ${SYNC_SOURCES.join(", ")}` });

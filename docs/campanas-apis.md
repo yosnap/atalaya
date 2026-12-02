@@ -40,3 +40,9 @@ Consulta del 02/12/2026. Lo que no se pudo confirmar en la documentación oficia
 - Fuente: https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml (tipos de referencia diarios, unidades de moneda por 1 EUR, publicados los días laborables hacia las 16:00 CET). No requiere credenciales.
 - Para pasar un importe a EUR se divide entre el tipo del día. Sin tipo de ese día (fin de semana, festivo, moneda no publicada) la cifra queda `sin_convertir`: no se inventa ni se arrastra el tipo anterior.
 - Se guarda siempre el importe original y su moneda; la conversión es un conector más tras el interruptor del módulo `campanas` y escribe con `ON CONFLICT DO NOTHING`.
+- Tarea diaria `tipos_cambio`: una por espacio y día, solo si `campanas` está activo y alguna web tiene una cuenta de anuncios activa con moneda distinta de EUR. Pasa por `sync_job` con su bloqueo y reintentos; repetirla no duplica filas.
+
+## Puntos abiertos
+
+- Meta: la lectura se aplaza (error transitorio) cuando el uso de cuota supera el 75 % y falla por cuota agotada al pasar del 100 % o si la cabecera indica tiempo de espera.
+- TikTok: no hay campo de valor de conversiones verificado, así que no se guarda `valor_conversiones`. El ejemplo del informe no está contrastado en el portal; el código de permiso 40001, el rango máximo y el tamaño de página son provisionales.

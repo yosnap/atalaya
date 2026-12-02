@@ -6,8 +6,8 @@ import { adsDayBasis, type AdPlatform } from "../../../shared/campaigns";
 const PROVEEDOR = { google_ads: "google", meta_ads: "meta", tiktok_ads: "tiktok" } as const;
 
 /** Espacio con una web, el módulo de campañas activo y una cuenta publicitaria ligada con su conexión. */
-export async function seedAdsSite(platform: AdPlatform, opciones: { externalId: string; currency?: string; timeZone?: string; modulo?: boolean; loginCustomerId?: string }) {
-  const s = await seedSpaceWithSite();
+export async function seedAdsSite(platform: AdPlatform, opciones: { externalId: string; currency?: string; timeZone?: string; modulo?: boolean; loginCustomerId?: string; sobre?: Awaited<ReturnType<typeof seedSpaceWithSite>> }) {
+  const s = opciones.sobre ?? (await seedSpaceWithSite());
   if (opciones.modulo !== false) {
     await s.data.modules.setForWorkspace("campanas", true);
     await s.data.modules.setForSite(s.site.id, "campanas", true);
