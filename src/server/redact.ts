@@ -7,11 +7,14 @@ const PATRON_CLAVE_API = /atl_[A-Za-z0-9_-]+/g;
 /**
  * Formatos de token de las plataformas de lectura: `Bearer ...`, access token de Google (`ya29.`),
  * refresh token de Google (`1//`), secreto de cliente OAuth de Google (`GOCSPX-`), JWT (token de
- * Clarity) y token de Cloudflare (prefijos `cfut_`, `cfat_`, `cfk_`, o 40 caracteres tras la
+ * Clarity), credencial `Basic` (DataForSEO), clave de API pública de Google (`AIza...` o `key=` en la URL) y token de Cloudflare (prefijos `cfut_`, `cfat_`, `cfk_`, o 40 caracteres tras la
  * palabra `token`).
  */
 const PATRONES_TOKEN: RegExp[] = [
   /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi,
+  /\bBasic\s+[A-Za-z0-9+/]{16,}={0,2}/g,
+  /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/g,
+  /(?<=[?&]key=)[^&\s"'#]+/gi,
   /\bya29\.[A-Za-z0-9._-]+/g,
   /(?<![A-Za-z0-9])1\/\/[A-Za-z0-9._-]{20,}/g,
   /\bGOCSPX-[A-Za-z0-9_-]+/g,

@@ -8,7 +8,7 @@ Decisiones: **portar** (copia con cambios mínimos), **adaptar** (reescritura pr
 
 | Pieza | Fichero de origen | Licencia | Decisión | Motivo |
 |---|---|---|---|---|
-| Sobre de facturación de DataForSEO (coste y estado por tarea) | `src/server/lib/dataforseo/envelope.ts` | MIT | adaptar | Atalaya necesita el `cost` real y el `status_code` por tarea para el libro de costes; se reescribe sin la capa de errores de open-seo |
+| Sobre de facturación de DataForSEO (coste y estado por tarea) | `src/server/lib/dataforseo/envelope.ts` | MIT | referencia | Se leyó para saber qué validar (coste y `status_code` por tarea); `src/server/sources/dataforseo/envelope.ts` está escrito de cero con los códigos de la documentación oficial y no copia código, así que no figura como fichero derivado |
 | Catálogo de comprobaciones de auditoría | `src/server/lib/audit/issues/*`, `src/shared/audit-issues.ts` | MIT | adaptar (más adelante) | Se usará como referencia para el catálogo cerrado con textos propios en español |
 | Estimación de coste por llamada | `src/server/lib/dataforseo/pricing.ts` | MIT | descartar | Depende de su sistema de créditos; Atalaya usa precios propios comprobados en la documentación oficial |
 | Comprobación de posiciones | `src/server/workflows/rankCheckPaths.ts`, `src/server/lib/dataforseo/serp.ts` | MIT | descartar | Usan cola de tareas y flujos de Workers; Atalaya lee en modo directo |

@@ -13,6 +13,9 @@ const HOSTS_REALES = [
   "openidconnect.googleapis.com",
   "api.cloudflare.com",
   "www.clarity.ms",
+  "chromeuxreport.googleapis.com",
+  "pagespeedonline.googleapis.com",
+  "api.dataforseo.com",
 ];
 const scope = { workspaceId: "e1" };
 
