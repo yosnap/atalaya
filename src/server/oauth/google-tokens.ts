@@ -53,9 +53,13 @@ export function createGoogleTokenManager(deps: GoogleTokenDeps) {
   const log = () => deps.logger ?? getLogger();
   const cache = new Map<string, { token: string; expiraEn: number }>();
   const enCurso = new Map<string, Promise<string>>();
+  // Cuenta cuántas veces se ha olvidado una cuenta: una renovación que empezó antes no vuelve a dejar su token en la caché.
+  const olvidos = new Map<string, number>();
   const requester = createGuardedRequester({ db: deps.db, module: "analiticas", transport: withReadAllowlist(deps.transport) });
 
   async function renovar(workspaceId: string, accountId: string): Promise<string> {
+    const claveCuenta = `${workspaceId}:${accountId}`;
+    const olvidosAlEmpezar = olvidos.get(claveCuenta) ?? 0;
     const data = deps.getData(workspaceId);
     const cuenta = await data.providerAccounts.get(accountId);
     if (!cuenta || cuenta.provider !== "google" || cuenta.status !== "activa" || !cuenta.enabled) {
@@ -87,7 +91,7 @@ export function createGoogleTokenManager(deps: GoogleTokenDeps) {
       }
       throw resultado.error;
     }
-    cache.set(`${workspaceId}:${accountId}`, { token: resultado.token.access_token, expiraEn: reloj() + resultado.token.expires_in * 1000 });
+    if ((olvidos.get(claveCuenta) ?? 0) === olvidosAlEmpezar) cache.set(claveCuenta, { token: resultado.token.access_token, expiraEn: reloj() + resultado.token.expires_in * 1000 });
     return resultado.token.access_token;
   }
 
@@ -122,7 +126,9 @@ export function createGoogleTokenManager(deps: GoogleTokenDeps) {
       return `Bearer ${await promesa}`;
     },
     forget(workspaceId: string, accountId: string): void {
-      cache.delete(`${workspaceId}:${accountId}`);
+      const clave = `${workspaceId}:${accountId}`;
+      olvidos.set(clave, (olvidos.get(clave) ?? 0) + 1);
+      cache.delete(clave);
     },
   };
 }
