@@ -172,7 +172,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: dos regeneraciones concurrentes dejan un solo enlace activo; el anterior y sus sesiones dejan de valer; caducidad al segundo exacto.
 - Riesgo: medio. Rollback: `git revert`.
 
-## 8. Composición del informe por secciones
+## 8. Composición del informe por secciones (hecho)
 
 - Ficheros: `src/server/reports/compose.ts`, `src/server/reports/sections/{analiticas,seo,campanas,estado-tecnico}.ts` y pruebas.
 - Pasos: cada sección reutiliza los repositorios de su fase (métricas, SEO, campañas con conversión a EUR, comprobación de etiquetas y estado técnico = comprobación de etiquetas, auditoría de GTM y Core Web Vitals; los problemas SEO van en la sección SEO); módulo apagado = sección omitida; cada sección lleva `actualizadoEl` y estado de frescura (`src/server/sync/freshness.ts`). Salida con un esquema Zod de vista pública sin ids internos, sin `workspace_id` y sin nombres de cuentas de Atalaya.
