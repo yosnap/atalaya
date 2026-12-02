@@ -45,6 +45,24 @@ describe("reglas incorporadas", () => {
   });
 });
 
+describe("aislamiento de reglas", () => {
+  it("una regla que falla no impide evaluar las siguientes y el informe lo recoge", async () => {
+    const s = await seed();
+    await s.metricas("ga4", "sesiones", { "2026-12-09": 500 });
+    const mala = await s.data.alerts.rules.create({ kind: "umbral", siteId: s.site.id, source: "ga4", metric: "sesiones", operator: "mayor", threshold: 100 });
+    const buena = await s.data.alerts.rules.create({ kind: "umbral", siteId: s.site.id, source: "ga4", metric: "sesiones", operator: "mayor", threshold: 200 });
+    const real = s.worker.alerts.events.apply.bind(s.worker.alerts.events);
+    const datos = {
+      ...s.worker,
+      alerts: { ...s.worker.alerts, events: { ...s.worker.alerts.events, apply: (id: string, entrada: Parameters<typeof real>[1]) => (id === mala.id ? Promise.reject(new Error("valores no válidos")) : real(id, entrada)) } },
+    } as WorkspaceData;
+    const informe = await evaluateSiteAlerts(datos, s.site.id, AHORA);
+    expect(informe.find((r) => r.ruleId === mala.id)).toMatchObject({ status: "error", reason: "error_evaluacion" });
+    expect(informe.find((r) => r.ruleId === buena.id)?.status).toBe("cumple");
+    expect((await s.eventos()).some((e) => e.ruleId === buena.id)).toBe(true);
+  });
+});
+
 describe("umbral", () => {
   it.each([
     ["mayor", 100, false],
@@ -181,6 +199,18 @@ describe("objetivos por periodo", () => {
     await s.data.alerts.goals.setState(objetivo.id, "archivado");
     expect((await s.data.alerts.rules.list(s.site.id)).some((r) => r.kind === "meta")).toBe(false);
     expect(await s.data.alerts.goals.list(s.site.id)).toEqual([]);
+  });
+
+  it("una regla de objetivo archivado no se reactiva sola y reactivar el objetivo respeta la pausa", async () => {
+    const s = await seed();
+    const objetivo = await s.data.alerts.goals.create({ siteId: s.site.id, source: "ga4", metric: "sesiones", aggregation: "media", period: "dia", direction: "minimo", target: 1 });
+    const regla = (await s.data.alerts.rules.list(s.site.id)).find((r) => r.kind === "meta")!;
+    await s.data.alerts.rules.setState(regla.id, "pausada");
+    await s.data.alerts.goals.setState(objetivo.id, "activo");
+    expect((await s.data.alerts.rules.get(regla.id))?.state).toBe("pausada");
+    await s.data.alerts.goals.setState(objetivo.id, "archivado");
+    await expect(s.data.alerts.rules.setState(regla.id, "activa")).rejects.toThrow(/objetivo archivado/);
+    expect((await s.data.alerts.rules.get(regla.id))?.state).toBe("archivada");
   });
 });
 

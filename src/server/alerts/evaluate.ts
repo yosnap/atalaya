@@ -3,6 +3,7 @@ import type { WorkspaceData } from "../db";
 import type { AlertValues, RuleOutcome } from "../../shared/alert-schema";
 import { addDays, dayInZone } from "../../shared/sync-schema";
 import { getSiteFreshness } from "../sync/freshness";
+import { getLogger } from "../logger";
 
 /**
  * Evaluación de reglas de alerta. Solo lee la base de datos: no hace ninguna petición a la red. Los
@@ -145,7 +146,7 @@ export async function evaluateRule(data: WorkspaceData, regla: AlertRule, objeti
 export interface RuleReport {
   ruleId: string;
   kind: string;
-  status: RuleOutcome["status"];
+  status: RuleOutcome["status"] | "error";
   /** Motivo cuando no se pudo evaluar (ventana vacía, módulo apagado, sin conexión). */
   reason?: string;
   applied?: string;
@@ -161,12 +162,17 @@ export async function evaluateSiteAlerts(data: WorkspaceData, siteId: string, no
   const porId = new Map(objetivos.map((o) => [o.id, o]));
   const informe: RuleReport[] = [];
   for (const regla of reglas.filter((r) => r.state === "activa")) {
-    const resultado = await evaluateRule(data, regla, porId, now);
-    if (!("reason" in resultado)) {
-      const applied = await data.alerts.events.apply(regla.id, { cumple: resultado.status === "cumple", period: resultado.period, code: resultado.code, values: resultado.values });
-      informe.push({ ruleId: regla.id, kind: regla.kind, status: resultado.status, applied });
-    } else {
-      informe.push({ ruleId: regla.id, kind: regla.kind, status: resultado.status, reason: resultado.reason });
+    try {
+      const resultado = await evaluateRule(data, regla, porId, now);
+      if (!("reason" in resultado)) {
+        const applied = await data.alerts.events.apply(regla.id, { cumple: resultado.status === "cumple", period: resultado.period, code: resultado.code, values: resultado.values });
+        informe.push({ ruleId: regla.id, kind: regla.kind, status: resultado.status, applied });
+      } else {
+        informe.push({ ruleId: regla.id, kind: regla.kind, status: resultado.status, reason: resultado.reason });
+      }
+    } catch (error) {
+      getLogger().error({ evento: "alertas.regla_fallida", ruleId: regla.id, siteId, kind: regla.kind, err: error }, "No se pudo evaluar una regla de alertas");
+      informe.push({ ruleId: regla.id, kind: regla.kind, status: "error", reason: "error_evaluacion" });
     }
   }
   return informe;
