@@ -123,7 +123,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 | 22 | Resumen por IA | 8 |
 | 23 | Verificación real y cierre | todos y P1 a P3 |
 
-## 1. Comprobación de Resend y de la herramienta de contacto de CRMDev
+## 1. Comprobación de Resend y de la herramienta de contacto de CRMDev (hecho)
 
 - Objetivo: fijar con evidencia la API de envío y la fuente del correo del contacto.
 - Ficheros: `docs/informes-correo.md` (nuevo), `fixtures/informes/resend/`, `fixtures/informes/crmdev/`.

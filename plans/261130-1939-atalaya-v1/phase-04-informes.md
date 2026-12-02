@@ -6,7 +6,7 @@
 |---|---|
 | Versión | 0.5.0 (se sube al final de la rama, antes de integrar en `develop`) |
 | Rama | `feat/0.5.0-informes` |
-| Estado | ⚪ Pendiente (plan validado con red team; decisiones resueltas) |
+| Estado | 🟡 En curso (tramo 1 hecho) |
 | Inicio | — |
 | Fin | — |
 | Commits | — |

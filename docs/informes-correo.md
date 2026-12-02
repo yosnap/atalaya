@@ -1,0 +1,22 @@
+# Informes: correo, contacto del cliente y resumen por IA
+
+Evidencia fijada el 02/12/2026 con la documentación vigente (context7: `/websites/resend`, `/websites/platform_claude_en`).
+
+## Resend (envío)
+
+- Endpoint: `POST https://api.resend.com/emails`, cabecera `Authorization: Bearer <clave>`, cuerpo JSON `{from, to, subject, text, html}`. Éxito: `200` con `{ "id": "<id del mensaje>" }`.
+- `Idempotency-Key`: cabecera opcional, máximo 256 caracteres, vigente 24 horas. Un reintento con la misma clave devuelve la primera respuesta correcta con la cabecera `idempotent-replayed: true`. Una petición fallida no se almacena (se puede reintentar con la misma clave). Misma clave con otro cuerpo, o mientras la primera sigue en curso: `409` (`invalid_idempotent_request`).
+- Errores: 400 y 422 corregir y no reintentar; 401 y 403 clave o dominio, no reintentar; 409 conflicto de idempotencia; 429 y 500 reintentar con espera exponencial.
+- Límite por defecto: 10 peticiones por segundo.
+- Consecuencia de diseño: la ventana de 24 horas justifica pasar a `incierto` una fila en `enviando` más de 23 horas.
+
+## Contacto del cliente en CRMDev
+
+- Hoy Atalaya solo usa `list_clients` y `list_projects` (`src/server/connectors/crmdev/read-tools.ts`), que no devuelven contactos.
+- No se ha podido listar el catálogo de herramientas del MCP de CRMDev desde el entorno de desarrollo (sin acceso a la instancia real): **P2 sigue abierto**. Hasta que exista la herramienta de contacto, el tramo de lectura de contacto se construye con una fixture (`fixtures/informes/crmdev/`) cuyo nombre de herramienta y forma son una suposición (`get_client_contact`, `{ clientId }` y `{ contacts: [{ email, primary }] }`) y se ajustan al confirmar CRMDev.
+- El correo no se guarda nunca: se lee al enviar y al pedir código, y solo se persiste su huella HMAC.
+
+## Anthropic (resumen por IA)
+
+- Modelo por defecto verificado: `claude-sonnet-5-5` (Claude Sonnet 5.5, ID de la API sin sufijo de fecha). Fuentes: https://platform.claude.com/docs/en/models/sonnet-5-5/overview y la lista de IDs recomendados de la guía de la API. Consultado el 02/12/2026.
+- Se mantiene en la constante configurable `AI_MODEL`.
