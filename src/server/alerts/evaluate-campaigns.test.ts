@@ -169,6 +169,15 @@ describe("token por caducar", () => {
     expect(eventos[0]!.values).toMatchObject({ diasRestantes: 4 });
   });
 
+  it("con el módulo de campañas apagado no se evalúa ni se avisa", async () => {
+    const s = await seed();
+    await s.data.providerAccounts.setTokenExpiry(s.proveedor.id, new Date("2026-12-15T00:00:00Z"));
+    await s.data.modules.setForWorkspace("campanas", false);
+    const r = await informe(s);
+    expect(r.find((x) => x.kind === "token_por_caducar")).toMatchObject({ status: "modulo_apagado", reason: "modulo_apagado" });
+    expect((await s.data.alerts.events.list(s.site.id)).filter((e) => e.code === "token_por_caducar")).toHaveLength(0);
+  });
+
   it("sin caducidad conocida no se evalúa", async () => {
     const s = await seed();
     const r = await informe(s);

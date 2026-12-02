@@ -60,6 +60,7 @@ export async function evaluateCampaignThreshold(data: WorkspaceData, regla: Aler
 
 /** Regla incorporada: el token de la cuenta caduca en `TOKEN_EXPIRY_WARNING_DAYS` días o menos (o ya caducó). */
 export async function evaluateTokenExpiry(data: WorkspaceData, regla: AlertRule, now: Date): Promise<RuleOutcome> {
+  if (!(await data.modules.isActive("campanas", regla.siteId))) return { status: "modulo_apagado", reason: "modulo_apagado" };
   const cuenta = await accountOf(data, regla);
   if (!cuenta) return { status: "sin_conexion", reason: "sin_cuenta" };
   const proveedor = await data.providerAccounts.get(cuenta.providerAccountId);

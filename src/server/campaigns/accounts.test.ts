@@ -102,6 +102,16 @@ describe("vínculo de una cuenta publicitaria con una web", () => {
     expect(pendientes[0]).toMatchObject({ source: "meta_ads", kind: "relleno", rangeFrom: "2026-11-02", rangeTo: "2026-12-01" });
   });
 
+  it("volver a vincular la misma cuenta no duplica la conexión ni el relleno pendiente", async () => {
+    const s = await montar();
+    const [cuenta] = await discoverAdAccounts(s.deps, { workspaceId: s.workspaceId, platform: "meta_ads", providerAccountId: s.meta.id });
+    const web = await s.data.sites.create({ name: "Web", domain: uniqueDomain() });
+    await linkAdAccount(s.deps, { workspaceId: s.workspaceId, siteId: web.id, adAccountId: cuenta!.id });
+    await linkAdAccount(s.deps, { workspaceId: s.workspaceId, siteId: web.id, adAccountId: cuenta!.id });
+    expect(await s.data.connections.list(web.id)).toHaveLength(1);
+    expect(await s.data.syncRequests.listPending()).toHaveLength(1);
+  });
+
   it("una cuenta solo va a una web y una web solo tiene una cuenta por plataforma", async () => {
     const s = await montar();
     const [cuenta] = await discoverAdAccounts(s.deps, { workspaceId: s.workspaceId, platform: "meta_ads", providerAccountId: s.meta.id });
