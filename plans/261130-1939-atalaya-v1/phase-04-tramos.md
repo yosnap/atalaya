@@ -249,7 +249,7 @@ El `DELETE` de códigos y sesiones solo purga filas caducadas hace más de 7 dí
 - Pruebas: axe y teclado; móvil 44 px; `prefers-reduced-motion`.
 - Riesgo: medio. Rollback: `git revert`.
 
-## 19. Pruebas de seguridad y e2e
+## 19. Pruebas de seguridad y e2e (hecho)
 
 - Ficheros: `e2e/informes.spec.ts`, `src/server/reports/security.test.ts`.
 - Pasos: recorrido completo con dobles de Resend y CRMDev; fuerza bruta del código; enumeración (respuestas idénticas); fugas (token, código, cookie, clave y correo ausentes de logs, respuestas de API y MCP); módulos y conectores apagados sin peticiones; Referer.

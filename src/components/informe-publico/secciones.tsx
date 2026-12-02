@@ -42,10 +42,10 @@ function Contenido({ s }: { s: ReportSectionView }) {
       <>
         {s.fuentes.map((f) => (
           <div key={f.fuente} className="flex flex-col gap-2">
-            <h4 className="flex flex-wrap items-center gap-x-3 font-medium">
+            <h3 className="flex flex-wrap items-center gap-x-3 font-medium">
               {f.fuente}
               <FreshnessBadge estado={f.frescura.estado} ultimoDia={f.frescura.ultimoDia} />
-            </h4>
+            </h3>
             <Tabla titulo={`Métricas de ${f.fuente}`} columnas={["Métrica", "Periodo", "Periodo anterior", "Variación"]} filas={f.metricas.map((m) => [m.nombre, formatearValor(m.valor, m.unidad ?? undefined), m.anterior === null ? "Sin dato" : formatearValor(m.anterior, m.unidad ?? undefined), variacion(m.valor, m.anterior)])} />
           </div>
         ))}
@@ -85,7 +85,7 @@ export function SeccionInforme({ seccion }: { seccion: ReportSectionView }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3 rounded-md border border-linea bg-panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h3 id={id} className="text-base font-semibold">{REPORT_SECTION_LABELS[seccion.seccion]}</h3>
+        <h2 id={id} className="text-base font-semibold">{REPORT_SECTION_LABELS[seccion.seccion]}</h2>
         <FreshnessBadge estado={seccion.frescura.estado} ultimoDia={seccion.frescura.ultimoDia} ultimaLecturaOk={seccion.actualizadoEl} />
       </div>
       <Contenido s={seccion} />
