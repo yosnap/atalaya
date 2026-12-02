@@ -1,5 +1,6 @@
 import { externo } from "../../shared/campaigns-api-schema";
-import type { campaignAccounts, campaignsOverview, CampaignLine } from "../campaigns/read-model";
+import type { campaignAccounts, campaignAlerts, campaignsOverview, CampaignLine } from "../campaigns/read-model";
+import { serializeEvent, serializeRule } from "./analytics-serializers";
 import type { Ga4Cross } from "../campaigns/ga4-cross";
 
 /**
@@ -48,4 +49,9 @@ export const serializeAccount = (a: Awaited<ReturnType<typeof campaignAccounts>>
   checkedAt: a.checkedAt,
   connection: a.connection,
   ...externo({ displayName: a.displayName }),
+});
+
+export const serializeAlertsView = (a: Awaited<ReturnType<typeof campaignAlerts>>) => ({
+  rules: a.rules.map(serializeRule),
+  events: a.events.map(serializeEvent),
 });

@@ -2,8 +2,7 @@ import { CAMPAIGNS_MODULE_OFF_WARNING, campaignRangeQuerySchema, campaignsQueryS
 import type { Site } from "../db/repositories/sites";
 import { campaignAccounts, campaignAlerts, campaignDetail, campaignsGa4Cross, campaignsOverview } from "../campaigns/read-model";
 import { ApiError } from "../http/api-error";
-import { serializeAccount, serializeGa4Cross, serializeOverview } from "./campaigns-serializers";
-import { serializeEvent, serializeRule } from "./analytics-serializers";
+import { serializeAccount, serializeAlertsView, serializeGa4Cross, serializeOverview } from "./campaigns-serializers";
 import { parse, queryOf, requireSite } from "./route-kit";
 import type { ApiRoute, RouteContext } from "./routes";
 
@@ -45,8 +44,7 @@ export const CAMPAIGN_ROUTES: readonly ApiRoute[] = [
     accounts: (await campaignAccounts(c.data, web.id)).map(serializeAccount),
   })),
   readRoute("/sites/:id/campanas/alertas", "Reglas y eventos de alertas de campañas y de caducidad de token.", null, async (c, web) => {
-    const a = await campaignAlerts(c.data, web.id);
-    return { rules: a.rules.map(serializeRule), events: a.events.map(serializeEvent) };
+    return serializeAlertsView(await campaignAlerts(c.data, web.id));
   }),
   readRoute("/sites/:id/campanas/:plataforma", "Campañas de una plataforma (google_ads, meta_ads, tiktok_ads) en un rango.", null, async (c, web) => {
     const plataforma = parse(platformParamSchema, c.params.plataforma, "plataforma");
