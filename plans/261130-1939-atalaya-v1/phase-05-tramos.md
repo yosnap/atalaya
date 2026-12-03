@@ -6,10 +6,10 @@
 |---|---|
 | Versión | **0.7.0** (ver «Orden de versiones»: el asistente se publica antes como 0.6.0) |
 | Rama | `feat/0.7.0-escrituras-confirmacion`, desde `develop` con el asistente ya integrado |
-| Estado | 🟡 En curso: tramos 1 a 6 hechos (los tres conectores, con dobles) |
+| Estado | 🟡 En curso: tramos 1 a 7 hechos (cableado y bandeja); falta la API de preview y el cierre |
 | Inicio | — |
 | Fin | — |
-| Commits | `9976d72` (1 y 2), `fa728d3` (3), `01361bc` (4), `HEAD` (5 y 6) |
+| Commits | `9976d72` (1 y 2), `fa728d3` (3), `01361bc` (4), `60ebc15` (5 y 6), `HEAD` (7) |
 | Informes | [Red team del plan](../reports/261203-0630-red-team-plan-fase-5.md) |
 | Pendiente | Bloqueantes de plataforma (tabla siguiente). Aprobaciones de Meta y de los alcances nuevos de Google, que tardan semanas. |
 
@@ -65,7 +65,7 @@ salta ninguna versión y cada tag corresponde a un árbol coherente.
 | 4 | Conector de escritura de Google Ads (pausar, reactivar, presupuesto propio) — **hecho con dobles** | 3 |
 | 5 | Conector de escritura de Meta — **hecho con dobles** | 3 |
 | 6 | Conector de escritura de GTM: publicar una versión — **hecho con dobles** | 3 |
-| 7 | Interfaz: bandeja de pendientes y confirmación con el cambio exacto | 4, 5, 6 |
+| 7 | Cableado real y bandeja de pendientes — **hecho** (falta la interfaz de GTM) | 4, 5, 6 |
 | 8 | API de preview y MCP | 3 |
 | 9 | Pruebas de seguridad, e2e, verificación real y cierre | 1 a 8 |
 
@@ -171,8 +171,12 @@ Los tres están escritos y probados con dobles, con los nombres reales de cada A
 | Meta | `GET` del nodo con `effective_status` y `daily_budget` | `POST` al nodo con `status` o `daily_budget` | Relee `effective_status` |
 | GTM | Versión pedida y versión viva, con sus etiquetas y activadores | `versions/{id}:publish` | Relee `versions:live` |
 
-Falta **conectarlos** a la resolución real de cuentas y credenciales (tramo 7, al montar el servicio en la web y la API) y
-la **verificación con datos reales**, que depende de las aprobaciones de plataforma.
+Ya están **conectados** al camino real (`writes/runtime.ts`): busca la conexión activa de la plataforma en la web, carga
+el contexto de la cuenta y resuelve la credencial con el mismo `AdsAuth` y el mismo gestor de tokens de Google que las
+lecturas. Si falta la conexión, la cuenta o la credencial, no se llega a la red y el cambio se cierra como `fallida`.
+
+La **verificación con datos reales** sigue pendiente de las aprobaciones de plataforma. GTM no tiene todavía su pantalla:
+su acción existe y está probada, pero solo se puede usar desde el servicio.
 
 ## Riesgos
 

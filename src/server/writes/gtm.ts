@@ -13,7 +13,7 @@ export interface ContextoGtm {
 }
 
 export interface GtmWriteDeps {
-  contexto: (siteId: string) => Promise<ContextoGtm>;
+  contexto: (workspaceId: string, siteId: string) => Promise<ContextoGtm>;
   /** `Authorization` vigente para la cuenta de Google del espacio. */
   autorizacion: (contexto: ContextoGtm, workspaceId: string) => Promise<string>;
   transport: ConnectorTransport;
@@ -30,7 +30,7 @@ const GTM_BASE = "https://tagmanager.googleapis.com/tagmanager/v2";
  */
 export function accionesGtm(deps: GtmWriteDeps): RegistroEscrituras {
   const leer = async (workspaceId: string, siteId: string, url: string): Promise<Record<string, unknown>> => {
-    const contexto = await deps.contexto(siteId);
+    const contexto = await deps.contexto(workspaceId, siteId);
     const requester = createGuardedRequester({
       transport: withReadAllowlist(deps.transport),
       isActive: deps.isActive,
@@ -51,7 +51,7 @@ export function accionesGtm(deps: GtmWriteDeps): RegistroEscrituras {
     action: "publicar_version",
     module: "analiticas",
     async previsualizar({ workspaceId, siteId, target }) {
-      const contexto = await deps.contexto(siteId);
+      const contexto = await deps.contexto(workspaceId, siteId);
       const version = await leer(workspaceId, siteId, `${GTM_BASE}/${contexto.contenedor}/versions/${encodeURIComponent(target)}`);
       const viva = await leer(workspaceId, siteId, `${GTM_BASE}/${contexto.contenedor}/versions:live`);
       if (!version.containerVersionId) throw new WriteDefinitivelyFailedError("version_no_encontrada");
@@ -69,7 +69,7 @@ export function accionesGtm(deps: GtmWriteDeps): RegistroEscrituras {
       };
     },
     async escribir({ workspaceId, siteId, target, permit }) {
-      const contexto = await deps.contexto(siteId);
+      const contexto = await deps.contexto(workspaceId, siteId);
       const autorizacion = await deps.autorizacion(contexto, workspaceId);
       // El permiso de escritura lo exige la lista cerrada; la credencial la añade el requester, como en lectura.
       const escribir = createGuardedRequester({
@@ -81,7 +81,7 @@ export function accionesGtm(deps: GtmWriteDeps): RegistroEscrituras {
       await escribir({ workspaceId, siteId }, { url: `${GTM_BASE}/${contexto.contenedor}/versions/${encodeURIComponent(target)}:publish`, method: "POST", body: "{}", writePermit: permit });
     },
     async verificar({ workspaceId, siteId, despues }) {
-      const contexto = await deps.contexto(siteId);
+      const contexto = await deps.contexto(workspaceId, siteId);
       const viva = await leer(workspaceId, siteId, `${GTM_BASE}/${contexto.contenedor}/versions:live`);
       const observado = { versionEnVivo: String(viva.containerVersionId ?? "") || null, nombreEnVivo: String(viva.name ?? "") };
       return { coincide: observado.versionEnVivo === despues.version, observado };

@@ -19,9 +19,9 @@ export interface ContextoGoogleAds {
 
 export interface GoogleAdsWriteDeps {
   /** Contexto de la web: cuenta ligada, credencial y conexión. */
-  contexto: (siteId: string) => Promise<ContextoGoogleAds>;
+  contexto: (workspaceId: string, siteId: string) => Promise<ContextoGoogleAds>;
   /** Credencial vigente para esa cuenta. */
-  credenciales: (contexto: ContextoGoogleAds) => Promise<AdsCredentials>;
+  credenciales: (workspaceId: string, contexto: ContextoGoogleAds) => Promise<AdsCredentials>;
   transport: ConnectorTransport;
   /** Cerrojo del módulo `campanas` para esta web. Lo pone quien monta el servicio. */
   isActive: (scope: { workspaceId: string; siteId?: string }) => Promise<boolean> | boolean;
@@ -48,9 +48,9 @@ const micros = (valor: unknown): number | null => {
 
 /** Lee la campaña y su presupuesto. Dos consultas de solo lectura; la lista cerrada de GAQL lo permite. */
 async function leerCampana(deps: GoogleAdsWriteDeps, workspaceId: string, siteId: string, campaignId: string): Promise<{ campana: CampanaLeida; contexto: ContextoGoogleAds; credenciales: AdsCredentials }> {
-  const contexto = await deps.contexto(siteId);
+  const contexto = await deps.contexto(workspaceId, siteId);
   if (!/^[0-9]{10}$/.test(contexto.customerId)) throw new WriteDefinitivelyFailedError("cuenta_no_valida");
-  const credenciales = await deps.credenciales(contexto);
+  const credenciales = await deps.credenciales(workspaceId, contexto);
   const pedir = createAdsRequester({ transport: deps.transport, isActive: deps.isActive });
   const url = `https://${GOOGLE_ADS_HOST}/${GOOGLE_ADS_API_VERSION}/customers/${contexto.customerId}/googleAds:searchStream`;
   const consultar = async (query: string): Promise<Record<string, unknown>[]> => {

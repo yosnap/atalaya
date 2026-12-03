@@ -32,7 +32,7 @@ function Pantalla() {
         ) : (
           <>
             <SelectorRango valor={rango ?? "30-dias"} onCambio={(r) => void navegar({ search: { rango: r === "30-dias" ? undefined : r } })} />
-            <DetalleCampana detalle={datos.detalle} />
+            <DetalleCampana detalle={datos.detalle} siteId={webId} />
           </>
         )
       }

@@ -15,8 +15,8 @@ export interface ContextoMeta {
 }
 
 export interface MetaWriteDeps {
-  contexto: (siteId: string) => Promise<ContextoMeta>;
-  credenciales: (contexto: ContextoMeta) => Promise<AdsCredentials>;
+  contexto: (workspaceId: string, siteId: string) => Promise<ContextoMeta>;
+  credenciales: (workspaceId: string, contexto: ContextoMeta) => Promise<AdsCredentials>;
   transport: ConnectorTransport;
   isActive: (scope: { workspaceId: string; siteId?: string }) => Promise<boolean> | boolean;
 }
@@ -43,8 +43,8 @@ const centimos = (valor: unknown): number | null => {
 
 /** Lee una campaña. Es una lectura; la lista cerrada permite `GET` del nodo de la campaña. */
 async function leerCampana(deps: MetaWriteDeps, workspaceId: string, siteId: string, campaignId: string): Promise<{ campana: CampanaMeta; contexto: ContextoMeta; credenciales: AdsCredentials }> {
-  const contexto = await deps.contexto(siteId);
-  const credenciales = await deps.credenciales(contexto);
+  const contexto = await deps.contexto(workspaceId, siteId);
+  const credenciales = await deps.credenciales(workspaceId, contexto);
   const pedir = createAdsRequester({ transport: deps.transport, isActive: deps.isActive });
   const url = `https://${META_GRAPH_HOST}/${META_GRAPH_API_VERSION}/${campaignId}?fields=${CAMPOS}`;
   const crudo = await pedir({ workspaceId, siteId }, credenciales, { url });
