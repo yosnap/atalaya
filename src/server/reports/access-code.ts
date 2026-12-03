@@ -4,7 +4,7 @@ import { REPORT_CODE_MAX_ATTEMPTS, REPORT_CODE_MINUTES } from "../../shared/repo
 import type { Keyring } from "../crypto/keyring";
 import { resolveReportContact } from "../connectors/crmdev/contact";
 import { getResendClient, type ResendDeps } from "../connectors/resend/account";
-import { textToHtml } from "../connectors/resend/client";
+import { buildAccessCodeEmail } from "./email-template";
 import type { CrmdevDeps } from "../connectors/crmdev/account";
 import type { Database } from "../db";
 import { reportAccessCode, reportRecipientState } from "../db/schema/reports";
@@ -20,6 +20,8 @@ export interface AccessCodeDeps {
   crmdev: CrmdevDeps;
   resend: ResendDeps;
   limiter: RateLimiter;
+  /** Marca del espacio (nombre y logo como `data:`) para el correo. Sin ella, Atalaya sin logo. */
+  marca?: (workspaceId: string) => Promise<{ nombre: string; logo: string | null } | undefined>;
   now?: () => Date;
   logger?: Logger;
 }
@@ -74,9 +76,10 @@ export async function requestAccessCode(deps: AccessCodeDeps, token: string, ip:
         .onConflictDoUpdate({ target: reportRecipientState.reportId, set: { recipientHash: contacto.huella, checkedAt: ahora } });
       return nuevo!.id;
     });
-    const texto = `Tu código de acceso al informe es ${codigo}.\n\nCaduca en ${REPORT_CODE_MINUTES} minutos y solo sirve una vez. Si no lo has pedido, ignora este mensaje.`;
+    const marca = await deps.marca?.(enlace.workspaceId).catch(() => undefined);
+    const correo = buildAccessCodeEmail({ marca: marca?.nombre || "Atalaya", codigo, minutos: REPORT_CODE_MINUTES, logo: marca?.logo ?? null });
     const resend = await getResendClient(deps.resend, enlace.workspaceId);
-    await resend.send({ to: destinatarioDeCorreo(contacto.correo, log, { enlace: enlace.linkId }), subject: "Código de acceso a tu informe", text: texto, html: textToHtml(texto), idempotencyKey: `report-code-${idCodigo}` });
+    await resend.send({ to: destinatarioDeCorreo(contacto.correo, log, { enlace: enlace.linkId }), ...correo, idempotencyKey: `report-code-${idCodigo}` });
   } catch (error) {
     log.warn({ evento: "informe.codigo.fallo", linkId: enlace.linkId, tipo: error instanceof Error ? error.name : "desconocido" }, "No se pudo enviar el código de acceso");
   }
