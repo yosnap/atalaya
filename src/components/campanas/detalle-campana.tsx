@@ -6,7 +6,7 @@ import type { AdPlatform } from "@/shared/campaigns";
 import { formatearFecha } from "@/lib/format";
 import { formatearDecimal, formatearDinero, formatearEntero, formatearEuros, formatearPorcentaje, formatearRoas } from "./formato";
 import { SeriesCampanas } from "./series-campanas";
-import { PendientesEscritura, ProponerCambio } from "./pendientes-escritura";
+import { ProponerCambio } from "./pendientes-escritura";
 
 interface Detalle {
   campaign: { externalId: string; platform: AdPlatform; status: string | null; currency: string; timeZone: string; datosExternos: { name: string } };
@@ -35,7 +35,6 @@ export function DetalleCampana({ detalle, siteId }: { detalle: Detalle; siteId: 
           </div>
         ) : null}
       </div>
-      <PendientesEscritura siteId={siteId} />
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Dato titulo={`Gasto (${c.currency})`}>{formatearDinero(k.spend, c.currency)}</Dato>
         <Dato titulo="Gasto (EUR)" nota={detalle.eur?.unconverted ? "Falta tipo de cambio: no se suma" : detalle.eur?.rateDate ? `Tipo del ${formatearFecha(detalle.eur.rateDate)}` : undefined}>{formatearEuros(detalle.eur?.spend ?? null, detalle.eur?.unconverted ?? false)}</Dato>

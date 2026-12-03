@@ -17,6 +17,11 @@ const entornoDelServidor = {
   ATALAYA_MASTER_KEY_ACTIVE: "1",
   // Solo con la base `_test`: CRMDev responde con un doble en memoria, sin red.
   ATALAYA_E2E_CRMDEV_DOBLE: "1",
+  // Sin credenciales de IA: el `.env` del desarrollador no debe cambiar lo que prueba el e2e. Una cadena vacía gana
+  // al `--env-file` de Node y deja el proveedor apagado, que es el escenario que describen las pruebas del asesor.
+  CLAUDE_CODE_OAUTH_TOKEN: "",
+  ANTHROPIC_API_KEY: "",
+  OPENAI_API_KEY: "",
 };
 
 export default defineConfig({

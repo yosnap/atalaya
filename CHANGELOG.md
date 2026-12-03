@@ -2,6 +2,29 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.7.0] - sin publicar
+
+Las escrituras con confirmación están construidas y probadas con dobles. **No se publica todavía**: la verificación con
+datos reales depende de las aprobaciones de Meta (`ads_management`) y de los alcances de edición de Google Tag Manager.
+
+### Añadido
+
+- Escrituras con confirmación en dos pasos: `preview` devuelve el cambio exacto (antes y después) con un id que caduca a los 15 minutos, y `apply` lo ejecuta una sola vez. Pausar y reactivar campañas y cambiar el presupuesto propio; publicar una versión de GTM. **Nada borra**: la lista de acciones es cerrada.
+- Registro de acciones en `audit_log`, con lo pedido, lo observado y quién lo confirmó.
+- Bandeja de cambios pendientes por web: quién lo propuso, caducidad, el cambio exacto y el resultado real al aplicar (aplicado y verificado, sin confirmar o rechazado).
+- API `POST /api/v1/sites/{id}/campanas/{plataforma}/{campanaId}/preview` con alcance `escritura:campanas`, y herramienta MCP `campanas_previsualizar_cambio`. Ninguna clave aplica: solo proponen.
+- Lista cerrada de escritura (`WRITE_ENDPOINTS`) separada de la de lectura, con permiso por acción emitido tras confirmar. Sin `DELETE` en ningún sitio.
+
+### Cambiado
+
+- La imagen `web` incluye el SDK del agente de Claude con los binarios de musl podados (1,01 GB).
+- Se acota el pool de conexiones en las pruebas (`DATABASE_POOL_MAX`): la suite agotaba las 100 conexiones de Postgres y fallaba a ratos.
+- El `.env` del desarrollador ya no altera lo que prueba el e2e: las credenciales de IA se neutralizan en el servidor de pruebas.
+
+### Migraciones
+
+- `0021`: `pending_action` y `audit_log`.
+
 ## [0.6.0] - 2026-12-03
 
 Verificado con credenciales reales: pregunta y plan del asesor sobre `codeia.dev` y resumen de un informe, con los tokens apuntados en `ai_call`. 
