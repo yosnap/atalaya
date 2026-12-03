@@ -3,6 +3,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BellRing, Plug } from "lucide-react";
 import { ErrorPanel } from "@/components/error-panel";
 import { ColumnaFuentes } from "@/components/escrutinio/barra-escrutado";
+import { LogoWeb } from "@/components/webs/logo-web";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
@@ -35,15 +36,20 @@ function Resumen() {
   const fuentesConKpi = [...new Set(ficha.kpis.map((k) => k.source))];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="flex flex-col gap-6">
       {vinculo.data ? (
-        <p className="text-tenue lg:col-span-2" data-testid="ficha-crmdev">
-          CRMDev: <span className="font-medium text-texto">{vinculo.data.projectName ?? vinculo.data.projectId}</span>
-          {vinculo.data.clientName ? <> · {vinculo.data.clientName}</> : null}
-          {vinculo.data.nameAt ? <>, nombre leído el {formatearFechaHora(vinculo.data.nameAt, "Europe/Madrid")}</> : null}
-        </p>
+        <div className="flex items-center gap-2 text-tenue" data-testid="ficha-crmdev">
+          <LogoWeb logo={vinculo.data.logo} nombre={vinculo.data.clientName ?? vinculo.data.projectName ?? ""} />
+          <p>
+            CRMDev: <span className="font-medium text-texto">{vinculo.data.projectName ?? vinculo.data.projectId}</span>
+            {vinculo.data.clientName ? <> · {vinculo.data.clientName}</> : null}
+            {vinculo.data.nameAt ? <>, nombre leído el {formatearFechaHora(vinculo.data.nameAt, "Europe/Madrid")}</> : null}
+          </p>
+        </div>
       ) : null}
-      <section aria-labelledby="titulo-kpis" className="lg:col-start-1">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]" data-testid="resumen-rejilla">
+      <div className="flex min-w-0 flex-col gap-6">
+      <section aria-labelledby="titulo-kpis">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="titulo-kpis" className="text-base font-semibold">Últimos 30 días</h2>
@@ -82,9 +88,7 @@ function Resumen() {
         )}
       </section>
 
-      <ColumnaFuentes fuentes={ficha.fuentes} desde={ficha.desde} hasta={ficha.hasta} className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start" />
-
-      <section aria-labelledby="titulo-alertas" className="lg:col-start-1">
+      <section aria-labelledby="titulo-alertas">
         <h2 id="titulo-alertas" className="text-base font-semibold">Alertas abiertas</h2>
         {ficha.alertas.length === 0 ? (
           <p className="mt-2 text-tenue">No hay alertas abiertas.</p>
@@ -101,6 +105,9 @@ function Resumen() {
           </ul>
         )}
       </section>
+      </div>
+      <ColumnaFuentes fuentes={ficha.fuentes} desde={ficha.desde} hasta={ficha.hasta} />
+      </div>
     </div>
   );
 }

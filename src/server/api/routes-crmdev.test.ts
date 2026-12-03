@@ -28,9 +28,9 @@ describe("rutas de CRMDev", () => {
     const a = await seedSpace();
     await conCuenta(deps, a.workspaceId);
     const c = await json(await callApi(deps, apiRequest("/api/v1/crmdev/clientes", { key: a.key })));
-    expect(c).toEqual({ data: [{ id: "c1", name: "Cliente A" }], mayHaveMore: false });
+    expect(c).toEqual({ data: [{ id: "c1", name: "Cliente A", logo: null }], mayHaveMore: false });
     const p = await json(await callApi(deps, apiRequest("/api/v1/crmdev/proyectos", { key: a.key })));
-    expect(p.data).toEqual([{ id: "p1", name: "Web A", status: "active", clientId: "c1" }]);
+    expect(p.data).toEqual([{ id: "p1", name: "Web A", status: "active", clientId: "c1", logo: null }]);
     expect(JSON.stringify([c, p])).not.toContain(CLAVE);
   });
 

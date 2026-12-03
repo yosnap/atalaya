@@ -1,3 +1,4 @@
+import { hkdfSync } from "node:crypto";
 import { getEnv } from "../env";
 
 /** Llavero de claves maestras con versión: la activa cifra, todas descifran. */
@@ -29,6 +30,16 @@ export class Keyring {
 
   get(version: number): Buffer | undefined {
     return this.#keys.get(version);
+  }
+
+  /**
+   * Clave derivada con HKDF-SHA256 de la clave maestra de versión más baja, para HMAC de huellas que deben
+   * seguir siendo comparables tras rotar la clave activa. Si se retira esa versión, las huellas antiguas dejan
+   * de coincidir: los códigos y sesiones de informes se vuelven a pedir, sin ninguna fuga.
+   */
+  derive(label: string): Buffer {
+    const version = Math.min(...this.#keys.keys());
+    return Buffer.from(hkdfSync("sha256", this.#keys.get(version)!, Buffer.alloc(0), label, 32));
   }
 
   // Evita que la clave aparezca si alguien vuelca el objeto en un log.

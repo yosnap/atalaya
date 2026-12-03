@@ -120,6 +120,27 @@
       "when": 1796223645497,
       "tag": "0016_chubby_chamber",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796228628540,
+      "tag": "0017_workable_silver_fox",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796232555905,
+      "tag": "0018_colorful_nextwave",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796232966910,
+      "tag": "0019_long_gwen_stacy",
+      "breakpoints": true
     }
   ]
 }

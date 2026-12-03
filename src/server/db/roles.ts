@@ -65,6 +65,18 @@ export const PERMISOS_WEB: MapaDePermisos = {
   ad_account: ["SELECT", "INSERT", "UPDATE"],
   ad_campaign: ["SELECT"],
   fx_rate_daily: ["SELECT"],
+  // Informes: la web gestiona informes, enlaces, códigos y sesiones; el trabajador planifica y envía.
+  // DELETE solo en códigos y sesiones: purga diaria de los caducados (excepción aceptada el 02/12/2026).
+  report: ["SELECT", "INSERT", "UPDATE"],
+  report_link: ["SELECT", "INSERT", "UPDATE"],
+  report_access_code: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  report_session: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  report_delivery: ["SELECT"],
+  report_recipient_state: ["SELECT", "INSERT", "UPDATE"],
+  report_branding: ["SELECT", "INSERT", "UPDATE"],
+  report_ai_summary: ["SELECT"],
+  // PDF temporal: la web pide (INSERT) y sirve (SELECT); el trabajador lo genera y purga los caducados.
+  report_pdf: ["SELECT", "INSERT", "UPDATE"],
 };
 
 export const PERMISOS_TRABAJADOR: MapaDePermisos = {
@@ -99,6 +111,17 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   ad_account: ["SELECT", "UPDATE"],
   ad_campaign: ["SELECT", "INSERT", "UPDATE"],
   fx_rate_daily: ["SELECT", "INSERT"],
+  report: ["SELECT", "UPDATE"],
+  // El envío programado regenera el enlace que caduca en menos de 14 días y revoca sus sesiones.
+  report_link: ["SELECT", "INSERT", "UPDATE"],
+  // La purga diaria de caducados corre en el trabajador: DELETE solo en códigos y sesiones.
+  report_access_code: ["SELECT", "DELETE"],
+  report_session: ["SELECT", "UPDATE", "DELETE"],
+  report_delivery: ["SELECT", "INSERT", "UPDATE"],
+  report_recipient_state: ["SELECT", "INSERT", "UPDATE"],
+  report_branding: ["SELECT"],
+  report_ai_summary: ["SELECT", "INSERT"],
+  report_pdf: ["SELECT", "UPDATE", "DELETE"],
 };
 
 /** Tablas del esquema `public` que ningún rol de ejecución puede tocar. */

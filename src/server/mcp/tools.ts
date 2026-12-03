@@ -5,6 +5,7 @@ import { createSiteAvailabilityConnector } from "../connectors/site-availability
 import { defineTool, ToolFailure, type McpTool } from "./tool-kit";
 import { ANALYTICS_TOOLS } from "./tools-analytics";
 import { CAMPAIGN_TOOLS } from "./tools-campaigns";
+import { REPORT_TOOLS } from "./tools-reports";
 import { SEO_TOOLS } from "./tools-seo";
 
 export { ToolFailure, type McpTool, type ToolContext } from "./tool-kit";
@@ -38,6 +39,7 @@ export const MCP_TOOLS: readonly McpTool[] = [
   ...ANALYTICS_TOOLS,
   ...SEO_TOOLS,
   ...CAMPAIGN_TOOLS,
+  ...REPORT_TOOLS,
 ];
 
 export const findTool = (nombre: string, herramientas: readonly McpTool[] = MCP_TOOLS): McpTool | undefined =>

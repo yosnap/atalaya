@@ -46,12 +46,16 @@ export type CrmdevAccountInput = z.input<typeof crmdevAccountInputSchema>;
 export interface CrmdevCliente {
   id: string;
   name: string;
+  /** URL https del logo del cliente, si la tiene. */
+  logo: string | null;
 }
 export interface CrmdevProyecto {
   id: string;
   name: string;
   status: string | null;
   clientId: string | null;
+  /** URL https del logo del proyecto, si la tiene. */
+  logo: string | null;
 }
 /** Listado de CRMDev. `posiblesMas` es `true` si se llegó al tope pedido. */
 export interface CrmdevListado<T> {

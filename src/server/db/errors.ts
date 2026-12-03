@@ -82,3 +82,10 @@ export function findPgError(error: unknown): PgErrorLike | undefined {
   }
   return undefined;
 }
+
+export class ReportNotFoundError extends Error {
+  constructor() {
+    super("El informe no existe en este espacio.");
+    this.name = "ReportNotFoundError";
+  }
+}

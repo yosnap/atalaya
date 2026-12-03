@@ -112,4 +112,22 @@ describe("webs", () => {
     await espacio.sites.replaceExternalRefsOfSource(web.id, "crmdev", null);
     expect((await espacio.sites.get(web.id))?.externalRefs).toEqual([{ source: "central", id: `c-${sufijo}` }]);
   });
+
+  it("edita nombre y dominio con la misma normalización, sin tocar las referencias ni otros espacios", async () => {
+    const [espacio, otro] = [await createWorkspace(), await createWorkspace()];
+    const dominio = uniqueDomain();
+    const web = await espacio.sites.create({ name: "Antes", domain: uniqueDomain(), externalRefs: [{ source: "central", id: "c-1" }] });
+    const ocupado = await espacio.sites.create({ name: "Ocupada", domain: uniqueDomain() });
+    const ajena = await otro.sites.create({ name: "Ajena", domain: uniqueDomain() });
+
+    const editada = await espacio.sites.update(web.id, { name: "  Después ", domain: `HTTPS://WWW.${dominio.toUpperCase()}/ruta` });
+    expect(editada.name).toBe("Después");
+    expect(editada.domain).toBe(dominio);
+    expect(editada.externalRefs).toEqual([{ source: "central", id: "c-1" }]);
+
+    await expect(espacio.sites.update(web.id, { name: "X", domain: `www.${ocupado.domain}` })).rejects.toBeInstanceOf(SiteDomainTakenError);
+    await expect(espacio.sites.update(web.id, { name: "   ", domain: dominio })).rejects.toBeInstanceOf(ZodError);
+    await expect(espacio.sites.update(ajena.id, { name: "Robada", domain: uniqueDomain() })).rejects.toBeInstanceOf(SiteNotFoundError);
+    expect((await otro.sites.get(ajena.id))?.name).toBe("Ajena");
+  });
 });

@@ -60,6 +60,8 @@ export const workspaceSetting = pgTable(
     /** Saldo de DataForSEO en la última comprobación (USD) y cuándo se hizo. */
     dataforseoBalanceUsd: numeric("dataforseo_balance_usd", { precision: 12, scale: 4 }),
     dataforseoBalanceAt: fecha("dataforseo_balance_at"),
+    /** Interruptor de los resúmenes por IA del espacio: apagado, ninguna petición al proveedor. */
+    aiSummariesEnabled: boolean("ai_summaries_enabled").notNull().default(true),
     updatedAt: fecha("updated_at")
       .defaultNow()
       .$onUpdate(() => new Date())

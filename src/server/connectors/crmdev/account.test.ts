@@ -80,7 +80,7 @@ describe("cuenta de CRMDev", () => {
     await expect(getCrmdevClient(s.deps, s.workspaceId)).rejects.toBeInstanceOf(ConnectorInactiveError);
     expect(s.doble.calls.length).toBe(antes);
     await setCrmdevEnabled(s.deps, { workspaceId: s.workspaceId, enabled: true });
-    expect((await listCrmdevClients(s.deps, s.workspaceId)).items).toEqual([{ id: "c1", name: "Cliente Uno" }]);
+    expect((await listCrmdevClients(s.deps, s.workspaceId)).items).toEqual([{ id: "c1", name: "Cliente Uno", logo: null }]);
   });
 
   it("la cuenta de un espacio no sirve a otro", async () => {

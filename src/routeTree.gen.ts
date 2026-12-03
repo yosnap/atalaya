@@ -14,6 +14,8 @@ import { Route as PanelRouteImport } from './routes/_panel'
 import { Route as AccederRouteImport } from './routes/acceder'
 import { Route as PanelIntegracionesRouteRouteImport } from './routes/_panel/integraciones/route'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
+import { Route as PanelAjustesMarcaRouteImport } from './routes/_panel/ajustes/marca'
+import { Route as PanelAjustesResumenesIaRouteImport } from './routes/_panel/ajustes/resumenes-ia'
 import { Route as PanelClavesDeApiIndexRouteImport } from './routes/_panel/claves-de-api/index'
 import { Route as PanelClavesDeApiNuevaRouteImport } from './routes/_panel/claves-de-api/nueva'
 import { Route as PanelIntegracionesIndexRouteImport } from './routes/_panel/integraciones/index'
@@ -24,6 +26,8 @@ import { Route as PanelWebsWebIdRouteRouteImport } from './routes/_panel/webs/$w
 import { Route as PanelWebsNuevaRouteImport } from './routes/_panel/webs/nueva'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
+import { Route as InformeTokenIndexRouteImport } from './routes/informe/$token.index'
+import { Route as InformeTokenAccionRouteImport } from './routes/informe/$token.$accion'
 import { Route as PanelWebsWebIdIndexRouteImport } from './routes/_panel/webs/$webId/index'
 import { Route as PanelWebsWebIdAlertasRouteImport } from './routes/_panel/webs/$webId/alertas'
 import { Route as PanelWebsWebIdAnaliticasRouteImport } from './routes/_panel/webs/$webId/analiticas'
@@ -31,6 +35,7 @@ import { Route as PanelWebsWebIdAnotacionesRouteImport } from './routes/_panel/w
 import { Route as PanelWebsWebIdCampanasRouteRouteImport } from './routes/_panel/webs/$webId/campanas/route'
 import { Route as PanelWebsWebIdConexionesRouteImport } from './routes/_panel/webs/$webId/conexiones'
 import { Route as PanelWebsWebIdEtiquetasRouteImport } from './routes/_panel/webs/$webId/etiquetas'
+import { Route as PanelWebsWebIdInformesRouteRouteImport } from './routes/_panel/webs/$webId/informes/route'
 import { Route as PanelWebsWebIdObjetivosRouteImport } from './routes/_panel/webs/$webId/objetivos'
 import { Route as PanelWebsWebIdSeoRouteRouteImport } from './routes/_panel/webs/$webId/seo/route'
 import { Route as ApiConexionesGoogleAdsCallbackRouteImport } from './routes/api/conexiones/google-ads/callback'
@@ -44,6 +49,9 @@ import { Route as PanelWebsWebIdCampanasPlataformaRouteImport } from './routes/_
 import { Route as PanelWebsWebIdCampanasAlertasRouteImport } from './routes/_panel/webs/$webId/campanas/alertas'
 import { Route as PanelWebsWebIdCampanasCruceGa4RouteImport } from './routes/_panel/webs/$webId/campanas/cruce-ga4'
 import { Route as PanelWebsWebIdCampanasCuentasRouteImport } from './routes/_panel/webs/$webId/campanas/cuentas'
+import { Route as PanelWebsWebIdInformesIndexRouteImport } from './routes/_panel/webs/$webId/informes/index'
+import { Route as PanelWebsWebIdInformesInformeIdRouteImport } from './routes/_panel/webs/$webId/informes/$informeId'
+import { Route as PanelWebsWebIdInformesNuevoRouteImport } from './routes/_panel/webs/$webId/informes/nuevo'
 import { Route as PanelWebsWebIdSeoIndexRouteImport } from './routes/_panel/webs/$webId/seo/index'
 import { Route as PanelWebsWebIdSeoAuditoriaRouteImport } from './routes/_panel/webs/$webId/seo/auditoria'
 import { Route as PanelWebsWebIdSeoCoreWebVitalsRouteImport } from './routes/_panel/webs/$webId/seo/core-web-vitals'
@@ -75,6 +83,16 @@ const ApiMcpRoute = ApiMcpRouteImport.update({
   id: '/api/mcp',
   path: '/api/mcp',
   getParentRoute: () => rootRouteImport,
+} as any)
+const PanelAjustesMarcaRoute = PanelAjustesMarcaRouteImport.update({
+  id: '/ajustes/marca',
+  path: '/ajustes/marca',
+  getParentRoute: () => PanelRoute,
+} as any)
+const PanelAjustesResumenesIaRoute = PanelAjustesResumenesIaRouteImport.update({
+  id: '/ajustes/resumenes-ia',
+  path: '/ajustes/resumenes-ia',
+  getParentRoute: () => PanelRoute,
 } as any)
 const PanelClavesDeApiIndexRoute = PanelClavesDeApiIndexRouteImport.update({
   id: '/claves-de-api/',
@@ -128,6 +146,16 @@ const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
   path: '/api/v1/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InformeTokenIndexRoute = InformeTokenIndexRouteImport.update({
+  id: '/informe/$token/',
+  path: '/informe/$token/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InformeTokenAccionRoute = InformeTokenAccionRouteImport.update({
+  id: '/informe/$token/$accion',
+  path: '/informe/$token/$accion',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PanelWebsWebIdIndexRoute = PanelWebsWebIdIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -167,6 +195,12 @@ const PanelWebsWebIdEtiquetasRoute = PanelWebsWebIdEtiquetasRouteImport.update({
   path: '/etiquetas',
   getParentRoute: () => PanelWebsWebIdRouteRoute,
 } as any)
+const PanelWebsWebIdInformesRouteRoute =
+  PanelWebsWebIdInformesRouteRouteImport.update({
+    id: '/informes',
+    path: '/informes',
+    getParentRoute: () => PanelWebsWebIdRouteRoute,
+  } as any)
 const PanelWebsWebIdObjetivosRoute = PanelWebsWebIdObjetivosRouteImport.update({
   id: '/objetivos',
   path: '/objetivos',
@@ -243,6 +277,24 @@ const PanelWebsWebIdCampanasCuentasRoute =
     path: '/cuentas',
     getParentRoute: () => PanelWebsWebIdCampanasRouteRoute,
   } as any)
+const PanelWebsWebIdInformesIndexRoute =
+  PanelWebsWebIdInformesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => PanelWebsWebIdInformesRouteRoute,
+  } as any)
+const PanelWebsWebIdInformesInformeIdRoute =
+  PanelWebsWebIdInformesInformeIdRouteImport.update({
+    id: '/$informeId',
+    path: '/$informeId',
+    getParentRoute: () => PanelWebsWebIdInformesRouteRoute,
+  } as any)
+const PanelWebsWebIdInformesNuevoRoute =
+  PanelWebsWebIdInformesNuevoRouteImport.update({
+    id: '/nuevo',
+    path: '/nuevo',
+    getParentRoute: () => PanelWebsWebIdInformesRouteRoute,
+  } as any)
 const PanelWebsWebIdSeoIndexRoute = PanelWebsWebIdSeoIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -291,16 +343,21 @@ export interface FileRoutesByFullPath {
   '/integraciones': typeof PanelIntegracionesRouteRouteWithChildren
   '/api/mcp': typeof ApiMcpRoute
   '/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
+  '/ajustes/marca': typeof PanelAjustesMarcaRoute
+  '/ajustes/resumenes-ia': typeof PanelAjustesResumenesIaRoute
   '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
   '/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
   '/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/informe/$token/$accion': typeof InformeTokenAccionRoute
   '/claves-de-api/': typeof PanelClavesDeApiIndexRoute
   '/integraciones/': typeof PanelIntegracionesIndexRoute
   '/webs/': typeof PanelWebsIndexRoute
+  '/informe/$token/': typeof InformeTokenIndexRoute
   '/webs/$webId/campanas': typeof PanelWebsWebIdCampanasRouteRouteWithChildren
+  '/webs/$webId/informes': typeof PanelWebsWebIdInformesRouteRouteWithChildren
   '/webs/$webId/seo': typeof PanelWebsWebIdSeoRouteRouteWithChildren
   '/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
@@ -319,12 +376,15 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/campanas/alertas': typeof PanelWebsWebIdCampanasAlertasRoute
   '/webs/$webId/campanas/cruce-ga4': typeof PanelWebsWebIdCampanasCruceGa4Route
   '/webs/$webId/campanas/cuentas': typeof PanelWebsWebIdCampanasCuentasRoute
+  '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
+  '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/webs/$webId/seo/auditoria': typeof PanelWebsWebIdSeoAuditoriaRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
   '/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
   '/webs/$webId/seo/search-console': typeof PanelWebsWebIdSeoSearchConsoleRoute
   '/webs/$webId/campanas/': typeof PanelWebsWebIdCampanasIndexRoute
+  '/webs/$webId/informes/': typeof PanelWebsWebIdInformesIndexRoute
   '/webs/$webId/seo/': typeof PanelWebsWebIdSeoIndexRoute
   '/webs/$webId/campanas/campana/$plataforma/$campanaId': typeof PanelWebsWebIdCampanasCampanaPlataformaCampanaIdRoute
 }
@@ -332,15 +392,19 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/acceder': typeof AccederRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/ajustes/marca': typeof PanelAjustesMarcaRoute
+  '/ajustes/resumenes-ia': typeof PanelAjustesResumenesIaRoute
   '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
   '/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
   '/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/informe/$token/$accion': typeof InformeTokenAccionRoute
   '/claves-de-api': typeof PanelClavesDeApiIndexRoute
   '/integraciones': typeof PanelIntegracionesIndexRoute
   '/webs': typeof PanelWebsIndexRoute
+  '/informe/$token': typeof InformeTokenIndexRoute
   '/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
   '/webs/$webId/anotaciones': typeof PanelWebsWebIdAnotacionesRoute
@@ -358,12 +422,15 @@ export interface FileRoutesByTo {
   '/webs/$webId/campanas/alertas': typeof PanelWebsWebIdCampanasAlertasRoute
   '/webs/$webId/campanas/cruce-ga4': typeof PanelWebsWebIdCampanasCruceGa4Route
   '/webs/$webId/campanas/cuentas': typeof PanelWebsWebIdCampanasCuentasRoute
+  '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
+  '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/webs/$webId/seo/auditoria': typeof PanelWebsWebIdSeoAuditoriaRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
   '/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
   '/webs/$webId/seo/search-console': typeof PanelWebsWebIdSeoSearchConsoleRoute
   '/webs/$webId/campanas': typeof PanelWebsWebIdCampanasIndexRoute
+  '/webs/$webId/informes': typeof PanelWebsWebIdInformesIndexRoute
   '/webs/$webId/seo': typeof PanelWebsWebIdSeoIndexRoute
   '/webs/$webId/campanas/campana/$plataforma/$campanaId': typeof PanelWebsWebIdCampanasCampanaPlataformaCampanaIdRoute
 }
@@ -375,16 +442,21 @@ export interface FileRoutesById {
   '/_panel/integraciones': typeof PanelIntegracionesRouteRouteWithChildren
   '/api/mcp': typeof ApiMcpRoute
   '/_panel/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
+  '/_panel/ajustes/marca': typeof PanelAjustesMarcaRoute
+  '/_panel/ajustes/resumenes-ia': typeof PanelAjustesResumenesIaRoute
   '/_panel/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
   '/_panel/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/_panel/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
   '/_panel/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/informe/$token/$accion': typeof InformeTokenAccionRoute
   '/_panel/claves-de-api/': typeof PanelClavesDeApiIndexRoute
   '/_panel/integraciones/': typeof PanelIntegracionesIndexRoute
   '/_panel/webs/': typeof PanelWebsIndexRoute
+  '/informe/$token/': typeof InformeTokenIndexRoute
   '/_panel/webs/$webId/campanas': typeof PanelWebsWebIdCampanasRouteRouteWithChildren
+  '/_panel/webs/$webId/informes': typeof PanelWebsWebIdInformesRouteRouteWithChildren
   '/_panel/webs/$webId/seo': typeof PanelWebsWebIdSeoRouteRouteWithChildren
   '/_panel/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/_panel/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
@@ -403,12 +475,15 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/campanas/alertas': typeof PanelWebsWebIdCampanasAlertasRoute
   '/_panel/webs/$webId/campanas/cruce-ga4': typeof PanelWebsWebIdCampanasCruceGa4Route
   '/_panel/webs/$webId/campanas/cuentas': typeof PanelWebsWebIdCampanasCuentasRoute
+  '/_panel/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
+  '/_panel/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/_panel/webs/$webId/seo/auditoria': typeof PanelWebsWebIdSeoAuditoriaRoute
   '/_panel/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
   '/_panel/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/_panel/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
   '/_panel/webs/$webId/seo/search-console': typeof PanelWebsWebIdSeoSearchConsoleRoute
   '/_panel/webs/$webId/campanas/': typeof PanelWebsWebIdCampanasIndexRoute
+  '/_panel/webs/$webId/informes/': typeof PanelWebsWebIdInformesIndexRoute
   '/_panel/webs/$webId/seo/': typeof PanelWebsWebIdSeoIndexRoute
   '/_panel/webs/$webId/campanas/campana/$plataforma/$campanaId': typeof PanelWebsWebIdCampanasCampanaPlataformaCampanaIdRoute
 }
@@ -420,16 +495,21 @@ export interface FileRouteTypes {
     | '/integraciones'
     | '/api/mcp'
     | '/webs/$webId'
+    | '/ajustes/marca'
+    | '/ajustes/resumenes-ia'
     | '/claves-de-api/nueva'
     | '/integraciones/crmdev'
     | '/integraciones/dataforseo'
     | '/webs/nueva'
     | '/api/auth/$'
     | '/api/v1/$'
+    | '/informe/$token/$accion'
     | '/claves-de-api/'
     | '/integraciones/'
     | '/webs/'
+    | '/informe/$token/'
     | '/webs/$webId/campanas'
+    | '/webs/$webId/informes'
     | '/webs/$webId/seo'
     | '/webs/$webId/alertas'
     | '/webs/$webId/analiticas'
@@ -448,12 +528,15 @@ export interface FileRouteTypes {
     | '/webs/$webId/campanas/alertas'
     | '/webs/$webId/campanas/cruce-ga4'
     | '/webs/$webId/campanas/cuentas'
+    | '/webs/$webId/informes/$informeId'
+    | '/webs/$webId/informes/nuevo'
     | '/webs/$webId/seo/auditoria'
     | '/webs/$webId/seo/core-web-vitals'
     | '/webs/$webId/seo/palabras-clave'
     | '/webs/$webId/seo/problemas'
     | '/webs/$webId/seo/search-console'
     | '/webs/$webId/campanas/'
+    | '/webs/$webId/informes/'
     | '/webs/$webId/seo/'
     | '/webs/$webId/campanas/campana/$plataforma/$campanaId'
   fileRoutesByTo: FileRoutesByTo
@@ -461,15 +544,19 @@ export interface FileRouteTypes {
     | '/'
     | '/acceder'
     | '/api/mcp'
+    | '/ajustes/marca'
+    | '/ajustes/resumenes-ia'
     | '/claves-de-api/nueva'
     | '/integraciones/crmdev'
     | '/integraciones/dataforseo'
     | '/webs/nueva'
     | '/api/auth/$'
     | '/api/v1/$'
+    | '/informe/$token/$accion'
     | '/claves-de-api'
     | '/integraciones'
     | '/webs'
+    | '/informe/$token'
     | '/webs/$webId/alertas'
     | '/webs/$webId/analiticas'
     | '/webs/$webId/anotaciones'
@@ -487,12 +574,15 @@ export interface FileRouteTypes {
     | '/webs/$webId/campanas/alertas'
     | '/webs/$webId/campanas/cruce-ga4'
     | '/webs/$webId/campanas/cuentas'
+    | '/webs/$webId/informes/$informeId'
+    | '/webs/$webId/informes/nuevo'
     | '/webs/$webId/seo/auditoria'
     | '/webs/$webId/seo/core-web-vitals'
     | '/webs/$webId/seo/palabras-clave'
     | '/webs/$webId/seo/problemas'
     | '/webs/$webId/seo/search-console'
     | '/webs/$webId/campanas'
+    | '/webs/$webId/informes'
     | '/webs/$webId/seo'
     | '/webs/$webId/campanas/campana/$plataforma/$campanaId'
   id:
@@ -503,16 +593,21 @@ export interface FileRouteTypes {
     | '/_panel/integraciones'
     | '/api/mcp'
     | '/_panel/webs/$webId'
+    | '/_panel/ajustes/marca'
+    | '/_panel/ajustes/resumenes-ia'
     | '/_panel/claves-de-api/nueva'
     | '/_panel/integraciones/crmdev'
     | '/_panel/integraciones/dataforseo'
     | '/_panel/webs/nueva'
     | '/api/auth/$'
     | '/api/v1/$'
+    | '/informe/$token/$accion'
     | '/_panel/claves-de-api/'
     | '/_panel/integraciones/'
     | '/_panel/webs/'
+    | '/informe/$token/'
     | '/_panel/webs/$webId/campanas'
+    | '/_panel/webs/$webId/informes'
     | '/_panel/webs/$webId/seo'
     | '/_panel/webs/$webId/alertas'
     | '/_panel/webs/$webId/analiticas'
@@ -531,12 +626,15 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/campanas/alertas'
     | '/_panel/webs/$webId/campanas/cruce-ga4'
     | '/_panel/webs/$webId/campanas/cuentas'
+    | '/_panel/webs/$webId/informes/$informeId'
+    | '/_panel/webs/$webId/informes/nuevo'
     | '/_panel/webs/$webId/seo/auditoria'
     | '/_panel/webs/$webId/seo/core-web-vitals'
     | '/_panel/webs/$webId/seo/palabras-clave'
     | '/_panel/webs/$webId/seo/problemas'
     | '/_panel/webs/$webId/seo/search-console'
     | '/_panel/webs/$webId/campanas/'
+    | '/_panel/webs/$webId/informes/'
     | '/_panel/webs/$webId/seo/'
     | '/_panel/webs/$webId/campanas/campana/$plataforma/$campanaId'
   fileRoutesById: FileRoutesById
@@ -548,6 +646,8 @@ export interface RootRouteChildren {
   ApiMcpRoute: typeof ApiMcpRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
+  InformeTokenAccionRoute: typeof InformeTokenAccionRoute
+  InformeTokenIndexRoute: typeof InformeTokenIndexRoute
   ApiConexionesGoogleAdsCallbackRoute: typeof ApiConexionesGoogleAdsCallbackRoute
   ApiConexionesGoogleAdsIniciarRoute: typeof ApiConexionesGoogleAdsIniciarRoute
   ApiConexionesGoogleCallbackRoute: typeof ApiConexionesGoogleCallbackRoute
@@ -592,6 +692,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/mcp'
       preLoaderRoute: typeof ApiMcpRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_panel/ajustes/marca': {
+      id: '/_panel/ajustes/marca'
+      path: '/ajustes/marca'
+      fullPath: '/ajustes/marca'
+      preLoaderRoute: typeof PanelAjustesMarcaRouteImport
+      parentRoute: typeof PanelRoute
+    }
+    '/_panel/ajustes/resumenes-ia': {
+      id: '/_panel/ajustes/resumenes-ia'
+      path: '/ajustes/resumenes-ia'
+      fullPath: '/ajustes/resumenes-ia'
+      preLoaderRoute: typeof PanelAjustesResumenesIaRouteImport
+      parentRoute: typeof PanelRoute
     }
     '/_panel/claves-de-api/': {
       id: '/_panel/claves-de-api/'
@@ -663,6 +777,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/informe/$token/': {
+      id: '/informe/$token/'
+      path: '/informe/$token'
+      fullPath: '/informe/$token/'
+      preLoaderRoute: typeof InformeTokenIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/informe/$token/$accion': {
+      id: '/informe/$token/$accion'
+      path: '/informe/$token/$accion'
+      fullPath: '/informe/$token/$accion'
+      preLoaderRoute: typeof InformeTokenAccionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_panel/webs/$webId/': {
       id: '/_panel/webs/$webId/'
       path: '/'
@@ -710,6 +838,13 @@ declare module '@tanstack/react-router' {
       path: '/etiquetas'
       fullPath: '/webs/$webId/etiquetas'
       preLoaderRoute: typeof PanelWebsWebIdEtiquetasRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
+    '/_panel/webs/$webId/informes': {
+      id: '/_panel/webs/$webId/informes'
+      path: '/informes'
+      fullPath: '/webs/$webId/informes'
+      preLoaderRoute: typeof PanelWebsWebIdInformesRouteRouteImport
       parentRoute: typeof PanelWebsWebIdRouteRoute
     }
     '/_panel/webs/$webId/objetivos': {
@@ -802,6 +937,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/webs/$webId/campanas/cuentas'
       preLoaderRoute: typeof PanelWebsWebIdCampanasCuentasRouteImport
       parentRoute: typeof PanelWebsWebIdCampanasRouteRoute
+    }
+    '/_panel/webs/$webId/informes/': {
+      id: '/_panel/webs/$webId/informes/'
+      path: '/'
+      fullPath: '/webs/$webId/informes/'
+      preLoaderRoute: typeof PanelWebsWebIdInformesIndexRouteImport
+      parentRoute: typeof PanelWebsWebIdInformesRouteRoute
+    }
+    '/_panel/webs/$webId/informes/$informeId': {
+      id: '/_panel/webs/$webId/informes/$informeId'
+      path: '/$informeId'
+      fullPath: '/webs/$webId/informes/$informeId'
+      preLoaderRoute: typeof PanelWebsWebIdInformesInformeIdRouteImport
+      parentRoute: typeof PanelWebsWebIdInformesRouteRoute
+    }
+    '/_panel/webs/$webId/informes/nuevo': {
+      id: '/_panel/webs/$webId/informes/nuevo'
+      path: '/nuevo'
+      fullPath: '/webs/$webId/informes/nuevo'
+      preLoaderRoute: typeof PanelWebsWebIdInformesNuevoRouteImport
+      parentRoute: typeof PanelWebsWebIdInformesRouteRoute
     }
     '/_panel/webs/$webId/seo/': {
       id: '/_panel/webs/$webId/seo/'
@@ -899,6 +1055,24 @@ const PanelWebsWebIdCampanasRouteRouteWithChildren =
     PanelWebsWebIdCampanasRouteRouteChildren,
   )
 
+interface PanelWebsWebIdInformesRouteRouteChildren {
+  PanelWebsWebIdInformesInformeIdRoute: typeof PanelWebsWebIdInformesInformeIdRoute
+  PanelWebsWebIdInformesNuevoRoute: typeof PanelWebsWebIdInformesNuevoRoute
+  PanelWebsWebIdInformesIndexRoute: typeof PanelWebsWebIdInformesIndexRoute
+}
+
+const PanelWebsWebIdInformesRouteRouteChildren: PanelWebsWebIdInformesRouteRouteChildren =
+  {
+    PanelWebsWebIdInformesInformeIdRoute: PanelWebsWebIdInformesInformeIdRoute,
+    PanelWebsWebIdInformesNuevoRoute: PanelWebsWebIdInformesNuevoRoute,
+    PanelWebsWebIdInformesIndexRoute: PanelWebsWebIdInformesIndexRoute,
+  }
+
+const PanelWebsWebIdInformesRouteRouteWithChildren =
+  PanelWebsWebIdInformesRouteRoute._addFileChildren(
+    PanelWebsWebIdInformesRouteRouteChildren,
+  )
+
 interface PanelWebsWebIdSeoRouteRouteChildren {
   PanelWebsWebIdSeoAuditoriaRoute: typeof PanelWebsWebIdSeoAuditoriaRoute
   PanelWebsWebIdSeoCoreWebVitalsRoute: typeof PanelWebsWebIdSeoCoreWebVitalsRoute
@@ -925,6 +1099,7 @@ const PanelWebsWebIdSeoRouteRouteWithChildren =
 
 interface PanelWebsWebIdRouteRouteChildren {
   PanelWebsWebIdCampanasRouteRoute: typeof PanelWebsWebIdCampanasRouteRouteWithChildren
+  PanelWebsWebIdInformesRouteRoute: typeof PanelWebsWebIdInformesRouteRouteWithChildren
   PanelWebsWebIdSeoRouteRoute: typeof PanelWebsWebIdSeoRouteRouteWithChildren
   PanelWebsWebIdAlertasRoute: typeof PanelWebsWebIdAlertasRoute
   PanelWebsWebIdAnaliticasRoute: typeof PanelWebsWebIdAnaliticasRoute
@@ -938,6 +1113,8 @@ interface PanelWebsWebIdRouteRouteChildren {
 const PanelWebsWebIdRouteRouteChildren: PanelWebsWebIdRouteRouteChildren = {
   PanelWebsWebIdCampanasRouteRoute:
     PanelWebsWebIdCampanasRouteRouteWithChildren,
+  PanelWebsWebIdInformesRouteRoute:
+    PanelWebsWebIdInformesRouteRouteWithChildren,
   PanelWebsWebIdSeoRouteRoute: PanelWebsWebIdSeoRouteRouteWithChildren,
   PanelWebsWebIdAlertasRoute: PanelWebsWebIdAlertasRoute,
   PanelWebsWebIdAnaliticasRoute: PanelWebsWebIdAnaliticasRoute,
@@ -954,6 +1131,8 @@ const PanelWebsWebIdRouteRouteWithChildren =
 interface PanelRouteChildren {
   PanelIntegracionesRouteRoute: typeof PanelIntegracionesRouteRouteWithChildren
   PanelWebsWebIdRouteRoute: typeof PanelWebsWebIdRouteRouteWithChildren
+  PanelAjustesMarcaRoute: typeof PanelAjustesMarcaRoute
+  PanelAjustesResumenesIaRoute: typeof PanelAjustesResumenesIaRoute
   PanelClavesDeApiNuevaRoute: typeof PanelClavesDeApiNuevaRoute
   PanelWebsNuevaRoute: typeof PanelWebsNuevaRoute
   PanelClavesDeApiIndexRoute: typeof PanelClavesDeApiIndexRoute
@@ -963,6 +1142,8 @@ interface PanelRouteChildren {
 const PanelRouteChildren: PanelRouteChildren = {
   PanelIntegracionesRouteRoute: PanelIntegracionesRouteRouteWithChildren,
   PanelWebsWebIdRouteRoute: PanelWebsWebIdRouteRouteWithChildren,
+  PanelAjustesMarcaRoute: PanelAjustesMarcaRoute,
+  PanelAjustesResumenesIaRoute: PanelAjustesResumenesIaRoute,
   PanelClavesDeApiNuevaRoute: PanelClavesDeApiNuevaRoute,
   PanelWebsNuevaRoute: PanelWebsNuevaRoute,
   PanelClavesDeApiIndexRoute: PanelClavesDeApiIndexRoute,
@@ -978,6 +1159,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMcpRoute: ApiMcpRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,
+  InformeTokenAccionRoute: InformeTokenAccionRoute,
+  InformeTokenIndexRoute: InformeTokenIndexRoute,
   ApiConexionesGoogleAdsCallbackRoute: ApiConexionesGoogleAdsCallbackRoute,
   ApiConexionesGoogleAdsIniciarRoute: ApiConexionesGoogleAdsIniciarRoute,
   ApiConexionesGoogleCallbackRoute: ApiConexionesGoogleCallbackRoute,

@@ -13,7 +13,7 @@ import { ConexionPermissionError } from "./ui-errors";
 import { SiteNotFoundError } from "../db";
 
 const entradaWeb = z.object({ siteId: z.uuid() });
-const ZONA = "Europe/Madrid";
+const ZONA = "web:Europe/Madrid";
 const aIso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() : null);
 
 /** Métricas de la ficha: totales diarios que se pueden sumar. */

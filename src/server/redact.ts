@@ -27,6 +27,13 @@ const PATRONES_TOKEN: RegExp[] = [
   /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g,
   /\bcf(?:ut|at|k)_[A-Za-z0-9_-]+/g,
   /(?<=token["'\s:=]{1,6})[A-Za-z0-9_-]{40}(?![A-Za-z0-9_-])/gi,
+  // Informes: el token del enlace viaja en la ruta `/informe/<token>`; la cookie de sesión del informe;
+  // las claves de Resend (`re_`), de Anthropic (`sk-ant-`) y de OpenAI (`sk-`).
+  /(?<=\/informe\/)[A-Za-z0-9_-]{16,}/g,
+  /(?<=atalaya_informe=)[^;\s"'&]+/g,
+  /\bre_[A-Za-z0-9_]{16,}/g,
+  /\bsk-ant-[A-Za-z0-9_-]{8,}/g,
+  /\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}/g,
 ];
 
 /** Cabeceras y campos cuyo valor nunca se escribe en un log. */
@@ -56,6 +63,12 @@ export const RUTAS_REDACTADAS = [
   "*.appSecret",
   "*.appsecretProof",
   "*.credentials",
+  // Informes: el código de acceso y el correo del contacto no se escriben nunca en un log.
+  "*.codigo",
+  "*.accessCode",
+  "*.correo",
+  "*.email",
+  "*.recipient",
 ];
 
 const PROFUNDIDAD_MAXIMA = 8;

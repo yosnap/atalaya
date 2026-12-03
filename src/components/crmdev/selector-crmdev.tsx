@@ -13,13 +13,15 @@ interface Propiedades {
   onClienteChange: (id: string | null) => void;
   onProyectoChange: (id: string | null) => void;
   errores?: string[];
+  /** En pantallas anchas pone cliente y proyecto uno al lado del otro; en móvil siempre apilados. */
+  horizontal?: boolean;
 }
 
 /**
  * Elige cliente y proyecto de CRMDev. Si CRMDev no está configurado o no responde, avisa y deja
  * seguir sin vínculo: nunca bloquea el formulario ni borra lo escrito.
  */
-export function SelectorCrmdev({ idBase, clienteId, proyectoId, onClienteChange, onProyectoChange, errores }: Propiedades) {
+export function SelectorCrmdev({ idBase, clienteId, proyectoId, onClienteChange, onProyectoChange, errores, horizontal = false }: Propiedades) {
   const estado = useQuery(crmdevEstadoQuery());
   const activo = estado.data?.configurada === true && estado.data.enabled;
   const listado = useQuery({ ...crmdevListadoQuery(), enabled: activo });
@@ -51,27 +53,29 @@ export function SelectorCrmdev({ idBase, clienteId, proyectoId, onClienteChange,
   return (
     <div className="flex flex-col gap-4">
       {posiblesMas ? <InlineNotice nivel="aviso">La lista de CRMDev llega al máximo de 200 resultados: puede haber más clientes o proyectos que no aparecen aquí.</InlineNotice> : null}
-      <FormField id={`${idBase}-cliente`} label="Cliente de CRMDev (opcional)" hint="Filtra los proyectos. Escribe para buscar.">
-        {(a) => (
-          <Combobox {...a} value={clienteValido} onValueChange={(v) => { onClienteChange(v); onProyectoChange(null); }} listLabel="Clientes de CRMDev" emptyText="Ningún cliente coincide." options={clientes.map((c) => ({ value: c.id, label: c.name }))} />
-        )}
-      </FormField>
-      <FormField id={`${idBase}-proyecto`} label="Proyecto de CRMDev (opcional)" errors={errores}>
-        {(a) => (
-          <Combobox
-            {...a}
-            value={proyectoValido}
-            onValueChange={(v) => {
-              onProyectoChange(v);
-              const elegido = proyectos.find((p) => p.id === v);
-              if (elegido?.clientId) onClienteChange(elegido.clientId);
-            }}
-            listLabel="Proyectos de CRMDev"
-            emptyText="Ningún proyecto coincide."
-            options={visibles.map((p) => ({ value: p.id, label: !clienteValido && nombreCliente(p.clientId) ? `${p.name} (${nombreCliente(p.clientId)})` : p.name }))}
-          />
-        )}
-      </FormField>
+      <div className={horizontal ? "grid gap-4 md:grid-cols-2 md:items-start" : "flex flex-col gap-4"} data-testid="selector-crmdev">
+        <FormField id={`${idBase}-cliente`} label="Cliente de CRMDev (opcional)" hint="Filtra los proyectos. Escribe para buscar.">
+          {(a) => (
+            <Combobox {...a} value={clienteValido} onValueChange={(v) => { onClienteChange(v); onProyectoChange(null); }} listLabel="Clientes de CRMDev" emptyText="Ningún cliente coincide." options={clientes.map((c) => ({ value: c.id, label: c.name }))} />
+          )}
+        </FormField>
+        <FormField id={`${idBase}-proyecto`} label="Proyecto de CRMDev (opcional)" errors={errores}>
+          {(a) => (
+            <Combobox
+              {...a}
+              value={proyectoValido}
+              onValueChange={(v) => {
+                onProyectoChange(v);
+                const elegido = proyectos.find((p) => p.id === v);
+                if (elegido?.clientId) onClienteChange(elegido.clientId);
+              }}
+              listLabel="Proyectos de CRMDev"
+              emptyText="Ningún proyecto coincide."
+              options={visibles.map((p) => ({ value: p.id, label: !clienteValido && nombreCliente(p.clientId) ? `${p.name} (${nombreCliente(p.clientId)})` : p.name }))}
+            />
+          )}
+        </FormField>
+      </div>
     </div>
   );
 }

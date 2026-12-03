@@ -7,7 +7,7 @@ import type { AnaliticasUi, FuenteFichaUi } from "../../shared/ui-contract";
 import { runUi } from "./run-ui";
 import { requireSesionDePanel } from "./session";
 
-const ZONA = "Europe/Madrid";
+const ZONA = "web:Europe/Madrid";
 const METRICAS = new Set(["ga4", "search_console", "cloudflare", "clarity"]);
 
 /**

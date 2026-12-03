@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_setting" ADD COLUMN "ai_summaries_enabled" boolean DEFAULT true NOT NULL;

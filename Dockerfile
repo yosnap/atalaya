@@ -14,7 +14,7 @@ RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build
 
-# Dependencias de producción (del trabajador solo se copia playwright-core).
+# Dependencias de producción (del trabajador solo se copian playwright-core y el SDK de agente de Claude con su binario).
 FROM ${BUN_IMAGE} AS worker-deps
 WORKDIR /app
 COPY package.json bun.lock ./
@@ -35,6 +35,7 @@ FROM ${NODE_IMAGE} AS worker
 ENV NODE_ENV=production PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers
 WORKDIR /app
 COPY --from=worker-deps /app/node_modules/playwright-core ./node_modules/playwright-core
+COPY --from=worker-deps /app/node_modules/@anthropic-ai ./node_modules/@anthropic-ai
 RUN apt-get update \
  && apt-get install -y --no-install-recommends tini \
  && node node_modules/playwright-core/cli.js install --with-deps chromium \

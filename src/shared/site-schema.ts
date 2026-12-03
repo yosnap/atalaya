@@ -14,6 +14,8 @@ export const externalRefSchema = z.strictObject({
   /** Último nombre conocido del proyecto (CRMDev) y del cliente, con la fecha en la que se leyó. */
   name: textoAcotado.optional(),
   orgName: textoAcotado.optional(),
+  /** Logo (URL https) leído al vincular: el del proyecto, o el del cliente si el proyecto no tiene. */
+  logo: z.string().trim().min(1).max(512).optional(),
   nameAt: z.iso.datetime().optional(),
 });
 
