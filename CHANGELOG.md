@@ -2,9 +2,9 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
-## [0.7.0] - sin publicar
+## [0.6.0] - 2026-12-03
 
-Verificado con credenciales reales: pregunta y plan del asesor sobre `codeia.dev` y resumen de un informe, con los tokens apuntados en `ai_call`. No se publica todavía porque la 0.6.0 (escrituras con confirmación) aún no existe y el orden de versiones se rompería.
+Verificado con credenciales reales: pregunta y plan del asesor sobre `codeia.dev` y resumen de un informe, con los tokens apuntados en `ai_call`. 
 
 ### Añadido
 

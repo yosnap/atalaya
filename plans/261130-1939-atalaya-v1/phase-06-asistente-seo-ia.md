@@ -4,9 +4,9 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.7.0 |
+| Versión | **0.6.0** (se publica antes que las escrituras, que pasan a 0.7.0) |
 | Rama | `feat/0.7.0-asistente-seo-ia` |
-| Estado | ✅ Terminada y verificada con datos reales (03/12/2026); **sin publicar**: la 0.6.0 va antes |
+| Estado | ✅ Terminada y verificada con datos reales (03/12/2026); lista para publicar como 0.6.0 |
 | Inicio | 03/12/2026 |
 | Fin | 03/12/2026 |
 | Commits | `49ac621` (tramo 1), `e291561` (tramo 2), `71dd24f` (tramo 3), `9f356c7` (tramo 4), `HEAD` (tramos 5 y 6) |
@@ -219,7 +219,7 @@ Sin gasto nuevo de DataForSEO (alcance A). El gasto es de tokens del proveedor d
 
 ## Decisiones
 
-- 02/12/2026: fase 6 y versión 0.7.0. Va más allá del PRD v1, que no contempla un asistente generativo; se añade al
+- 02/12/2026: fase 6, que pasa a **0.6.0** el 03/12/2026 para publicarse antes que las escrituras (0.7.0). Va más allá del PRD v1, que no contempla un asistente generativo; se añade al
   PRD al cerrar la fase.
 - 02/12/2026: un motor y dos superficies, configurables por separado. No se implementa dos veces el prompt.
 - 02/12/2026: alcance A. El contexto son los datos que ya se leen; competidores, investigación de palabras clave y
