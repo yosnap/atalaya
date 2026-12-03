@@ -16,6 +16,17 @@
 
 ## Alcance
 
+Progreso de la verificación con datos reales (03/12/2026, web `codeia.dev` del espacio de desarrollo):
+
+- [x] Lectura diaria de Search Console: 11 536 filas (02/11 a 29/11/2026), frescura `al_dia`, último día 2026-11-29. La vista pública devuelve serie diaria y totales reales.
+- [x] Lectura de GA4: 4 748 filas; comprobación de etiquetas: 4 filas.
+- [x] Sitemaps leídos contra la Search Console API real: `https://codeia.dev/sitemap.xml` con 706 URLs enviadas, 0 avisos y 0 errores. El trabajo `seo-search-console` se ejecutó una vez en el trabajador, quedó registrado y el proceso se paró después.
+- [x] Rutas de On-Page confirmadas contra la documentación de la API: `task_post`, `tasks_ready`, `summary/{id}` y `pages` existen (4 de 4).
+- [x] Inspección de URL: sin filas porque no hay problemas abiertos que inspeccionar; ese camino queda sin ejercitar con datos reales.
+- [ ] Posiciones y auditoría on-page: bloqueadas por P1 (cuenta de DataForSEO con saldo). No hay palabras clave seguidas todavía.
+- [ ] Core Web Vitals: bloqueado por P2 (`GOOGLE_PUBLIC_DATA_API_KEY`); el trabajador lo avisa al arrancar.
+- [ ] Código de ubicación 2724 (España): no aparece en la documentación pública, solo se confirma con una llamada real a la API.
+
 - Flujos de open-seo adaptados al núcleo común (piezas MIT con su aviso; nada AGPL ni GPL).
 - Search Console y Core Web Vitals dentro del módulo.
 - Problemas de auditoría por API y MCP con un id estable.
