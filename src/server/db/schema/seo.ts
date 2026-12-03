@@ -12,6 +12,14 @@ import {
   SEO_ISSUE_SEVERITIES,
   SEO_ISSUE_STATUSES,
 } from "../../../shared/seo";
+import {
+  AI_ADVISOR_CONTENT_MAX,
+  AI_ADVISOR_SURFACES,
+  AI_ADVISOR_TITLE_MAX,
+  AI_ACTOR_KINDS,
+  AI_CALL_STATES,
+  AI_MESSAGE_ROLES,
+} from "../../../shared/ai-advisor";
 import { organization, user } from "./auth";
 import { site } from "./core";
 
@@ -210,5 +218,100 @@ export const seoCostLedger = pgTable(
     check("seo_cost_ledger_kind_ck", enLista(tabla.kind, SEO_COST_KINDS)),
     check("seo_cost_ledger_status_ck", enLista(tabla.status, SEO_COST_STATUSES)),
     check("seo_cost_ledger_amount_ck", sql`${tabla.estimatedUsd} >= 0 and (${tabla.actualUsd} is null or ${tabla.actualUsd} >= 0)`),
+  ],
+);
+
+/** Conversación del asesor con IA. `kind` es la superficie: chat o plan. */
+export const seoAdvisorThread = pgTable(
+  "seo_advisor_thread",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    kind: text("kind").notNull().default("chat"),
+    title: text("title").notNull(),
+    createdBy: text("created_by"),
+    createdAt: fecha("created_at").defaultNow().notNull(),
+    updatedAt: fecha("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (tabla) => [
+    fkWeb("seo_advisor_thread_site_fk", tabla as never),
+    unique("seo_advisor_thread_id_ws_uq").on(tabla.id, tabla.workspaceId),
+    check("seo_advisor_thread_kind_ck", enLista(tabla.kind, AI_ADVISOR_SURFACES)),
+    check("seo_advisor_thread_title_ck", sql`char_length(${tabla.title}) between 1 and ${sql.raw(String(AI_ADVISOR_TITLE_MAX))}`),
+    index("seo_advisor_thread_site_ws_idx").on(tabla.workspaceId, tabla.siteId, tabla.updatedAt),
+  ],
+);
+
+/** Un turno de la conversación. El historial se reinyecta en cada llamada; aquí solo se guarda. */
+export const seoAdvisorMessage = pgTable(
+  "seo_advisor_message",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    threadId: uuid("thread_id").notNull(),
+    role: text("role").notNull(),
+    content: text("content").notNull(),
+    createdAt: fecha("created_at").defaultNow().notNull(),
+  },
+  (tabla) => [
+    foreignKey({ name: "seo_advisor_message_thread_fk", columns: [tabla.threadId, tabla.workspaceId], foreignColumns: [seoAdvisorThread.id, seoAdvisorThread.workspaceId] }).onDelete("cascade"),
+    check("seo_advisor_message_role_ck", enLista(tabla.role, AI_MESSAGE_ROLES)),
+    check("seo_advisor_message_content_ck", sql`char_length(${tabla.content}) between 1 and ${sql.raw(String(AI_ADVISOR_CONTENT_MAX))}`),
+    index("seo_advisor_message_thread_idx").on(tabla.workspaceId, tabla.threadId, tabla.createdAt),
+  ],
+);
+
+/** Plan congelado: el texto se guarda tal cual, así regenerar deja el anterior y nada se pierde. */
+export const seoAdvisorPlan = pgTable(
+  "seo_advisor_plan",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    threadId: uuid("thread_id").notNull(),
+    content: text("content").notNull(),
+    generatedBy: text("generated_by"),
+    createdAt: fecha("created_at").defaultNow().notNull(),
+  },
+  (tabla) => [
+    foreignKey({ name: "seo_advisor_plan_thread_fk", columns: [tabla.threadId, tabla.workspaceId], foreignColumns: [seoAdvisorThread.id, seoAdvisorThread.workspaceId] }).onDelete("cascade"),
+    check("seo_advisor_plan_content_ck", sql`char_length(${tabla.content}) between 1 and ${sql.raw(String(AI_ADVISOR_CONTENT_MAX))}`),
+    index("seo_advisor_plan_thread_idx").on(tabla.workspaceId, tabla.threadId, tabla.createdAt),
+  ],
+);
+
+/**
+ * Cada llamada al proveedor de IA: rastro y contador a la vez. Se reserva antes de llamar (con cerrojo por espacio),
+ * y se cierra con los tokens reales. `cancelada` no consume el tope diario.
+ */
+export const aiCall = pgTable(
+  "ai_call",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").references(() => site.id, { onDelete: "set null" }),
+    threadId: uuid("thread_id").references(() => seoAdvisorThread.id, { onDelete: "set null" }),
+    surface: text("surface").notNull(),
+    actorKind: text("actor_kind").notNull(),
+    /** Id del usuario o de la clave de API que gasta. No es clave foránea: puede ser cualquiera de los dos. */
+    actorId: text("actor_id").notNull(),
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    state: text("state").notNull().default("reservada"),
+    createdAt: fecha("created_at").defaultNow().notNull(),
+    finishedAt: fecha("finished_at"),
+  },
+  (tabla) => [
+    check("ai_call_surface_ck", enLista(tabla.surface, AI_ADVISOR_SURFACES)),
+    check("ai_call_actor_kind_ck", enLista(tabla.actorKind, AI_ACTOR_KINDS)),
+    check("ai_call_state_ck", enLista(tabla.state, AI_CALL_STATES)),
+    check("ai_call_tokens_ck", sql`(${tabla.inputTokens} is null or ${tabla.inputTokens} >= 0) and (${tabla.outputTokens} is null or ${tabla.outputTokens} >= 0)`),
+    index("ai_call_ws_created_idx").on(tabla.workspaceId, tabla.createdAt),
+    index("ai_call_thread_idx").on(tabla.threadId),
   ],
 );
