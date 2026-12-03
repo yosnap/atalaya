@@ -2,9 +2,9 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
-## [No publicado]
+## [0.7.0] - sin publicar
 
-Se publica como 0.7.0 cuando pase la verificación real: hoy falta `CLAUDE_CODE_OAUTH_TOKEN` para comprobar una respuesta del modelo, igual que los dos criterios pendientes de la 0.5.0.
+Verificado con credenciales reales: pregunta y plan del asesor sobre `codeia.dev` y resumen de un informe, con los tokens apuntados en `ai_call`. No se publica todavía porque la 0.6.0 (escrituras con confirmación) aún no existe y el orden de versiones se rompería.
 
 ### Añadido
 

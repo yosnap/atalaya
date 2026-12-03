@@ -19,7 +19,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 3 | [Campañas en lectura](phase-03-campanas-lectura.md) | 0.4.0 | `feat/0.4.0-campanas-lectura` | ✅ Terminada e integrada (02/12/2026) | 1 |
 | 4 | [Informes](phase-04-informes.md) | 0.5.0 | `feat/0.5.0-informes` | ✅ Terminada e integrada (03/12/2026); 2 criterios de verificación real pendientes de credenciales | 1, 2, 3 |
 | 5 | [Escrituras con confirmación](phase-05-escrituras-confirmacion.md) | 0.6.0 | `feat/0.6.0-escrituras-con-confirmacion` | ⚪ Pendiente | 1, 3 |
-| 6 | [Asistente SEO con IA (chat y plan)](phase-06-asistente-seo-ia.md) | 0.7.0 | `feat/0.7.0-asistente-seo-ia` | ⚪ Pendiente: plan corregido tras red team, sin implementar | 2, 4 |
+| 6 | [Asistente SEO con IA (chat y plan)](phase-06-asistente-seo-ia.md) | 0.7.0 | `feat/0.7.0-asistente-seo-ia` | ✅ Terminada y verificada con datos reales (03/12/2026); sin publicar hasta que exista la 0.6.0 | 2, 4 |
 | 7 | SEO avanzado: competidores, investigación de palabras clave y GEO | — | — | ⚪ Pendiente (plan por escribir) | 6 |
 
 Correcciones como PATCH. La 1.0.0 se decide aparte.

@@ -6,9 +6,9 @@
 |---|---|
 | Versión | 0.7.0 |
 | Rama | `feat/0.7.0-asistente-seo-ia` |
-| Estado | 🟡 En curso: tramos 0 a 8 hechos; **no se cierra**: falta la verificación real con `CLAUDE_CODE_OAUTH_TOKEN` |
+| Estado | ✅ Terminada y verificada con datos reales (03/12/2026); **sin publicar**: la 0.6.0 va antes |
 | Inicio | 03/12/2026 |
-| Fin | — |
+| Fin | 03/12/2026 |
 | Commits | `49ac621` (tramo 1), `e291561` (tramo 2), `71dd24f` (tramo 3), `9f356c7` (tramo 4), `HEAD` (tramos 5 y 6) |
 | Informes | [Red team del plan](../reports/261203-0125-red-team-plan-fase-6.md) |
 | Revisión de código | — |
@@ -192,9 +192,21 @@ Hecho y comprobado el 03/12/2026 (sin credenciales del proveedor):
 - Imagen web construida: el SDK del agente de Claude cargado dentro del contenedor.
 - Canario de inyección en el contexto, aislamiento entre espacios, módulo apagado sin herramientas, y ninguna clave puede gastar IA.
 
-**Pendiente para cerrar la fase (uno solo):** una respuesta real del modelo con `CLAUDE_CODE_OAUTH_TOKEN`, es decir,
-una pregunta del chat y un plan generados de verdad, con sus tokens apuntados en `ai_call`. Hasta entonces la fase
-queda en curso, como la 0.5.0 (envío real y resumen real) y la 0.3.0 (cuenta de DataForSEO).
+Verificación real con `CLAUDE_CODE_OAUTH_TOKEN` el 03/12/2026, sobre la web `codeia.dev`:
+
+- **Chat**: respuesta de 2 420 caracteres que cita cifras reales de Search Console («artcraft», 4 027 impresiones, 1 clic,
+  posición 6,9) y propone qué cambiar en el título y la descripción de esa página.
+- **Plan**: 3 262 caracteres con seis grupos de palabras clave priorizadas, y **avisa de la frescura**: dice que las
+  posiciones y los Core Web Vitals están desfasados, así que no puede medir tendencia. El bloque de contexto declara la
+  frescura y el modelo la usa.
+- **Resumen de informe**: generado y guardado, citando 1 202 sesiones, 412 clics y 36 082 impresiones, y señalando un
+  problema de calidad de los datos («usuarios con decimales») en lugar de inventar.
+- **Trazabilidad**: dos filas en `ai_call` con `state: ok`, proveedor, modelo y tokens; el contador del espacio pasó de
+  0 a 2. El resumen de informe lleva su propio límite diario y su propia tabla.
+
+**Limitación observada:** el SDK de Claude informa `input_tokens` como 2 en todas las llamadas, aunque la salida se
+cuente bien (1 031 y 3 695 tokens). El recuento de entrada del SDK no es fiable para estimar coste; con los
+proveedores por API sí lo es. El tope diario cuenta llamadas, no tokens, así que no se ve afectado.
 
 ## Coste
 
