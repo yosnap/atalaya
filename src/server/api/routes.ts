@@ -3,12 +3,14 @@ import { cursorParamSchema, limitSchema } from "../../shared/pagination";
 import type { AccessRequirement, Scope } from "../../shared/scopes";
 import { siteInputSchema } from "../../shared/site-schema";
 import pkg from "../../../package.json";
+import type { Database } from "../db";
 import type { ApiKeyGrant } from "../auth/api-key-auth";
 import { MODULES, type WorkspaceData } from "../db";
 import type { CrmdevDeps } from "../connectors/crmdev/account";
 import { ANALYTICS_ROUTES } from "./routes-analytics";
 import { CAMPAIGN_ROUTES } from "./routes-campaigns";
 import { CRMDEV_ROUTES } from "./routes-crmdev";
+import { REPORT_ROUTES } from "./routes-reports";
 import { SEO_ROUTES } from "./routes-seo";
 import { parse, queryOf, readJsonBody, requireSite, serializeSite } from "./route-kit";
 import { serializeMetric } from "./analytics-serializers";
@@ -22,6 +24,8 @@ export interface RouteContext {
   grant: ApiKeyGrant;
   /** Acceso a los datos del espacio de la clave: la única vía para tocar datos. */
   data: WorkspaceData;
+  /** Base de datos con el rol web, para lo que no pasa por `data` (estado de los enlaces de informe). */
+  db: Database;
   /** Dependencias del conector de CRMDev (cuenta cifrada del espacio de la clave y transporte). */
   crmdev: CrmdevDeps;
   maxBodyBytes: number;
@@ -122,6 +126,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   ...SEO_ROUTES,
   ...CAMPAIGN_ROUTES,
   ...CRMDEV_ROUTES,
+  ...REPORT_ROUTES,
 ];
 
 export type RouteMatch =

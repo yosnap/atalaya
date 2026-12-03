@@ -144,6 +144,23 @@ export function createSitesRepository(db: Database, workspaceId: string) {
       }
     },
 
+    /** Cambia el nombre y el dominio con el mismo esquema del alta; las referencias externas no se tocan. */
+    async update(siteId: string, input: unknown): Promise<Site> {
+      const datos = siteInputSchema.pick({ name: true, domain: true }).parse(input);
+      try {
+        const [actualizada] = await db
+          .update(site)
+          .set({ name: datos.name, domain: datos.domain })
+          .where(and(eq(site.workspaceId, workspaceId), eq(site.id, siteId)))
+          .returning();
+        if (!actualizada) throw new SiteNotFoundError();
+        return actualizada;
+      } catch (error) {
+        if (error instanceof SiteNotFoundError) throw error;
+        return translate(error, datos.domain);
+      }
+    },
+
     async remove(siteId: string): Promise<boolean> {
       const borradas = await db
         .delete(site)

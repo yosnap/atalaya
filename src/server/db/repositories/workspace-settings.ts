@@ -12,6 +12,7 @@ export interface WorkspaceSettings {
   seoMonthlyBudgetUsd: number;
   dataforseoBalanceUsd: number | null;
   dataforseoBalanceAt: Date | null;
+  aiSummariesEnabled: boolean;
 }
 
 export function createWorkspaceSettingsRepository(db: Database, workspaceId: string) {
@@ -19,12 +20,13 @@ export function createWorkspaceSettingsRepository(db: Database, workspaceId: str
     /** Sin fila, los valores por defecto. */
     async get(): Promise<WorkspaceSettings> {
       const [fila] = await db.select().from(workspaceSetting).where(eq(workspaceSetting.workspaceId, workspaceId));
-      if (!fila) return { syncHourMadrid: DEFAULT_SYNC_HOUR_MADRID, seoMonthlyBudgetUsd: SEO_DEFAULT_MONTHLY_BUDGET_USD, dataforseoBalanceUsd: null, dataforseoBalanceAt: null };
+      if (!fila) return { syncHourMadrid: DEFAULT_SYNC_HOUR_MADRID, seoMonthlyBudgetUsd: SEO_DEFAULT_MONTHLY_BUDGET_USD, dataforseoBalanceUsd: null, dataforseoBalanceAt: null, aiSummariesEnabled: true };
       return {
         syncHourMadrid: fila.syncHourMadrid,
         seoMonthlyBudgetUsd: Number(fila.seoMonthlyBudgetUsd),
         dataforseoBalanceUsd: fila.dataforseoBalanceUsd === null ? null : Number(fila.dataforseoBalanceUsd),
         dataforseoBalanceAt: fila.dataforseoBalanceAt,
+        aiSummariesEnabled: fila.aiSummariesEnabled,
       };
     },
 
@@ -44,6 +46,15 @@ export function createWorkspaceSettingsRepository(db: Database, workspaceId: str
         .insert(workspaceSetting)
         .values({ workspaceId, seoMonthlyBudgetUsd: usd })
         .onConflictDoUpdate({ target: workspaceSetting.workspaceId, set: { seoMonthlyBudgetUsd: usd, updatedAt: new Date() } });
+      return this.get();
+    },
+
+    /** Enciende o apaga los resúmenes por IA del espacio. */
+    async setAiSummariesEnabled(activo: boolean): Promise<WorkspaceSettings> {
+      await db
+        .insert(workspaceSetting)
+        .values({ workspaceId, aiSummariesEnabled: activo })
+        .onConflictDoUpdate({ target: workspaceSetting.workspaceId, set: { aiSummariesEnabled: activo, updatedAt: new Date() } });
       return this.get();
     },
 

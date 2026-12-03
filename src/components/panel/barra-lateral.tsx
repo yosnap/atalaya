@@ -32,6 +32,12 @@ export function BarraLateral({ nombreEspacio, saliendo, onSalir, onNavegar }: Pr
         </Link>
       </nav>
       <nav aria-label="Administración" className="mt-auto flex flex-col gap-0.5">
+        <Link to="/ajustes/marca" onClick={onNavegar} className={ENLACE}>
+          Marca de los informes
+        </Link>
+        <Link to="/ajustes/resumenes-ia" onClick={onNavegar} className={ENLACE}>
+          Resúmenes por IA
+        </Link>
         <Link to="/claves-de-api" onClick={onNavegar} className={ENLACE}>
           Claves de API
         </Link>

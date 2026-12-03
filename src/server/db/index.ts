@@ -13,6 +13,7 @@ export {
   ConnectionNotFoundError,
   ExternalRefTakenError,
   InvalidCursorError,
+  ReportNotFoundError,
   SiteDomainTakenError,
   SiteNotFoundError,
 } from "./errors";

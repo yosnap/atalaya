@@ -21,6 +21,11 @@ import {
   type JobContext,
   type JobDefinition,
 } from "./jobs";
+import { purgeReportAccess } from "../reports/links";
+import { markStaleDeliveries } from "../reports/deliver";
+import { processPendingPdfs } from "../reports/pdf/generate";
+import { purgeExpiredPdfs } from "../reports/pdf/store";
+import { listOrphanedPending, planDueReports } from "../reports/scheduler";
 import { ALL_QUEUES, QUEUE_NAMES } from "./queues";
 
 /** El esquema o las colas de pg-boss no existen: lo crea la migración con el rol propietario. */
@@ -140,7 +145,42 @@ export async function registerWorkers(boss: PgBoss, base: JobContext): Promise<v
     }
   });
   contexto.logger.info({ cola: QUEUE_NAMES.lecturaDiaria }, "Cola registrada en el trabajador");
+  await registerReportJobs(boss, contexto);
   await syncSchedules(boss, contexto.db, contexto.logger);
   // Cada minuto; `key` evita duplicar el horario al reiniciar.
   await boss.schedule(QUEUE_NAMES.recogerSolicitudes, "* * * * *", {}, { key: "recoger-solicitudes" });
+}
+
+/**
+ * Planificador de informes (cada minuto) y purga de accesos caducados (cada día a las 03:30 de Madrid). Ninguna de
+ * las dos lleva espacio en la carga: recorren todos los espacios con el rol del trabajador y cada informe se trata
+ * dentro de su propio espacio. El envío de cada informe es un trabajo aparte con su `workspaceId`.
+ */
+export async function registerReportJobs(boss: PgBoss, contexto: JobContext): Promise<void> {
+  await boss.work(QUEUE_NAMES.informesPlanificar, { batchSize: 1 }, async () => {
+    const incierto = await markStaleDeliveries(contexto.db);
+    if (incierto > 0) contexto.logger.warn({ evento: "informes.envios_inciertos", total: incierto }, "Envíos de informe sin confirmar tras 23 horas");
+    const ahora = new Date();
+    const planificados = await planDueReports(contexto.db, ahora, contexto.logger);
+    // Los pendientes huérfanos (el proceso cayó antes de encolar) se reencolan con la misma clave: sin duplicados.
+    const huerfanos = await listOrphanedPending(contexto.db, ahora);
+    const envios = [...planificados, ...huerfanos.filter((h) => !planificados.some((p) => p.id === h.id))];
+    for (const envio of envios) {
+      await boss.send(QUEUE_NAMES.informeEnviar, { workspaceId: envio.workspaceId, deliveryId: envio.id }, { ...RETRY, singletonKey: envio.id });
+    }
+  });
+  await boss.work(QUEUE_NAMES.informesPurgar, { batchSize: 1 }, async () => {
+    const purgados = await purgeReportAccess(contexto.db);
+    const pdf = await purgeExpiredPdfs(contexto.db);
+    contexto.logger.info({ evento: "informes.purga", ...purgados, pdf }, "Accesos y PDF de informe caducados purgados");
+  });
+  // La web solo deja filas pendientes: el trabajador las recoge cada minuto y genera el PDF con el navegador aislado.
+  await boss.work(QUEUE_NAMES.informePdf, { batchSize: 1 }, async () => {
+    const runner = contexto.pdfRunner ?? { run: async () => ({ ok: false as const, code: "sin_navegador_pdf" }) };
+    await processPendingPdfs({ db: contexto.db, getData: contexto.getData, runner, logger: contexto.logger });
+  });
+  contexto.logger.info({ colas: [QUEUE_NAMES.informesPlanificar, QUEUE_NAMES.informesPurgar, QUEUE_NAMES.informePdf] }, "Colas de informes registradas en el trabajador");
+  await boss.schedule(QUEUE_NAMES.informesPlanificar, "* * * * *", {}, { key: "informes-planificar" });
+  await boss.schedule(QUEUE_NAMES.informePdf, "* * * * *", {}, { key: "informe-pdf" });
+  await boss.schedule(QUEUE_NAMES.informesPurgar, "30 3 * * *", {}, { key: "informes-purgar", tz: "Europe/Madrid" });
 }

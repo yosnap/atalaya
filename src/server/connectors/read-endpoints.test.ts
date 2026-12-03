@@ -5,6 +5,7 @@ import { EndpointNotAllowedError, READ_ENDPOINTS, findReadEndpoint, withReadAllo
 import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError, errorFromStatus } from "./source-reader";
 
 const HOSTS_REALES = [
+  "api.resend.com",
   "analyticsdata.googleapis.com",
   "analyticsadmin.googleapis.com",
   "tagmanager.googleapis.com",

@@ -2,6 +2,7 @@ import { PgBoss } from "pg-boss";
 import { safeFetchTransport } from "../connectors/safe-fetch";
 import { closeDatabases, forWorkspace, getWorkerConnectionUrl, getWorkerDatabase } from "../db";
 import { PGBOSS_SCHEMA } from "../db/migrate";
+import { createPdfRunner, pdfChildAvailable } from "../reports/pdf/pdf-runner";
 import { createBrowserRunner, defaultChildAvailable } from "../sources/tag-check/browser-runner";
 import { getEnv } from "../env";
 import { buildDefaultReaders, buildGtmAuditor, buildSeoDeps } from "../sources/default-readers";
@@ -26,6 +27,15 @@ function buildBrowserRunner(logger: ReturnType<typeof getLogger>) {
     return undefined;
   }
   return createBrowserRunner();
+}
+
+/** Generador de PDF: solo si el subproceso empaquetado existe; si no, los PDF pedidos se marcan como fallidos con causa clara. */
+function buildPdfRunner(logger: ReturnType<typeof getLogger>) {
+  if (!pdfChildAvailable()) {
+    logger.warn({ evento: "trabajador.sin_pdf", causa: "sin-subproceso" }, "Sin el subproceso del PDF empaquetado: los PDF de informe no se generan");
+    return undefined;
+  }
+  return createPdfRunner();
 }
 
 /** Arranca el trabajador con el rol de permisos mínimos. Lanza `QueueSchemaMissingError` si falta el esquema. */
@@ -54,6 +64,7 @@ export async function startWorker(contexto?: Partial<JobContext>): Promise<Runni
       readers: contexto?.readers ?? buildDefaultReaders({ db, getData, transport, logger }),
       gtmAuditor: contexto?.gtmAuditor ?? buildGtmAuditor({ db, getData, transport, logger }),
       browserRunner,
+      pdfRunner: contexto?.pdfRunner ?? buildPdfRunner(logger),
       seo: contexto?.seo ?? buildSeoDeps({ db, getData, transport, logger }),
     });
   } catch (error) {

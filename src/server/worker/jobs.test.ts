@@ -81,7 +81,9 @@ describe("ejecución con el rol del trabajador", () => {
 
   it("las colas de los trabajos existen tras la migración", () => {
     // La recogida de solicitudes y la lectura diaria se registran aparte en queue-client.
-    const aparte: string[] = [QUEUE_NAMES.recogerSolicitudes, QUEUE_NAMES.lecturaDiaria];
+    // Las colas de informes se crean ya y sus trabajos se registran en JOBS al llegar cada manejador.
+    const informesPendientes: string[] = [QUEUE_NAMES.informePdf, QUEUE_NAMES.informeResumen];
+    const aparte: string[] = [QUEUE_NAMES.recogerSolicitudes, QUEUE_NAMES.lecturaDiaria, QUEUE_NAMES.informesPlanificar, QUEUE_NAMES.informesPurgar, ...informesPendientes.filter((cola) => !JOBS.some((t) => t.queue === cola))];
     const sinRecogida = Object.values(QUEUE_NAMES).filter((cola) => !aparte.includes(cola));
     expect(JOBS.map((t) => t.queue).sort()).toEqual(sinRecogida.sort());
   });

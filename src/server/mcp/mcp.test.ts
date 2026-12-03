@@ -59,7 +59,7 @@ describe("autenticación y transporte del MCP", () => {
     expect((await rpc(inicio)).result.serverInfo.name).toBe("atalaya");
 
     const lista = await callMcp(deps, mcpRequest(listToolsMessage(), { key: s.key }));
-    expect(nombres(await rpc(lista))).toEqual(["atalaya_ping"]);
+    expect(nombres(await rpc(lista))).toEqual(["atalaya_ping", "informes_envios", "informes_listar"]);
 
     const llamada = await callMcp(deps, mcpRequest(callToolMessage("atalaya_ping"), { key: s.key }));
     const cuerpo = await rpc(llamada);

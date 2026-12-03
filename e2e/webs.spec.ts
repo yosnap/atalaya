@@ -10,6 +10,7 @@ test.beforeAll(async () => {
   const { closeDatabases, getAuthDatabase, getWorkspaceData } = await import("../src/server/db");
   const { organization } = await import("../src/server/db/schema/auth");
   const { adAccount, adCampaign } = await import("../src/server/db/schema/campaigns");
+  const { report, reportLink, reportAccessCode, reportSession, reportDelivery, reportRecipientState, reportAiSummary, reportPdf } = await import("../src/server/db/schema/reports");
   try {
     const [espacio] = await getAuthDatabase().select({ id: organization.id }).from(organization).where(like(organization.name, "Espacio de %"));
     if (!espacio) throw new Error("No hay espacio de pruebas.");
@@ -17,6 +18,16 @@ test.beforeAll(async () => {
     // Las cuentas de anuncios ligadas impiden borrar su web.
     await getAuthDatabase().delete(adCampaign).where(eq(adCampaign.workspaceId, espacio.id));
     await getAuthDatabase().delete(adAccount).where(eq(adAccount.workspaceId, espacio.id));
+    // Los informes de las specs de informes enlazan sus webs: se borran antes para poder borrar la web.
+    const base = getAuthDatabase();
+    await base.delete(reportAccessCode).where(eq(reportAccessCode.workspaceId, espacio.id));
+    await base.delete(reportSession).where(eq(reportSession.workspaceId, espacio.id));
+    await base.delete(reportAiSummary).where(eq(reportAiSummary.workspaceId, espacio.id));
+    await base.delete(reportDelivery).where(eq(reportDelivery.workspaceId, espacio.id));
+    await base.delete(reportRecipientState).where(eq(reportRecipientState.workspaceId, espacio.id));
+    await base.delete(reportPdf).where(eq(reportPdf.workspaceId, espacio.id));
+    await base.delete(reportLink).where(eq(reportLink.workspaceId, espacio.id));
+    await base.delete(report).where(eq(report.workspaceId, espacio.id));
     for (;;) {
       const pagina = await data.sites.listPage({ limit: 100 });
       if (pagina.items.length === 0) break;

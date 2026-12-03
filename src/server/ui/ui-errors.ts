@@ -12,7 +12,7 @@ import { ClarityError } from "../sources/clarity/link";
 import { CloudflareError } from "../sources/cloudflare/zones";
 import { GoogleResourceError } from "../sources/google/resources";
 import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "../db";
-import { ConnectionNotFoundError, ProviderAccountNotFoundError } from "../db/errors";
+import { ConnectionNotFoundError, ProviderAccountNotFoundError, ReportNotFoundError } from "../db/errors";
 import { AlertItemNotFoundError, ArchivedGoalRuleError, BuiltinRuleError, CampaignRuleError } from "../db/repositories/alerts";
 import { fieldsFromZod } from "../http/api-error";
 import type { ErrorUi } from "../../shared/ui-contract";
@@ -33,11 +33,35 @@ export class ConexionPermissionError extends Error {
   }
 }
 
+/** El rol del usuario no permite editar los datos de una web. */
+export class WebPermissionError extends Error {
+  constructor() {
+    super("Solo el propietario y los administradores pueden editar una web.");
+    this.name = "WebPermissionError";
+  }
+}
+
 /** El rol del usuario no permite escribir objetivos, reglas ni anotaciones. */
 export class AnaliticasPermissionError extends Error {
   constructor() {
     super("Solo el propietario y los administradores pueden cambiar objetivos, reglas y anotaciones.");
     this.name = "AnaliticasPermissionError";
+  }
+}
+
+/** El rol del usuario no permite cambiar la marca de los informes. */
+export class MarcaPermissionError extends Error {
+  constructor() {
+    super("Solo el propietario y los administradores pueden cambiar la marca de los informes.");
+    this.name = "MarcaPermissionError";
+  }
+}
+
+/** El rol del usuario no permite activar o desactivar los resúmenes por IA. */
+export class ResumenesIaPermissionError extends Error {
+  constructor() {
+    super("Solo el propietario y los administradores pueden activar o desactivar los resúmenes por IA.");
+    this.name = "ResumenesIaPermissionError";
   }
 }
 
@@ -144,6 +168,12 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
       },
     };
   }
+  if (error instanceof WebPermissionError) {
+    return {
+      nivel: "warn",
+      error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden editar una web." },
+    };
+  }
   if (error instanceof ConexionPermissionError) {
     return {
       nivel: "warn",
@@ -152,6 +182,12 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof AnaliticasPermissionError) {
     return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden cambiar objetivos, reglas y anotaciones." } };
+  }
+  if (error instanceof ResumenesIaPermissionError) {
+    return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden activar o desactivar los resúmenes por IA." } };
+  }
+  if (error instanceof MarcaPermissionError) {
+    return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden cambiar la marca de los informes." } };
   }
   if (error instanceof ModuloApagadoError) {
     return { nivel: "warn", error: { code: "validacion", message: "El módulo de analíticas está apagado en esta web. Actívalo para guardar cambios." } };
@@ -218,6 +254,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof ConnectionNotFoundError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Esa conexión ya no existe en este espacio. Recarga la lista para ver el estado actual." } };
+  }
+  if (error instanceof ReportNotFoundError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Ese informe ya no existe en este espacio. Recarga la lista para ver el estado actual." } };
   }
   if (error instanceof ProviderAccountNotFoundError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Esa cuenta ya no existe en este espacio. Recarga la lista para ver el estado actual." } };

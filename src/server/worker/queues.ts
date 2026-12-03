@@ -14,6 +14,11 @@ export const QUEUE_NAMES = {
   seoSearchConsole: "seo-search-console",
   seoAuditoriaLanzar: "seo-auditoria-lanzar",
   seoAuditoriaSondear: "seo-auditoria-sondear",
+  informesPlanificar: "informes-planificar",
+  informeEnviar: "informe-enviar",
+  informesPurgar: "informes-purgar",
+  informePdf: "informe-pdf",
+  informeResumen: "informe-resumen",
 } as const;
 
 export const ALL_QUEUES: readonly string[] = Object.values(QUEUE_NAMES);

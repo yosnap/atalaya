@@ -6,6 +6,7 @@ import { ConexionesAnuncios } from "@/components/campanas/conexiones-anuncios";
 import { Desvincular } from "@/components/conexiones/desvincular";
 import { aErrorDeFormulario } from "@/components/conexiones/errores";
 import { VinculoCrmdev } from "@/components/crmdev/vinculo-crmdev";
+import { VinculoFuente } from "@/components/conexiones/vinculo-fuente";
 import { VinculoGoogle } from "@/components/conexiones/vinculo-google";
 import { VinculoClarity, VinculoCloudflare } from "@/components/conexiones/vinculo-token";
 import { ErrorPanel } from "@/components/error-panel";
@@ -80,11 +81,13 @@ function Conexiones() {
           </div>
           {c && puedeGestionar ? <Desvincular siteId={webId} connectionId={c.id} source={source} /> : null}
         </div>
-        {puedeGestionar && !activa ? (
-          source === "cloudflare" ? <VinculoCloudflare siteId={webId} />
-          : source === "clarity" ? <VinculoClarity siteId={webId} />
-          : cuentasGoogle.some((a) => a.status === "activa") ? <VinculoGoogle siteId={webId} source={source} cuentas={cuentasGoogle} />
-          : <p className="mt-3 text-tenue">Conecta primero una cuenta de Google.</p>
+        {puedeGestionar ? (
+          <VinculoFuente activa={activa} nombre={ETIQUETA_FUENTE[source] ?? source}>
+            {source === "cloudflare" ? <VinculoCloudflare siteId={webId} />
+            : source === "clarity" ? <VinculoClarity siteId={webId} />
+            : cuentasGoogle.some((a) => a.status === "activa") ? <VinculoGoogle siteId={webId} source={source} cuentas={cuentasGoogle} />
+            : <p className="mt-3 text-tenue">Conecta primero una cuenta de Google.</p>}
+          </VinculoFuente>
         ) : null}
       </section>
     );

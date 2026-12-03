@@ -4,6 +4,7 @@ import { BellRing, Plus, Search } from "lucide-react";
 import { useMemo } from "react";
 import { ErrorPanel } from "@/components/error-panel";
 import { ModuleChips } from "@/components/module-chips";
+import { LogoWeb } from "@/components/webs/logo-web";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,6 +19,10 @@ export const Route = createFileRoute("/_panel/webs/")({
   head: () => ({ meta: [{ title: "Webs · Atalaya" }] }),
   component: Webs,
 });
+
+function nombreLogo(web: WebUi): string {
+  return web.crmdev?.clientName ?? web.crmdev?.projectName ?? web.name;
+}
 
 function estadoDe(web: WebUi): { texto: string; fecha: string } {
   const alta = web.createdAt === web.updatedAt;
@@ -163,9 +168,17 @@ function TablaWebs({ webs }: { webs: WebUi[] }) {
       <tbody>
         {webs.map((web) => {
           return (
-            <tr key={web.id} className="fila-web h-10">
+            <tr key={web.id} className="fila-web h-11">
               <th scope="row" className="px-3 font-semibold whitespace-nowrap">
-                <Link to="/webs/$webId" params={{ webId: web.id }} search={{ fuente: undefined }} className="block max-w-32 truncate underline-offset-4 hover:underline xl:max-w-48" title={web.name}>{web.name}</Link>
+                <div className="flex items-center gap-2">
+                  {web.crmdev ? <LogoWeb logo={web.crmdev.logo} nombre={nombreLogo(web)} /> : null}
+                  <div className="min-w-0">
+                    <Link to="/webs/$webId" params={{ webId: web.id }} search={{ fuente: undefined }} className="block max-w-32 truncate underline-offset-4 hover:underline xl:max-w-48" title={web.name}>{web.name}</Link>
+                    {web.crmdev?.clientName ? (
+                      <span className="block max-w-32 truncate text-xs font-normal text-tenue xl:max-w-48" title={web.crmdev.clientName}>{web.crmdev.clientName}</span>
+                    ) : null}
+                  </div>
+                </div>
               </th>
               <td className="px-3 font-mono text-sm whitespace-nowrap">
                 <span className="block max-w-36 truncate xl:max-w-60" title={web.domain}>{web.domain}</span>
@@ -191,7 +204,15 @@ function BloquesWebs({ webs }: { webs: WebUi[] }) {
       {webs.map((web) => {
         return (
           <li key={web.id} className="bloque-web p-4">
-            <p className="text-lg font-semibold"><Link to="/webs/$webId" params={{ webId: web.id }} search={{ fuente: undefined }} className="underline-offset-4 hover:underline">{web.name}</Link></p>
+            <div className="flex items-center gap-2">
+              {web.crmdev ? <LogoWeb logo={web.crmdev.logo} nombre={nombreLogo(web)} /> : null}
+              <div className="min-w-0">
+                <p className="text-lg font-semibold"><Link to="/webs/$webId" params={{ webId: web.id }} search={{ fuente: undefined }} className="underline-offset-4 hover:underline">{web.name}</Link></p>
+                {web.crmdev?.clientName ? (
+                  <p className="truncate text-sm text-tenue" title={web.crmdev.clientName}>{web.crmdev.clientName}</p>
+                ) : null}
+              </div>
+            </div>
             <p className="font-mono text-sm">{web.domain}</p>
             <dl className="mt-3 grid gap-2">
               <div>

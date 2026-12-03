@@ -6,6 +6,7 @@ import {
   ConnectionNotFoundError,
   ExternalRefTakenError,
   InvalidCursorError,
+  ReportNotFoundError,
   SiteDomainTakenError,
   SiteNotFoundError,
 } from "../db";
@@ -81,7 +82,7 @@ export function toApiError(error: unknown): ApiError | undefined {
   if (error instanceof SiteNotFoundError || error instanceof ConnectionNotFoundError) {
     return new ApiError(404, "no_encontrado", error.message);
   }
-  if (error instanceof AlertItemNotFoundError) return new ApiError(404, "no_encontrado", error.message);
+  if (error instanceof AlertItemNotFoundError || error instanceof ReportNotFoundError) return new ApiError(404, "no_encontrado", error.message);
   if (error instanceof BuiltinRuleError) return new ApiError(409, "regla_incorporada", error.message);
   if (error instanceof ArchivedGoalRuleError) return new ApiError(409, "objetivo_archivado", error.message);
   if (error instanceof InvalidCursorError) {

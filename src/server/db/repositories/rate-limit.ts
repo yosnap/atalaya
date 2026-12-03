@@ -31,11 +31,11 @@ export async function consumeRateLimit(
   return { hits: fila!.hits, windowStart };
 }
 
-/** Borra los contadores de ventanas que ya terminaron antes de `before`. Devuelve cuántos. */
+/** Borra los contadores cuya ventana terminó (inicio más duración) antes de `before`. Devuelve cuántos. */
 export async function purgeRateLimits(db: Database, before: Date): Promise<number> {
   const borradas = await db
     .delete(rateLimitCounter)
-    .where(and(lt(rateLimitCounter.windowStart, before)))
+    .where(and(lt(sql`${rateLimitCounter.windowStart} + ${rateLimitCounter.windowSeconds} * interval '1 second'`, before)))
     .returning({ bucket: rateLimitCounter.bucket });
   return borradas.length;
 }

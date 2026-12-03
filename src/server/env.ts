@@ -108,6 +108,20 @@ const envSchema = z
     META_APP_SECRET: z.string().min(1).optional(),
     TIKTOK_APP_ID: z.string().min(1).optional(),
     TIKTOK_APP_SECRET: z.string().min(1).optional(),
+    // Correo saliente de los informes (Resend). Sin clave de la cuenta ni del entorno, el envío queda desactivado.
+    RESEND_API_KEY: z.string().min(1).optional(),
+    RESEND_FROM: z.string().min(3).max(320).optional(),
+    // Transporte del correo saliente. `mailpit` solo en desarrollo y pruebas (se rechaza en producción).
+    MAIL_TRANSPORT: z.enum(["resend", "mailpit"]).default("resend"),
+    MAILPIT_URL: z.url().default("http://localhost:8460"),
+    // Resumen por IA de los informes. Por defecto, la suscripción de Claude (`CLAUDE_CODE_OAUTH_TOKEN`); sin credenciales del
+    // proveedor elegido, el resumen queda apagado y el informe sale sin él.
+    AI_PROVIDER: z.enum(["claude-agent-sdk", "anthropic", "openai"]).default("claude-agent-sdk"),
+    AI_MODEL: z.string().min(1).max(120).default("claude-sonnet-5-5"),
+    CLAUDE_CODE_OAUTH_TOKEN: z.string().min(1).optional(),
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
+    OPENAI_API_KEY: z.string().min(1).optional(),
+    OPENAI_BASE_URL: z.url().optional(),
   })
   .superRefine((env, ctx) => {
     if (!env.ATALAYA_MASTER_KEYS.has(env.ATALAYA_MASTER_KEY_ACTIVE)) {
@@ -130,6 +144,9 @@ const envSchema = z
         path: [env.GOOGLE_READ_CLIENT_ID ? "GOOGLE_READ_CLIENT_SECRET" : "GOOGLE_READ_CLIENT_ID"],
         message: "GOOGLE_READ_CLIENT_ID y GOOGLE_READ_CLIENT_SECRET se definen juntas o ninguna",
       });
+    }
+    if (env.MAIL_TRANSPORT === "mailpit" && env.NODE_ENV === "production") {
+      ctx.addIssue({ code: "custom", path: ["MAIL_TRANSPORT"], message: "mailpit es solo para desarrollo y no se admite en producción; usa resend" });
     }
     for (const [id, secreto, nombre] of [
       ["META_APP_ID", "META_APP_SECRET", "META"],

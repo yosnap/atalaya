@@ -15,12 +15,12 @@ export function createE2eCrmdevTransport(): ConnectorTransport {
     host: E2E_CRMDEV_HOST_OK,
     key: E2E_CRMDEV_KEY,
     clients: [
-      { id: "cli-1", name: "Cliente Aurora" },
+      { id: "cli-1", name: "Cliente Aurora", logo: "https://logos.ejemplo.com/aurora.png" },
       { id: "cli-2", name: "Cliente Brisa" },
     ],
     projects: [
       { id: "pro-1", name: "Web Aurora", status: "active", clientId: "cli-1" },
-      { id: "pro-2", name: "Tienda Brisa", status: "active", clientId: "cli-2" },
+      { id: "pro-2", name: "Tienda Brisa", status: "active", clientId: "cli-2", logo: "https://logos.ejemplo.com/brisa.png" },
     ],
   });
   const caido = createCrmdevSseDouble({ host: E2E_CRMDEV_HOST_CAIDO, streamStatus: 503 });

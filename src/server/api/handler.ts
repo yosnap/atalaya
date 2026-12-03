@@ -86,6 +86,7 @@ export async function handleApiRequest(request: Request, deps: ApiDeps, peerOver
       params,
       grant,
       data: deps.getData(grant.workspaceId),
+      db: deps.db,
       crmdev: { db: deps.db, getData: deps.getData, transport: deps.transport ?? sinTransporte, logger },
       maxBodyBytes: deps.config.maxBodyBytes,
     });

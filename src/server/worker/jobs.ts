@@ -1,4 +1,7 @@
+import type { PdfRunner } from "../reports/pdf/pdf-runner";
 import { z } from "zod";
+import { generarResumenDeInforme } from "../reports/ai-summary-job";
+import { resolveBranding } from "../reports/branding";
 import { ModuleDisabledError, type ConnectorTransport } from "../connectors/connector";
 import { createSiteAvailabilityConnector } from "../connectors/site-availability";
 import { isModuleActive, type Database, type ModuleName, type WorkspaceData } from "../db";
@@ -17,6 +20,9 @@ import { runRanksTask } from "../sources/dataforseo/ranks-job";
 import { runFxRatesTask } from "../sources/fx/job";
 import { runAuditJob, runCruxTask, runSeoSearchConsole } from "../seo/seo-tasks";
 import type { GscSeoDeps } from "../sources/search-console/seo-client";
+import { Keyring } from "../crypto/keyring";
+import { getEnv } from "../env";
+import { deliverReport, DELIVERY_MAX_ATTEMPTS } from "../reports/deliver";
 import { QUEUE_NAMES } from "./queues";
 
 /** Todo trabajo lleva el espacio de trabajo en su carga: sin él no se procesa. */
@@ -33,6 +39,8 @@ export interface JobContext {
   gtmAuditor?: ReturnType<typeof createGtmAuditor>;
   /** Navegador del comprobador de etiquetas; sin él (interruptor apagado o sin Chromium) solo se comprueba el HTML. */
   browserRunner?: BrowserRunner;
+  /** Generador de PDF de informes; sin él (sin Chromium empaquetado) los PDF pedidos quedan como fallidos. */
+  pdfRunner?: PdfRunner;
   /** Encola la evaluación de alertas de una web; el motor de lectura lo llama tras cada lectura. Sin él no se encola. */
   enqueueEvaluation?: (carga: { workspaceId: string; siteId: string; trigger: string }) => Promise<unknown>;
   /** Piezas del módulo SEO del trabajador. Sin cada una, su lectura se omite con un aviso en el registro. */
@@ -228,6 +236,29 @@ export const seoAuditoriaSondearJob = defineJob({
   },
 });
 
+/** Envía un informe ya planificado. La lógica de idempotencia vive en `deliverReport`. */
+export const informeEnviarJob = defineJob({
+  queue: QUEUE_NAMES.informeEnviar,
+  schema: z.object({ workspaceId, deliveryId: z.string().trim().min(1) }).strict(),
+  options: () => ({ expireInSeconds: 300, retryLimit: DELIVERY_MAX_ATTEMPTS - 1, retryDelay: 120 }),
+  dedupeKey: (carga) => carga.deliveryId,
+  run: async (carga, { db, getData, transport, logger }) => {
+    await deliverReport(
+      {
+        db,
+        keyring: () => Keyring.fromEnv(),
+        crmdev: { db, getData, transport, logger },
+        resend: { db, getData, transport, logger },
+        publicOrigin: new URL(getEnv().BETTER_AUTH_URL).origin,
+        marca: async (espacio) => resolveBranding(db, getData(espacio), espacio),
+        resumen: (entrada) => generarResumenDeInforme({ db, getData, logger }, entrada),
+        logger,
+      },
+      carga,
+    );
+  },
+});
+
 export const JOBS: readonly JobDefinition[] = [
   comprobacionJob,
   comprobarWebJob,
@@ -241,6 +272,7 @@ export const JOBS: readonly JobDefinition[] = [
   seoSearchConsoleJob,
   seoAuditoriaLanzarJob,
   seoAuditoriaSondearJob,
+  informeEnviarJob,
 ] as readonly JobDefinition[];
 
 export type JobOutcome = "procesado" | "carga-invalida" | "modulo-apagado";

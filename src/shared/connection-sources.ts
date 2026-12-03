@@ -19,7 +19,7 @@ export const syncSourceSchema = z.enum(SYNC_SOURCES, { error: `La fuente debe se
 export const isTaskSource = (fuente: string): fuente is TaskSource => (TASK_SOURCES as readonly string[]).includes(fuente);
 
 /** Proveedores de cuenta con credenciales propias. */
-export const PROVIDERS = ["google", "crmdev", "dataforseo", "meta", "tiktok"] as const;
+export const PROVIDERS = ["google", "crmdev", "dataforseo", "meta", "tiktok", "resend", "anthropic", "openai"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export const PROVIDER_ACCOUNT_STATUSES = ["activa", "error", "revocada"] as const;

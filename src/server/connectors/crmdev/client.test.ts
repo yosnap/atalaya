@@ -29,23 +29,41 @@ function montar(opciones: CrmdevDoubleOptions = {}, extra: { activo?: boolean; t
 }
 
 describe("cliente MCP de CRMDev por SSE", () => {
-  it("la lista cerrada solo contiene las dos herramientas de lectura", () => {
-    expect([...CRMDEV_READ_TOOLS]).toEqual(["list_clients", "list_projects"]);
+  it("la lista cerrada solo contiene las herramientas de lectura", () => {
+    expect([...CRMDEV_READ_TOOLS]).toEqual(["list_clients", "list_projects", "get_client_contact"]);
   });
 
-  it("hace la secuencia initialize, initialized y tools/call, con limit 200 y solo id y nombre del cliente", async () => {
+  it("hace la secuencia initialize, initialized y tools/call, con limit 200 y solo id, nombre y logo del cliente", async () => {
     const { doble, cliente } = montar({ clients: [{ id: "c1", name: "Cliente Uno", email: "a@b.c", phone: "600", address: "Calle 1" }] });
     const r = await cliente.listClients();
-    expect(r).toEqual({ items: [{ id: "c1", name: "Cliente Uno" }], posiblesMas: false });
+    expect(r).toEqual({ items: [{ id: "c1", name: "Cliente Uno", logo: null }], posiblesMas: false });
     expect(doble.rpc.map((x) => x.method)).toEqual(["initialize", "notifications/initialized", "tools/call"]);
     expect(doble.rpc[0]!.params).toMatchObject({ protocolVersion: "2024-11-05" });
     expect(doble.rpc[2]!.params).toEqual({ name: "list_clients", arguments: { limit: CRMDEV_LIST_LIMIT } });
     expect(doble.cierres()).toBe(1);
   });
 
-  it("de los proyectos conserva id, nombre, estado y cliente", async () => {
-    const { cliente } = montar({ projects: [{ id: 7, name: "Web", status: "active", clientId: "c1", progress: 40, client: { id: "c1", email: "x@y.z" } }] });
-    expect((await cliente.listProjects()).items).toEqual([{ id: "7", name: "Web", status: "active", clientId: "c1" }]);
+  it("de los proyectos conserva id, nombre, estado, cliente y logo (descarta el resto)", async () => {
+    const { cliente } = montar({ projects: [{ id: 7, name: "Web", status: "active", clientId: "c1", logo: "https://logos.ejemplo.com/web.png", progress: 40, client: { id: "c1", email: "x@y.z" } }] });
+    expect((await cliente.listProjects()).items).toEqual([{ id: "7", name: "Web", status: "active", clientId: "c1", logo: "https://logos.ejemplo.com/web.png" }]);
+  });
+
+  it("el logo solo se conserva si es una URL https; lo demás queda a null", async () => {
+    const { cliente } = montar({
+      clients: [
+        { id: "c1", name: "Con logo", logo: "https://logos.ejemplo.com/a.png" },
+        { id: "c2", name: "Con http", logo: "http://logos.ejemplo.com/b.png" },
+        { id: "c3", name: "Con basura", logo: "javascript:alert(1)" },
+        { id: "c4", name: "Sin logo", logo: null },
+      ],
+    });
+    const logos = Object.fromEntries((await cliente.listClients()).items.map((c) => [c.name, c.logo]));
+    expect(logos).toEqual({
+      "Con logo": "https://logos.ejemplo.com/a.png",
+      "Con http": null,
+      "Con basura": null,
+      "Sin logo": null,
+    });
   });
 
   it("avisa de que puede haber más al llegar al tope pedido", async () => {
@@ -99,7 +117,7 @@ describe("cliente MCP de CRMDev por SSE", () => {
   it("ignora una respuesta con un id desconocido", async () => {
     const extra = `event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id: 99, result: { content: [{ type: "text", text: '[{"id":"falso","name":"Falso"}]' }] } })}\n\n`;
     const { cliente } = montar({ extraEvents: [extra], clients: [{ id: "c1", name: "Real" }] });
-    expect((await cliente.listClients()).items).toEqual([{ id: "c1", name: "Real" }]);
+    expect((await cliente.listClients()).items).toEqual([{ id: "c1", name: "Real", logo: null }]);
   });
 
   it("una clave rechazada se traduce a un error accionable sin la clave", async () => {
@@ -133,8 +151,8 @@ describe("cliente MCP de CRMDev por SSE", () => {
   it("clientes y proyectos van en una sola sesión: un initialize y dos tools/call", async () => {
     const { doble, cliente } = montar({ clients: [{ id: "c1", name: "Cliente Uno" }], projects: [{ id: 7, name: "Web", status: "active", clientId: "c1" }] });
     const { clientes, proyectos } = await cliente.listAll();
-    expect(clientes.items).toEqual([{ id: "c1", name: "Cliente Uno" }]);
-    expect(proyectos.items).toEqual([{ id: "7", name: "Web", status: "active", clientId: "c1" }]);
+    expect(clientes.items).toEqual([{ id: "c1", name: "Cliente Uno", logo: null }]);
+    expect(proyectos.items).toEqual([{ id: "7", name: "Web", status: "active", clientId: "c1", logo: null }]);
     expect(doble.rpc.map((x) => x.method)).toEqual(["initialize", "notifications/initialized", "tools/call", "tools/call"]);
     expect(doble.cierres()).toBe(1);
   });
