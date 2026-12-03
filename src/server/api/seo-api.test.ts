@@ -29,7 +29,7 @@ function rutasConTexto(valor: unknown, texto: string, ruta = ""): string[] {
   return [];
 }
 
-const LECTURAS = ["summary", "keywords", "ranks", "audits", "issues", "search-console", "core-web-vitals", "indexacion"];
+const LECTURAS = ["summary", "keywords", "ranks", "audits", "issues", "search-console", "core-web-vitals", "indexacion", "plans", "advisor/threads"];
 
 describe("API de SEO", () => {
   it("con el módulo apagado las lecturas responden vacío con aviso y las escrituras dan 409", async () => {
@@ -95,5 +95,53 @@ describe("API de SEO", () => {
     const b = await prepare();
     const r = await get(deps, a.key, `/sites/${b.web.id}/seo/summary`);
     expect(r.status).toBe(404);
+  });
+});
+
+describe("API del asesor con IA", () => {
+  it("devuelve los planes guardados y los mensajes de una conversación, sin generar nada", async () => {
+    const { deps } = buildApiDeps();
+    const p = await prepare();
+    const hilo = await p.owner.advisor.createThread({ siteId: p.web.id, kind: "plan", title: "Plan", createdBy: null });
+    await p.owner.advisor.savePlan({ threadId: hilo.id, content: "1. Cursos\n2. Bootcamp", generatedBy: null });
+    await p.owner.advisor.appendMessage({ threadId: hilo.id, role: "assistant", content: "1. Cursos" });
+
+    const planes = await json(await get(deps, p.key, `/sites/${p.web.id}/seo/plans`));
+    expect(planes.moduleActive).toBe(true);
+    expect(planes.data[0].content).toContain("Bootcamp");
+
+    const hilos = await json(await get(deps, p.key, `/sites/${p.web.id}/seo/advisor/threads`));
+    expect(hilos.data[0]).toMatchObject({ id: hilo.id, kind: "plan", messages: 1 });
+
+    const mensajes = await json(await get(deps, p.key, `/sites/${p.web.id}/seo/advisor/threads/${hilo.id}`));
+    expect(mensajes.data.messages[0]).toMatchObject({ role: "assistant", content: "1. Cursos" });
+  });
+
+  it("una conversación de otra web de este espacio no existe para esta web", async () => {
+    const { deps } = buildApiDeps();
+    const p = await prepare();
+    const otra = await p.owner.sites.create({ name: "Otra", domain: uniqueDomain() });
+    const hilo = await p.owner.advisor.createThread({ siteId: otra.id, kind: "chat", title: "Otra", createdBy: null });
+    const r = await callApi(deps, apiRequest(`/api/v1/sites/${p.web.id}/seo/advisor/threads/${hilo.id}`, { key: p.key }));
+    expect(r.status).toBe(404);
+  });
+
+  it("ninguna clave puede gastar IA: no hay ruta de generación", async () => {
+    const { deps } = buildApiDeps();
+    const p = await prepare();
+    const r = await callApi(deps, apiRequest(`/api/v1/sites/${p.web.id}/seo/advisor`, { key: p.key, method: "POST", body: { pregunta: "gasta" } }));
+    expect(r.status).toBeGreaterThanOrEqual(400);
+    expect(await p.owner.advisor.countCallsSince(new Date(Date.now() - 60_000))).toBe(0);
+  });
+
+  it("el plan y los mensajes salen tal cual se guardaron, también un texto hostil", async () => {
+    const { deps } = buildApiDeps();
+    const p = await prepare();
+    const hilo = await p.owner.advisor.createThread({ siteId: p.web.id, kind: "plan", title: "Plan", createdBy: null });
+    await p.owner.advisor.savePlan({ threadId: hilo.id, content: `Plan. ${CANARIO}`, generatedBy: null });
+    const planes = await json(await get(deps, p.key, `/sites/${p.web.id}/seo/plans`));
+    // El texto es dato: se devuelve, pero no se ejecuta ni se interpreta como instrucción.
+    expect(planes.data[0].content).toContain(CANARIO);
+    expect(planes.data[0].content).toBe(`Plan. ${CANARIO}`);
   });
 });

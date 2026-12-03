@@ -6,7 +6,7 @@
 |---|---|
 | Versión | 0.7.0 |
 | Rama | `feat/0.7.0-asistente-seo-ia` |
-| Estado | 🟡 En curso: tramos 0 a 6 hechos |
+| Estado | 🟡 En curso: tramos 0 a 7 hechos; queda el 8 (seguridad, e2e y cierre) |
 | Inicio | 03/12/2026 |
 | Fin | — |
 | Commits | `49ac621` (tramo 1), `e291561` (tramo 2), `71dd24f` (tramo 3), `9f356c7` (tramo 4), `HEAD` (tramos 5 y 6) |
@@ -67,7 +67,7 @@ la fase 7. El motor se construye para que ese contexto se enchufe después sin r
 | 4 | Superficie chat (interfaz y URL propia) — **hecho** | 2, 3 |
 | 5 | Superficie plan (a demanda y congelado) — **hecho** | 2, 3 |
 | 6 | Puente chat ↔ plan — **hecho** | 4, 5 |
-| 7 | API REST y MCP | 4, 5 |
+| 7 | API REST y MCP — **hecho** (solo lectura, sin generación) | 4, 5 |
 | 8 | Pruebas de seguridad, e2e y cierre | 1 a 7 |
 
 ### 0. Decisiones de ejecución
@@ -159,8 +159,9 @@ el chat» abre un hilo de chat nuevo con el plan como primer mensaje del asisten
 
 ### 7. API REST y MCP
 
-- REST: `GET /api/v1/sites/{id}/seo/plans` (lectura) y `POST /api/v1/sites/{id}/seo/advisor` (generar). La
-  generación exige alcance `escritura:seo` **y** gestor del espacio: una clave no gasta sola.
+- REST (solo lectura): `GET /api/v1/sites/{id}/seo/plans`, `GET /api/v1/sites/{id}/seo/advisor/threads` y
+  `GET /api/v1/sites/{id}/seo/advisor/threads/{threadId}`. **La API no genera**: una clave no es una persona y no
+  debe poder gastar el tope de IA del espacio; la generación se queda en la web, donde hay un usuario con rol.
 - MCP (lista cerrada, ninguna borra): `seo_plan` (último plan guardado) y `seo_asesor_historial`. La generación por
   MCP queda fuera de la fase: cuesta dinero y ningún agente la necesita todavía.
 - Un módulo SEO apagado no expone estas herramientas.
