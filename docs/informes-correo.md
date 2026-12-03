@@ -13,7 +13,7 @@ Evidencia fijada el 02/12/2026 con la documentación vigente (context7: `/websit
 ## Contacto del cliente en CRMDev
 
 - Atalaya usa `list_clients`, `list_projects` y `get_client_contact` (`src/server/connectors/crmdev/read-tools.ts`), todas de solo lectura. `get_client_contact(clientId)` devuelve el contacto del cliente, de donde sale el correo del destinatario.
-- **P2 cerrado (02/12/2026):** se verificó el catálogo real del MCP de CRMDev y expone `get_client_contact` como herramienta de lectura, que es la que usa Atalaya (junto a `list_clients` y `list_projects`). La forma exacta de la respuesta se confirma contra un contacto real en la verificación (tramo 23); hasta entonces la fixture (`fixtures/informes/crmdev/`) modela `{ contacts: [{ email, primary }] }`.
+- **P2 corregido (02/12/2026):** se verificó el catálogo real del MCP de CRMDev y expone `get_client_contact` como herramienta de lectura, que es la que usa Atalaya (junto a `list_clients` y `list_projects`). La forma exacta de la respuesta se confirma contra un contacto real en la verificación (tramo 23); hasta entonces la fixture (`fixtures/informes/crmdev/`) modela `{ contacts: [{ email, primary }] }`.
 - El correo no se guarda nunca: se lee al enviar y al pedir código, y solo se persiste su huella HMAC.
 
 ## Anthropic (resumen por IA)
@@ -52,3 +52,15 @@ quién llega físicamente el mensaje. La configuración rechaza la variable en p
 Verificado el 03/12/2026 con la clave real: envío aceptado por Resend, y el reintento con la misma clave de idempotencia
 devuelve el mismo id (no se duplica). Con la misma clave y contenido distinto, Resend responde 409 y Atalaya lo trata
 como conflicto definitivo.
+
+### De dónde sale el correo del contacto
+
+El MCP real de CRMDev **no expone `get_client_contact`** (comprobado con `tools/list` el 03/12/2026: 23 herramientas, y
+no está). El correo se lee de **`get_project`**, que devuelve `primaryClientContact` y el propio `client`:
+
+1. Si hay `primaryClientContact.email`, ese.
+2. Si no, `client.email`.
+3. Si no hay ninguno, el envío queda `sin_destinatario` y no sale nada.
+
+El identificador que se usa es el **del proyecto** (`external_refs` guarda el proyecto en `id` y el cliente en `org`).
+Verificado con `codeia.dev`: el proyecto devuelve `yosnap@gmail.com`.

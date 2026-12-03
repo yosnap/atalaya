@@ -22,6 +22,8 @@ const entornoDelServidor = {
   CLAUDE_CODE_OAUTH_TOKEN: "",
   ANTHROPIC_API_KEY: "",
   OPENAI_API_KEY: "",
+  // El `.env` de desarrollo puede desviar el correo: aquí se neutraliza para que el e2e use el contacto del doble.
+  MAIL_TO_OVERRIDE: "",
 };
 
 export default defineConfig({

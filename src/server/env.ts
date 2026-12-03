@@ -113,7 +113,8 @@ const envSchema = z
     RESEND_FROM: z.string().min(3).max(320).optional(),
     // Solo desarrollo: todo el correo saliente se desvía a esta dirección. Evita enviar un informe a un cliente real
     // desde una máquina de desarrollo y permite probar Resend sin dominio verificado.
-    MAIL_TO_OVERRIDE: z.email().optional(),
+    // Una cadena vacía cuenta como «no definida»: así las pruebas pueden neutralizarla aunque el `.env` la tenga.
+    MAIL_TO_OVERRIDE: z.preprocess((v) => (v === "" ? undefined : v), z.email().optional()),
     // Transporte del correo saliente. `mailpit` solo en desarrollo y pruebas (se rechaza en producción).
     MAIL_TRANSPORT: z.enum(["resend", "mailpit"]).default("resend"),
     MAILPIT_URL: z.url().default("http://localhost:8460"),

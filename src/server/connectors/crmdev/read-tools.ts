@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CRMDEV_LIST_LIMIT, type CrmdevCliente, type CrmdevListado, type CrmdevProyecto } from "../../../shared/crmdev-schema";
 
 /** Lista cerrada de herramientas del MCP de CRMDev que Atalaya puede llamar. Todo lo demás se rechaza antes de salir. */
-export const CRMDEV_READ_TOOLS = ["list_clients", "list_projects", "get_client_contact"] as const;
+export const CRMDEV_READ_TOOLS = ["list_clients", "list_projects", "get_project"] as const;
 export type CrmdevReadTool = (typeof CRMDEV_READ_TOOLS)[number];
 
 /** Se pidió una herramienta fuera de la lista cerrada: no se envió nada. */
@@ -51,17 +51,26 @@ function listado<T>(items: T[]): CrmdevListado<T> {
 }
 
 /**
- * Contacto de un cliente. La herramienta y la forma son una suposición hasta confirmar el MCP real de CRMDev:
- * `{ contacts: [{ email, primary }] }`. Solo se lee el correo y si es el principal; nombre y demás se descartan.
+ * Contactos de un proyecto, con la forma **real** de `get_project` del MCP de CRMDev (comprobada el 03/12/2026):
+ * `primaryClientContact` (contacto principal del cliente, o `null`) y `client.email` (correo del cliente).
+ * Solo se lee el correo y si es el principal; nombre, teléfono y dirección se descartan.
  */
-const contactoSchema = z.object({
-  contacts: z
-    .array(z.object({ email: z.string().trim().max(254).pipe(z.email()), primary: z.boolean().nullish().transform((v) => v === true) }))
-    .max(50),
-});
+const emailSchema = z.string().trim().max(254).pipe(z.email());
+const contactoSchema = z
+  .object({
+    primaryClientContact: z.object({ email: emailSchema.nullish() }).nullish(),
+    client: z.object({ email: emailSchema.nullish() }).nullish(),
+  })
+  .transform((proyecto) => {
+    const principal = proyecto.primaryClientContact?.email ?? null;
+    const cliente = proyecto.client?.email ?? null;
+    if (principal) return [{ email: principal, primary: true }];
+    return cliente ? [{ email: cliente, primary: true }] : [];
+  });
 
-export function parseContacts(json: unknown): { email: string; primary: boolean }[] {
-  return contactoSchema.parse(json).contacts;
+/** Contactos de un proyecto: el principal del cliente si lo hay, y si no, el correo del cliente. */
+export function parseProjectContacts(json: unknown): { email: string; primary: boolean }[] {
+  return contactoSchema.parse(json);
 }
 
 export function parseClients(json: unknown): CrmdevListado<CrmdevCliente> {
