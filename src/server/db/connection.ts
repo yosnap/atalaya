@@ -32,8 +32,18 @@ export function connectionUrl(rol: DbRole): string {
   return url;
 }
 
+/**
+ * Conexiones por rol. En producción y en el trabajador son 10; las pruebas lo bajan con `DATABASE_POOL_MAX`, porque
+ * Postgres admite 100 conexiones y la suite, entre procesos y roles, puede agotarlas (era la causa de un fallo
+ * intermitente al recoger solicitudes de lectura).
+ */
+const CONEXIONES_POR_ROL = (() => {
+  const valor = Number(process.env.DATABASE_POOL_MAX ?? 10);
+  return Number.isFinite(valor) && valor >= 1 ? Math.min(50, Math.floor(valor)) : 10;
+})();
+
 export function openPool(url: string): Pool {
-  const pool = new Pool({ connectionString: url, max: 10 });
+  const pool = new Pool({ connectionString: url, max: CONEXIONES_POR_ROL });
   // Un error de un cliente inactivo no debe tumbar el proceso; se registra sin la URL.
   pool.on("error", (error) => getLogger().error({ err: error }, "Error en una conexión inactiva de Postgres"));
   return pool;
