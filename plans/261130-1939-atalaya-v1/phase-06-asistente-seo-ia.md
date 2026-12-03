@@ -5,7 +5,7 @@
 | Campo | Valor |
 |---|---|
 | Versión | **0.6.0** (se publica antes que las escrituras, que pasan a 0.7.0) |
-| Rama | `feat/0.7.0-asistente-seo-ia` |
+| Rama | `feat/0.6.0-asistente-seo-ia` |
 | Estado | ✅ Terminada y verificada con datos reales (03/12/2026); lista para publicar como 0.6.0 |
 | Inicio | 03/12/2026 |
 | Fin | 03/12/2026 |
