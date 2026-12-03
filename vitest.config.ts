@@ -17,7 +17,7 @@ export const ENTORNO_DE_PRUEBA = {
   NODE_ENV: "test",
   LOG_LEVEL: "silent",
   // Postgres admite 100 conexiones: con 10 por rol y un proceso por fichero se agotaban y la suite fallaba a ratos.
-  DATABASE_POOL_MAX: "4",
+  DATABASE_POOL_MAX: "6",
   DATABASE_URL: `postgres://atalaya_test_web:${CLAVE_ROL_WEB}@localhost:5460/${BASE_DE_PRUEBAS}`,
   DATABASE_WORKER_URL: `postgres://atalaya_test_worker:${CLAVE_ROL_TRABAJADOR}@localhost:5460/${BASE_DE_PRUEBAS}`,
   DATABASE_OWNER_URL: `postgres://atalaya:${CLAVE_PROPIETARIO}@localhost:5460/${BASE_DE_PRUEBAS}`,

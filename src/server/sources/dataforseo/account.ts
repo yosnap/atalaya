@@ -54,6 +54,17 @@ async function consultarSaldo(deps: DataforseoDeps, workspaceId: string, creds: 
 }
 
 /** Estado de la cuenta del espacio: login y saldo sí, contraseña nunca. */
+/** Se ha pedido una lectura de pago sin una cuenta de DataForSEO conectada y activa. */
+export class DataforseoAccountRequiredError extends Error {
+  constructor() {
+    super("Hace falta la cuenta de DataForSEO conectada y activa.");
+    this.name = "DataforseoAccountRequiredError";
+  }
+}
+
+/** La cuenta está lista para usarse: conectada, activa y sin error. */
+export const cuentaDataforseoLista = (estado: DataforseoAccountState): boolean => estado.configurada && estado.enabled && estado.status === "activa";
+
 export async function getDataforseoState(deps: DataforseoDeps, workspaceId: string): Promise<DataforseoAccountState> {
   const data = deps.getData(workspaceId);
   const cuenta = await cuentaDe(data);

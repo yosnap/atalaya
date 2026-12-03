@@ -8,6 +8,7 @@ import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError } f
 import { BudgetExceededError } from "../seo/budget";
 import { SeoAuditInProgressError, SeoKeywordInvalidError, SeoKeywordLimitError } from "../db/repositories/seo";
 import { DataforseoRejectedError } from "../sources/dataforseo/envelope";
+import { DataforseoAccountRequiredError } from "../sources/dataforseo/account";
 import { AiDailyLimitError, AsesorApagadoError } from "../seo/advisor-errors";
 import { MENSAJE_MOTIVO } from "../../shared/asesor-ui";
 import { ClarityError } from "../sources/clarity/link";
@@ -143,6 +144,12 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
     return {
       nivel: "warn",
       error: { code: "validacion", message: "Revisa los campos marcados y vuelve a intentarlo.", fields },
+    };
+  }
+  if (error instanceof DataforseoAccountRequiredError) {
+    return {
+      nivel: "warn",
+      error: { code: "dataforseo_sin_cuenta", message: "Conecta la cuenta de DataForSEO en Integraciones antes de pedir una auditoría: sin ella se quedaría sin hacer." },
     };
   }
   if (error instanceof AsesorApagadoError) {

@@ -18,6 +18,7 @@ export type CodigoErrorUi =
   | "asesor_credenciales"
   | "asesor_sin_datos"
   | "asesor_tope"
+  | "dataforseo_sin_cuenta"
   | "interno";
 
 /** Error que ve la interfaz: mensaje concreto para la persona; el detalle técnico va al registro. */

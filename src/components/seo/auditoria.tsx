@@ -66,12 +66,19 @@ export function AuditoriaSeo({ siteId, datos }: { siteId: string; datos: Auditor
           {puedePedir ? (
             datos.enCurso ? (
               <p className="text-tenue" role="status">Hay una auditoría en curso.</p>
+            ) : !datos.cuentaLista ? (
+              <p className="text-tenue" role="status">Conecta la cuenta de DataForSEO en Integraciones para poder auditar.</p>
             ) : (
               <Confirmar etiqueta="Solicitar auditoría" icono={<Play className="size-4" aria-hidden="true" />} titulo="Solicitar una auditoría" descripcion={`Se rastrearán hasta ${formatearEntero(datos.ajustes.auditMaxPages)} páginas${datos.ajustes.auditJavascript ? " cargando JavaScript" : ""}. Tiene un coste en DataForSEO que cuenta contra el presupuesto del mes, y si no cabe, no se lanza.`} accion="Solicitar" pendiente={pedir.mutacion.isPending} onConfirmar={() => pedir.mutacion.mutate()} />
             )
           ) : null}
         </div>
         {pedir.error.general ? <InlineNotice nivel="error" title="No se ha solicitado la auditoría">{pedir.error.general}</InlineNotice> : null}
+        {!datos.cuentaLista && !datos.enCurso ? (
+          <InlineNotice nivel="aviso" title="Sin cuenta de DataForSEO no hay auditoría">
+            <p>La auditoría la hace DataForSEO con la cuenta del espacio. Conéctala en Integraciones y podrás solicitarla; mientras tanto, esta web no puede auditarse.</p>
+          </InlineNotice>
+        ) : null}
         {datos.auditorias.length === 0 ? (
           <EstadoVacio titulo="Todavía no hay auditorías">Solicita la primera cuando tengas la cuenta de DataForSEO conectada en Integraciones.</EstadoVacio>
         ) : (

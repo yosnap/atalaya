@@ -19,7 +19,7 @@ import { seoSiteSettingSchema } from "../db/repositories/seo";
 import { getGoogleDeps } from "../oauth/runtime";
 import { createSeoBudget } from "../seo/budget";
 import { cwvFreshness, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, type SeoSummary } from "../seo/read-model";
-import { getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
+import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
 import { requestSeoBackfill } from "../sources/search-console/backfill";
 import { runUi } from "./run-ui";
 import { requireSesionDePanel } from "./session";
@@ -137,6 +137,8 @@ export type AuditoriaSeoUi = SeccionUi & {
   ajustes: { auditMode: "demanda" | "mensual"; auditMaxPages: number; auditJavascript: boolean };
   maximoPaginas: number;
   enCurso: boolean;
+  /** La cuenta de DataForSEO está lista: sin ella no se puede pedir auditoría. */
+  cuentaLista: boolean;
 };
 export const getSeoAuditoria = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => entrada)
@@ -144,13 +146,14 @@ export const getSeoAuditoria = createServerFn({ method: "GET" })
     runUi<AuditoriaSeoUi>("seo.auditoria", {}, async () => {
       const { siteId } = entradaWebSeo.parse(bruto);
       const s = await seccion(siteId);
-      const [ajustes, auditorias, activa] = await Promise.all([s.data.seo.getSiteSetting(siteId), s.data.seo.listAudits(siteId, 20), s.data.seo.activeAudit(siteId)]);
+      const [ajustes, auditorias, activa, cuenta] = await Promise.all([s.data.seo.getSiteSetting(siteId), s.data.seo.listAudits(siteId, 20), s.data.seo.activeAudit(siteId), getDataforseoState(dataforseoDeps(), s.workspaceId)]);
       return {
         ...s.comun,
         auditorias: s.comun.moduloActivo ? auditorias.map(serializeAudit) : [],
         ajustes: { auditMode: ajustes.auditMode, auditMaxPages: ajustes.auditMaxPages, auditJavascript: ajustes.auditJavascript },
         maximoPaginas: SEO_AUDIT_HARD_MAX_PAGES,
         enCurso: s.comun.moduloActivo && activa !== undefined && activa !== null,
+        cuentaLista: cuentaDataforseoLista(cuenta),
       };
     }),
   );
@@ -236,7 +239,10 @@ export const solicitarAuditoria = createServerFn({ method: "POST" })
   .handler(({ data: bruto }) =>
     runUi("seo.solicitar-auditoria", {}, async () => {
       const q = entradaWebSeo.parse(bruto);
-      const { data, userId } = await escritura(q.siteId);
+      const { data, userId, workspaceId } = await escritura(q.siteId);
+      // Sin cuenta no se pide: la auditoría se quedaría en «solicitada» y fallaría después por falta de cuenta.
+      const cuenta = await getDataforseoState(dataforseoDeps(), workspaceId);
+      if (!cuentaDataforseoLista(cuenta)) throw new DataforseoAccountRequiredError();
       return serializeAudit(await data.seo.requestAudit(q.siteId, userId));
     }),
   );

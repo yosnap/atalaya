@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cuentaDataforseoLista, DataforseoAccountRequiredError, type DataforseoAccountState } from "../sources/dataforseo/account";
 import { z } from "zod";
 import { ApiKeyNotFoundError, KeyPermissionError } from "../auth/api-keys";
 import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "../db";
@@ -61,5 +62,22 @@ describe("mapeo de errores de la interfaz", () => {
     expect(error.code).toBe("interno");
     expect(nivel).toBe("error");
     expect(error.message).not.toContain("postgres");
+  });
+});
+
+describe("auditoría sin cuenta de DataForSEO", () => {
+  it("dice que hay que conectarla antes de pedirla, no «error interno»", () => {
+    const { error } = mapUiError(new DataforseoAccountRequiredError());
+    expect(error.code).toBe("dataforseo_sin_cuenta");
+    expect(error.message).toContain("DataForSEO");
+  });
+
+  it("la cuenta solo está lista si está conectada, activa y sin error", () => {
+    const base: DataforseoAccountState = { configurada: true, login: "a@b.es", enabled: true, status: "activa", accountId: "id", balanceUsd: 10, balanceCheckedAt: null };
+    expect(cuentaDataforseoLista(base)).toBe(true);
+    expect(cuentaDataforseoLista({ ...base, configurada: false })).toBe(false);
+    expect(cuentaDataforseoLista({ ...base, enabled: false })).toBe(false);
+    expect(cuentaDataforseoLista({ ...base, status: "error" })).toBe(false);
+    expect(cuentaDataforseoLista({ ...base, status: "revocada" })).toBe(false);
   });
 });
