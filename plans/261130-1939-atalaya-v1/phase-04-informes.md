@@ -4,15 +4,15 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.5.0 (se sube al final de la rama, antes de integrar en `develop`) |
+| Versión | 0.5.0 (subida en `package.json` antes de integrar en `develop`) |
 | Rama | `feat/0.5.0-informes` |
-| Estado | 🟡 En curso (tramo 1 hecho) |
-| Inicio | — |
-| Fin | — |
-| Commits | — |
+| Estado | ✅ Terminada e integrada (03/12/2026) |
+| Inicio | 02/12/2026 |
+| Fin | 03/12/2026 |
+| Commits | `c598a2a` a `9124226` (`git log develop..HEAD` al cerrar) |
 | Informes | [Red team del plan](../reports/261202-1645-GH-0-planner-fase-4-red-team.md) |
 | Revisión de código | — |
-| En curso | Tramos 1 a 20 y 22 hechos. Pendientes: 21 (PDF, bloqueado por un hueco de diseño: la web no tiene Chromium ni canal para recibir el PDF del trabajador) y 23 (verificación real, depende de P1, P2 y P2b). Modelo `claude-sonnet-5-5` por confirmar en la documentación pública. |
+| Pendiente | Tramos 1 a 23 cerrados. Quedan dos criterios de aceptación que exigen llamada real y por tanto credenciales: envío mensual real al contacto por Resend (P1) y resumen por IA en un informe real (P2b, `CLAUDE_CODE_OAUTH_TOKEN`). El resto está verificado con pruebas reales y con dobles: e2e 100/100, unidad 1224/1224, typecheck y lint limpios. |
 
 ## Alcance
 
