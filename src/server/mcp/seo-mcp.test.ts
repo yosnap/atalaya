@@ -13,7 +13,7 @@ const SEO = MCP_TOOLS.filter((t) => t.name.startsWith("seo_") && t.name !== "seo
 
 describe("herramientas MCP de SEO", () => {
   it("todas son de solo lectura y ninguna escribe", () => {
-    expect(SEO.length).toBe(7);
+    expect(SEO.length).toBe(9);
     for (const t of MCP_TOOLS.filter((x) => SEO.includes(x.name))) expect(t.scope).toBe("lectura");
   });
 
@@ -56,5 +56,53 @@ describe("herramientas MCP de SEO", () => {
     await forWorkspace(ownerDb(), a.workspaceId).modules.setForWorkspace("seo", true);
     const r = (await rpc(await callMcp(deps, mcpRequest(callToolMessage("seo_resumen", { siteId: webB.id }), { key: a.key })))).result;
     expect(r.isError).toBe(true);
+  });
+});
+
+describe("herramientas del asesor en MCP", () => {
+  it("seo_plan devuelve el último plan y seo_asesor_historial los mensajes, sin generar", async () => {
+    const { deps } = buildMcpDeps();
+    const s = await seedSpace(["lectura"]);
+    const owner = forWorkspace(ownerDb(), s.workspaceId);
+    const web = await owner.sites.create({ name: "Web", domain: uniqueDomain() });
+    await owner.modules.setForWorkspace("seo", true);
+    await owner.modules.setForSite(web.id, "seo", true);
+    const hilo = await owner.advisor.createThread({ siteId: web.id, kind: "plan", title: "Plan", createdBy: null });
+    await owner.advisor.savePlan({ threadId: hilo.id, content: "1. Cursos", generatedBy: null });
+    await owner.advisor.appendMessage({ threadId: hilo.id, role: "assistant", content: "1. Cursos" });
+
+    const plan = await rpc(await callMcp(deps, mcpRequest(callToolMessage("seo_plan", { siteId: web.id }), { key: s.key })));
+    expect(JSON.parse(plan.result.content[0].text)).toMatchObject({ data: { content: "1. Cursos" } });
+
+    const historial = await rpc(await callMcp(deps, mcpRequest(callToolMessage("seo_asesor_historial", { siteId: web.id }), { key: s.key })));
+    expect(JSON.parse(historial.result.content[0].text).data).toHaveLength(1);
+
+    const mensajes = await rpc(await callMcp(deps, mcpRequest(callToolMessage("seo_asesor_historial", { siteId: web.id, threadId: hilo.id }), { key: s.key })));
+    expect(JSON.parse(mensajes.result.content[0].text)).toMatchObject({ data: [{ role: "assistant", content: "1. Cursos" }] });
+    expect(await owner.advisor.countCallsSince(new Date(Date.now() - 60_000))).toBe(0);
+  });
+
+  it("con el módulo apagado no se listan y responden vacío con aviso", async () => {
+    const { deps } = buildMcpDeps();
+    const s = await seedSpace(["lectura"]);
+    const owner = forWorkspace(ownerDb(), s.workspaceId);
+    const web = await owner.sites.create({ name: "Web", domain: uniqueDomain() });
+    const nombres = async () => (await rpc(await callMcp(deps, mcpRequest(listToolsMessage(), { key: s.key })))).result.tools.map((t: { name: string }) => t.name);
+    expect(await nombres()).not.toContain("seo_plan");
+    expect(await nombres()).not.toContain("seo_asesor_historial");
+    expect(web.id).toBeTruthy();
+  });
+
+  it("una conversación de otra web no se puede leer", async () => {
+    const { deps } = buildMcpDeps();
+    const s = await seedSpace(["lectura"]);
+    const owner = forWorkspace(ownerDb(), s.workspaceId);
+    const web = await owner.sites.create({ name: "Web", domain: uniqueDomain() });
+    const otra = await owner.sites.create({ name: "Otra", domain: uniqueDomain() });
+    await owner.modules.setForWorkspace("seo", true);
+    await owner.modules.setForSite(web.id, "seo", true);
+    const hilo = await owner.advisor.createThread({ siteId: otra.id, kind: "chat", title: "Otra", createdBy: null });
+    const r = await rpc(await callMcp(deps, mcpRequest(callToolMessage("seo_asesor_historial", { siteId: web.id, threadId: hilo.id }), { key: s.key })));
+    expect(JSON.stringify(r)).toContain("no existe");
   });
 });

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, date, foreignKey, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { AI_ADVISOR_DAILY_LIMIT_DEFAULT, AI_ADVISOR_DAILY_LIMIT_MAX } from "../../../shared/ai-advisor";
 import { DEFAULT_SYNC_HOUR_MADRID, FINDING_SEVERITIES, SYNC_JOB_KINDS, SYNC_JOB_STATUSES, SYNC_REQUEST_KINDS, TAG_CHECK_MODES } from "../../../shared/connection-sources";
 import { SEO_DEFAULT_MONTHLY_BUDGET_USD } from "../../../shared/seo";
 import { organization, user } from "./auth";
@@ -62,6 +63,12 @@ export const workspaceSetting = pgTable(
     dataforseoBalanceAt: fecha("dataforseo_balance_at"),
     /** Interruptor de los resúmenes por IA del espacio: apagado, ninguna petición al proveedor. */
     aiSummariesEnabled: boolean("ai_summaries_enabled").notNull().default(true),
+    /** Superficie de chat del asesor. Se apaga por separado del plan; sin credenciales queda apagada de hecho. */
+    aiAdvisorChatEnabled: boolean("ai_advisor_chat_enabled").notNull().default(true),
+    /** Superficie de plan a demanda del asesor. */
+    aiAdvisorPlanEnabled: boolean("ai_advisor_plan_enabled").notNull().default(true),
+    /** Llamadas al proveedor por espacio en las últimas 24 horas. 0 bloquea todo gasto de IA. */
+    aiAdvisorDailyLimit: integer("ai_advisor_daily_limit").notNull().default(AI_ADVISOR_DAILY_LIMIT_DEFAULT),
     updatedAt: fecha("updated_at")
       .defaultNow()
       .$onUpdate(() => new Date())
@@ -70,6 +77,7 @@ export const workspaceSetting = pgTable(
   (tabla) => [
     check("workspace_setting_sync_hour_ck", sql`${tabla.syncHourMadrid} ~ '^(0[013-9]|1[0-9]|2[0-3]):[0-5][0-9]$'`),
     check("workspace_setting_seo_budget_ck", sql`${tabla.seoMonthlyBudgetUsd} >= 0`),
+    check("workspace_setting_ai_limit_ck", sql`${tabla.aiAdvisorDailyLimit} between 0 and ${sql.raw(String(AI_ADVISOR_DAILY_LIMIT_MAX))}`),
   ],
 );
 

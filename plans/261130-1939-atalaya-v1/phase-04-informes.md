@@ -12,7 +12,7 @@
 | Commits | `c598a2a` a `9124226` (`git log develop..HEAD` al cerrar) |
 | Informes | [Red team del plan](../reports/261202-1645-GH-0-planner-fase-4-red-team.md) |
 | Revisión de código | — |
-| Pendiente | Tramos 1 a 23 cerrados. Quedan dos criterios de aceptación que exigen llamada real y por tanto credenciales: envío mensual real al contacto por Resend (P1) y resumen por IA en un informe real (P2b, `CLAUDE_CODE_OAUTH_TOKEN`). El resto está verificado con pruebas reales y con dobles: e2e 100/100, unidad 1224/1224, typecheck y lint limpios. |
+| Pendiente | Tramos 1 a 23 cerrados. De los dos criterios que exigen llamada real, el **resumen por IA en un informe real ya está verificado** (03/12/2026, con `CLAUDE_CODE_OAUTH_TOKEN`: informe de `codeia.dev` con resumen guardado que cita 1 202 sesiones, 412 clics y 36 082 impresiones). Queda **solo el envío mensual real al contacto por Resend** (P1: `RESEND_API_KEY` y dominio verificado). El resto está verificado con pruebas reales y con dobles: e2e 108/108, unidad 1293/1293, typecheck y lint limpios. |
 
 ## Alcance
 

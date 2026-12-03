@@ -1,4 +1,5 @@
 import { eq, exists, sql } from "drizzle-orm";
+import { AI_ADVISOR_DAILY_LIMIT_DEFAULT, AI_ADVISOR_DAILY_LIMIT_MAX } from "../../../shared/ai-advisor";
 import { DEFAULT_SYNC_HOUR_MADRID } from "../../../shared/connection-sources";
 import { SEO_DEFAULT_MONTHLY_BUDGET_USD, seoBudgetSchema } from "../../../shared/seo";
 import { syncHourSchema } from "../../../shared/sync-schema";
@@ -13,6 +14,9 @@ export interface WorkspaceSettings {
   dataforseoBalanceUsd: number | null;
   dataforseoBalanceAt: Date | null;
   aiSummariesEnabled: boolean;
+  aiAdvisorChatEnabled: boolean;
+  aiAdvisorPlanEnabled: boolean;
+  aiAdvisorDailyLimit: number;
 }
 
 export function createWorkspaceSettingsRepository(db: Database, workspaceId: string) {
@@ -20,13 +24,26 @@ export function createWorkspaceSettingsRepository(db: Database, workspaceId: str
     /** Sin fila, los valores por defecto. */
     async get(): Promise<WorkspaceSettings> {
       const [fila] = await db.select().from(workspaceSetting).where(eq(workspaceSetting.workspaceId, workspaceId));
-      if (!fila) return { syncHourMadrid: DEFAULT_SYNC_HOUR_MADRID, seoMonthlyBudgetUsd: SEO_DEFAULT_MONTHLY_BUDGET_USD, dataforseoBalanceUsd: null, dataforseoBalanceAt: null, aiSummariesEnabled: true };
+      if (!fila)
+        return {
+          syncHourMadrid: DEFAULT_SYNC_HOUR_MADRID,
+          seoMonthlyBudgetUsd: SEO_DEFAULT_MONTHLY_BUDGET_USD,
+          dataforseoBalanceUsd: null,
+          dataforseoBalanceAt: null,
+          aiSummariesEnabled: true,
+          aiAdvisorChatEnabled: true,
+          aiAdvisorPlanEnabled: true,
+          aiAdvisorDailyLimit: AI_ADVISOR_DAILY_LIMIT_DEFAULT,
+        };
       return {
         syncHourMadrid: fila.syncHourMadrid,
         seoMonthlyBudgetUsd: Number(fila.seoMonthlyBudgetUsd),
         dataforseoBalanceUsd: fila.dataforseoBalanceUsd === null ? null : Number(fila.dataforseoBalanceUsd),
         dataforseoBalanceAt: fila.dataforseoBalanceAt,
         aiSummariesEnabled: fila.aiSummariesEnabled,
+        aiAdvisorChatEnabled: fila.aiAdvisorChatEnabled,
+        aiAdvisorPlanEnabled: fila.aiAdvisorPlanEnabled,
+        aiAdvisorDailyLimit: fila.aiAdvisorDailyLimit,
       };
     },
 
@@ -55,6 +72,28 @@ export function createWorkspaceSettingsRepository(db: Database, workspaceId: str
         .insert(workspaceSetting)
         .values({ workspaceId, aiSummariesEnabled: activo })
         .onConflictDoUpdate({ target: workspaceSetting.workspaceId, set: { aiSummariesEnabled: activo, updatedAt: new Date() } });
+      return this.get();
+    },
+
+    /** Enciende o apaga cada superficie del asesor. */
+    async setAiAdvisorSurface(superficie: "chat" | "plan", activo: boolean): Promise<WorkspaceSettings> {
+      const cambio = superficie === "chat" ? { aiAdvisorChatEnabled: activo } : { aiAdvisorPlanEnabled: activo };
+      await db
+        .insert(workspaceSetting)
+        .values({ workspaceId, ...cambio })
+        .onConflictDoUpdate({ target: workspaceSetting.workspaceId, set: { ...cambio, updatedAt: new Date() } });
+      return this.get();
+    },
+
+    /** Tope de llamadas al proveedor de IA por espacio en 24 horas. 0 bloquea todo gasto. */
+    async setAiAdvisorDailyLimit(valor: number): Promise<WorkspaceSettings> {
+      if (!Number.isInteger(valor) || valor < 0 || valor > AI_ADVISOR_DAILY_LIMIT_MAX) {
+        throw new RangeError(`El tope debe ser un entero entre 0 y ${AI_ADVISOR_DAILY_LIMIT_MAX}.`);
+      }
+      await db
+        .insert(workspaceSetting)
+        .values({ workspaceId, aiAdvisorDailyLimit: valor })
+        .onConflictDoUpdate({ target: workspaceSetting.workspaceId, set: { aiAdvisorDailyLimit: valor, updatedAt: new Date() } });
       return this.get();
     },
 

@@ -186,6 +186,88 @@ export async function searchConsoleView(data: WorkspaceData, siteId: string, ran
   };
 }
 
+/**
+ * Contexto de Search Console para el asesor: no es la vista pública. Agrupa por consulta y por página a partir de las
+ * mismas filas, con la posición ponderada por impresiones y ordenado por impresiones (no por clics), que es lo que
+ * sirve para decidir. La posición es orientativa: se guarda el top-50 de cada día, así que el long tail no aparece.
+ */
+export const ADVISOR_CONSULTAS_LIMITE = 30;
+export const ADVISOR_CASI_LO_TENGO_LIMITE = 15;
+export const ADVISOR_PAGINAS_LIMITE = 15;
+/** Franja en la que una consulta «casi» está: se ve, pero no se pulsa. Orientativa (ver nota de arriba). */
+export const CASI_LO_TENGO_POSICIONES = { desde: 5, hasta: 20 } as const;
+
+interface AcumuladoGsc {
+  clics: number;
+  impresiones: number;
+  posicionPonderada: number;
+  pesoPosicion: number;
+}
+
+const redondear = (valor: number, decimales: number): number => Math.round(valor * 10 ** decimales) / 10 ** decimales;
+
+const acumuladoVacio = (): AcumuladoGsc => ({ clics: 0, impresiones: 0, posicionPonderada: 0, pesoPosicion: 0 });
+
+const filaGsc = (valor: string, a: AcumuladoGsc) => ({
+  clics: a.clics,
+  impresiones: a.impresiones,
+  ctr: a.impresiones > 0 ? redondear(a.clics / a.impresiones, 4) : 0,
+  posicion: a.pesoPosicion > 0 ? redondear(a.posicionPonderada / a.pesoPosicion, 1) : null,
+  valor,
+});
+
+/** Consultas y páginas de Search Console del rango, con totales, posición ponderada y la lista de «casi lo tengo». */
+export async function searchConsoleContext(data: WorkspaceData, siteId: string, rango: { from: string; to: string }, ahora: Date = new Date()) {
+  const lectura = await data.metrics.query({ siteId, module: "seo", sharedSource: true, source: "search_console", from: rango.from, to: rango.to });
+  const consultas = new Map<string, AcumuladoGsc>();
+  const paginas = new Map<string, AcumuladoGsc>();
+  const destino = (dimensionKey: string): Map<string, AcumuladoGsc> | undefined => (dimensionKey === "consulta" ? consultas : dimensionKey === "pagina" ? paginas : undefined);
+  const filas = lectura.rows.filter((f) => f.dimensionKey !== "" && f.dimensionValue !== "(otros)" && destino(f.dimensionKey));
+
+  // Las impresiones de cada día hacen de peso de la posición: se leen antes de ponderar.
+  const impresionesPorDia = new Map<string, number>();
+  for (const f of filas) if (f.metric === "impresiones") impresionesPorDia.set(`${f.dimensionKey}|${f.dimensionValue}|${f.date}`, f.value);
+
+  let clicsTotales = 0;
+  let impresionesTotales = 0;
+  for (const f of filas) {
+    const acumulado = destino(f.dimensionKey)!;
+    const a = acumulado.get(f.dimensionValue) ?? acumuladoVacio();
+    acumulado.set(f.dimensionValue, a);
+    if (f.metric === "clics") {
+      a.clics += f.value;
+      if (f.dimensionKey === "consulta") clicsTotales += f.value;
+    } else if (f.metric === "impresiones") {
+      a.impresiones += f.value;
+      if (f.dimensionKey === "consulta") impresionesTotales += f.value;
+    } else if (f.metric === "posicion") {
+      const peso = impresionesPorDia.get(`${f.dimensionKey}|${f.dimensionValue}|${f.date}`) ?? 1;
+      a.posicionPonderada += f.value * peso;
+      a.pesoPosicion += peso;
+    }
+  }
+  const porImpresiones = (m: Map<string, AcumuladoGsc>) => [...m].map(([valor, a]) => filaGsc(valor, a)).sort((a, b) => b.impresiones - a.impresiones);
+  const todasLasConsultas = porImpresiones(consultas);
+  const ultimoDia = filas.map((f) => f.date).sort((a, b) => b.localeCompare(a))[0] ?? null;
+  return {
+    moduleActive: lectura.moduleActive,
+    freshness: await sourceFreshness(data, siteId, {
+      source: "search_console",
+      ultimoDia,
+      referencia: addDays(dayInZone(ahora, `gsc:${GSC_TIME_ZONE}`), -GSC_DELAY_DAYS),
+      toleranciaDias: TOLERANCIA.searchConsole,
+    }),
+    from: rango.from,
+    to: rango.to,
+    totales: { clics: clicsTotales, impresiones: impresionesTotales, ctr: impresionesTotales > 0 ? redondear(clicsTotales / impresionesTotales, 4) : 0 },
+    consultas: todasLasConsultas.slice(0, ADVISOR_CONSULTAS_LIMITE),
+    casiLoTengo: todasLasConsultas
+      .filter((c) => c.posicion !== null && c.posicion >= CASI_LO_TENGO_POSICIONES.desde && c.posicion <= CASI_LO_TENGO_POSICIONES.hasta && c.impresiones > 0)
+      .slice(0, ADVISOR_CASI_LO_TENGO_LIMITE),
+    paginas: porImpresiones(paginas).slice(0, ADVISOR_PAGINAS_LIMITE),
+  };
+}
+
 /** Sitemaps de Search Console (última lectura) y cuántas URLs de problemas están indexadas o no. */
 export async function indexingView(data: WorkspaceData, siteId: string, ahora: Date) {
   const to = hoyMadrid(ahora);

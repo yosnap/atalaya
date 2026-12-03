@@ -4,12 +4,12 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.7.0 |
-| Rama | `feat/0.7.0-asistente-seo-ia` |
-| Estado | ⚪ Pendiente: plan corregido tras red team, sin implementar |
-| Inicio | — |
-| Fin | — |
-| Commits | — |
+| Versión | **0.6.0** (se publica antes que las escrituras, que pasan a 0.7.0) |
+| Rama | `feat/0.6.0-asistente-seo-ia` |
+| Estado | ✅ Terminada y verificada con datos reales (03/12/2026); lista para publicar como 0.6.0 |
+| Inicio | 03/12/2026 |
+| Fin | 03/12/2026 |
+| Commits | `49ac621` (tramo 1), `e291561` (tramo 2), `71dd24f` (tramo 3), `9f356c7` (tramo 4), `HEAD` (tramos 5 y 6) |
 | Informes | [Red team del plan](../reports/261203-0125-red-team-plan-fase-6.md) |
 | Revisión de código | — |
 | Pendiente | Aceptación de las fases 2 y 4. Decisión de alcance del contexto: **A** (solo datos que ya se leen), elegida el 02/12/2026. |
@@ -61,16 +61,20 @@ la fase 7. El motor se construye para que ese contexto se enchufe después sin r
 | # | Tramo | Depende de |
 |---|---|---|
 | 0 | Decisiones de ejecución (bloqueantes del red team) | — |
-| 1 | Contrato multi-turno, timeout y saneador propio | 0 |
-| 2 | Contexto SEO del servidor con frescura y caché | 1 |
-| 3 | Tablas, repositorio, reserva de gasto y ajustes (migración 0020) | 0, 1 |
-| 4 | Superficie chat (interfaz y URL propia) | 2, 3 |
-| 5 | Superficie plan (a demanda y congelado) | 2, 3 |
-| 6 | Puente chat ↔ plan | 4, 5 |
-| 7 | API REST y MCP | 4, 5 |
-| 8 | Pruebas de seguridad, e2e y cierre | 1 a 7 |
+| 1 | Contrato multi-turno, timeout y saneador propio — **hecho** | 0 |
+| 2 | Contexto SEO del servidor con frescura y caché — **hecho** | 1 |
+| 3 | Tablas, repositorio, reserva de gasto y ajustes (migración 0020) — **hecho** | 0, 1 |
+| 4 | Superficie chat (interfaz y URL propia) — **hecho** | 2, 3 |
+| 5 | Superficie plan (a demanda y congelado) — **hecho** | 2, 3 |
+| 6 | Puente chat ↔ plan — **hecho** | 4, 5 |
+| 7 | API REST y MCP — **hecho** (solo lectura, sin generación) | 4, 5 |
+| 8 | Pruebas de seguridad, e2e y cierre — **hecho**, salvo la respuesta real del modelo | 1 a 7 |
 
 ### 0. Decisiones de ejecución
+
+**Medición del tramo 0 (03/12/2026).** La imagen web con el SDK pesa 1,58 GB; podando los binarios de musl en la etapa
+`sdk` baja a **1,01 GB** y el SDK sigue cargando (`import()` resuelve y exporta `query`). Se queda en la web: la
+alternativa del trabajador con sondeo no compensa por 640 MB. Medido sobre la imagen construida, no en local.
 
 **Dónde corre la llamada de IA.** Hoy el resumen por IA del informe se genera en el **trabajador**
 (`src/server/reports/ai-summary-job.ts`), y solo la imagen del trabajador copia `@anthropic-ai` (`Dockerfile:37-38`).
@@ -159,8 +163,9 @@ el chat» abre un hilo de chat nuevo con el plan como primer mensaje del asisten
 
 ### 7. API REST y MCP
 
-- REST: `GET /api/v1/sites/{id}/seo/plans` (lectura) y `POST /api/v1/sites/{id}/seo/advisor` (generar). La
-  generación exige alcance `escritura:seo` **y** gestor del espacio: una clave no gasta sola.
+- REST (solo lectura): `GET /api/v1/sites/{id}/seo/plans`, `GET /api/v1/sites/{id}/seo/advisor/threads` y
+  `GET /api/v1/sites/{id}/seo/advisor/threads/{threadId}`. **La API no genera**: una clave no es una persona y no
+  debe poder gastar el tope de IA del espacio; la generación se queda en la web, donde hay un usuario con rol.
 - MCP (lista cerrada, ninguna borra): `seo_plan` (último plan guardado) y `seo_asesor_historial`. La generación por
   MCP queda fuera de la fase: cuesta dinero y ningún agente la necesita todavía.
 - Un módulo SEO apagado no expone estas herramientas.
@@ -178,6 +183,31 @@ el chat» abre un hilo de chat nuevo con el plan como primer mensaje del asisten
 - Cierre: CHANGELOG, README (variables, migración `0020` y la copia del SDK en la imagen web), PRD (sección nueva),
   `plan.md` y este documento.
 
+## Verificación de cierre
+
+Hecho y comprobado el 03/12/2026 (sin credenciales del proveedor):
+
+- Unit completo: 1293 pruebas. `typecheck`, `lint` y `build` limpios.
+- e2e completo en navegador: **108 de 108**, incluida la pantalla del asesor (aviso sin credenciales, historial y planes consultables, hilo en la URL, teclado y accesibilidad) y dos celdas por tamaño.
+- Imagen web construida: el SDK del agente de Claude cargado dentro del contenedor.
+- Canario de inyección en el contexto, aislamiento entre espacios, módulo apagado sin herramientas, y ninguna clave puede gastar IA.
+
+Verificación real con `CLAUDE_CODE_OAUTH_TOKEN` el 03/12/2026, sobre la web `codeia.dev`:
+
+- **Chat**: respuesta de 2 420 caracteres que cita cifras reales de Search Console («artcraft», 4 027 impresiones, 1 clic,
+  posición 6,9) y propone qué cambiar en el título y la descripción de esa página.
+- **Plan**: 3 262 caracteres con seis grupos de palabras clave priorizadas, y **avisa de la frescura**: dice que las
+  posiciones y los Core Web Vitals están desfasados, así que no puede medir tendencia. El bloque de contexto declara la
+  frescura y el modelo la usa.
+- **Resumen de informe**: generado y guardado, citando 1 202 sesiones, 412 clics y 36 082 impresiones, y señalando un
+  problema de calidad de los datos («usuarios con decimales») en lugar de inventar.
+- **Trazabilidad**: dos filas en `ai_call` con `state: ok`, proveedor, modelo y tokens; el contador del espacio pasó de
+  0 a 2. El resumen de informe lleva su propio límite diario y su propia tabla.
+
+**Limitación observada:** el SDK de Claude informa `input_tokens` como 2 en todas las llamadas, aunque la salida se
+cuente bien (1 031 y 3 695 tokens). El recuento de entrada del SDK no es fiable para estimar coste; con los
+proveedores por API sí lo es. El tope diario cuenta llamadas, no tokens, así que no se ve afectado.
+
 ## Coste
 
 Sin gasto nuevo de DataForSEO (alcance A). El gasto es de tokens del proveedor de IA:
@@ -189,7 +219,7 @@ Sin gasto nuevo de DataForSEO (alcance A). El gasto es de tokens del proveedor d
 
 ## Decisiones
 
-- 02/12/2026: fase 6 y versión 0.7.0. Va más allá del PRD v1, que no contempla un asistente generativo; se añade al
+- 02/12/2026: fase 6, que pasa a **0.6.0** el 03/12/2026 para publicarse antes que las escrituras (0.7.0). Va más allá del PRD v1, que no contempla un asistente generativo; se añade al
   PRD al cerrar la fase.
 - 02/12/2026: un motor y dos superficies, configurables por separado. No se implementa dos veces el prompt.
 - 02/12/2026: alcance A. El contexto son los datos que ya se leen; competidores, investigación de palabras clave y

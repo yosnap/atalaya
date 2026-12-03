@@ -45,7 +45,7 @@ export function getLogger(): Logger {
     const env = getEnv();
     compartido = crearLogger({
       level: env.LOG_LEVEL,
-      secretos: [...env.ATALAYA_MASTER_KEYS.values(), env.BETTER_AUTH_SECRET, ...[env.GOOGLE_PUBLIC_DATA_API_KEY, env.GOOGLE_ADS_DEVELOPER_TOKEN, env.META_APP_SECRET, env.TIKTOK_APP_SECRET, env.RESEND_API_KEY].filter((valor): valor is string => Boolean(valor))],
+      secretos: [...env.ATALAYA_MASTER_KEYS.values(), env.BETTER_AUTH_SECRET, ...[env.GOOGLE_PUBLIC_DATA_API_KEY, env.GOOGLE_ADS_DEVELOPER_TOKEN, env.META_APP_SECRET, env.TIKTOK_APP_SECRET, env.RESEND_API_KEY, env.CLAUDE_CODE_OAUTH_TOKEN, env.ANTHROPIC_API_KEY, env.OPENAI_API_KEY].filter((valor): valor is string => Boolean(valor))],
     });
   }
   return compartido;

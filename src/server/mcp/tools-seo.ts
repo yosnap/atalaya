@@ -123,4 +123,36 @@ export const SEO_TOOLS: readonly McpTool[] = [
         return { data: { field, lab, freshness: await cwvFreshness(c.data, id, field, ahora), ...indexacion } };
       }),
   }),
+  defineTool({
+    name: "seo_plan",
+    title: "Plan SEO guardado",
+    description: "Último plan SEO generado por el asesor con IA para una web, con su texto congelado. Solo lectura: no genera nada ni gasta tope.",
+    scope: "lectura",
+    module: "seo",
+    input: z.strictObject({ siteId: siteIdInput }),
+    run: ({ siteId }, c) => leer(c, siteId, null, async (id) => {
+      const plan = await c.data.advisor.latestPlan(id);
+      return { data: plan ? { id: plan.id, threadId: plan.threadId, content: plan.content, createdAt: plan.createdAt.toISOString() } : null };
+    }),
+  }),
+  defineTool({
+    name: "seo_asesor_historial",
+    title: "Conversaciones del asesor con IA",
+    description: "Conversaciones del asesor de una web con sus mensajes. Sin `threadId`, devuelve la lista; con él, los mensajes de esa conversación.",
+    scope: "lectura",
+    module: "seo",
+    input: z.strictObject({ siteId: siteIdInput, threadId: z.uuid().optional().describe("Conversación concreta") }),
+    run: async ({ siteId, threadId }, c) => {
+      if (!threadId) {
+        return leer(c, siteId, [], async (id) => ({
+          data: (await c.data.advisor.listThreads(id, { limit: 50 })).map((h) => ({ id: h.id, kind: h.kind, title: h.title, messages: h.messages })),
+        }));
+      }
+      return leer(c, siteId, [], async (id) => {
+        const hilo = await c.data.advisor.getThread(threadId);
+        if (!hilo || hilo.siteId !== id) throw new ToolFailure("La conversación no existe en esta web.");
+        return { data: (await c.data.advisor.listMessages(hilo.id)).map((m) => ({ id: m.id, role: m.role, content: m.content, createdAt: m.createdAt.toISOString() })) };
+      });
+    },
+  }),
 ];

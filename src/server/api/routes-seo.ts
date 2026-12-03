@@ -113,4 +113,15 @@ export const SEO_ROUTES: readonly ApiRoute[] = [
   readRoute("/sites/:id/seo/indexacion", "Sitemaps enviados y estado de indexación de las URL con problemas.", { sitemaps: [], inspections: [] }, async (c, web) => ({
     data: await indexingView(c.data, web.id, new Date()),
   })),
+  readRoute("/sites/:id/seo/plans", "Planes SEO guardados del asesor, el más reciente primero, con su texto congelado.", [], async (c, web) => ({
+    data: (await c.data.advisor.listPlans(web.id, 20)).map((p) => ({ id: p.id, threadId: p.threadId, content: p.content, createdAt: p.createdAt.toISOString() })),
+  })),
+  readRoute("/sites/:id/seo/advisor/threads", "Conversaciones del asesor con IA de una web, la más reciente primero.", [], async (c, web) => ({
+    data: (await c.data.advisor.listThreads(web.id, { limit: 50 })).map((h) => ({ id: h.id, kind: h.kind, title: h.title, messages: h.messages, updatedAt: h.updatedAt.toISOString() })),
+  })),
+  readRoute("/sites/:id/seo/advisor/threads/:threadId", "Mensajes de una conversación del asesor, del más antiguo al más reciente.", [], async (c, web) => {
+    const hilo = await c.data.advisor.getThread(c.params.threadId ?? "");
+    if (!hilo || hilo.siteId !== web.id) throw new ApiError(404, "no_encontrada", "La conversación no existe en esta web.");
+    return { data: { id: hilo.id, kind: hilo.kind, title: hilo.title, messages: (await c.data.advisor.listMessages(hilo.id)).map((m) => ({ id: m.id, role: m.role, content: m.content, createdAt: m.createdAt.toISOString() })) } };
+  }),
 ];
