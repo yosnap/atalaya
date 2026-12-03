@@ -102,3 +102,22 @@ describe("errores de base de datos", () => {
     expect(salida).toContain("22P02");
   });
 });
+
+describe("secretos del proveedor de IA", () => {
+  it("redacta el token de la suscripción de Claude y las claves de API si salen en un mensaje", () => {
+    const lineas: string[] = [];
+    const destino = new Writable({
+      write(trozo, _codificacion, siguiente) {
+        lineas.push(trozo.toString());
+        siguiente();
+      },
+    });
+    const token = "sk-ant-oat-canario-del-token-de-suscripcion";
+    const clave = "sk-ant-api-canario-de-la-clave";
+    const log = crearLogger({ level: "debug", secretos: [token, clave], destino });
+    log.error({ err: { mensaje: `fallo con ${token} y ${clave}` }, detalle: `${token}` }, "fallo del proveedor");
+    const salida = lineas.join("\n");
+    expect(salida).not.toContain(token);
+    expect(salida).not.toContain(clave);
+  });
+});
