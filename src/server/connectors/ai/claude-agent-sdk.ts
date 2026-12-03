@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AI_REQUEST_TIMEOUT_MS, SummaryProviderError, type SummaryProvider, type SummaryRequest } from "./provider";
+import { AI_REQUEST_TIMEOUT_MS, SummaryProviderError, conHistorial, type SummaryProvider, type SummaryRequest } from "./provider";
 
 /** Lo mínimo del SDK que se usa; permite sustituirlo en pruebas sin lanzar el binario de Claude Code. */
 export type AgentSdkQuery = (entrada: { prompt: string; options: Record<string, unknown> }) => AsyncIterable<unknown>;
@@ -33,8 +33,9 @@ async function sdkPorDefecto(): Promise<AgentSdkQuery> {
 
 /**
  * Proveedor por defecto: el SDK de Agent de Claude con la suscripción de Paulo. Un solo turno y sin ninguna
- * herramienta: el modelo solo redacta texto. El entorno del subproceso se construye desde cero, sin los secretos
- * de Atalaya, y no se leen ajustes del disco (`settingSources: []`).
+ * herramienta: el modelo solo redacta texto. El historial del chat viaja dentro del propio `prompt`, delimitado y
+ * rotulado. El entorno del subproceso se construye desde cero, sin los secretos de Atalaya, y no se leen ajustes del
+ * disco (`settingSources: []`).
  */
 export function createClaudeAgentSdkProvider(opciones: ClaudeAgentSdkOptions): SummaryProvider {
   return {
@@ -45,11 +46,11 @@ export function createClaudeAgentSdkProvider(opciones: ClaudeAgentSdkOptions): S
       // Directorio vacío y propio de cada llamada: aunque el modelo consiguiese una herramienta, no vería nada del trabajador.
       const directorio = await mkdtemp(join(tmpdir(), "atalaya-resumen-"));
       const control = new AbortController();
-      const plazo = setTimeout(() => control.abort(), opciones.timeoutMs ?? AI_REQUEST_TIMEOUT_MS);
+      const plazo = setTimeout(() => control.abort(), peticion.timeoutMs ?? opciones.timeoutMs ?? AI_REQUEST_TIMEOUT_MS);
       peticion.signal?.addEventListener("abort", () => control.abort(), { once: true });
       try {
         const flujo = consulta({
-          prompt: peticion.user,
+          prompt: conHistorial(peticion),
           options: {
             model: opciones.model,
             systemPrompt: peticion.system,

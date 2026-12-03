@@ -318,11 +318,13 @@ Pendiente de verificar con datos reales: el código de ubicación 2724 (España)
 El `Dockerfile` multietapa tiene dos objetivos, ambos con Node 22 como runtime y usuario sin privilegios (`node`):
 
 ```bash
-docker build --target web    -t atalaya-web .      # sin Chromium ni playwright-core (unos 370 MB)
+docker build --target web    -t atalaya-web .      # sin Chromium; con el SDK de Claude (unos 1,0 GB)
 docker build --target worker -t atalaya-worker .   # con Chromium en /opt/pw-browsers (unos 1,9 GB)
 ```
 
 - `web` arranca `.output/server/index.mjs` en el puerto 3060. También contiene `.output/scripts` y `.output/drizzle`, de modo que la migración se ejecuta con `node .output/scripts/migrate.mjs`.
+- `web` lleva además `node_modules/@anthropic-ai`: el **asesor con IA** (fase 6) y el resumen de informes llaman al proveedor desde el proceso web, y el SDK de Claude se carga con `import()` en tiempo de ejecución, no va dentro del paquete de la aplicación. Sin esa copia el asesor funciona en local (hay `node_modules`) y falla en el contenedor con el aviso de que no hay credenciales. Comprobado sobre la imagen construida: `import("@anthropic-ai/claude-agent-sdk")` resuelve y exporta `query`.
+- Esa copia pesa: el SDK trae el binario de Claude Code por plataforma (unos 380 MB cada uno). La etapa `sdk` borra los de musl, que en esta imagen (glibc) no se usan, y la imagen web pasa de 1,58 GB a **1,01 GB**. Si algún día el tamaño molesta, la alternativa es mover la llamada al trabajador con sondeo, y entonces el asesor deja de responder al instante.
 - `worker` arranca `.output/scripts/worker.mjs` bajo `tini`, con `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` y las librerías del sistema que instala `playwright-core install --with-deps chromium`. `playwright-core` es dependencia de producción y queda fuera del paquete de scripts (`--external playwright-core`). Solo lo importa el comprobador de etiquetas con navegador (`src/server/sources/tag-check/`), dentro de un subproceso hijo (`browser-child.mjs`, empaquetado junto al trabajador) que corre como `node`, sin privilegios y con un entorno mínimo sin variables de base de datos ni claves maestras. `ATALAYA_BROWSER_CHECK` (por defecto `true`) lo apaga: con `false`, o sin el hijo empaquetado, el trabajador solo comprueba el HTML.
 - Medido en local (Docker 29, Chromium 159): un Chromium con una página en blanco más el proceso de Node suman unos 500 MB de RSS. Conviene reservar al menos 1 GB de memoria para el contenedor del trabajador.
 

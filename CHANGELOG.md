@@ -2,6 +2,28 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.6.0] - 2026-12-03
+
+Verificado con credenciales reales: pregunta y plan del asesor sobre `codeia.dev` y resumen de un informe, con los tokens apuntados en `ai_call`. 
+
+### Añadido
+
+- Asistente SEO con IA sobre los datos ya leídos (Search Console, posiciones, auditoría, Core Web Vitals y conversiones), con **un motor y dos superficies**: chat con historial y plan a demanda congelado.
+- Pantalla `/webs/{id}/seo/asesor` con el hilo en `?hilo=`, frescura de cada fuente a la vista y respuesta en texto plano (sin enlaces, Markdown ni emoticonos).
+- Puente en los dos sentidos: guardar un chat como plan sin duplicar mensajes y abrir un plan como primer turno de un chat nuevo.
+- Llamadas de IA apuntadas en `ai_call` (superficie, actor, proveedor, modelo, tokens y estado), con reserva atómica del tope diario por espacio.
+- API REST de solo lectura (`/seo/plans`, `/seo/advisor/threads`) y herramientas MCP `seo_plan` y `seo_asesor_historial`. Ninguna clave puede generar ni gastar el tope.
+- Ajustes por espacio: cada superficie se apaga por separado y el tope de llamadas se configura (50 por defecto, 0 bloquea).
+
+### Cambiado
+
+- La imagen `web` incluye el SDK del agente de Claude, con los binarios de musl podados: 1,01 GB en vez de 1,58 GB.
+- El aviso de credenciales, proveedor ausente o superficie apagada dice qué falta y dónde se arregla; el historial y los planes se consultan igual.
+
+### Migraciones
+
+- `0020`: `seo_advisor_thread`, `seo_advisor_message`, `seo_advisor_plan` y `ai_call`, más tres columnas en `workspace_setting`.
+
 ## [0.5.0] - 2026-12-02
 
 ### Añadido

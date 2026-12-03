@@ -60,6 +60,12 @@ export const PERMISOS_WEB: MapaDePermisos = {
   seo_audit: ["SELECT", "INSERT"],
   seo_issue: ["SELECT"],
   seo_cost_ledger: ["SELECT"],
+  // Asesor con IA: la web gestiona sus conversaciones y planes, y apunta cada llamada antes de hacerla.
+  // DELETE solo en la conversación que el propio usuario borra (mensajes y planes caen en cascada).
+  seo_advisor_thread: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  seo_advisor_message: ["SELECT", "INSERT"],
+  seo_advisor_plan: ["SELECT", "INSERT"],
+  ai_call: ["SELECT", "INSERT", "UPDATE"],
   // Campañas: la web descubre y liga cuentas; las campañas y los tipos de cambio los escribe el trabajador.
   // Las cuentas se retiran con `status`, nunca se borran.
   ad_account: ["SELECT", "INSERT", "UPDATE"],

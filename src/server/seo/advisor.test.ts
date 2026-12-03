@@ -1,0 +1,233 @@
+import { describe, expect, it } from "vitest";
+import { forWorkspace } from "../db/workspace-data";
+import { workerDb } from "../db/test/helpers";
+import type { SummaryProvider } from "../connectors/ai/provider";
+import { SummaryProviderError } from "../connectors/ai/provider";
+import { AiDailyLimitError, AsesorApagadoError } from "./advisor-errors";
+import { seedSpaceWithSite } from "../worker/test/helpers";
+import { limpiarCacheAsesor } from "./advisor-context";
+import { abrirPlanEnChat, congelarChatComoPlan, construirPeticion, estadoDelAsesor, preguntarAlAsesor, recortarHistorial, tituloDePregunta } from "./advisor";
+
+const AHORA = new Date("2026-12-03T10:00:00Z");
+
+async function montar(opciones: { seo?: boolean } = {}) {
+  const m = await seedSpaceWithSite();
+  const seo = opciones.seo ?? true;
+  if (seo) {
+    await m.data.modules.setForWorkspace("seo", true);
+    await m.data.modules.setForSite(m.site.id, "seo", true);
+  }
+  limpiarCacheAsesor();
+  return { ...m, trabajador: forWorkspace(workerDb(), m.workspaceId) };
+}
+
+/** Doble del proveedor: guarda las peticiones y devuelve lo que se le pida. */
+function proveedor(respuestas: (string | Error)[] = ["ok"]) {
+  const peticiones: { system: string; user: string; messages?: readonly { role: string; content: string }[] }[] = [];
+  let i = 0;
+  const provider: SummaryProvider = {
+    name: "claude-agent-sdk",
+    model: "modelo-de-prueba",
+    async generate(p) {
+      peticiones.push({ system: p.system, user: p.user, messages: p.messages });
+      const siguiente = respuestas[Math.min(i, respuestas.length - 1)]!;
+      i += 1;
+      if (siguiente instanceof Error) throw siguiente;
+      return { text: siguiente, inputTokens: 10, outputTokens: 20 };
+    },
+  };
+  return { provider, peticiones };
+}
+
+const pregunta = (siteId: string, texto = "¿Qué keywords me faltan?", threadId: string | null = null) => ({
+  siteId,
+  threadId,
+  pregunta: texto,
+  superficie: "chat" as const,
+  actor: { kind: "usuario" as const, id: "usuario-1" },
+});
+
+describe("el asesor no responde cuando no debe", () => {
+  it("sin credenciales del proveedor", async () => {
+    const m = await montar();
+    await expect(preguntarAlAsesor({ data: m.data, provider: null }, pregunta(m.site.id))).rejects.toMatchObject({ motivo: "credenciales" });
+    expect(await m.data.advisor.listThreads(m.site.id)).toEqual([]);
+  });
+
+  it("con el módulo SEO apagado, antes que nada", async () => {
+    const m = await montar({ seo: false });
+    const { provider } = proveedor();
+    await expect(preguntarAlAsesor({ data: m.data, provider }, pregunta(m.site.id))).rejects.toBeInstanceOf(AsesorApagadoError);
+  });
+
+  it("con la IA apagada en el espacio", async () => {
+    const m = await montar();
+    await m.data.settings.setAiSummariesEnabled(false);
+    const { provider } = proveedor();
+    await expect(preguntarAlAsesor({ data: m.data, provider }, pregunta(m.site.id))).rejects.toMatchObject({ motivo: "interruptor" });
+  });
+
+  it("con la superficie del chat apagada, sin tocar el plan", async () => {
+    const m = await montar();
+    await m.data.settings.setAiAdvisorSurface("chat", false);
+    const { provider } = proveedor();
+    await expect(preguntarAlAsesor({ data: m.data, provider }, pregunta(m.site.id))).rejects.toMatchObject({ motivo: "superficie" });
+    // El plan sigue encendido.
+    await expect(preguntarAlAsesor({ data: m.data, provider }, { ...pregunta(m.site.id), superficie: "plan" })).resolves.toMatchObject({ respuesta: "ok" });
+  });
+
+  it("una web de otro espacio no existe para el asesor", async () => {
+    const uno = await montar();
+    const dos = await montar();
+    const { provider } = proveedor();
+    await expect(preguntarAlAsesor({ data: dos.data, provider }, pregunta(uno.site.id))).rejects.toMatchObject({ name: "SiteNotFoundError" });
+  });
+});
+
+describe("el asesor cuando sí responde", () => {
+  it("guarda la pregunta, sanea la respuesta y apunta los tokens", async () => {
+    const m = await montar();
+    const { provider } = proveedor(["## Plan\n**Importante** 🚀 mira https://codeia.dev y sigue"]);
+    const r = await preguntarAlAsesor({ data: m.data, provider, ahora: AHORA }, pregunta(m.site.id));
+    expect(r.respuesta).toBe("Plan\nImportante  mira  y sigue");
+    const mensajes = await m.data.advisor.listMessages(r.threadId);
+    expect(mensajes.map((x) => x.role)).toEqual(["user", "assistant"]);
+    expect(mensajes[1]!.content).toBe("Plan\nImportante  mira  y sigue");
+    const [llamada] = await m.data.advisor.listCalls(1);
+    expect(llamada).toMatchObject({ state: "ok", inputTokens: 10, outputTokens: 20, surface: "chat", provider: "claude-agent-sdk" });
+  });
+
+  it("manda el bloque de datos delimitado y la petición del usuario", async () => {
+    const m = await montar();
+    const { provider, peticiones } = proveedor();
+    await preguntarAlAsesor({ data: m.data, provider, ahora: AHORA }, pregunta(m.site.id, "¿Por qué he bajado?"));
+    expect(peticiones[0]!.system).toContain("DATO");
+    expect(peticiones[0]!.user).toContain("<<<DATOS>>>");
+    expect(peticiones[0]!.user).toContain("PETICION: ¿Por qué he bajado?");
+    expect(peticiones[0]!.messages).toEqual([]);
+  });
+
+  it("reinyecta el historial en la segunda pregunta y lo mantiene del más antiguo al más reciente", async () => {
+    const m = await montar();
+    const { provider, peticiones } = proveedor(["Primera respuesta", "Segunda respuesta"]);
+    const primera = await preguntarAlAsesor({ data: m.data, provider, ahora: AHORA }, pregunta(m.site.id, "Uno"));
+    await preguntarAlAsesor({ data: m.data, provider, ahora: AHORA }, pregunta(m.site.id, "Dos", primera.threadId));
+    expect(peticiones[1]!.messages).toEqual([
+      { role: "user", content: "Uno" },
+      { role: "assistant", content: "Primera respuesta" },
+    ]);
+  });
+
+  it("con el tope agotado no llama al proveedor y no deja mensajes", async () => {
+    const m = await montar();
+    await m.data.settings.setAiAdvisorDailyLimit(1);
+    const { provider, peticiones } = proveedor(["uno", "dos"]);
+    const primera = await preguntarAlAsesor({ data: m.data, provider, ahora: AHORA }, pregunta(m.site.id));
+    await expect(preguntarAlAsesor({ data: m.data, provider, ahora: AHORA }, pregunta(m.site.id, "Otra", primera.threadId))).rejects.toBeInstanceOf(AiDailyLimitError);
+    expect(peticiones).toHaveLength(1);
+    expect(await m.data.advisor.listMessages(primera.threadId)).toHaveLength(2);
+  });
+
+  it("si el proveedor falla, la reserva queda en error y la pregunta se conserva sin respuesta", async () => {
+    const m = await montar();
+    const { provider } = proveedor([new SummaryProviderError("tiempo_agotado")]);
+    await expect(preguntarAlAsesor({ data: m.data, provider, ahora: AHORA }, pregunta(m.site.id))).rejects.toBeInstanceOf(SummaryProviderError);
+    const [llamada] = await m.data.advisor.listCalls(1);
+    expect(llamada!.state).toBe("error");
+    const [hilo] = await m.data.advisor.listThreads(m.site.id);
+    expect(await m.data.advisor.listMessages(hilo!.id)).toHaveLength(1);
+  });
+
+  it("una respuesta que queda vacía al sanear no se guarda como respuesta", async () => {
+    const m = await montar();
+    const { provider } = proveedor(["🚀🚀🚀"]);
+    await expect(preguntarAlAsesor({ data: m.data, provider, ahora: AHORA }, pregunta(m.site.id))).rejects.toBeInstanceOf(SummaryProviderError);
+    const [hilo] = await m.data.advisor.listThreads(m.site.id);
+    expect((await m.data.advisor.listMessages(hilo!.id)).map((x) => x.role)).toEqual(["user"]);
+  });
+});
+
+describe("estado del asesor", () => {
+  it("dice qué falta sin llamar al proveedor", async () => {
+    const m = await montar();
+    expect(await estadoDelAsesor(m.data, m.site.id, { provider: null })).toMatchObject({ disponible: false, motivo: "credenciales" });
+    const { provider } = proveedor();
+    expect(await estadoDelAsesor(m.data, m.site.id, { provider })).toMatchObject({ disponible: true, chat: true, plan: true, motivo: null });
+    await m.data.settings.setAiAdvisorSurface("chat", false);
+    await m.data.settings.setAiAdvisorSurface("plan", false);
+    expect(await estadoDelAsesor(m.data, m.site.id, { provider })).toMatchObject({ disponible: false, chat: false, plan: false });
+  });
+});
+
+describe("piezas del prompt", () => {
+  it("recorta el historial por el final, que es lo más reciente", () => {
+    const mensajes = [
+      { role: "user" as const, content: "a".repeat(50) },
+      { role: "assistant" as const, content: "b".repeat(50) },
+      { role: "user" as const, content: "c".repeat(50) },
+    ];
+    expect(recortarHistorial(mensajes, 120)).toEqual([mensajes[1], mensajes[2]]);
+    expect(recortarHistorial([], 100)).toEqual([]);
+  });
+
+  it("el título sale de la primera pregunta y no pasa del máximo", () => {
+    expect(tituloDePregunta("  ¿Qué   keywords me faltan? ")).toBe("¿Qué keywords me faltan?");
+    expect(tituloDePregunta("x".repeat(300))).toHaveLength(120);
+    expect(tituloDePregunta("   ")).toBe("Conversación");
+  });
+
+  it("la petición del plan pide las cuatro cosas y no es la del chat", () => {
+    const bloque = { periodo: { from: "2026-11-01", to: "2026-11-28" } } as never;
+    const plan = construirPeticion(bloque, "Genera el plan SEO de esta web.", "plan");
+    expect(plan.user).toContain("schema");
+    expect(plan.user).toContain("Palabras clave objetivo priorizadas");
+    const chat = construirPeticion(bloque, "¿Por qué he bajado?", "chat");
+    expect(chat.user).toContain("PETICION: ¿Por qué he bajado?");
+    expect(chat.user).not.toContain("schema");
+  });
+});
+
+describe("puente entre chat y plan", () => {
+  const actor = { kind: "usuario" as const, id: "usuario-1" };
+
+  it("congela la conversación como plan sin duplicar los mensajes", async () => {
+    const m = await montar();
+    const { provider } = proveedor(["Tres: cursos, bootcamp y academia."]);
+    const chat = await preguntarAlAsesor({ data: m.data, provider, ahora: AHORA }, pregunta(m.site.id, "¿Qué keywords me faltan?"));
+    const plan = await congelarChatComoPlan({ data: m.data }, { siteId: m.site.id, threadId: chat.threadId, actor });
+    expect(plan.contenido).toContain("Pregunta: ¿Qué keywords me faltan?");
+    expect(plan.contenido).toContain("Tres: cursos, bootcamp y academia.");
+    // El chat mantiene sus dos turnos: congelar no copia nada dentro del hilo.
+    expect(await m.data.advisor.listMessages(chat.threadId)).toHaveLength(2);
+    expect((await m.data.advisor.listPlans(m.site.id)).map((p) => p.id)).toEqual([plan.planId]);
+  });
+
+  it("no congela un hilo que no es un chat, ni una conversación vacía", async () => {
+    const m = await montar();
+    const dePlan = await m.data.advisor.createThread({ siteId: m.site.id, kind: "plan", title: "Plan", createdBy: null });
+    await expect(congelarChatComoPlan({ data: m.data }, { siteId: m.site.id, threadId: dePlan.id, actor })).rejects.toMatchObject({ name: "SiteNotFoundError" });
+    const vacio = await m.data.advisor.createThread({ siteId: m.site.id, kind: "chat", title: "Vacío", createdBy: null });
+    await expect(congelarChatComoPlan({ data: m.data }, { siteId: m.site.id, threadId: vacio.id, actor })).rejects.toMatchObject({ motivo: "sin_datos" });
+  });
+
+  it("abre un chat nuevo con el plan como primer mensaje del asistente", async () => {
+    const m = await montar();
+    const original = await m.data.advisor.createThread({ siteId: m.site.id, kind: "plan", title: "Plan", createdBy: null });
+    const plan = await m.data.advisor.savePlan({ threadId: original.id, content: "1. Cursos\n2. Bootcamp", generatedBy: null });
+    const { threadId } = await abrirPlanEnChat({ data: m.data }, { siteId: m.site.id, planId: plan.id, actor });
+    const hilo = await m.data.advisor.getThread(threadId);
+    expect(hilo).toMatchObject({ kind: "chat", siteId: m.site.id });
+    expect(hilo?.title).toContain("Sigo el plan");
+    const mensajes = await m.data.advisor.listMessages(threadId);
+    expect(mensajes.map((x) => x.role)).toEqual(["assistant"]);
+    expect(mensajes[0]!.content).toBe("1. Cursos\n2. Bootcamp");
+  });
+
+  it("no abre el plan de otro espacio", async () => {
+    const uno = await montar();
+    const dos = await montar();
+    const hilo = await uno.data.advisor.createThread({ siteId: uno.site.id, kind: "plan", title: "Plan", createdBy: null });
+    const plan = await uno.data.advisor.savePlan({ threadId: hilo.id, content: "Secreto", generatedBy: null });
+    await expect(abrirPlanEnChat({ data: dos.data }, { siteId: dos.site.id, planId: plan.id, actor })).rejects.toMatchObject({ name: "SiteNotFoundError" });
+  });
+});

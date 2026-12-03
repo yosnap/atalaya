@@ -95,6 +95,10 @@ describe("roles de base de datos", () => {
       report_branding: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
       report_ai_summary: { web: ["SELECT"], worker: ["INSERT", "SELECT"] },
       report_pdf: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["DELETE", "SELECT", "UPDATE"] },
+      seo_advisor_thread: { web: ["DELETE", "INSERT", "SELECT", "UPDATE"], worker: [] },
+      seo_advisor_message: { web: ["INSERT", "SELECT"], worker: [] },
+      seo_advisor_plan: { web: ["INSERT", "SELECT"], worker: [] },
+      ai_call: { web: ["INSERT", "SELECT", "UPDATE"], worker: [] },
     };
 
     async function concedidos(rol: string, tabla: string): Promise<string[]> {
