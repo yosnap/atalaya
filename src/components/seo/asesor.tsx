@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Loader2, Send, Trash2 } from "lucide-react";
+import { ClipboardCopy, Loader2, MessageSquarePlus, Send, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Confirmar } from "@/components/alertas/confirmar";
 import { InlineNotice } from "@/components/inline-notice";
 import { MENSAJE_MOTIVO, type AsesorUi } from "@/shared/asesor-ui";
 import { AI_ADVISOR_CONTENT_MAX } from "@/shared/ai-advisor";
-import { borrarHiloAsesor, generarPlanAsesorFn, preguntarAsesor } from "@/server/ui/asesor-functions";
+import { borrarHiloAsesor, generarPlanAsesorFn, guardarChatComoPlanFn, preguntarAsesor, seguirPlanEnChatFn } from "@/server/ui/asesor-functions";
 import { formatearFechaHora } from "@/lib/format";
 import { useEscrituraSeo } from "./use-escritura-seo";
 
@@ -114,6 +115,19 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
     "No hemos podido borrar la conversación.",
     () => hiloAbierto(undefined),
   );
+  const { mutacion: seguir } = useEscrituraSeo(
+    siteId,
+    (valores: { siteId: string; planId: string }) => seguirPlanEnChatFn({ data: valores }),
+    "Chat abierto con el plan.",
+    "No hemos podido abrir el chat con ese plan.",
+    (r) => hiloAbierto(r.threadId),
+  );
+  const { mutacion: congelar } = useEscrituraSeo(
+    siteId,
+    (valores: { siteId: string; threadId: string }) => guardarChatComoPlanFn({ data: valores }),
+    "Conversación guardada como plan.",
+    "No hemos podido guardar la conversación como plan.",
+  );
   const { mutacion: plan } = useEscrituraSeo(
     siteId,
     (valores: { siteId: string }) => generarPlanAsesorFn({ data: valores }),
@@ -128,11 +142,63 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
         <p className="text-sm text-tenue">
           Llamadas usadas hoy: <strong>{datos.consumo.usadas}</strong> de {datos.consumo.tope}
         </p>
-        <Button type="button" variant="secondary" disabled={sinPermiso || !datos.estado.plan || plan.isPending} onClick={() => plan.mutate({ siteId })}>
-          {plan.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-          Generar plan SEO
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" disabled={sinPermiso || !datos.estado.plan || plan.isPending} onClick={() => plan.mutate({ siteId })}>
+            {plan.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+            Generar plan SEO
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={sinPermiso || !datos.hilo || datos.hilo.superficie !== "chat" || datos.hilo.mensajes.length === 0 || congelar.isPending}
+            onClick={() => datos.hilo && congelar.mutate({ siteId, threadId: datos.hilo.id })}
+          >
+            {congelar.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+            Guardar este chat como plan
+          </Button>
+        </div>
       </div>
+
+      {datos.planes.length > 0 ? (
+        <section aria-label="Planes guardados" className="flex flex-col gap-2">
+          <p className="font-medium">Planes guardados</p>
+          <ul className="flex flex-col gap-2">
+            {datos.planes.map((p) => (
+              <li key={p.id} className="rounded-md border border-borde">
+                <details>
+                  <summary className="cursor-pointer px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento">
+                    <span className="block truncate text-sm">{p.extracto}</span>
+                    <span className="block text-xs text-tenue">{formatearFechaHora(p.fecha)}</span>
+                  </summary>
+                  <div className="flex flex-col gap-2 px-3 pb-3">
+                    <p className="whitespace-pre-wrap break-words text-sm">{p.contenido}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          void globalThis.navigator.clipboard
+                            .writeText(p.contenido)
+                            .then(() => toast.success("Plan copiado al portapapeles."))
+                            .catch(() => toast.error("No se ha podido copiar. Selecciona el texto y cópialo a mano."));
+                        }}
+                      >
+                        <ClipboardCopy className="size-4" aria-hidden />
+                        Copiar
+                      </Button>
+                      <Button type="button" variant="secondary" size="sm" disabled={sinPermiso || !datos.estado.chat || seguir.isPending} onClick={() => seguir.mutate({ siteId, planId: p.id })}>
+                        <MessageSquarePlus className="size-4" aria-hidden />
+                        Seguir en el chat
+                      </Button>
+                    </div>
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {apagado ? (
         <InlineNotice nivel="aviso" title="El asesor no está disponible">

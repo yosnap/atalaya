@@ -187,3 +187,43 @@ export async function estadoDelAsesor(data: WorkspaceData, siteId: string, deps:
 }
 
 
+
+/** Une los turnos de una conversación en un texto plano, para congelarlo como plan. */
+export function conversacionATexto(mensajes: readonly { role: "user" | "assistant"; content: string }[]): string {
+  return mensajes.map((m) => (m.role === "user" ? `Pregunta: ${m.content}` : m.content)).join("\n\n").slice(0, AI_ADVISOR_CONTENT_MAX);
+}
+
+/**
+ * Congela la conversación como plan: guarda el texto, no los mensajes, y en la misma conversación. Así siguen
+ * existiendo los dos planes anteriores y el chat no se duplica.
+ */
+export async function congelarChatComoPlan(deps: AsesorDeps, entrada: { siteId: string; threadId: string; actor: AsesorActor }): Promise<{ planId: string; contenido: string }> {
+  const { data } = deps;
+  const web = await data.sites.get(entrada.siteId);
+  if (!web) throw new SiteNotFoundError();
+  const hilo = await data.advisor.getThread(entrada.threadId);
+  if (!hilo || hilo.siteId !== web.id || hilo.kind !== "chat") throw new SiteNotFoundError();
+  const mensajes = await data.advisor.listMessages(hilo.id);
+  if (mensajes.length === 0) throw new AsesorApagadoError("sin_datos");
+  const contenido = sanitizePlainText(conversacionATexto(mensajes));
+  if (!contenido) throw new AsesorApagadoError("sin_datos");
+  const plan = await data.advisor.savePlan({ threadId: hilo.id, content: contenido, generatedBy: entrada.actor.kind === "usuario" ? entrada.actor.id : null });
+  return { planId: plan.id, contenido };
+}
+
+/**
+ * Abre un chat nuevo con el plan como primer mensaje del asistente, para seguir iterando sin volver a generarlo.
+ * No copia mensajes: solo ese turno, que es el contenido del plan.
+ */
+export async function abrirPlanEnChat(deps: AsesorDeps, entrada: { siteId: string; planId: string; actor: AsesorActor }): Promise<{ threadId: string }> {
+  const { data } = deps;
+  const web = await data.sites.get(entrada.siteId);
+  if (!web) throw new SiteNotFoundError();
+  const planes = await data.advisor.listPlans(web.id, 100);
+  const plan = planes.find((p) => p.id === entrada.planId);
+  if (!plan) throw new SiteNotFoundError();
+  const primera = plan.content.split("\n").find((l) => l.trim() !== "") ?? "Plan SEO";
+  const hilo = await data.advisor.createThread({ siteId: web.id, kind: "chat", title: tituloDePregunta(`Sigo el plan: ${primera}`), createdBy: entrada.actor.kind === "usuario" ? entrada.actor.id : null });
+  await data.advisor.appendMessage({ threadId: hilo.id, role: "assistant", content: plan.content.slice(0, AI_ADVISOR_CONTENT_MAX) });
+  return { threadId: hilo.id };
+}

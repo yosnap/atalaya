@@ -18,6 +18,7 @@ export const entradaPreguntaAsesorSchema = z.object({
 });
 
 export const entradaHiloAsesorSchema = z.object({ siteId: z.uuid(), threadId: z.uuid() });
+export const entradaPlanAsesorSchema = z.object({ siteId: z.uuid(), planId: z.uuid() });
 
 /** Motivo por el que el asesor no está disponible; cada uno tiene su mensaje en la interfaz. */
 export type AsesorMotivoUi = "modulo" | "interruptor" | "superficie" | "credenciales" | "sin_datos";
@@ -49,6 +50,16 @@ export interface FuenteAsesorUi {
   ultimoDia: string | null;
 }
 
+export interface PlanAsesorUi {
+  id: string;
+  threadId: string;
+  /** Primera línea del plan, para la lista. */
+  extracto: string;
+  /** Texto congelado del plan, listo para leer o copiar. */
+  contenido: string;
+  fecha: string;
+}
+
 export interface AsesorUi {
   web: { id: string; name: string; domain: string };
   moduloActivo: boolean;
@@ -60,6 +71,8 @@ export interface AsesorUi {
   fuentes: FuenteAsesorUi[];
   hilos: HiloAsesorUi[];
   hilo: { id: string; titulo: string; superficie: (typeof AI_ADVISOR_SURFACES)[number]; mensajes: MensajeAsesorUi[] } | null;
+  /** Planes guardados, el más reciente primero, con su texto ya congelado. */
+  planes: PlanAsesorUi[];
 }
 
 export interface RespuestaAsesorUi {

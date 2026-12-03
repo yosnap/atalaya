@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { esGestorDeEspacio } from "../../shared/roles";
 import type { AsesorUi, RespuestaAsesorUi } from "../../shared/asesor-ui";
-import { entradaAsesorSchema, entradaHiloAsesorSchema, entradaPreguntaAsesorSchema } from "../../shared/asesor-ui";
-import { AsesorApagadoError, estadoDelAsesor, preguntarAlAsesor } from "../seo/advisor";
+import { entradaAsesorSchema, entradaHiloAsesorSchema, entradaPlanAsesorSchema, entradaPreguntaAsesorSchema } from "../../shared/asesor-ui";
+import { AsesorApagadoError, abrirPlanEnChat, congelarChatComoPlan, estadoDelAsesor, preguntarAlAsesor } from "../seo/advisor";
 import { buildAdvisorContext } from "../seo/advisor-context";
 import { SiteNotFoundError, type WorkspaceData } from "../db";
 import { runUi } from "./run-ui";
@@ -43,6 +43,7 @@ export const getAsesor = createServerFn({ method: "GET" })
       const mensajes = hilo && hilo.siteId === web.id ? await data.advisor.listMessages(hilo.id) : [];
       // El contexto se cachea unos minutos: leerlo aquí no cuesta una lectura por pantalla.
       const contexto = moduloActivo ? await buildAdvisorContext(data, web.id) : null;
+      const planes = moduloActivo ? await data.advisor.listPlans(web.id, 5) : [];
       return {
         web: { id: web.id, name: web.name, domain: web.domain },
         moduloActivo,
@@ -53,6 +54,7 @@ export const getAsesor = createServerFn({ method: "GET" })
         fuentes: contexto?.fuentes.map((f) => ({ nombre: f.nombre, estado: f.estado, ultimoDia: f.ultimoDia })) ?? [],
         hilos,
         hilo: hilo && hilo.siteId === web.id ? { id: hilo.id, titulo: hilo.title, superficie: hilo.kind, mensajes: mensajes.map((m) => ({ id: m.id, rol: m.role, texto: m.content, fecha: aIso(m.createdAt) })) } : null,
+        planes: planes.map((p) => ({ id: p.id, threadId: p.threadId, extracto: p.content.split("\n").find((l) => l.trim() !== "")?.slice(0, 160) ?? "Plan", contenido: p.content, fecha: aIso(p.createdAt) })),
       };
     }),
   );
@@ -100,6 +102,30 @@ export const borrarHiloAsesor = createServerFn({ method: "POST" })
       const hilo = await data.advisor.getThread(entrada.threadId);
       if (!hilo || hilo.siteId !== entrada.siteId) throw new SiteNotFoundError();
       return { borrado: await data.advisor.removeThread(entrada.threadId) };
+    }),
+  );
+
+/** Congela la conversación abierta como plan guardado. Solo un gestor del espacio. */
+export const guardarChatComoPlanFn = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entradaHiloAsesorSchema.parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi<{ planId: string; contenido: string }>("asesor.congelar", { siteId: entrada.siteId, threadId: entrada.threadId }, async () => {
+      const { data, userId, role } = await seccion(entrada.siteId);
+      if (!esGestorDeEspacio(role)) throw new SeoPermissionError();
+      if (!(await data.modules.isActive("seo", entrada.siteId))) throw new SeoModuloApagadoError();
+      return congelarChatComoPlan({ data }, { siteId: entrada.siteId, threadId: entrada.threadId, actor: { kind: "usuario", id: userId } });
+    }),
+  );
+
+/** Abre un chat nuevo con el plan como primer mensaje. Solo un gestor del espacio. */
+export const seguirPlanEnChatFn = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entradaPlanAsesorSchema.parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi<{ threadId: string }>("asesor.seguir_plan", { siteId: entrada.siteId, planId: entrada.planId }, async () => {
+      const { data, userId, role } = await seccion(entrada.siteId);
+      if (!esGestorDeEspacio(role)) throw new SeoPermissionError();
+      if (!(await data.modules.isActive("seo", entrada.siteId))) throw new SeoModuloApagadoError();
+      return abrirPlanEnChat({ data }, { siteId: entrada.siteId, planId: entrada.planId, actor: { kind: "usuario", id: userId } });
     }),
   );
 
