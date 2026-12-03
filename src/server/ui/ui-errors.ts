@@ -8,6 +8,9 @@ import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError } f
 import { BudgetExceededError } from "../seo/budget";
 import { SeoAuditInProgressError, SeoKeywordInvalidError, SeoKeywordLimitError } from "../db/repositories/seo";
 import { DataforseoRejectedError } from "../sources/dataforseo/envelope";
+import { AsesorApagadoError } from "../seo/advisor";
+import { AiDailyLimitError } from "../db/repositories/advisor";
+import { MENSAJE_MOTIVO } from "../../shared/asesor-ui";
 import { ClarityError } from "../sources/clarity/link";
 import { CloudflareError } from "../sources/cloudflare/zones";
 import { GoogleResourceError } from "../sources/google/resources";
@@ -141,6 +144,15 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
     return {
       nivel: "warn",
       error: { code: "validacion", message: "Revisa los campos marcados y vuelve a intentarlo.", fields },
+    };
+  }
+  if (error instanceof AsesorApagadoError) {
+    return { nivel: "warn", error: { code: `asesor_${error.motivo}`, message: MENSAJE_MOTIVO[error.motivo] } };
+  }
+  if (error instanceof AiDailyLimitError) {
+    return {
+      nivel: "warn",
+      error: { code: "asesor_tope", message: `Has usado las ${error.tope} preguntas de hoy del asesor. El tope se puede subir en Configuración.` },
     };
   }
   if (error instanceof SiteDomainTakenError) {

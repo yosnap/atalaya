@@ -20,10 +20,12 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production
 
-# Web: sin Chromium ni playwright-core.
+# Web: sin Chromium ni playwright-core, pero con el SDK del agente de Claude: el asesor de la fase 6 y el resumen de
+# informes llaman al proveedor desde el proceso web, y el SDK se carga con `import()` en tiempo de ejecución.
 FROM ${NODE_IMAGE} AS web
 ENV NODE_ENV=production PORT=3060
 WORKDIR /app
+COPY --from=worker-deps /app/node_modules/@anthropic-ai ./node_modules/@anthropic-ai
 COPY --from=build --chown=node:node /app/.output ./.output
 USER node
 EXPOSE 3060

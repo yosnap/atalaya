@@ -12,6 +12,12 @@ export type CodigoErrorUi =
   | "referencia_duplicada"
   | "no_encontrada"
   | "crmdev_no_disponible"
+  | "asesor_modulo"
+  | "asesor_interruptor"
+  | "asesor_superficie"
+  | "asesor_credenciales"
+  | "asesor_sin_datos"
+  | "asesor_tope"
   | "interno";
 
 /** Error que ve la interfaz: mensaje concreto para la persona; el detalle técnico va al registro. */

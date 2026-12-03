@@ -1,0 +1,106 @@
+import { createServerFn } from "@tanstack/react-start";
+import { esGestorDeEspacio } from "../../shared/roles";
+import type { AsesorUi, RespuestaAsesorUi } from "../../shared/asesor-ui";
+import { entradaAsesorSchema, entradaHiloAsesorSchema, entradaPreguntaAsesorSchema } from "../../shared/asesor-ui";
+import { AsesorApagadoError, estadoDelAsesor, preguntarAlAsesor } from "../seo/advisor";
+import { buildAdvisorContext } from "../seo/advisor-context";
+import { SiteNotFoundError, type WorkspaceData } from "../db";
+import { runUi } from "./run-ui";
+import { requireSesionDePanel } from "./session";
+import { SeoModuloApagadoError, SeoPermissionError } from "./ui-errors";
+
+const aIso = (fecha: Date): string => fecha.toISOString();
+
+async function seccion(siteId: string): Promise<{ data: WorkspaceData; workspaceId: string; userId: string; role: string }> {
+  const sesion = await requireSesionDePanel();
+  const web = await sesion.data.sites.get(siteId);
+  if (!web) throw new SiteNotFoundError();
+  return { data: sesion.data, workspaceId: sesion.workspaceId, userId: sesion.userId, role: sesion.role };
+}
+
+/**
+ * Estado del asesor de una web: si está disponible y por qué no, el consumo del tope, la frescura de cada fuente, las
+ * conversaciones y la que se esté viendo. No llama al proveedor.
+ */
+export const getAsesor = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entradaAsesorSchema.parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi<AsesorUi>("asesor.leer", { siteId: entrada.siteId, threadId: entrada.threadId ?? null }, async () => {
+      const { data, role } = await seccion(entrada.siteId);
+      const web = (await data.sites.get(entrada.siteId))!;
+      const moduloActivo = await data.modules.isActive("seo", web.id);
+      const estado = await estadoDelAsesor(data, web.id);
+      const ajustes = await data.settings.get();
+      const usadas = await data.advisor.countCallsSince(new Date(Date.now() - 86_400_000));
+      const hilos = (await data.advisor.listThreads(web.id, { limit: 50 })).map((h) => ({
+        id: h.id,
+        titulo: h.title,
+        superficie: h.kind,
+        mensajes: h.messages,
+        actualizado: aIso(h.updatedAt),
+      }));
+      const hilo = entrada.threadId ? await data.advisor.getThread(entrada.threadId) : null;
+      const mensajes = hilo && hilo.siteId === web.id ? await data.advisor.listMessages(hilo.id) : [];
+      // El contexto se cachea unos minutos: leerlo aquí no cuesta una lectura por pantalla.
+      const contexto = moduloActivo ? await buildAdvisorContext(data, web.id) : null;
+      return {
+        web: { id: web.id, name: web.name, domain: web.domain },
+        moduloActivo,
+        puedeGestionar: esGestorDeEspacio(role),
+        estado: { chat: estado.chat, plan: estado.plan, motivo: estado.motivo },
+        consumo: { usadas, tope: ajustes.aiAdvisorDailyLimit },
+        periodo: contexto?.periodo ?? { from: "", to: "" },
+        fuentes: contexto?.fuentes.map((f) => ({ nombre: f.nombre, estado: f.estado, ultimoDia: f.ultimoDia })) ?? [],
+        hilos,
+        hilo: hilo && hilo.siteId === web.id ? { id: hilo.id, titulo: hilo.title, superficie: hilo.kind, mensajes: mensajes.map((m) => ({ id: m.id, rol: m.role, texto: m.content, fecha: aIso(m.createdAt) })) } : null,
+      };
+    }),
+  );
+
+/** Pregunta al asesor en el chat. Solo un gestor del espacio: cada pregunta gasta tope. */
+export const preguntarAsesor = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entradaPreguntaAsesorSchema.parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi<RespuestaAsesorUi>("asesor.preguntar", { siteId: entrada.siteId, threadId: entrada.threadId ?? null }, async () => {
+      const { data, userId, role } = await seccion(entrada.siteId);
+      if (!esGestorDeEspacio(role)) throw new SeoPermissionError();
+      if (!(await data.modules.isActive("seo", entrada.siteId))) throw new SeoModuloApagadoError();
+      const { threadId, respuesta, usadas, tope } = await preguntarAlAsesor(
+        { data },
+        { siteId: entrada.siteId, threadId: entrada.threadId ?? null, pregunta: entrada.pregunta, superficie: "chat", actor: { kind: "usuario", id: userId } },
+      );
+      return { threadId, respuesta, usadas, tope };
+    }),
+  );
+
+/** Genera el plan SEO a demanda y lo guarda congelado. Solo un gestor del espacio. */
+export const generarPlanAsesorFn = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entradaAsesorSchema.parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi<RespuestaAsesorUi>("asesor.plan", { siteId: entrada.siteId }, async () => {
+      const { data, userId, role } = await seccion(entrada.siteId);
+      if (!esGestorDeEspacio(role)) throw new SeoPermissionError();
+      if (!(await data.modules.isActive("seo", entrada.siteId))) throw new SeoModuloApagadoError();
+      const resultado = await preguntarAlAsesor(
+        { data },
+        { siteId: entrada.siteId, threadId: null, pregunta: "Genera el plan SEO de esta web.", superficie: "plan", actor: { kind: "usuario", id: userId } },
+      );
+      await data.advisor.savePlan({ threadId: resultado.threadId, content: resultado.respuesta, generatedBy: userId });
+      return resultado;
+    }),
+  );
+
+/** Borra una conversación propia del espacio. */
+export const borrarHiloAsesor = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entradaHiloAsesorSchema.parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi<{ borrado: boolean }>("asesor.borrar", { siteId: entrada.siteId, threadId: entrada.threadId }, async () => {
+      const { data, role } = await seccion(entrada.siteId);
+      if (!esGestorDeEspacio(role)) throw new SeoPermissionError();
+      const hilo = await data.advisor.getThread(entrada.threadId);
+      if (!hilo || hilo.siteId !== entrada.siteId) throw new SiteNotFoundError();
+      return { borrado: await data.advisor.removeThread(entrada.threadId) };
+    }),
+  );
+
+export { AsesorApagadoError };
