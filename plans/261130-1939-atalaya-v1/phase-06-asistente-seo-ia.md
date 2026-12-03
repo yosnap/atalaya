@@ -6,10 +6,10 @@
 |---|---|
 | Versión | 0.7.0 |
 | Rama | `feat/0.7.0-asistente-seo-ia` |
-| Estado | ⚪ Pendiente: plan corregido tras red team, sin implementar |
-| Inicio | — |
+| Estado | 🟡 En curso: tramo 1 hecho (2 de 8 tramos cerrados con el 0) |
+| Inicio | 03/12/2026 |
 | Fin | — |
-| Commits | — |
+| Commits | `49ac621` (tramo 1) |
 | Informes | [Red team del plan](../reports/261203-0125-red-team-plan-fase-6.md) |
 | Revisión de código | — |
 | Pendiente | Aceptación de las fases 2 y 4. Decisión de alcance del contexto: **A** (solo datos que ya se leen), elegida el 02/12/2026. |
@@ -61,7 +61,7 @@ la fase 7. El motor se construye para que ese contexto se enchufe después sin r
 | # | Tramo | Depende de |
 |---|---|---|
 | 0 | Decisiones de ejecución (bloqueantes del red team) | — |
-| 1 | Contrato multi-turno, timeout y saneador propio | 0 |
+| 1 | Contrato multi-turno, timeout y saneador propio — **hecho** | 0 |
 | 2 | Contexto SEO del servidor con frescura y caché | 1 |
 | 3 | Tablas, repositorio, reserva de gasto y ajustes (migración 0020) | 0, 1 |
 | 4 | Superficie chat (interfaz y URL propia) | 2, 3 |
