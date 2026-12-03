@@ -57,6 +57,8 @@ export const READ_ENDPOINTS: readonly ReadEndpoint[] = [
   endpoint("gtm.container", "tagmanager.googleapis.com", "GET", `/tagmanager/v2/accounts/${SEG}/containers/${SEG}`, "/tagmanager/v2/accounts/1/containers/2", 10_000, 64 * KB),
   endpoint("gtm.liveVersion", "tagmanager.googleapis.com", "GET", `/tagmanager/v2/accounts/${SEG}/containers/${SEG}/versions:live`, "/tagmanager/v2/accounts/1/containers/2/versions:live", 15_000, 4 * MB),
   endpoint("gtm.latestVersionHeader", "tagmanager.googleapis.com", "GET", `/tagmanager/v2/accounts/${SEG}/containers/${SEG}/version_headers:latest`, "/tagmanager/v2/accounts/1/containers/2/version_headers:latest", 10_000, 64 * KB),
+  // Versión concreta del contenedor: hace falta para previsualizar y publicar una versión ya creada.
+  endpoint("gtm.version", "tagmanager.googleapis.com", "GET", `/tagmanager/v2/accounts/${SEG}/containers/${SEG}/versions/${SEG}`, "/tagmanager/v2/accounts/1/containers/2/versions/3", 20_000, 4 * MB),
   endpoint("gtm.workspaces", "tagmanager.googleapis.com", "GET", `/tagmanager/v2/accounts/${SEG}/containers/${SEG}/workspaces`, "/tagmanager/v2/accounts/1/containers/2/workspaces", 10_000, 256 * KB),
   endpoint("gtm.workspaceStatus", "tagmanager.googleapis.com", "GET", `/tagmanager/v2/accounts/${SEG}/containers/${SEG}/workspaces/${SEG}/status`, "/tagmanager/v2/accounts/1/containers/2/workspaces/3/status", 15_000, MB),
   endpoint("gsc.sites", "searchconsole.googleapis.com", "GET", "/webmasters/v3/sites", "/webmasters/v3/sites", 10_000, 256 * KB),
@@ -88,6 +90,8 @@ export const READ_ENDPOINTS: readonly ReadEndpoint[] = [
   endpoint("meta.adAccounts", META_GRAPH_HOST, "GET", `${META}/me/adaccounts`, `/${META_GRAPH_API_VERSION}/me/adaccounts`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
   endpoint("meta.adAccount", META_GRAPH_HOST, "GET", `${META}/act_[0-9]{1,20}`, `/${META_GRAPH_API_VERSION}/act_123456789`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
   endpoint("meta.campaigns", META_GRAPH_HOST, "GET", `${META}/act_[0-9]{1,20}/campaigns`, `/${META_GRAPH_API_VERSION}/act_123456789/campaigns`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
+  // Lectura de una campaña concreta: estado efectivo y presupuesto, para previsualizar un cambio antes de escribirlo.
+  endpoint("meta.campaign", META_GRAPH_HOST, "GET", `${META}/[0-9]{1,25}`, `/${META_GRAPH_API_VERSION}/1234567890`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
   endpoint("meta.insights", META_GRAPH_HOST, "GET", `${META}/act_[0-9]{1,20}/insights`, `/${META_GRAPH_API_VERSION}/act_123456789/insights`, ADS_REPORT_TIMEOUT_MS, ADS_REPORT_MAX_BYTES),
   endpoint("meta.debugToken", META_GRAPH_HOST, "GET", `${META}/debug_token`, `/${META_GRAPH_API_VERSION}/debug_token`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),
   endpoint("tiktok.report", TIKTOK_HOST, "GET", `${TIKTOK}/report/integrated/get/`, `/open_api/${TIKTOK_API_VERSION}/report/integrated/get/`, ADS_REPORT_TIMEOUT_MS, ADS_REPORT_MAX_BYTES),

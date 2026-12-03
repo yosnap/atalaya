@@ -6,10 +6,10 @@
 |---|---|
 | Versión | **0.7.0** (ver «Orden de versiones»: el asistente se publica antes como 0.6.0) |
 | Rama | `feat/0.7.0-escrituras-confirmacion`, desde `develop` con el asistente ya integrado |
-| Estado | 🟡 En curso: tramos 1 a 4 hechos (Google Ads con dobles) |
+| Estado | 🟡 En curso: tramos 1 a 6 hechos (los tres conectores, con dobles) |
 | Inicio | — |
 | Fin | — |
-| Commits | `9976d72` (tramos 1 y 2), `fa728d3` (tramo 3), `HEAD` (tramo 4) |
+| Commits | `9976d72` (1 y 2), `fa728d3` (3), `01361bc` (4), `HEAD` (5 y 6) |
 | Informes | [Red team del plan](../reports/261203-0630-red-team-plan-fase-5.md) |
 | Pendiente | Bloqueantes de plataforma (tabla siguiente). Aprobaciones de Meta y de los alcances nuevos de Google, que tardan semanas. |
 
@@ -63,8 +63,8 @@ salta ninguna versión y cada tag corresponde a un árbol coherente.
 | 2 | `pending_action`, `audit_log` y máquina de estados (migración 0021) — **hecho** | 1 |
 | 3 | Servicio de escrituras: preview, apply, cerrojo, verificación y `dudosa` — **hecho** | 2 |
 | 4 | Conector de escritura de Google Ads (pausar, reactivar, presupuesto propio) — **hecho con dobles** | 3 |
-| 5 | Conector de escritura de Meta | 3 |
-| 6 | Conector de escritura de GTM: publicar una versión | 3 |
+| 5 | Conector de escritura de Meta — **hecho con dobles** | 3 |
+| 6 | Conector de escritura de GTM: publicar una versión — **hecho con dobles** | 3 |
 | 7 | Interfaz: bandeja de pendientes y confirmación con el cambio exacto | 4, 5, 6 |
 | 8 | API de preview y MCP | 3 |
 | 9 | Pruebas de seguridad, e2e, verificación real y cierre | 1 a 8 |
@@ -160,6 +160,19 @@ se **verifica primero** el estado en la plataforma antes de decidir si se ejecut
 - e2e: confirmación, caducidad visible, cancelar con Escape y foco devuelto.
 - **Verificación real** (criterio 12) con cuenta de Google Ads de prueba y contenedor GTM de pruebas.
 - Cierre: CHANGELOG, README (alcances nuevos y migración), PRD y `plan.md`.
+
+## Estado de los conectores
+
+Los tres están escritos y probados con dobles, con los nombres reales de cada API:
+
+| Plataforma | Preview | Apply | Verificación |
+|---|---|---|---|
+| Google Ads | GAQL de estado y presupuesto | `validateOnly` y después `campaigns:mutate` | Relee `campaign.status` |
+| Meta | `GET` del nodo con `effective_status` y `daily_budget` | `POST` al nodo con `status` o `daily_budget` | Relee `effective_status` |
+| GTM | Versión pedida y versión viva, con sus etiquetas y activadores | `versions/{id}:publish` | Relee `versions:live` |
+
+Falta **conectarlos** a la resolución real de cuentas y credenciales (tramo 7, al montar el servicio en la web y la API) y
+la **verificación con datos reales**, que depende de las aprobaciones de plataforma.
 
 ## Riesgos
 
