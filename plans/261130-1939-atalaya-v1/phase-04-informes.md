@@ -12,7 +12,7 @@
 | Commits | `c598a2a` a `9124226` (`git log develop..HEAD` al cerrar) |
 | Informes | [Red team del plan](../reports/261202-1645-GH-0-planner-fase-4-red-team.md) |
 | Revisión de código | — |
-| Pendiente | Tramos 1 a 23 cerrados. De los dos criterios que exigen llamada real, el **resumen por IA en un informe real ya está verificado** (03/12/2026, con `CLAUDE_CODE_OAUTH_TOKEN`: informe de `codeia.dev` con resumen guardado que cita 1 202 sesiones, 412 clics y 36 082 impresiones). Queda **solo el envío mensual real al contacto por Resend** (P1: `RESEND_API_KEY` y dominio verificado). El resto está verificado con pruebas reales y con dobles: e2e 108/108, unidad 1293/1293, typecheck y lint limpios. |
+| Pendiente | Tramos 1 a 23 cerrados y los dos criterios que exigían llamada real, **verificados el 03/12/2026**: el resumen por IA en un informe de `codeia.dev` (1 202 sesiones, 412 clics y 36 082 impresiones citadas) y el **envío real por Resend** con el remitente `Atalaya <atalaya@habiteka.app>` sobre el dominio verificado, con idempotencia comprobada (el reintento devuelve el mismo id; contenido distinto con la misma clave da 409). Queda un bloqueo ajeno a esta fase: `get_client_contact` del CRMDev real devuelve error para los clientes enlazados, así que el envío de punta a punta de un informe no puede resolver destinatario. Se sigue con el doble de CRMDev. |
 
 ## Alcance
 
