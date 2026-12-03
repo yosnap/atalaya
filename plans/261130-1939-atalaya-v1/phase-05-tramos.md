@@ -6,10 +6,10 @@
 |---|---|
 | Versión | **0.7.0** (ver «Orden de versiones»: el asistente se publica antes como 0.6.0) |
 | Rama | `feat/0.7.0-escrituras-confirmacion`, desde `develop` con el asistente ya integrado |
-| Estado | 🟡 En curso: tramos 1 a 3 hechos |
+| Estado | 🟡 En curso: tramos 1 a 4 hechos (Google Ads con dobles) |
 | Inicio | — |
 | Fin | — |
-| Commits | `9976d72` (tramos 1 y 2), `HEAD` (tramo 3) |
+| Commits | `9976d72` (tramos 1 y 2), `fa728d3` (tramo 3), `HEAD` (tramo 4) |
 | Informes | [Red team del plan](../reports/261203-0630-red-team-plan-fase-5.md) |
 | Pendiente | Bloqueantes de plataforma (tabla siguiente). Aprobaciones de Meta y de los alcances nuevos de Google, que tardan semanas. |
 
@@ -62,7 +62,7 @@ salta ninguna versión y cada tag corresponde a un árbol coherente.
 | 1 | Transporte de escritura: `WRITE_ENDPOINTS`, permiso de acción y requester propio — **hecho** | — |
 | 2 | `pending_action`, `audit_log` y máquina de estados (migración 0021) — **hecho** | 1 |
 | 3 | Servicio de escrituras: preview, apply, cerrojo, verificación y `dudosa` — **hecho** | 2 |
-| 4 | Conector de escritura de Google Ads (pausar, reactivar, presupuesto propio) | 3 |
+| 4 | Conector de escritura de Google Ads (pausar, reactivar, presupuesto propio) — **hecho con dobles** | 3 |
 | 5 | Conector de escritura de Meta | 3 |
 | 6 | Conector de escritura de GTM: publicar una versión | 3 |
 | 7 | Interfaz: bandeja de pendientes y confirmación con el cambio exacto | 4, 5, 6 |

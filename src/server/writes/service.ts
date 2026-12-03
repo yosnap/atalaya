@@ -48,11 +48,11 @@ export interface WriteActionDefinition {
   /** Módulo que debe estar encendido para previsualizar y aplicar. */
   module: ModuleName;
   /** Lee el estado actual y calcula el cambio propuesto. */
-  previsualizar(entrada: { siteId: string; target: string; cambio: Record<string, unknown> }): Promise<EstadoObservado>;
+  previsualizar(entrada: { workspaceId: string; siteId: string; target: string; cambio: Record<string, unknown> }): Promise<EstadoObservado>;
   /** Ejecuta el cambio ya confirmado. */
-  escribir(entrada: { siteId: string; target: string; antes: Record<string, unknown>; despues: Record<string, unknown>; permit: WritePermit }): Promise<void>;
+  escribir(entrada: { workspaceId: string; siteId: string; target: string; antes: Record<string, unknown>; despues: Record<string, unknown>; permit: WritePermit }): Promise<void>;
   /** Relee la plataforma para comprobar que el cambio está. Si falta, el resultado no se da por bueno. */
-  verificar(entrada: { siteId: string; target: string; despues: Record<string, unknown> }): Promise<{ coincide: boolean; observado: Record<string, unknown> }>;
+  verificar(entrada: { workspaceId: string; siteId: string; target: string; despues: Record<string, unknown> }): Promise<{ coincide: boolean; observado: Record<string, unknown> }>;
 }
 
 export type RegistroEscrituras = Record<string, WriteActionDefinition>;
@@ -108,7 +108,7 @@ export async function previsualizarCambio(
   const limite = deps.limitePreviews ?? PREVIEWS_PER_MINUTE;
   if ((await deps.data.writes.countRecentPreviews(ahora)) >= limite) throw new TooManyPreviewsError(limite);
 
-  const estado = await definicion.previsualizar({ siteId: web.id, target: entrada.target, cambio: entrada.cambio });
+  const estado = await definicion.previsualizar({ workspaceId: deps.data.workspaceId, siteId: web.id, target: entrada.target, cambio: entrada.cambio });
   return deps.data.writes.createPending({
     siteId: web.id,
     adAccountId: estado.adAccountId,
@@ -175,7 +175,7 @@ export async function aplicarCambio(
   // Se relee antes de escribir: la plataforma puede haber cambiado en los últimos minutos.
   let actual: EstadoObservado;
   try {
-    actual = await definicion.previsualizar({ siteId: pendiente.siteId, target: pendiente.target, cambio: despues });
+    actual = await definicion.previsualizar({ workspaceId: deps.data.workspaceId, siteId: pendiente.siteId, target: pendiente.target, cambio: despues });
   } catch (error) {
     return cerrar("fallida", {}, { motivo: "no_se_pudo_leer", causa: error instanceof Error ? error.name : "desconocida" });
   }
@@ -190,14 +190,14 @@ export async function aplicarCambio(
 
   const permit = issueWritePermit({ workspaceId: deps.data.workspaceId, actionId: pendiente.id, platform: pendiente.platform });
   try {
-    await definicion.escribir({ siteId: pendiente.siteId, target: pendiente.target, antes, despues, permit });
+    await definicion.escribir({ workspaceId: deps.data.workspaceId, siteId: pendiente.siteId, target: pendiente.target, antes, despues, permit });
   } catch (error) {
     const definitivo = esFalloDefinitivo(error);
     return cerrar(definitivo ? "fallida" : "dudosa", {}, { motivo: definitivo ? "rechazado" : "ambiguo", causa: error instanceof Error ? error.name : "desconocida" });
   }
 
   try {
-    const { coincide, observado } = await definicion.verificar({ siteId: pendiente.siteId, target: pendiente.target, despues });
+    const { coincide, observado } = await definicion.verificar({ workspaceId: deps.data.workspaceId, siteId: pendiente.siteId, target: pendiente.target, despues });
     return coincide ? cerrar("aplicada", observado) : cerrar("dudosa", observado, { motivo: "verificacion_no_coincide" });
   } catch (error) {
     // La escritura salió pero no se pudo comprobar: nunca se da por buena.
