@@ -111,6 +111,9 @@ const envSchema = z
     // Correo saliente de los informes (Resend). Sin clave de la cuenta ni del entorno, el envío queda desactivado.
     RESEND_API_KEY: z.string().min(1).optional(),
     RESEND_FROM: z.string().min(3).max(320).optional(),
+    // Solo desarrollo: todo el correo saliente se desvía a esta dirección. Evita enviar un informe a un cliente real
+    // desde una máquina de desarrollo y permite probar Resend sin dominio verificado.
+    MAIL_TO_OVERRIDE: z.email().optional(),
     // Transporte del correo saliente. `mailpit` solo en desarrollo y pruebas (se rechaza en producción).
     MAIL_TRANSPORT: z.enum(["resend", "mailpit"]).default("resend"),
     MAILPIT_URL: z.url().default("http://localhost:8460"),
@@ -144,6 +147,9 @@ const envSchema = z
         path: [env.GOOGLE_READ_CLIENT_ID ? "GOOGLE_READ_CLIENT_SECRET" : "GOOGLE_READ_CLIENT_ID"],
         message: "GOOGLE_READ_CLIENT_ID y GOOGLE_READ_CLIENT_SECRET se definen juntas o ninguna",
       });
+    }
+    if (env.MAIL_TO_OVERRIDE && env.NODE_ENV === "production") {
+      ctx.addIssue({ code: "custom", path: ["MAIL_TO_OVERRIDE"], message: "MAIL_TO_OVERRIDE es solo para desarrollo: en producción el correo va al contacto del cliente" });
     }
     if (env.MAIL_TRANSPORT === "mailpit" && env.NODE_ENV === "production") {
       ctx.addIssue({ code: "custom", path: ["MAIL_TRANSPORT"], message: "mailpit es solo para desarrollo y no se admite en producción; usa resend" });

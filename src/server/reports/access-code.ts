@@ -10,6 +10,7 @@ import type { Database } from "../db";
 import { reportAccessCode, reportRecipientState } from "../db/schema/reports";
 import { REPORT_CODE_IP_LIMITS, REPORT_CODE_LINK_LIMITS, REPORT_VERIFY_IP_LIMITS, REPORT_VERIFY_LINK_LIMITS, type RateDecision, type RateLimiter } from "../http/rate-limiter";
 import { getLogger } from "../logger";
+import { destinatarioDeCorreo } from "../mail/destinatario";
 import { resolveLink } from "./links";
 import { hashCode, hashToken, isWellFormedCode, newAccessCode, normalizeCode, verifyCode } from "./secrets";
 
@@ -75,7 +76,7 @@ export async function requestAccessCode(deps: AccessCodeDeps, token: string, ip:
     });
     const texto = `Tu código de acceso al informe es ${codigo}.\n\nCaduca en ${REPORT_CODE_MINUTES} minutos y solo sirve una vez. Si no lo has pedido, ignora este mensaje.`;
     const resend = await getResendClient(deps.resend, enlace.workspaceId);
-    await resend.send({ to: contacto.correo, subject: "Código de acceso a tu informe", text: texto, html: textToHtml(texto), idempotencyKey: `report-code-${idCodigo}` });
+    await resend.send({ to: destinatarioDeCorreo(contacto.correo, log, { enlace: enlace.linkId }), subject: "Código de acceso a tu informe", text: texto, html: textToHtml(texto), idempotencyKey: `report-code-${idCodigo}` });
   } catch (error) {
     log.warn({ evento: "informe.codigo.fallo", linkId: enlace.linkId, tipo: error instanceof Error ? error.name : "desconocido" }, "No se pudo enviar el código de acceso");
   }
