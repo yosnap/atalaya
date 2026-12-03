@@ -3,10 +3,10 @@ import { forWorkspace } from "../db/workspace-data";
 import { workerDb } from "../db/test/helpers";
 import type { SummaryProvider } from "../connectors/ai/provider";
 import { SummaryProviderError } from "../connectors/ai/provider";
-import { AiDailyLimitError } from "../db/repositories/advisor";
+import { AiDailyLimitError, AsesorApagadoError } from "./advisor-errors";
 import { seedSpaceWithSite } from "../worker/test/helpers";
 import { limpiarCacheAsesor } from "./advisor-context";
-import { AsesorApagadoError, abrirPlanEnChat, congelarChatComoPlan, construirPeticion, estadoDelAsesor, preguntarAlAsesor, recortarHistorial, tituloDePregunta } from "./advisor";
+import { abrirPlanEnChat, congelarChatComoPlan, construirPeticion, estadoDelAsesor, preguntarAlAsesor, recortarHistorial, tituloDePregunta } from "./advisor";
 
 const AHORA = new Date("2026-12-03T10:00:00Z");
 

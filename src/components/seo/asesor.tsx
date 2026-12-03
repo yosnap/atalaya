@@ -201,12 +201,12 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
       ) : null}
 
       {apagado ? (
-        <InlineNotice nivel="aviso" title="El asesor no está disponible">
+        <InlineNotice nivel="aviso" title="El asesor no puede responder ahora">
           <p>{MENSAJE_MOTIVO[datos.estado.motivo ?? "credenciales"]}</p>
+          <p>El historial y los planes guardados siguen disponibles para consulta.</p>
         </InlineNotice>
-      ) : (
-        <>
-          <Frescura fuentes={datos.fuentes} periodo={datos.periodo} />
+      ) : null}
+      {datos.fuentes.length > 0 ? <Frescura fuentes={datos.fuentes} periodo={datos.periodo} /> : null}
 
           <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
             <nav aria-label="Conversaciones del asesor" className="flex flex-col gap-2">
@@ -263,13 +263,13 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
               ) : (
                 <p className="text-sm text-tenue">El asesor responde con los datos de esta web: Search Console, posiciones, problemas, Core Web Vitals y conversiones.</p>
               )}
-              {datos.estado.chat ? <Preguntar siteId={siteId} threadId={datos.hilo?.id ?? null} deshabilitado={sinPermiso} alPreguntar={hiloAbierto} /> : (
-                <InlineNotice nivel="info">El chat está apagado en este espacio. El plan a demanda sigue disponible.</InlineNotice>
+              {datos.estado.chat ? (
+                <Preguntar siteId={siteId} threadId={datos.hilo?.id ?? null} deshabilitado={sinPermiso} alPreguntar={hiloAbierto} />
+              ) : (
+                <InlineNotice nivel="info">El chat está apagado en este espacio. El plan a demanda sigue disponible si está encendido.</InlineNotice>
               )}
             </section>
           </div>
-        </>
-      )}
     </div>
   );
 }

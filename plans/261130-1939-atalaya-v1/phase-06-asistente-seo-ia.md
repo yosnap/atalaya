@@ -6,7 +6,7 @@
 |---|---|
 | Versión | 0.7.0 |
 | Rama | `feat/0.7.0-asistente-seo-ia` |
-| Estado | 🟡 En curso: tramos 0 a 7 hechos; queda el 8 (seguridad, e2e y cierre) |
+| Estado | 🟡 En curso: tramos 0 a 8 hechos; **no se cierra**: falta la verificación real con `CLAUDE_CODE_OAUTH_TOKEN` |
 | Inicio | 03/12/2026 |
 | Fin | — |
 | Commits | `49ac621` (tramo 1), `e291561` (tramo 2), `71dd24f` (tramo 3), `9f356c7` (tramo 4), `HEAD` (tramos 5 y 6) |
@@ -68,9 +68,13 @@ la fase 7. El motor se construye para que ese contexto se enchufe después sin r
 | 5 | Superficie plan (a demanda y congelado) — **hecho** | 2, 3 |
 | 6 | Puente chat ↔ plan — **hecho** | 4, 5 |
 | 7 | API REST y MCP — **hecho** (solo lectura, sin generación) | 4, 5 |
-| 8 | Pruebas de seguridad, e2e y cierre | 1 a 7 |
+| 8 | Pruebas de seguridad, e2e y cierre — **hecho**, salvo la respuesta real del modelo | 1 a 7 |
 
 ### 0. Decisiones de ejecución
+
+**Medición del tramo 0 (03/12/2026).** La imagen web con el SDK pesa 1,58 GB; podando los binarios de musl en la etapa
+`sdk` baja a **1,01 GB** y el SDK sigue cargando (`import()` resuelve y exporta `query`). Se queda en la web: la
+alternativa del trabajador con sondeo no compensa por 640 MB. Medido sobre la imagen construida, no en local.
 
 **Dónde corre la llamada de IA.** Hoy el resumen por IA del informe se genera en el **trabajador**
 (`src/server/reports/ai-summary-job.ts`), y solo la imagen del trabajador copia `@anthropic-ai` (`Dockerfile:37-38`).
@@ -178,6 +182,19 @@ el chat» abre un hilo de chat nuevo con el plan como primer mensaje del asisten
   accesibilidad.
 - Cierre: CHANGELOG, README (variables, migración `0020` y la copia del SDK en la imagen web), PRD (sección nueva),
   `plan.md` y este documento.
+
+## Verificación de cierre
+
+Hecho y comprobado el 03/12/2026 (sin credenciales del proveedor):
+
+- Unit completo: 1293 pruebas. `typecheck`, `lint` y `build` limpios.
+- e2e completo en navegador: **108 de 108**, incluida la pantalla del asesor (aviso sin credenciales, historial y planes consultables, hilo en la URL, teclado y accesibilidad) y dos celdas por tamaño.
+- Imagen web construida: el SDK del agente de Claude cargado dentro del contenedor.
+- Canario de inyección en el contexto, aislamiento entre espacios, módulo apagado sin herramientas, y ninguna clave puede gastar IA.
+
+**Pendiente para cerrar la fase (uno solo):** una respuesta real del modelo con `CLAUDE_CODE_OAUTH_TOKEN`, es decir,
+una pregunta del chat y un plan generados de verdad, con sus tokens apuntados en `ai_call`. Hasta entonces la fase
+queda en curso, como la 0.5.0 (envío real y resumen real) y la 0.3.0 (cuenta de DataForSEO).
 
 ## Coste
 

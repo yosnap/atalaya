@@ -2,8 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { esGestorDeEspacio } from "../../shared/roles";
 import type { AsesorUi, RespuestaAsesorUi } from "../../shared/asesor-ui";
 import { entradaAsesorSchema, entradaHiloAsesorSchema, entradaPlanAsesorSchema, entradaPreguntaAsesorSchema } from "../../shared/asesor-ui";
-import { AsesorApagadoError, abrirPlanEnChat, congelarChatComoPlan, estadoDelAsesor, preguntarAlAsesor } from "../seo/advisor";
-import { buildAdvisorContext } from "../seo/advisor-context";
+
 import { SiteNotFoundError, type WorkspaceData } from "../db";
 import { runUi } from "./run-ui";
 import { requireSesionDePanel } from "./session";
@@ -29,6 +28,7 @@ export const getAsesor = createServerFn({ method: "GET" })
       const { data, role } = await seccion(entrada.siteId);
       const web = (await data.sites.get(entrada.siteId))!;
       const moduloActivo = await data.modules.isActive("seo", web.id);
+      const [{ estadoDelAsesor }, { buildAdvisorContext }] = await Promise.all([import("../seo/advisor"), import("../seo/advisor-context")]);
       const estado = await estadoDelAsesor(data, web.id);
       const ajustes = await data.settings.get();
       const usadas = await data.advisor.countCallsSince(new Date(Date.now() - 86_400_000));
@@ -67,6 +67,7 @@ export const preguntarAsesor = createServerFn({ method: "POST" })
       const { data, userId, role } = await seccion(entrada.siteId);
       if (!esGestorDeEspacio(role)) throw new SeoPermissionError();
       if (!(await data.modules.isActive("seo", entrada.siteId))) throw new SeoModuloApagadoError();
+      const { preguntarAlAsesor } = await import("../seo/advisor");
       const { threadId, respuesta, usadas, tope } = await preguntarAlAsesor(
         { data },
         { siteId: entrada.siteId, threadId: entrada.threadId ?? null, pregunta: entrada.pregunta, superficie: "chat", actor: { kind: "usuario", id: userId } },
@@ -83,6 +84,7 @@ export const generarPlanAsesorFn = createServerFn({ method: "POST" })
       const { data, userId, role } = await seccion(entrada.siteId);
       if (!esGestorDeEspacio(role)) throw new SeoPermissionError();
       if (!(await data.modules.isActive("seo", entrada.siteId))) throw new SeoModuloApagadoError();
+      const { preguntarAlAsesor } = await import("../seo/advisor");
       const resultado = await preguntarAlAsesor(
         { data },
         { siteId: entrada.siteId, threadId: null, pregunta: "Genera el plan SEO de esta web.", superficie: "plan", actor: { kind: "usuario", id: userId } },
@@ -113,6 +115,7 @@ export const guardarChatComoPlanFn = createServerFn({ method: "POST" })
       const { data, userId, role } = await seccion(entrada.siteId);
       if (!esGestorDeEspacio(role)) throw new SeoPermissionError();
       if (!(await data.modules.isActive("seo", entrada.siteId))) throw new SeoModuloApagadoError();
+      const { congelarChatComoPlan } = await import("../seo/advisor");
       return congelarChatComoPlan({ data }, { siteId: entrada.siteId, threadId: entrada.threadId, actor: { kind: "usuario", id: userId } });
     }),
   );
@@ -125,8 +128,9 @@ export const seguirPlanEnChatFn = createServerFn({ method: "POST" })
       const { data, userId, role } = await seccion(entrada.siteId);
       if (!esGestorDeEspacio(role)) throw new SeoPermissionError();
       if (!(await data.modules.isActive("seo", entrada.siteId))) throw new SeoModuloApagadoError();
+      const { abrirPlanEnChat } = await import("../seo/advisor");
       return abrirPlanEnChat({ data }, { siteId: entrada.siteId, planId: entrada.planId, actor: { kind: "usuario", id: userId } });
     }),
   );
 
-export { AsesorApagadoError };
+

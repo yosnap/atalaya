@@ -8,8 +8,7 @@ import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError } f
 import { BudgetExceededError } from "../seo/budget";
 import { SeoAuditInProgressError, SeoKeywordInvalidError, SeoKeywordLimitError } from "../db/repositories/seo";
 import { DataforseoRejectedError } from "../sources/dataforseo/envelope";
-import { AsesorApagadoError } from "../seo/advisor";
-import { AiDailyLimitError } from "../db/repositories/advisor";
+import { AiDailyLimitError, AsesorApagadoError } from "../seo/advisor-errors";
 import { MENSAJE_MOTIVO } from "../../shared/asesor-ui";
 import { ClarityError } from "../sources/clarity/link";
 import { CloudflareError } from "../sources/cloudflare/zones";

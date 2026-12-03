@@ -9,7 +9,7 @@ import { asesorQuery } from "@/lib/queries";
 const busqueda = z.object({ hilo: z.uuid().optional() });
 
 export const Route = createFileRoute("/_panel/webs/$webId/seo/asesor")({
-  validateSearch: busqueda,
+  validateSearch: (entrada: Record<string, unknown>) => busqueda.parse(entrada),
   head: () => ({ meta: [{ title: "Asesor con IA · SEO · Atalaya" }] }),
   component: Pantalla,
 });

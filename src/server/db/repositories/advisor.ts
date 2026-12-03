@@ -2,14 +2,7 @@ import { and, asc, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { aiCall, seoAdvisorMessage, seoAdvisorPlan, seoAdvisorThread } from "../schema/seo";
 import type { AiActorKind, AiAdvisorSurface, AiCallState, AiMessageRole } from "../../../shared/ai-advisor";
 import type { Database } from "../connection";
-
-/** La reserva no cabe: el espacio ya gastó su tope de llamadas de IA en las últimas 24 horas. */
-export class AiDailyLimitError extends Error {
-  constructor(readonly usadas: number, readonly tope: number) {
-    super("Se ha alcanzado el tope diario de llamadas al asesor por IA.");
-    this.name = "AiDailyLimitError";
-  }
-}
+import { AiDailyLimitError } from "../../seo/advisor-errors";
 
 /** La reserva no existe, no es de este espacio o ya estaba cerrada. */
 export class AiCallNotFoundError extends Error {

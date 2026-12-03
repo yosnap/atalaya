@@ -33,6 +33,9 @@ test.beforeAll(async () => {
     const web = await crear("Campanas con datos");
     conDatos = web.id;
 
+    // Limpieza idempotente: un tipo de una ejecución anterior pisaría el que se siembra aquí.
+    const { fxRateDaily } = await import("../src/server/db/schema/campaigns");
+    await getAuthDatabase().delete(fxRateDaily);
     const ayer = addDays(dayInZone(new Date(), "Europe/Madrid"), -1);
     // Un único tipo del BCE, tres días antes de ayer: los días siguientes usan ese último tipo publicado.
     const dia = addDays(ayer, -3);

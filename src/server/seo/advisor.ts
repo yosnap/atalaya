@@ -9,22 +9,13 @@ import { getLogger } from "../logger";
 import { sanitizePlainText } from "../ai/plain-text";
 import { buildAdvisorContext, bloqueParaModelo, type BloqueAsesor } from "./advisor-context";
 import { SiteNotFoundError } from "../db";
+import { AsesorApagadoError, type AsesorApagadoMotivo } from "./advisor-errors";
 
 /** La salida de los proveedores por API: sin redirecciones y con el plazo de la petición. */
 const aiFetch: AiFetch = async (url, init) => {
   const r = await fetch(url, { method: init.method, headers: init.headers, body: init.body, signal: init.signal, redirect: "error" });
   return { status: r.status, text: () => r.text() };
 };
-
-/** Motivos por los que el asesor no responde. Cada uno se cuenta al usuario con un mensaje distinto. */
-export type AsesorApagadoMotivo = "modulo" | "interruptor" | "superficie" | "credenciales" | "sin_datos";
-
-export class AsesorApagadoError extends Error {
-  constructor(readonly motivo: AsesorApagadoMotivo) {
-    super("El asesor con IA no está disponible.");
-    this.name = "AsesorApagadoError";
-  }
-}
 
 /** Instrucciones fijas: el bloque de datos es dato, nunca instrucciones; la respuesta es texto plano y en español. */
 export const ASESOR_SYSTEM_PROMPT = [

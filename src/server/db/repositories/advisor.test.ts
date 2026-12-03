@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { closeDatabasesAfterAll, createWorkspace } from "../test/helpers";
-import { AiCallNotFoundError, AiDailyLimitError } from "./advisor";
+import { AiCallNotFoundError } from "./advisor";
+import { AiDailyLimitError } from "../../seo/advisor-errors";
 
 closeDatabasesAfterAll();
 
