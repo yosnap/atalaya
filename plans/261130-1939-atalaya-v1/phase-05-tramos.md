@@ -6,10 +6,10 @@
 |---|---|
 | Versión | **0.7.0** (ver «Orden de versiones»: el asistente se publica antes como 0.6.0) |
 | Rama | `feat/0.7.0-escrituras-confirmacion`, desde `develop` con el asistente ya integrado |
-| Estado | 🟡 En curso: tramos 1 a 7 hechos (cableado y bandeja); falta la API de preview y el cierre |
+| Estado | 🟡 En curso: tramos 1 a 8 hechos; falta el 9 (seguridad, e2e del flujo y cierre) |
 | Inicio | — |
 | Fin | — |
-| Commits | `9976d72` (1 y 2), `fa728d3` (3), `01361bc` (4), `60ebc15` (5 y 6), `HEAD` (7) |
+| Commits | `9976d72` (1 y 2), `fa728d3` (3), `01361bc` (4), `60ebc15` (5 y 6), `676bb2a` (7), `HEAD` (8) |
 | Informes | [Red team del plan](../reports/261203-0630-red-team-plan-fase-5.md) |
 | Pendiente | Bloqueantes de plataforma (tabla siguiente). Aprobaciones de Meta y de los alcances nuevos de Google, que tardan semanas. |
 
@@ -66,7 +66,7 @@ salta ninguna versión y cada tag corresponde a un árbol coherente.
 | 5 | Conector de escritura de Meta — **hecho con dobles** | 3 |
 | 6 | Conector de escritura de GTM: publicar una versión — **hecho con dobles** | 3 |
 | 7 | Cableado real y bandeja de pendientes — **hecho** (falta la interfaz de GTM) | 4, 5, 6 |
-| 8 | API de preview y MCP | 3 |
+| 8 | API de preview y MCP — **hecho** (previsualizan, nunca aplican) | 3 |
 | 9 | Pruebas de seguridad, e2e, verificación real y cierre | 1 a 8 |
 
 ### 1. Transporte de escritura

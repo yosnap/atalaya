@@ -1,6 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { closeDatabasesAfterAll, resetAccessState } from "../auth/test/helpers";
 import { CANARIO_TEXTO, CANARIO_TOKEN, RANGO_PRUEBA, seedCampaigns } from "./test/campaigns-fixture";
+import { forWorkspace } from "../db";
+import { ownerDb } from "../db/test/helpers";
+import { issueApiKey } from "../auth/api-keys";
 import { apiRequest, buildApiDeps, callApi, json } from "./test/helpers";
 
 afterAll(closeDatabasesAfterAll);
@@ -87,3 +90,57 @@ describe("API de campañas", () => {
     expect(cuerpo.data.warnings.join(" ")).toMatch(/propio modelo/);
   });
 });
+
+describe("previsualizar un cambio desde la API", () => {
+  const preview = (deps: ReturnType<typeof buildApiDeps>["deps"], key: string, ruta: string, cuerpo: unknown) =>
+    callApi(deps, apiRequest(`/api/v1${ruta}`, { key, method: "POST", body: cuerpo }));
+
+  it("sin el alcance de escritura de campañas no se previsualiza", async () => {
+    const { deps } = buildApiDeps();
+    const p = await seedCampaigns();
+    const r = await preview(deps, p.key, `/sites/${p.web.id}/campanas/meta_ads/111/preview`, { accion: "pausar" });
+    expect(r.status).toBe(403);
+  });
+
+  it("con el alcance, sin conexión de la plataforma responde 404 y no toca la red", async () => {
+    const { deps } = buildApiDeps();
+    const p = await seedCampaigns();
+    // La clave nace con lectura: se le añade el alcance de campañas para llegar al manejador.
+    const clave = await grantCampaignsWrite(p);
+    const r = await preview(deps, clave, `/sites/${p.web.id}/campanas/meta_ads/111/preview`, { accion: "pausar" });
+    expect(r.status).toBe(404);
+  });
+
+  it("TikTok no admite escritura todavía: 409 con su motivo", async () => {
+    const { deps } = buildApiDeps();
+    const p = await seedCampaigns();
+    const clave = await grantCampaignsWrite(p);
+    const r = await preview(deps, clave, `/sites/${p.web.id}/campanas/tiktok_ads/111/preview`, { accion: "pausar" });
+    expect(r.status).toBe(409);
+    expect((await json(r)).error.code).toBe("sin_escritura");
+  });
+
+  it("con el módulo apagado no se previsualiza", async () => {
+    const { deps } = buildApiDeps();
+    const p = await seedCampaigns({ modulo: false });
+    const clave = await grantCampaignsWrite(p);
+    const r = await preview(deps, clave, `/sites/${p.web.id}/campanas/meta_ads/111/preview`, { accion: "pausar" });
+    expect(r.status).toBe(409);
+    expect((await json(r)).error.code).toBe("modulo_apagado");
+  });
+
+  it("cambiar presupuesto sin importe se rechaza", async () => {
+    const { deps } = buildApiDeps();
+    const p = await seedCampaigns();
+    const clave = await grantCampaignsWrite(p);
+    const r = await preview(deps, clave, `/sites/${p.web.id}/campanas/meta_ads/111/preview`, { accion: "presupuesto" });
+    expect(r.status).toBe(422);
+    expect((await json(r)).error.code).toBe("falta_presupuesto");
+  });
+});
+
+/** Emite una clave nueva para el espacio con lectura y escritura de campañas. */
+async function grantCampaignsWrite(p: { workspaceId: string; userId: string }): Promise<string> {
+  const emitida = await issueApiKey(forWorkspace(ownerDb(), p.workspaceId), p.userId, { name: "Clave de escritura", scopes: ["lectura", "escritura:campanas"] });
+  return emitida.key;
+}

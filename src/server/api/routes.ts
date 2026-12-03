@@ -8,7 +8,7 @@ import type { ApiKeyGrant } from "../auth/api-key-auth";
 import { MODULES, type WorkspaceData } from "../db";
 import type { CrmdevDeps } from "../connectors/crmdev/account";
 import { ANALYTICS_ROUTES } from "./routes-analytics";
-import { CAMPAIGN_ROUTES } from "./routes-campaigns";
+import { CAMPAIGN_ROUTES, CAMPAIGN_WRITE_ROUTES } from "./routes-campaigns";
 import { CRMDEV_ROUTES } from "./routes-crmdev";
 import { REPORT_ROUTES } from "./routes-reports";
 import { SEO_ROUTES } from "./routes-seo";
@@ -125,6 +125,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   ...ANALYTICS_ROUTES,
   ...SEO_ROUTES,
   ...CAMPAIGN_ROUTES,
+  ...CAMPAIGN_WRITE_ROUTES,
   ...CRMDEV_ROUTES,
   ...REPORT_ROUTES,
 ];

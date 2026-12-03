@@ -192,7 +192,8 @@ describe("herramientas: registro, módulos y alcances", () => {
 
   it("cada herramienta del registro está aislada por espacio: una web de otro espacio no se ve", async () => {
     const { deps, salidas } = buildMcpDeps();
-    const a = await seedSpace();
+    // Todas las escrituras: la prueba recorre el registro entero y necesita ver cada herramienta.
+    const a = await seedSpace(["lectura", "escritura:nucleo", "escritura:seo", "escritura:analiticas", "escritura:campanas"]);
     const b = await seedSpace();
     const ajena = await seedSite(b.workspaceId);
     for (const modulo of ["seo", "analiticas", "campanas"] as const) {
@@ -201,7 +202,8 @@ describe("herramientas: registro, módulos y alcances", () => {
       await b.data.modules.setForSite(ajena.id, modulo, true);
     }
     for (const herramienta of MCP_TOOLS.filter((t) => "siteId" in t.input.shape)) {
-      const cuerpo = await rpc(await callMcp(deps, mcpRequest(callToolMessage(herramienta.name, { siteId: ajena.id, ...(herramienta.name === "campanas_campana" ? { platform: "meta_ads", campaignId: "1" } : {}) }), { key: a.key })));
+      const extra = herramienta.name === "campanas_campana" ? { platform: "meta_ads", campaignId: "1" } : herramienta.name === "campanas_previsualizar_cambio" ? { plataforma: "meta_ads", campanaId: "1", accion: "pausar" } : {};
+      const cuerpo = await rpc(await callMcp(deps, mcpRequest(callToolMessage(herramienta.name, { siteId: ajena.id, ...extra }), { key: a.key })));
       expect(cuerpo.result.isError).toBe(true);
       expect(cuerpo.result.content[0].text).toMatch(/no existe/);
     }
