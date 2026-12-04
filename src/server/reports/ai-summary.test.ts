@@ -67,6 +67,23 @@ describe("entrada al modelo", () => {
     expect(json).not.toContain("\\n");
     expect(json.length).toBeLessThan(900);
   });
+
+  it("los objetivos entran con etiquetas legibles y las anotaciones no", () => {
+    const json = JSON.stringify(
+      buildSummaryInput(
+        vista({
+          secciones: [
+            { seccion: "objetivos", objetivos: [{ metrica: "Sesiones", fuente: "Google Analytics 4", periodo: "dia", valor: 150, objetivo: 100, direccion: "minimo", cumple: true }] },
+            { seccion: "anotaciones", anotaciones: [{ fecha: "2026-11-10", texto: "Nota interna con enlace https://malo.example.com" }], mas: 0 },
+          ] as never,
+        }),
+      ),
+    );
+    expect(json).toContain("Google Analytics 4");
+    expect(json).toContain("Sesiones");
+    expect(json).not.toContain("Nota interna");
+    expect(json).not.toContain("malo.example.com");
+  });
 });
 
 describe("resumen por IA", () => {

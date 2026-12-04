@@ -1,0 +1,2 @@
+ALTER TABLE "report" DROP CONSTRAINT "report_sections_ck";--> statement-breakpoint
+ALTER TABLE "report" ADD CONSTRAINT "report_sections_ck" CHECK (jsonb_typeof("report"."sections") = 'array' and jsonb_array_length("report"."sections") between 1 and 6);

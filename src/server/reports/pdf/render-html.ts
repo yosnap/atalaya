@@ -14,12 +14,21 @@ const eur = (valor: number | null): string => (valor === null ? "sin dato" : `${
 
 const TITULOS: Record<ReportSectionView["seccion"], string> = {
   analiticas: "Analíticas",
+  objetivos: "Objetivos",
   seo: "SEO",
   campanas: "Campañas",
   estado_tecnico: "Estado técnico",
+  anotaciones: "Anotaciones",
 };
 
 const FRESCURA = { al_dia: "Datos al día", desfasado: "Datos desfasados", error: "Con errores de lectura" } as const;
+
+/** Variación porcentual con signo; sin base comparable, «sin dato». */
+const variacionPdf = (valor: number, anterior: number | null): string => {
+  if (anterior === null || anterior === 0) return "sin dato";
+  const p = ((valor - anterior) / Math.abs(anterior)) * 100;
+  return `${p > 0 ? "+" : ""}${formato.format(p)} %`;
+};
 
 const fila = (celdas: (string | number)[], cabecera = false): string => `<tr>${celdas.map((c) => (cabecera ? `<th scope="col">${esc(c)}</th>` : `<td>${esc(c)}</td>`)).join("")}</tr>`;
 const tabla = (titulo: string, cabecera: string[], filas: (string | number)[][]): string =>
@@ -29,20 +38,38 @@ function cuerpo(s: ReportSectionView): string {
   switch (s.seccion) {
     case "analiticas":
       return s.fuentes
-        .map((f) => tabla(f.fuente, ["Métrica", "Valor", "Periodo anterior"], f.metricas.map((m) => [m.nombre, `${n(m.valor)}${m.unidad ? ` ${m.unidad}` : ""}`, m.anterior === null ? "sin dato" : n(m.anterior)])))
+        .map((f) => tabla(f.fuente, ["Métrica", "Valor", "Periodo anterior", "Variación"], f.metricas.map((m) => [m.nombre, `${n(m.valor)}${m.unidad ? ` ${m.unidad}` : ""}`, m.anterior === null ? "sin dato" : n(m.anterior), variacionPdf(m.valor, m.anterior)])))
         .join("");
+    case "objetivos": {
+      const filas = s.objetivos.map((o) => [`${o.metrica} (${o.fuente})`, o.periodo, n(o.valor), n(o.objetivo), o.direccion === "minimo" ? "mínimo" : "máximo", o.cumple === null ? "sin datos" : o.cumple ? "sí" : "no"]);
+      return filas.length ? tabla("Objetivos", ["Métrica", "Periodo", "Valor", "Objetivo", "Dirección", "¿Cumple?"], filas) : "<p>No hay objetivos definidos para esta web.</p>";
+    }
     case "seo":
       return (
-        tabla("Resumen SEO", ["Concepto", "Valor"], [
-          ["Posición media", n(s.posicionMedia)],
-          ["Palabras con posición", n(s.palabrasConPosicion)],
-          ["Clics en buscadores", n(s.searchConsole.clics)],
-          ["Impresiones en buscadores", n(s.searchConsole.impresiones)],
-        ]) + tabla("Problemas abiertos", ["Gravedad", "Total"], [["Crítica", s.problemasAbiertos.critica], ["Alta", s.problemasAbiertos.alta], ["Media", s.problemasAbiertos.media], ["Baja", s.problemasAbiertos.baja]])
+        tabla(
+          "Resumen SEO",
+          ["Concepto", "Valor", "Periodo anterior"],
+          [
+            ["Posición media", n(s.posicionMedia), s.anterior ? n(s.anterior.posicionMedia) : "sin dato"],
+            ["Palabras con posición", n(s.palabrasConPosicion), ""],
+            ["Clics en buscadores", n(s.searchConsole.clics), s.anterior ? n(s.anterior.clics) : "sin dato"],
+            ["Impresiones en buscadores", n(s.searchConsole.impresiones), s.anterior ? n(s.anterior.impresiones) : "sin dato"],
+          ],
+        ) + tabla("Problemas abiertos", ["Gravedad", "Total"], [["Crítica", s.problemasAbiertos.critica], ["Alta", s.problemasAbiertos.alta], ["Media", s.problemasAbiertos.media], ["Baja", s.problemasAbiertos.baja]])
       );
     case "campanas":
       return (
-        tabla("Resumen de campañas", ["Concepto", "Valor"], [["Gasto", eur(s.gasto)], ["Clics", n(s.clics)], ["Conversiones", n(s.conversiones)], ["Coste por conversión", eur(s.cpa)], ["Retorno de la inversión", s.roas === null ? "sin dato" : n(s.roas)]]) +
+        tabla(
+          "Resumen de campañas",
+          ["Concepto", "Valor", "Periodo anterior"],
+          [
+            ["Gasto", eur(s.gasto), s.anterior ? eur(s.anterior.gasto) : "sin dato"],
+            ["Clics", n(s.clics), s.anterior ? n(s.anterior.clics) : "sin dato"],
+            ["Conversiones", n(s.conversiones), s.anterior ? n(s.conversiones) : "sin dato"],
+            ["Coste por conversión", eur(s.cpa), s.anterior ? eur(s.anterior.cpa) : "sin dato"],
+            ["Retorno de la inversión", s.roas === null ? "sin dato" : n(s.roas), s.anterior && s.anterior.roas !== null ? n(s.anterior.roas) : "sin dato"],
+          ],
+        ) +
         (s.campanas.length ? tabla("Campañas", ["Plataforma", "Campaña", "Gasto", "Conversiones"], s.campanas.map((c) => [c.plataforma, c.nombre, eur(c.gasto), n(c.conversiones)])) : "") +
         (s.sinConversionAEur ? "<p>Algún gasto no se ha podido convertir a euros y no se incluye en el total.</p>" : "")
       );
@@ -52,6 +79,10 @@ function cuerpo(s: ReportSectionView): string {
         (s.hallazgosDestacados.length ? tabla("Hallazgos destacados", ["Gravedad", "Elemento"], s.hallazgosDestacados.map((h) => [h.gravedad, h.elemento])) : "") +
         (s.coreWebVitals.length ? tabla("Core Web Vitals", ["Dispositivo", "LCP", "INP", "CLS"], s.coreWebVitals.map((c) => [c.dispositivo, n(c.lcp), n(c.inp), n(c.cls)])) : "")
       );
+    case "anotaciones":
+      return s.anotaciones.length
+        ? tabla("Anotaciones", ["Fecha", "Texto"], s.anotaciones.map((a) => [a.fecha, a.texto])) + (s.mas > 0 ? `<p>Y ${s.mas} anotación(es) más en este periodo.</p>` : "")
+        : "<p>No hay anotaciones en este periodo.</p>";
   }
 }
 

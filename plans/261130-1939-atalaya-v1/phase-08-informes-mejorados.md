@@ -6,7 +6,7 @@
 |---|---|
 | Versión | **0.8.0** |
 | Rama | `feat/0.8.0-informes-mejorados` |
-| Estado | 🟡 Plan corregido tras red team; en curso: implementando |
+| Estado | ✅ Implementado y verificado en local; pendiente de decidir versión y publicación |
 | Inicio | 04/12/2026 |
 | Fin | — |
 | Commits | — |
@@ -62,7 +62,9 @@ primer envío, marca por informe.
   omite sin calcular nada. `anotaciones` son datos propios del espacio (no pasan por `metric_daily` ni por
   ninguna plataforma): **no las gobierna ningún módulo** y se muestran siempre que el informe las pida; queda
   documentado así en el compositor y en las pruebas.
-- **D-f. Nada nuevo en la base de datos**: `goal`, `annotation` y `metric_daily` ya existen. Sin migración.
+- **D-f. Una migración relaja la restricción de secciones**: `report_sections_ck` exige entre 1 y 4 elementos y
+  con dos secciones nuevas haría fallar el alta de un informe con 5 o 6. La migración `0022` la amplía a 1..6 sin
+  tocar filas. El resto del esquema no cambia: `goal`, `annotation` y `metric_daily` ya existen.
 - **D-g. El resumen por IA sigue recibiendo solo cifras agregadas**: la comparativa y los objetivos entran al
   contexto del resumen como más cifras del mismo tipo (los objetivos con una etiqueta legible construida de
   fuente y métrica, nunca con ids); **ninguna anotación se pasa a la IA** (texto libre de fuera).
@@ -99,9 +101,13 @@ primer envío, marca por informe.
 
 ## Tramos
 
+> Estado al 04/12/2026: los siete tramos están implementados y verificados en local (typecheck, lint, 165
+> ficheros y 1.412 pruebas unitarias, e2e con axe). La migración `0022` se aplicó en local con copia previa.
+> Detalle de lo hecho en el changelog `[0.8.0]`.
+
 1. Esquema de vista: `anterior`/variación en SEO y campañas, secciones `objetivos` y `anotaciones` en
    `report-schema` y `report-view-schema` (con su frescura: objetivos, la de la fuente de la métrica evaluada;
-   anotaciones, `al_dia` fijo), con sus pruebas de esquema.
+   anotaciones, `al_dia` fijo), migración `0022` que amplía `report_sections_ck` a 1..6, con sus pruebas de esquema.
 2. Evaluación de objetivos extraída de `alerts/evaluate.ts` a un módulo compartido (trabajador y compositor la
    usan la misma), con la agregación de la dimensión `campaign` y su prueba.
 3. Compositores: comparativa en `sections/seo.ts` (ampliando el modelo de lectura a rango, D-h) y

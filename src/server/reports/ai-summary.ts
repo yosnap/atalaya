@@ -28,20 +28,25 @@ function etiqueta(texto: string): string {
   return Array.from(texto, (c) => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 ? " " : c)).join("").replaceAll("<<<", "<").replaceAll(">>>", ">").trim().slice(0, NOMBRE_EXTERNO_MAX);
 }
 
-/** Solo cifras agregadas y etiquetas de sección: sin ids, correos ni tokens (la vista pública ya no los lleva). */
+/** Solo cifras agregadas y etiquetas de sección: sin ids, correos ni tokens (la vista pública ya no los lleva).
+ *  Las anotaciones no entran: son texto libre escrito por personas y no aportan cifras al resumen. */
 export function buildSummaryInput(vista: ReportView): unknown {
   return {
     periodo: vista.rango,
-    secciones: vista.secciones.map((s) => {
+    secciones: vista.secciones.flatMap((s): unknown[] => {
       switch (s.seccion) {
         case "analiticas":
-          return { seccion: s.seccion, fuentes: s.fuentes.map((f) => ({ fuente: etiqueta(f.fuente), metricas: f.metricas.map((m) => ({ nombre: etiqueta(m.nombre), unidad: m.unidad, valor: m.valor, anterior: m.anterior })) })) };
+          return [{ seccion: s.seccion, fuentes: s.fuentes.map((f) => ({ fuente: etiqueta(f.fuente), metricas: f.metricas.map((m) => ({ nombre: etiqueta(m.nombre), unidad: m.unidad, valor: m.valor, anterior: m.anterior })) })) }];
+        case "objetivos":
+          return [{ seccion: s.seccion, objetivos: s.objetivos.map((o) => ({ metrica: etiqueta(o.metrica), fuente: etiqueta(o.fuente), periodo: o.periodo, valor: o.valor, objetivo: o.objetivo, direccion: o.direccion, cumple: o.cumple })) }];
         case "seo":
-          return { seccion: s.seccion, problemasAbiertos: s.problemasAbiertos, posicionMedia: s.posicionMedia, palabrasConPosicion: s.palabrasConPosicion, searchConsole: s.searchConsole };
+          return [{ seccion: s.seccion, problemasAbiertos: s.problemasAbiertos, posicionMedia: s.posicionMedia, palabrasConPosicion: s.palabrasConPosicion, searchConsole: s.searchConsole, anterior: s.anterior }];
         case "campanas":
-          return { seccion: s.seccion, gasto: s.gasto, clics: s.clics, conversiones: s.conversiones, cpa: s.cpa, roas: s.roas, campanas: s.campanas.map((c) => ({ plataforma: etiqueta(c.plataforma), nombre: etiqueta(c.nombre), gasto: c.gasto, conversiones: c.conversiones })) };
+          return [{ seccion: s.seccion, gasto: s.gasto, clics: s.clics, conversiones: s.conversiones, cpa: s.cpa, roas: s.roas, anterior: s.anterior, campanas: s.campanas.map((c) => ({ plataforma: etiqueta(c.plataforma), nombre: etiqueta(c.nombre), gasto: c.gasto, conversiones: c.conversiones })) }];
         case "estado_tecnico":
-          return { seccion: s.seccion, paginasComprobadas: s.paginasComprobadas, paginasConAvisos: s.paginasConAvisos, hallazgosGtm: s.hallazgosGtm, hallazgosDestacados: s.hallazgosDestacados.map((h) => ({ gravedad: etiqueta(h.gravedad), elemento: etiqueta(h.elemento) })), coreWebVitals: s.coreWebVitals };
+          return [{ seccion: s.seccion, paginasComprobadas: s.paginasComprobadas, paginasConAvisos: s.paginasConAvisos, hallazgosGtm: s.hallazgosGtm, hallazgosDestacados: s.hallazgosDestacados.map((h) => ({ gravedad: etiqueta(h.gravedad), elemento: etiqueta(h.elemento) })), coreWebVitals: s.coreWebVitals }];
+        case "anotaciones":
+          return [];
       }
     }),
   };
