@@ -28,8 +28,9 @@ import { organization } from "./auth";
 
 const fecha = (nombre: string) => timestamp(nombre, { withTimezone: true });
 
-export const MODULES = ["seo", "analiticas", "campanas"] as const;
-export type ModuleName = (typeof MODULES)[number];
+export { MODULES, type ModuleName } from "../../../shared/modules";
+import { MODULES } from "../../../shared/modules";
+
 export const moduleName = pgEnum("module_name", MODULES);
 
 export const CONNECTION_STATUSES = ["pending", "active", "error", "revoked"] as const;

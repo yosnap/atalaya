@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { esGestorDeEspacio } from "../../shared/roles";
-import { MODULES, type ModuleName } from "../db/schema/core";
+import { MODULES, type ModuleName } from "../../shared/modules";
 import { SiteNotFoundError } from "../db";
 import { runUi } from "./run-ui";
 import { requireSesionDePanel } from "./session";
