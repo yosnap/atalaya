@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getEnv } from "../env";
 import { dataforseoAccountInputSchema } from "../../shared/dataforseo-schema";
 import { esGestorDeEspacio } from "../../shared/roles";
 import type { SeccionUi } from "../../shared/alertas-ui";
@@ -72,8 +73,10 @@ export const getSeoResumen = createServerFn({ method: "GET" })
   .handler(({ data: bruto }) =>
     runUi<ResumenSeoUi>("seo.resumen", {}, async () => {
       const { siteId } = entradaWebSeo.parse(bruto);
+      const sesion = await requireSesionDePanel();
+      const cuenta = await getDataforseoState(dataforseoDeps(), sesion.workspaceId);
       return lectura<{ resumen: SeoSummary | null; puedeRellenar: boolean }>(siteId, { resumen: null, puedeRellenar: false }, async ({ data }) => ({
-        resumen: await seoSummary(data, siteId),
+        resumen: await seoSummary(data, siteId, new Date(), { dataforseo: cuentaDataforseoLista(cuenta), googlePublicKey: Boolean(getEnv().GOOGLE_PUBLIC_DATA_API_KEY) }),
         puedeRellenar: (await data.connections.list(siteId)).some((c) => c.source === "search_console" && c.status === "active"),
       }));
     }),

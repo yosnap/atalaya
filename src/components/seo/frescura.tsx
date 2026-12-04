@@ -1,4 +1,4 @@
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, CircleDashed } from "lucide-react";
 import { InlineNotice } from "@/components/inline-notice";
 import type { Freshness } from "@/server/seo/freshness";
 import { formatearDia } from "./formato";
@@ -7,8 +7,17 @@ import { formatearDia } from "./formato";
  * Estado de frescura de un bloque de datos: al día, desfasado o con error de lectura. Siempre lleva texto e
  * icono, y nunca deja ver un valor viejo como si fuera actual.
  */
-export function Frescura({ fuente, estado }: { fuente: string; estado: Freshness | null }) {
+export function Frescura({ fuente, estado, requisito }: { fuente: string; estado: Freshness | null; requisito?: string }) {
   if (!estado) return null;
+  // Sin el requisito para leerla no hay fuente: no es un dato viejo y no se avisa como si lo fuera.
+  if (estado.estado === "sin_configurar") {
+    return (
+      <p className="flex items-center gap-2 text-tenue">
+        <CircleDashed className="size-4 shrink-0" aria-hidden="true" />
+        {fuente}: sin configurar. {requisito ?? "Falta el acceso para leer esta fuente."}
+      </p>
+    );
+  }
   const ultimo = estado.ultimoDia ? `El último dato es del ${formatearDia(estado.ultimoDia)}.` : "Todavía no hay ningún dato.";
   if (estado.estado === "al_dia") {
     return (
