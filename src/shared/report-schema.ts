@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Secciones que puede llevar un informe. `estado_tecnico` = etiquetas, auditoría de GTM y Core Web Vitals. */
-export const REPORT_SECTIONS = ["analiticas", "seo", "campanas", "estado_tecnico"] as const;
+export const REPORT_SECTIONS = ["analiticas", "seo", "campanas", "estado_tecnico", "objetivos", "anotaciones"] as const;
 export type ReportSection = (typeof REPORT_SECTIONS)[number];
 export const reportSectionSchema = z.enum(REPORT_SECTIONS, { error: `La sección debe ser una de: ${REPORT_SECTIONS.join(", ")}` });
 
@@ -10,6 +10,8 @@ export const REPORT_SECTION_LABELS: Record<ReportSection, string> = {
   seo: "SEO",
   campanas: "Campañas",
   estado_tecnico: "Estado técnico",
+  objetivos: "Objetivos",
+  anotaciones: "Anotaciones",
 };
 
 export const reportSectionsSchema = z

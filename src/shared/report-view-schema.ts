@@ -32,6 +32,8 @@ export const seoViewSchema = z.strictObject({
   posicionMedia: z.number().nullable(),
   palabrasConPosicion: z.number(),
   searchConsole: z.strictObject({ clics: z.number(), impresiones: z.number() }),
+  /** Periodo inmediatamente anterior, solo con los días que tienen dato en ambos periodos; `null` si no hay. */
+  anterior: z.strictObject({ clics: z.number().nullable(), impresiones: z.number().nullable(), posicionMedia: z.number().nullable() }).nullable(),
 });
 
 export const campanasViewSchema = z.strictObject({
@@ -44,6 +46,8 @@ export const campanasViewSchema = z.strictObject({
   cpa: z.number().nullable(),
   roas: z.number().nullable(),
   sinConversionAEur: z.boolean(),
+  /** Periodo inmediatamente anterior con los mismos criterios; `null` si no hubo campañas en el periodo previo. */
+  anterior: z.strictObject({ gasto: z.number().nullable(), clics: z.number().nullable(), conversiones: z.number().nullable(), cpa: z.number().nullable(), roas: z.number().nullable() }).nullable(),
   campanas: z.array(z.strictObject({ plataforma: z.string().max(20), nombre: textoSchema, gasto: z.number().nullable(), conversiones: z.number() })).max(10),
 });
 
@@ -57,7 +61,39 @@ export const estadoTecnicoViewSchema = z.strictObject({
   coreWebVitals: z.array(z.strictObject({ dispositivo: z.string().max(20), lcp: z.number().nullable(), inp: z.number().nullable(), cls: z.number().nullable() })),
 });
 
-export const reportSectionViewSchema = z.discriminatedUnion("seccion", [analiticasViewSchema, seoViewSchema, campanasViewSchema, estadoTecnicoViewSchema]);
+/**
+ * Objetivo evaluado con la misma lógica que las alertas (último periodo completo del objetivo). `cumple` es
+ * `null` cuando no hay datos en el periodo: un valor parcial no es un incumplimiento.
+ */
+export const objetivosViewSchema = z.strictObject({
+  seccion: z.literal("objetivos"),
+  ...cabecera,
+  objetivos: z
+    .array(
+      z.strictObject({
+        /** Etiqueta legible de la métrica, construida de fuente y métrica; nunca ids. */
+        metrica: z.string().max(120),
+        fuente: z.string().max(40),
+        periodo: z.enum(["dia", "semana", "mes"]),
+        valor: z.number().nullable(),
+        objetivo: z.number(),
+        direccion: z.enum(["minimo", "maximo"]),
+        cumple: z.boolean().nullable(),
+      }),
+    )
+    .max(50),
+});
+
+/** Anotaciones activas del rango del informe: fecha y texto saneado, sin ids ni autor. */
+export const anotacionesViewSchema = z.strictObject({
+  seccion: z.literal("anotaciones"),
+  ...cabecera,
+  anotaciones: z.array(z.strictObject({ fecha: dia, texto: textoSchema })).max(50),
+  /** Cuántas anotaciones más hay del rango que no caben en la lista (se muestran las más recientes). */
+  mas: z.number().int().min(0),
+});
+
+export const reportSectionViewSchema = z.discriminatedUnion("seccion", [analiticasViewSchema, seoViewSchema, campanasViewSchema, estadoTecnicoViewSchema, objetivosViewSchema, anotacionesViewSchema]);
 export type ReportSectionView = z.infer<typeof reportSectionViewSchema>;
 
 /** Marca blanca: nombre de la empresa y logo como `data:` (PNG o JPEG), sin recursos externos. */

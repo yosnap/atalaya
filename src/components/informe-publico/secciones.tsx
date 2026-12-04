@@ -135,21 +135,23 @@ function Contenido({ s }: { s: ReportSectionView }) {
   if (s.seccion === "seo") {
     const p = s.problemasAbiertos;
     const total = p.critica + p.alta + p.media + p.baja;
+    const conVariacion = (valor: number, anterior: number | null): string => (anterior === null ? entero(valor) : `${entero(valor)} · ${variacion(valor, anterior)}`);
     return (
       <div className="flex flex-col gap-6">
         <Datos
           titulo="Buscador"
           filas={[
-            ["Clics", entero(s.searchConsole.clics)],
-            ["Impresiones", entero(s.searchConsole.impresiones)],
+            ["Clics", conVariacion(s.searchConsole.clics, s.anterior?.clics ?? null)],
+            ["Impresiones", conVariacion(s.searchConsole.impresiones, s.anterior?.impresiones ?? null)],
             ...(s.palabrasConPosicion === 0
               ? []
               : ([
-                  ["Posición media", s.posicionMedia === null ? "Sin dato" : formatearValor(s.posicionMedia)],
+                  ["Posición media", s.posicionMedia === null ? "Sin dato" : `${formatearValor(s.posicionMedia)}${s.anterior ? ` · ${variacion(s.posicionMedia, s.anterior.posicionMedia)}` : ""}`],
                   ["Palabras con posición", entero(s.palabrasConPosicion)],
                 ] as [string, string][])),
           ]}
         />
+        {!s.anterior ? <p className="text-sm text-tenue">No hay datos comparables del periodo anterior.</p> : null}
         {s.palabrasConPosicion === 0 ? <p className="text-sm text-tenue">Todavía no se sigue ninguna palabra clave para esta web.</p> : null}
         {total === 0 ? (
           <p className="text-sm text-tenue">Sin problemas técnicos abiertos en la última auditoría.</p>
@@ -168,18 +170,25 @@ function Contenido({ s }: { s: ReportSectionView }) {
     );
   }
   if (s.seccion === "campanas") {
+    const conVariacion = (valor: number | null, anterior: number | null | undefined, formato: (v: number) => string): string => {
+      if (valor === null) return "Sin dato";
+      const base = formato(valor);
+      if (anterior === null || anterior === undefined) return base;
+      return `${base} · ${variacion(valor, anterior)}`;
+    };
     return (
       <div className="flex flex-col gap-6">
         <Datos
           titulo="Inversión y retorno"
           filas={[
-            ["Gasto", euros(s.gasto)],
-            ["Clics", entero(s.clics)],
-            ["Conversiones", entero(s.conversiones)],
-            ["Coste por conversión", euros(s.cpa)],
-            ["Retorno de la inversión (ROAS)", s.roas === null ? "Sin dato" : formatearValor(s.roas)],
+            ["Gasto", conVariacion(s.gasto, s.anterior?.gasto, euros)],
+            ["Clics", conVariacion(s.clics, s.anterior?.clics, entero)],
+            ["Conversiones", conVariacion(s.conversiones, s.anterior?.conversiones, entero)],
+            ["Coste por conversión", conVariacion(s.cpa, s.anterior?.cpa, euros)],
+            ["Retorno de la inversión (ROAS)", s.roas === null ? "Sin dato" : s.anterior && s.anterior.roas !== null ? `${formatearValor(s.roas)} · ${variacion(s.roas, s.anterior.roas)}` : formatearValor(s.roas)],
           ]}
         />
+        {!s.anterior ? <p className="text-sm text-tenue">No hubo campañas en el periodo anterior: no hay con qué comparar.</p> : null}
         {s.sinConversionAEur ? <p className="text-sm text-tenue">Alguna campaña no tiene conversión a euros: su retorno no se calcula.</p> : null}
         {s.campanas.length > 0 ? (
           <Tabla
@@ -191,29 +200,66 @@ function Contenido({ s }: { s: ReportSectionView }) {
       </div>
     );
   }
-  return (
-    <div className="flex flex-col gap-6">
-      <Datos
-        titulo="Comprobaciones"
-        filas={[
-          ["Páginas comprobadas", entero(s.paginasComprobadas)],
-          ["Páginas con avisos", entero(s.paginasConAvisos)],
-          ["Hallazgos de etiquetas (altos)", entero(s.hallazgosGtm.alto)],
-          ["Hallazgos de etiquetas (avisos)", entero(s.hallazgosGtm.aviso)],
-        ]}
+  if (s.seccion === "objetivos") {
+    if (s.objetivos.length === 0) return <p className="text-sm text-tenue">No hay objetivos definidos para esta web.</p>;
+    const PERIODO = { dia: "Último día", semana: "Última semana", mes: "Último mes" } as const;
+    return (
+      <Tabla
+        titulo="Objetivos"
+        columnas={["Métrica", "Fuente", "Periodo", "Valor", "Objetivo", "¿Cumple?"]}
+        filas={s.objetivos.map((o) => [
+          o.metrica,
+          o.fuente,
+          PERIODO[o.periodo],
+          o.valor === null ? "Sin datos" : formatearValor(o.valor),
+          `${o.direccion === "minimo" ? "mínimo" : "máximo"}: ${formatearValor(o.objetivo)}`,
+          o.cumple === null ? "Sin datos" : o.cumple ? "Sí" : "No",
+        ])}
       />
-      {s.hallazgosDestacados.length > 0 ? (
-        <Tabla titulo="Hallazgos destacados" columnas={["Elemento", "Gravedad"]} filas={s.hallazgosDestacados.map((h) => [h.elemento, h.gravedad])} />
-      ) : null}
-      {s.coreWebVitals.length > 0 ? (
-        <Tabla
-          titulo="Velocidad percibida (Core Web Vitals)"
-          columnas={["Dispositivo", "LCP (ms)", "INP (ms)", "CLS"]}
-          filas={s.coreWebVitals.map((c) => [c.dispositivo, c.lcp === null ? "Sin dato" : formatearValor(c.lcp), c.inp === null ? "Sin dato" : formatearValor(c.inp), c.cls === null ? "Sin dato" : formatearValor(c.cls)])}
+    );
+  }
+  if (s.seccion === "anotaciones") {
+    if (s.anotaciones.length === 0) return <p className="text-sm text-tenue">No hay anotaciones en este periodo.</p>;
+    return (
+      <div className="flex flex-col gap-3">
+        <ul className="flex flex-col">
+          {s.anotaciones.map((a) => (
+            <li key={`${a.fecha}-${a.texto}`} className="flex items-baseline justify-between gap-4 border-b border-linea py-2.5 last:border-0">
+              <span className="font-mono text-[0.8125rem] tabular-nums">{formatearDia(a.fecha)}</span>
+              <span className="flex-1 text-sm">{a.texto}</span>
+            </li>
+          ))}
+        </ul>
+        {s.mas > 0 ? <p className="text-sm text-tenue">Y {s.mas} anotación(es) más en este periodo.</p> : null}
+      </div>
+    );
+  }
+  if (s.seccion === "estado_tecnico") {
+    return (
+      <div className="flex flex-col gap-6">
+        <Datos
+          titulo="Comprobaciones"
+          filas={[
+            ["Páginas comprobadas", entero(s.paginasComprobadas)],
+            ["Páginas con avisos", entero(s.paginasConAvisos)],
+            ["Hallazgos de etiquetas (altos)", entero(s.hallazgosGtm.alto)],
+            ["Hallazgos de etiquetas (avisos)", entero(s.hallazgosGtm.aviso)],
+          ]}
         />
-      ) : null}
-    </div>
-  );
+        {s.hallazgosDestacados.length > 0 ? (
+          <Tabla titulo="Hallazgos destacados" columnas={["Elemento", "Gravedad"]} filas={s.hallazgosDestacados.map((h) => [h.elemento, h.gravedad])} />
+        ) : null}
+        {s.coreWebVitals.length > 0 ? (
+          <Tabla
+            titulo="Velocidad percibida (Core Web Vitals)"
+            columnas={["Dispositivo", "LCP (ms)", "INP (ms)", "CLS"]}
+            filas={s.coreWebVitals.map((c) => [c.dispositivo, c.lcp === null ? "Sin dato" : formatearValor(c.lcp), c.inp === null ? "Sin dato" : formatearValor(c.inp), c.cls === null ? "Sin dato" : formatearValor(c.cls)])}
+          />
+        ) : null}
+      </div>
+    );
+  }
+  return null;
 }
 
 /**

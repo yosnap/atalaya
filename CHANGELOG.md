@@ -2,6 +2,29 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.8.0] - sin publicar
+
+Informes mejorados: comparativa con el periodo anterior, objetivos y anotaciones. Verificado en local; la versión
+y el tag se deciden al integrarla.
+
+### Añadido
+
+- Sección **Objetivos** en los informes: los objetivos activos de la web, evaluados con la misma lógica que las alertas (último periodo completo del objetivo). Sin dato en el periodo, «sin datos», nunca incumplido.
+- Sección **Anotaciones** en los informes: las anotaciones activas del rango del informe, ordenadas por fecha, con las 50 más recientes y un contador de las que no caben.
+- Comparativa con el periodo anterior en SEO (clics, impresiones, posición media) y campañas (gasto, clics, conversiones, CPA y ROAS), con la variación porcentual en la vista pública y en el PDF.
+- Evaluación de objetivos extraída a un módulo compartido (`src/server/alerts/goal-eval.ts`) que usan el trabajador y los informes: una sola lógica, sin divergencias. Las métricas de campaña ahora se evalúan sumando sus filas por campaña (antes nunca encontraban datos).
+- Migración `0022`: la restricción `report_sections_ck` pasa de admitir entre 1 y 4 secciones a entre 1 y 6.
+
+### Cambiado
+
+- La sección SEO del informe usa el rango del informe (antes, una ventana fija de 28 días). La comparativa de Search Console solo suma los días con dato en ambos periodos: la plataforma cierra con retraso y sin emparejar, el periodo actual saldría siempre mejor.
+- El resumen por IA incluye objetivos y el periodo anterior; las anotaciones no entran (son texto libre escrito por personas, no cifras).
+- El formulario y el listado de informes recogen las dos secciones nuevas con sus etiquetas.
+
+### Seguridad
+
+- El texto de las anotaciones en el informe se sanea (sin caracteres de control, acotado a 300 caracteres) y la vista pública sigue rechazando campos que no son suyos.
+
 ## [0.7.0] - 2026-12-03
 
 Las escrituras con confirmación están construidas y probadas con dobles, y el envío de informes quedó verificado de

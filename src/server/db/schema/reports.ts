@@ -6,6 +6,7 @@ import {
   REPORT_DELIVERY_STATUSES,
   REPORT_LINK_REVOKED_REASONS,
   REPORT_PERIODS,
+  REPORT_SECTIONS,
   type ReportSchedule,
   type ReportSection,
 } from "../../../shared/report-schema";
@@ -55,7 +56,8 @@ export const report = pgTable(
     index("report_next_send_idx").on(tabla.nextSendAt).where(sql`${tabla.active} and ${tabla.nextSendAt} is not null`),
     check("report_name_ck", sql`length(${tabla.name}) between 1 and 120`),
     check("report_period_ck", enLista(tabla.period, REPORT_PERIODS)),
-    check("report_sections_ck", sql`jsonb_typeof(${tabla.sections}) = 'array' and jsonb_array_length(${tabla.sections}) between 1 and 4`),
+    // El número va literal (sql.raw): un CHECK no admite parámetros, y drizzle los convierte en $1.
+    check("report_sections_ck", sql`jsonb_typeof(${tabla.sections}) = 'array' and jsonb_array_length(${tabla.sections}) between 1 and ${sql.raw(String(REPORT_SECTIONS.length))}`),
   ],
 );
 
