@@ -21,6 +21,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 5 | [Escrituras con confirmación](phase-05-escrituras-confirmacion.md) | 0.7.0 | `feat/0.7.0-escrituras-confirmacion` | 🟡 Integrada en `develop` con las correcciones de la revisión; sin publicar hasta la verificación real (Meta y GTM) | 1, 3 |
 | 6 | [Asistente SEO con IA (chat y plan)](phase-06-asistente-seo-ia.md) | 0.6.0 | `feat/0.6.0-asistente-seo-ia` | ✅ Terminada y verificada con datos reales (03/12/2026); lista para publicar | 2, 4 |
 | 7 | SEO avanzado: competidores, investigación de palabras clave y GEO | — | — | ⚪ Pendiente (plan por escribir) | 6 |
+| 8 | [Informes mejorados: comparativa, objetivos y anotaciones](phase-08-informes-mejorados.md) | 0.8.0 | `feat/0.8.0-informes-mejorados` | 🟡 Plan corregido tras red team; en curso: implementando | 4, 5 |
 
 Correcciones como PATCH. La 1.0.0 se decide aparte.
 
