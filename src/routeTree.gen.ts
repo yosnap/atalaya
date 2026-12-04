@@ -36,6 +36,7 @@ import { Route as PanelWebsWebIdCampanasRouteRouteImport } from './routes/_panel
 import { Route as PanelWebsWebIdConexionesRouteImport } from './routes/_panel/webs/$webId/conexiones'
 import { Route as PanelWebsWebIdEtiquetasRouteImport } from './routes/_panel/webs/$webId/etiquetas'
 import { Route as PanelWebsWebIdInformesRouteRouteImport } from './routes/_panel/webs/$webId/informes/route'
+import { Route as PanelWebsWebIdModulosRouteImport } from './routes/_panel/webs/$webId/modulos'
 import { Route as PanelWebsWebIdObjetivosRouteImport } from './routes/_panel/webs/$webId/objetivos'
 import { Route as PanelWebsWebIdSeoRouteRouteImport } from './routes/_panel/webs/$webId/seo/route'
 import { Route as ApiConexionesGoogleAdsCallbackRouteImport } from './routes/api/conexiones/google-ads/callback'
@@ -202,6 +203,11 @@ const PanelWebsWebIdInformesRouteRoute =
     path: '/informes',
     getParentRoute: () => PanelWebsWebIdRouteRoute,
   } as any)
+const PanelWebsWebIdModulosRoute = PanelWebsWebIdModulosRouteImport.update({
+  id: '/modulos',
+  path: '/modulos',
+  getParentRoute: () => PanelWebsWebIdRouteRoute,
+} as any)
 const PanelWebsWebIdObjetivosRoute = PanelWebsWebIdObjetivosRouteImport.update({
   id: '/objetivos',
   path: '/objetivos',
@@ -370,6 +376,7 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/anotaciones': typeof PanelWebsWebIdAnotacionesRoute
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
+  '/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
   '/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
   '/api/conexiones/google-ads/callback': typeof ApiConexionesGoogleAdsCallbackRoute
   '/api/conexiones/google-ads/iniciar': typeof ApiConexionesGoogleAdsIniciarRoute
@@ -417,6 +424,7 @@ export interface FileRoutesByTo {
   '/webs/$webId/anotaciones': typeof PanelWebsWebIdAnotacionesRoute
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
+  '/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
   '/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
   '/api/conexiones/google-ads/callback': typeof ApiConexionesGoogleAdsCallbackRoute
   '/api/conexiones/google-ads/iniciar': typeof ApiConexionesGoogleAdsIniciarRoute
@@ -471,6 +479,7 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/anotaciones': typeof PanelWebsWebIdAnotacionesRoute
   '/_panel/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/_panel/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
+  '/_panel/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
   '/_panel/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
   '/api/conexiones/google-ads/callback': typeof ApiConexionesGoogleAdsCallbackRoute
   '/api/conexiones/google-ads/iniciar': typeof ApiConexionesGoogleAdsIniciarRoute
@@ -525,6 +534,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/anotaciones'
     | '/webs/$webId/conexiones'
     | '/webs/$webId/etiquetas'
+    | '/webs/$webId/modulos'
     | '/webs/$webId/objetivos'
     | '/api/conexiones/google-ads/callback'
     | '/api/conexiones/google-ads/iniciar'
@@ -572,6 +582,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/anotaciones'
     | '/webs/$webId/conexiones'
     | '/webs/$webId/etiquetas'
+    | '/webs/$webId/modulos'
     | '/webs/$webId/objetivos'
     | '/api/conexiones/google-ads/callback'
     | '/api/conexiones/google-ads/iniciar'
@@ -625,6 +636,7 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/anotaciones'
     | '/_panel/webs/$webId/conexiones'
     | '/_panel/webs/$webId/etiquetas'
+    | '/_panel/webs/$webId/modulos'
     | '/_panel/webs/$webId/objetivos'
     | '/api/conexiones/google-ads/callback'
     | '/api/conexiones/google-ads/iniciar'
@@ -857,6 +869,13 @@ declare module '@tanstack/react-router' {
       path: '/informes'
       fullPath: '/webs/$webId/informes'
       preLoaderRoute: typeof PanelWebsWebIdInformesRouteRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
+    '/_panel/webs/$webId/modulos': {
+      id: '/_panel/webs/$webId/modulos'
+      path: '/modulos'
+      fullPath: '/webs/$webId/modulos'
+      preLoaderRoute: typeof PanelWebsWebIdModulosRouteImport
       parentRoute: typeof PanelWebsWebIdRouteRoute
     }
     '/_panel/webs/$webId/objetivos': {
@@ -1127,6 +1146,7 @@ interface PanelWebsWebIdRouteRouteChildren {
   PanelWebsWebIdAnotacionesRoute: typeof PanelWebsWebIdAnotacionesRoute
   PanelWebsWebIdConexionesRoute: typeof PanelWebsWebIdConexionesRoute
   PanelWebsWebIdEtiquetasRoute: typeof PanelWebsWebIdEtiquetasRoute
+  PanelWebsWebIdModulosRoute: typeof PanelWebsWebIdModulosRoute
   PanelWebsWebIdObjetivosRoute: typeof PanelWebsWebIdObjetivosRoute
   PanelWebsWebIdIndexRoute: typeof PanelWebsWebIdIndexRoute
 }
@@ -1142,6 +1162,7 @@ const PanelWebsWebIdRouteRouteChildren: PanelWebsWebIdRouteRouteChildren = {
   PanelWebsWebIdAnotacionesRoute: PanelWebsWebIdAnotacionesRoute,
   PanelWebsWebIdConexionesRoute: PanelWebsWebIdConexionesRoute,
   PanelWebsWebIdEtiquetasRoute: PanelWebsWebIdEtiquetasRoute,
+  PanelWebsWebIdModulosRoute: PanelWebsWebIdModulosRoute,
   PanelWebsWebIdObjetivosRoute: PanelWebsWebIdObjetivosRoute,
   PanelWebsWebIdIndexRoute: PanelWebsWebIdIndexRoute,
 }

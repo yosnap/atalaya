@@ -59,6 +59,24 @@ export function createModulesRepository(db: Database, workspaceId: string) {
       return porWeb;
     },
 
+    /** Módulos encendidos en el espacio, mire donde mire la web. */
+    async listEnabledForWorkspace(): Promise<Set<ModuleName>> {
+      const filas = await db
+        .select({ module: workspaceModule.module })
+        .from(workspaceModule)
+        .where(and(eq(workspaceModule.workspaceId, workspaceId), eq(workspaceModule.enabled, true)));
+      return new Set(filas.map((f) => f.module as ModuleName));
+    },
+
+    /** Módulos encendidos en una web concreta. */
+    async listEnabledForSite(siteId: string): Promise<Set<ModuleName>> {
+      const filas = await db
+        .select({ module: siteModule.module })
+        .from(siteModule)
+        .where(and(eq(siteModule.workspaceId, workspaceId), eq(siteModule.siteId, siteId), eq(siteModule.enabled, true)));
+      return new Set(filas.map((f) => f.module as ModuleName));
+    },
+
     async setForWorkspace(module: ModuleName, enabled: boolean): Promise<void> {
       await db
         .insert(workspaceModule)

@@ -71,6 +71,9 @@ function FichaLayout() {
             <Link to="/webs/$webId/anotaciones" params={{ webId }} className={PESTANA}>
               Anotaciones
             </Link>
+            <Link to="/webs/$webId/modulos" params={{ webId }} className={PESTANA}>
+              Módulos
+            </Link>
           </nav>
           <div className="mt-6">
             <Outlet />
