@@ -2,6 +2,62 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.7.0] - 2026-12-03
+
+Las escrituras con confirmación están construidas y probadas con dobles, y el envío de informes quedó verificado de
+punta a punta con Resend real (remitente `Atalaya <atalaya@habiteka.app>`, contacto leído de CRMDev, resumen por IA
+y enlace aceptados). **La verificación de las escrituras con datos reales sigue pendiente**: depende de las
+aprobaciones de Meta (`ads_management`) y de los alcances de edición de Google Tag Manager.
+
+### Añadido
+
+- Escrituras con confirmación en dos pasos: `preview` devuelve el cambio exacto (antes y después) con un id que caduca a los 15 minutos, y `apply` lo ejecuta una sola vez. Pausar y reactivar campañas y cambiar el presupuesto propio; publicar una versión de GTM. **Nada borra**: la lista de acciones es cerrada.
+- Registro de acciones en `audit_log`, con lo pedido, lo observado y quién lo confirmó.
+- Bandeja de cambios pendientes en la pantalla de campañas (es de la web, no de una campaña): quién lo propuso, caducidad, el cambio exacto y el resultado real al aplicar (aplicado y verificado, sin confirmar o rechazado).
+- Conectores de escritura de Google Ads, Meta y GTM: Google Ads con clasificación de rechazos (4xx definitivo, 5xx ambiguo), `validateOnly` antes de mutar y presupuesto compartido rechazado; Meta leyendo el nodo de campaña con su estado efectivo y rechazando el presupuesto que vive en el conjunto de anuncios; GTM publicando una versión concreta y verificándola contra la versión en vivo.
+- API `POST /api/v1/sites/{id}/campanas/{plataforma}/{campanaId}/preview` con alcance `escritura:campanas`, y herramienta MCP `campanas_previsualizar_cambio`. Ninguna clave aplica: solo proponen.
+- Lista cerrada de escritura (`WRITE_ENDPOINTS`) separada de la de lectura, con permiso por acción emitido tras confirmar. Sin `DELETE` en ningún sitio.
+- Pantalla de módulos en la web (`/webs/{id}/modulos`) con los tres interruptores: antes no había forma de encenderlos desde la interfaz. Al encender aquí se enciende también el interruptor del espacio, sin tocar las demás webs.
+- Informes: correo del informe con cabecera de marca, botón de acción y pie, y correo del código con el código grande y su caducidad; tablas y estilos en línea para Gmail, Outlook y Apple Mail, contraste 4,5:1 y el logo siempre adjunto en línea. El código de acceso usa ahora la marca del espacio.
+- `MAIL_TO_OVERRIDE` desvía todo el correo saliente a una dirección propia fuera de producción: permite probar Resend sin mandar un informe a un cliente real desde local.
+
+### Cambiado
+
+- Diseño del informe público rediseñado: se lee como un documento (jerarquía por tamaño y peso, cifras en monoespaciada tabular a la derecha, frescura en una sola frase en lenguaje normal). Fuera las tarjetas por sección, las insignias duplicadas, las tablas de ceros y los «Sin comparación»; las métricas no aditivas se rotulan como media diaria y las fuentes se nombran como las conoce el cliente.
+- El contacto del informe se lee de `get_project` de CRMDev (devuelve `primaryClientContact` y `client.email`), no de `get_client_contact`: el MCP real de CRMDev no expone esa herramienta (comprobado con `tools/list`).
+- Remitente real `Atalaya <atalaya@habiteka.app>` sobre el dominio verificado en Resend.
+- Lo que no se puede leer no se avisa como desfasado: posiciones y Core Web Vitals sin su cuenta o clave pasan a «sin configurar» con una línea discreta que dice qué falta y dónde se arregla; la tarjeta de auditoría deja de decir «Solicitada» sin cuenta de DataForSEO, y solicitarla sin ella se rechaza con un mensaje concreto.
+- Textos del asesor SEO con estructura y sin solapes: títulos numerados, viñetas y párrafos reconocidos (sin interpretar Markdown ni HTML), columna de conversaciones que no desborda y burbuja sin solapes.
+- Las pestañas de la web se cortaban en escritorio al añadir Módulos: pasan a envolver en vez de desplazarse sin aviso.
+
+### Seguridad
+
+- Ninguna clave de espacio aplica: las claves de API y MCP solo previsualizan; aplicar exige confirmación de un gestor en la web.
+- `apply` reclama el cambio como «aplicando», comprueba que el estado y la cuenta siguen igual, escribe con el permiso emitido tras confirmar, relee para verificar y cierra como aplicada, fallida o dudosa; la auditoría se apunta siempre y un fallo ambiguo nunca se da por hecho. Límite de previsualizaciones por minuto.
+- Pruebas que recorren el código de escrituras buscando llamadas destructivas y que comprueban que ninguna clave aplica; e2e de la bandeja (cambio visible, diálogo con antes y después, Escape devuelve el foco y aplicar sin conexión acaba en rechazado).
+
+### Correcciones de la revisión de código
+
+- El preview de presupuesto de Google Ads por API y MCP fallaba siempre (422): los llamadores enviaban `presupuestoDiario` y la acción leía `presupuestoDiarioEur`. La clave queda unificada en `presupuestoDiario` y una prueba de contrato impide que vuelva a separarse.
+- GTM no comprobaba la respuesta al publicar: un 4xx quedaba como cambio «dudoso» en vez de «fallido». Ahora el rechazo definitivo se clasifica y el 5xx sigue quedando en duda.
+- Los errores de escrituras ya no caen al mensaje genérico de la interfaz: estado cambiado, cuenta cambiada, cambio cerrado, límite de previews y rechazo de la plataforma llevan su propio mensaje accionable.
+- El presupuesto de Meta se interpretaba en céntimos; la Graph API lo expresa en micro-unidades de la moneda (1.000.000 = 1 unidad). El código ya convierte en micro-unidades; queda verificarlo contra una cuenta real.
+
+### Cambiado
+
+- La imagen `web` incluye el SDK del agente de Claude con los binarios de musl podados (1,01 GB).
+- Se acota el pool de conexiones en las pruebas (`DATABASE_POOL_MAX`): la suite agotaba las 100 conexiones de Postgres y fallaba a ratos.
+- El `.env` del desarrollador ya no altera lo que prueba el e2e: las credenciales de IA se neutralizan en el servidor de pruebas. La bandeja y el e2e dejan de depender del `.env` del desarrollador.
+- `MODULES` sale del esquema de base de datos a código compartido para que el paquete del cliente no arrastre Drizzle.
+
+### Migraciones
+
+- `0021`: `pending_action` y `audit_log`.
+
+### Pendiente de verificar
+
+- Escrituras con datos reales: aprobaciones de Meta (`ads_management`) y alcances de edición de GTM. Hasta entonces, solo probadas con dobles.
+
 ## [0.6.0] - 2026-12-03
 
 Verificado con credenciales reales: pregunta y plan del asesor sobre `codeia.dev` y resumen de un informe, con los tokens apuntados en `ai_call`. 

@@ -23,7 +23,7 @@ const CLAVE_RESEND = "re_canarioPublico1234567890abcdef";
 
 async function montar() {
   const s = await seedSpaceWithSite();
-  const doble = createCrmdevSseDouble({ key: CLAVE_CRM, clients: [{ id: "c1", name: "Cliente" }], projects: [{ id: "p1", name: "Web", clientId: "c1" }], contacts: { c1: { contacts: [{ email: CORREO, primary: true }] } } });
+  const doble = createCrmdevSseDouble({ key: CLAVE_CRM, clients: [{ id: "c1", name: "Cliente" }], projects: [{ id: "p1", name: "Web", clientId: "c1" }], contacts: { p1: { primaryClientContact: { email: CORREO }, client: null } } });
   const resend = createRecordingTransport({ "POST api.resend.com/emails": () => ({ status: 200, body: JSON.stringify({ id: "m1" }) }) });
   const lineas: string[] = [];
   const logger = crearLogger({ level: "debug", destino: new Writable({ write(c, _e, cb) { lineas.push(String(c)); cb(); } }) });

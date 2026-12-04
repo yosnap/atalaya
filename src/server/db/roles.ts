@@ -66,6 +66,10 @@ export const PERMISOS_WEB: MapaDePermisos = {
   seo_advisor_message: ["SELECT", "INSERT"],
   seo_advisor_plan: ["SELECT", "INSERT"],
   ai_call: ["SELECT", "INSERT", "UPDATE"],
+  // Escrituras con confirmación: la web previsualiza, aplica y apunta la auditoría. Sin DELETE: caducar es un estado
+  // y la auditoría no se toca ni se borra.
+  pending_action: ["SELECT", "INSERT", "UPDATE"],
+  audit_log: ["SELECT", "INSERT"],
   // Campañas: la web descubre y liga cuentas; las campañas y los tipos de cambio los escribe el trabajador.
   // Las cuentas se retiran con `status`, nunca se borran.
   ad_account: ["SELECT", "INSERT", "UPDATE"],

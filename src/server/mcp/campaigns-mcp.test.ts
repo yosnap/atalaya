@@ -11,10 +11,12 @@ const NOMBRES = ["campanas_resumen", "campanas_campana", "campanas_cruce_ga4", "
 const RANGO = { from: "2026-11-01", to: "2026-11-30" };
 
 describe("herramientas MCP de campañas", () => {
-  it("son de solo lectura y no hay ninguna que conecte cuentas o cambie reglas", () => {
+  it("solo la de previsualizar escribe en Atalaya, y ninguna conecta cuentas, aplica cambios ni borra", () => {
     const propias = MCP_TOOLS.filter((t) => t.name.startsWith("campanas_"));
-    expect(propias.map((t) => t.name).sort()).toEqual([...NOMBRES].sort());
-    for (const t of propias) expect(t.scope).toBe("lectura");
+    expect(propias.map((t) => t.name).sort()).toEqual([...NOMBRES, "campanas_previsualizar_cambio"].sort());
+    // La previsualización deja el cambio pendiente para que lo aplique un gestor: no toca la plataforma.
+    for (const t of propias) expect(t.scope, t.name).toBe(t.name === "campanas_previsualizar_cambio" ? "escritura:campanas" : "lectura");
+    expect(propias.some((t) => /aplicar|conectar|desconectar|borrar|remove|delete/i.test(t.name))).toBe(false);
   });
 
   it("con el módulo apagado no se listan; encendido devuelven datos con el texto externo bajo datosExternos", async () => {

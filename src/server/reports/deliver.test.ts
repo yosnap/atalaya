@@ -22,9 +22,9 @@ const CLAVE_RESEND = "re_canarioEnvio1234567890abcdefg";
 const RUTA = "POST api.resend.com/emails";
 const ORIGEN = "https://atalaya.ejemplo.com";
 
-async function montar(opciones: { contactos?: { email: string; primary: boolean }[]; resend?: Parameters<typeof createRecordingTransport>[0]; nombre?: string; vincular?: boolean } = {}) {
+async function montar(opciones: { contactos?: Record<string, unknown>; resend?: Parameters<typeof createRecordingTransport>[0]; nombre?: string; vincular?: boolean } = {}) {
   const s = await seedSpaceWithSite();
-  const doble = createCrmdevSseDouble({ key: CLAVE_CRM, clients: [{ id: "c1", name: "Cliente" }], projects: [{ id: "p1", name: "Web", clientId: "c1" }], contacts: { c1: { contacts: opciones.contactos ?? [{ email: "cliente@ejemplo.com", primary: true }] } } });
+  const doble = createCrmdevSseDouble({ key: CLAVE_CRM, clients: [{ id: "c1", name: "Cliente" }], projects: [{ id: "p1", name: "Web", clientId: "c1" }], contacts: { p1: opciones.contactos ?? { primaryClientContact: { email: "cliente@ejemplo.com" }, client: null } } });
   const resend = createRecordingTransport(opciones.resend ?? { [RUTA]: () => ({ status: 200, body: JSON.stringify({ id: "msg_1" }) }) });
   const lineas: string[] = [];
   const logger = crearLogger({ level: "debug", destino: new Writable({ write(c, _e, cb) { lineas.push(String(c)); cb(); } }) });
@@ -137,7 +137,7 @@ describe("envío del informe", () => {
   });
 
   it("sin contacto en CRMDev queda sin_destinatario y no sale ningún correo", async () => {
-    const sinContacto = await montar({ contactos: [] });
+    const sinContacto = await montar({ contactos: { primaryClientContact: null, client: null } });
     expect(await sinContacto.llamar()).toBe("sin_destinatario");
     expect(await sinContacto.estado()).toMatchObject({ status: "sin_destinatario", errorCode: "sin_contacto" });
     const sinVinculo = await montar({ vincular: false });

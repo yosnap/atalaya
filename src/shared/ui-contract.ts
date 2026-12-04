@@ -18,6 +18,12 @@ export type CodigoErrorUi =
   | "asesor_credenciales"
   | "asesor_sin_datos"
   | "asesor_tope"
+  | "dataforseo_sin_cuenta"
+  | "cambio_estado_cambiado"
+  | "cambio_cuenta_cambiada"
+  | "cambio_cerrado"
+  | "cambio_limite"
+  | "cambio_rechazado"
   | "interno";
 
 /** Error que ve la interfaz: mensaje concreto para la persona; el detalle técnico va al registro. */

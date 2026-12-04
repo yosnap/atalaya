@@ -308,7 +308,13 @@ export interface SeoSummary {
 }
 
 /** Resumen de una web: problemas abiertos, posiciones, última auditoría, Core Web Vitals y Search Console a 28 días. */
-export async function seoSummary(data: WorkspaceData, siteId: string, ahora: Date = new Date()): Promise<SeoSummary> {
+export async function seoSummary(
+  data: WorkspaceData,
+  siteId: string,
+  ahora: Date = new Date(),
+  /** Qué falta para poder leer cada fuente: sin ello no se dice «desfasado», se dice «sin configurar». */
+  requisitos: { dataforseo?: boolean; googlePublicKey?: boolean } = {},
+): Promise<SeoSummary> {
   const rango = gscRange({}, ahora);
   const rangoRanks = seoRange({}, ahora);
   const [issues, keywords, audits, activa, cwv, gsc, ajustes, ranks] = await Promise.all([
@@ -331,7 +337,11 @@ export async function seoSummary(data: WorkspaceData, siteId: string, ahora: Dat
     rankedKeywords: conPosicion.length,
     averagePosition: conPosicion.length > 0 ? Math.round((conPosicion.reduce((t, r) => t + (r.position ?? 0), 0) / conPosicion.length) * 10) / 10 : null,
     rankDate,
-    freshness: { cwv: await cwvFreshness(data, siteId, cwv, ahora), positions: await ranksFreshness(data, siteId, rankDate, ahora), searchConsole: gsc.freshness },
+    freshness: {
+      cwv: requisitos.googlePublicKey === false ? { estado: "sin_configurar", ultimoDia: null, ultimoError: null } : await cwvFreshness(data, siteId, cwv, ahora),
+      positions: requisitos.dataforseo === false ? { estado: "sin_configurar", ultimoDia: null, ultimoError: null } : await ranksFreshness(data, siteId, rankDate, ahora),
+      searchConsole: gsc.freshness,
+    },
     lastAudit: audits[0] ? serializeAudit(audits[0]) : null,
     activeAudit: activa ? serializeAudit(activa) : null,
     cwv,

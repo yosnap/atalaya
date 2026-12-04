@@ -104,7 +104,8 @@ new Image().src = "https://www.google-analytics.com/g/collect?v=2&tid=G-ABCD1234
     if (dir) rmSync(dir, { recursive: true, force: true });
   });
 
-  const chromiums = () => execFileSync("ps", ["-axo", "pid=,command="], { encoding: "utf8" }).split("\n").filter((l) => /playwright_chromiumdev_profile/.test(l)).map((l) => l.trim().split(/\s+/)[0]);
+  // `maxBuffer` amplio: en una máquina con muchos procesos, la salida de `ps` supera el 1 MB por defecto y lanza ENOBUFS.
+  const chromiums = () => execFileSync("ps", ["-axo", "pid=,command="], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }).split("\n").filter((l) => /playwright_chromiumdev_profile/.test(l)).map((l) => l.trim().split(/\s+/)[0]);
 
   it("detecta las tres etiquetas cuando disparan y deja el navegador cerrado", async () => {
     if (!chromiumDisponible) return;

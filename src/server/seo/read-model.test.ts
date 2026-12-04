@@ -3,6 +3,7 @@ import { syncJob } from "../db/schema/analytics";
 import { closeDatabasesAfterAll, ownerDb } from "../db/test/helpers";
 import { seedSpaceWithSite } from "../worker/test/helpers";
 import { sourceFreshness } from "./freshness";
+import { seoSummary } from "./read-model";
 import { gscRange } from "./read-model";
 
 closeDatabasesAfterAll();
@@ -26,5 +27,27 @@ describe("frescura de una fuente", () => {
     expect((await sourceFreshness(s.data, s.site.id, { ...base, ultimoDia: null })).estado).toBe("desfasado");
     await ownerDb().insert(syncJob).values({ workspaceId: s.workspaceId, siteId: s.site.id, source: "crux", kind: "diaria", rangeFrom: "2026-12-01", rangeTo: "2026-12-01", status: "error", errorCode: "cuota_agotada" });
     expect(await sourceFreshness(s.data, s.site.id, { ...base, ultimoDia: "2026-12-01" })).toEqual({ estado: "error", ultimoDia: "2026-12-01", ultimoError: "cuota_agotada" });
+  });
+});
+
+describe("lo que no se puede leer no se avisa como desfasado", () => {
+  it("sin cuenta de DataForSEO ni clave pública, posiciones y Core Web Vitals quedan «sin configurar»", async () => {
+    const s = await seedSpaceWithSite();
+    await s.data.modules.setForWorkspace("seo", true);
+    await s.data.modules.setForSite(s.site.id, "seo", true);
+    const resumen = await seoSummary(s.data, s.site.id, new Date(), { dataforseo: false, googlePublicKey: false });
+    expect(resumen.freshness.positions).toEqual({ estado: "sin_configurar", ultimoDia: null, ultimoError: null });
+    expect(resumen.freshness.cwv).toEqual({ estado: "sin_configurar", ultimoDia: null, ultimoError: null });
+    // Search Console no depende de esas credenciales: sigue su propio criterio.
+    expect(resumen.freshness.searchConsole.estado).not.toBe("sin_configurar");
+  });
+
+  it("con los requisitos presentes vuelve al criterio normal de frescura", async () => {
+    const s = await seedSpaceWithSite();
+    await s.data.modules.setForWorkspace("seo", true);
+    await s.data.modules.setForSite(s.site.id, "seo", true);
+    const resumen = await seoSummary(s.data, s.site.id, new Date(), { dataforseo: true, googlePublicKey: true });
+    expect(resumen.freshness.positions.estado).not.toBe("sin_configurar");
+    expect(resumen.freshness.cwv.estado).not.toBe("sin_configurar");
   });
 });

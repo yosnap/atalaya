@@ -7,3 +7,4 @@ export * from "./alerts";
 export * from "./seo";
 export * from "./campaigns";
 export * from "./reports";
+export * from "./writes";

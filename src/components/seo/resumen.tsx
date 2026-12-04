@@ -20,15 +20,23 @@ export function ResumenSeo({ webId, datos }: { webId: string; datos: ResumenSeoU
         </InlineNotice>
       ) : null}
       <div className="flex flex-col gap-2">
-        <Frescura fuente="Posiciones" estado={r.freshness.positions} />
+        <Frescura fuente="Posiciones" estado={r.freshness.positions} requisito="Conecta la cuenta de DataForSEO en Integraciones para seguir posiciones." />
         <Frescura fuente="Search Console" estado={r.freshness.searchConsole} />
-        <Frescura fuente="Core Web Vitals" estado={r.freshness.cwv} />
+        <Frescura fuente="Core Web Vitals" estado={r.freshness.cwv} requisito="Falta la clave de las APIs públicas de Google en el servidor; mientras no esté, no hay medidas de campo." />
       </div>
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Dato titulo="Problemas abiertos" nota={SEO_ISSUE_SEVERITIES.map((g) => `${ETIQUETA_GRAVEDAD[g]}: ${r.issues[g]}`).join(" · ")}>{formatearEntero(abiertos)}</Dato>
         <Dato titulo="Palabras clave activas" nota={r.rankDate ? `${r.rankedKeywords} con posición el ${formatearDia(r.rankDate)}` : "Sin lectura de posiciones"}>{formatearEntero(r.activeKeywords)}</Dato>
         <Dato titulo="Posición media" nota="Entre las palabras con posición">{r.averagePosition === null ? "Sin dato" : formatearDecimal(r.averagePosition)}</Dato>
-        <Dato titulo="Auditoría" nota={r.lastAudit?.finishedAt ? `Terminada el ${formatearDia(r.lastAudit.finishedAt.slice(0, 10))}` : r.activeAudit ? ETIQUETA_ESTADO_AUDITORIA[r.activeAudit.status] : "Aún no se ha hecho ninguna"}>
+        <Dato titulo="Auditoría" nota={
+          r.lastAudit?.finishedAt
+            ? `Terminada el ${formatearDia(r.lastAudit.finishedAt.slice(0, 10))}`
+            : r.activeAudit
+              ? r.freshness.positions.estado === "sin_configurar"
+                ? "Necesita la cuenta de DataForSEO"
+                : ETIQUETA_ESTADO_AUDITORIA[r.activeAudit.status]
+              : "Aún no se ha hecho ninguna"
+        }>
           {r.lastAudit?.healthScore != null ? `${formatearEntero(r.lastAudit.healthScore)} / 100` : "Sin puntuación"}
         </Dato>
         <Dato titulo="Clics (28 días)" nota={`${formatearDia(r.searchConsole.from)} a ${formatearDia(r.searchConsole.to)}`}>{formatearEntero(r.searchConsole.clicks)}</Dato>

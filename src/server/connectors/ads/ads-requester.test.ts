@@ -7,7 +7,7 @@ import { AuthExpiredError, NotFoundError, PermissionDeniedError, QuotaExceededEr
 import type { AdsCredentials } from "./ads-requester";
 import { appSecretProof, classifyAdsResponse, createAdsRequester, safeNextUrl } from "./ads-requester";
 import { ADS_REPORT_MAX_BYTES, ADS_REST_MAX_BYTES } from "./constants";
-import { UnsafeGaqlError, assertReadOnlyGaql, campaignReportQuery } from "./gaql";
+import { UnsafeGaqlError, assertReadOnlyGaql, campaignBudgetQuery, campaignForWriteQuery, campaignReportQuery } from "./gaql";
 import { adsFixture } from "./test-fixtures";
 
 const scope = { workspaceId: "e1" };
@@ -63,7 +63,10 @@ describe("lista cerrada de campañas", () => {
 describe("consultas GAQL", () => {
   it("acepta las consultas del servidor y rechaza escritura, varias sentencias y recursos fuera de la lista", () => {
     expect(() => assertReadOnlyGaql(campaignReportQuery("2026-11-29", "2026-11-30"))).not.toThrow();
-    for (const mala of ["mutate campaign", "SELECT campaign.id FROM campaign; SELECT 1", "SELECT campaign.id FROM campaign_budget", "SELECT x FROM campaign WHERE y = 'update'", "UPDATE campaign SET x = 1"]) {
+    // `campaign_budget` sí se lee (hace falta para previsualizar un cambio de presupuesto), pero solo con SELECT.
+    expect(() => assertReadOnlyGaql(campaignBudgetQuery("555"))).not.toThrow();
+    expect(() => assertReadOnlyGaql(campaignForWriteQuery("555"))).not.toThrow();
+    for (const mala of ["mutate campaign", "SELECT campaign.id FROM campaign; SELECT 1", "SELECT campaign.id FROM ad_group_ad", "SELECT x FROM campaign WHERE y = 'update'", "UPDATE campaign SET x = 1"]) {
       expect(() => assertReadOnlyGaql(mala), mala).toThrow(UnsafeGaqlError);
     }
     expect(() => campaignReportQuery("2026-11-29'; DROP", "2026-11-30")).toThrow(UnsafeGaqlError);

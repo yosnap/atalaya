@@ -3,7 +3,7 @@ import { CRMDEV_SSE_PATH, type CrmdevCliente, type CrmdevListado, type CrmdevPro
 import { getLogger } from "../../logger";
 import { ConnectorInactiveError, type ConnectorRequest, type ConnectorResponse } from "../connector";
 import { EndpointNotAllowedError, type ReadEndpoint } from "../read-endpoints";
-import { assertReadTool, CRMDEV_TOOL_ARGS, CrmdevToolNotAllowedError, parseClients, parseContacts, parseProjects, type CrmdevReadTool } from "./read-tools";
+import { assertReadTool, CRMDEV_TOOL_ARGS, CrmdevToolNotAllowedError, parseClients, parseProjectContacts, parseProjects, type CrmdevReadTool } from "./read-tools";
 import { createSseParser } from "./sse";
 
 export type CrmdevErrorCode = "clave_invalida" | "no_disponible" | "respuesta_no_valida";
@@ -233,14 +233,14 @@ export function createCrmdevClient(deps: CrmdevClientDeps) {
     return { clientes: analizarResultado(clientes, parseClients), proyectos: analizarResultado(proyectos, parseProjects) };
   }
 
-  /** Contactos de un cliente. El `clientId` es el único argumento y lo fija Atalaya, no quien llama a la ruta. */
-  async function getClientContacts(clientId: string): Promise<{ email: string; primary: boolean }[]> {
-    return analizarResultado(await callTool("get_client_contact", { clientId }), parseContacts);
+  /** Contactos del proyecto: el `projectId` es el único argumento y lo fija Atalaya, no quien llama a la ruta. */
+  async function getProjectContacts(projectId: string): Promise<{ email: string; primary: boolean }[]> {
+    return analizarResultado(await callTool("get_project", { projectId }), parseProjectContacts);
   }
 
   return {
     callTool,
-    getClientContacts,
+    getProjectContacts,
     listAll,
     listClients: (): Promise<CrmdevListado<CrmdevCliente>> => leer("list_clients", parseClients),
     listProjects: (): Promise<CrmdevListado<CrmdevProyecto>> => leer("list_projects", parseProjects),

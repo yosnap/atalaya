@@ -1,6 +1,7 @@
 import type { Database, ModuleName } from "../db";
 import { isModuleActive } from "../db";
 import { isIssuedSpendPermit, SpendPermitRequiredError, type SpendPermit } from "./spend-permit";
+import type { WritePermit } from "./write-permit";
 
 /** Cuerpo máximo de una petición saliente, en bytes. */
 export const MAX_REQUEST_BODY_BYTES = 1024 * 1024;
@@ -12,7 +13,11 @@ export const MAX_REQUEST_BODY_BYTES = 1024 * 1024;
  */
 export interface ConnectorRequest {
   url: string;
-  method?: "GET" | "HEAD" | "POST";
+  /**
+   * Nunca `DELETE`: nada borra en una plataforma externa. La lista cerrada de escritura solo admite
+   * `POST`, `PATCH` y `PUT`, y hay una prueba que lo exige.
+   */
+  method?: "GET" | "HEAD" | "POST" | "PATCH" | "PUT";
   headers?: Record<string, string>;
   /** Cuerpo en texto (p. ej. JSON o formulario). Acotado a `MAX_REQUEST_BODY_BYTES`. */
   body?: string;
@@ -28,6 +33,8 @@ export interface ConnectorRequest {
   signal?: AbortSignal;
   /** Permiso del presupuesto, obligatorio en las llamadas de pago (`paid` en la lista cerrada). */
   spendPermit?: SpendPermit;
+  /** Permiso de escritura, obligatorio en toda llamada de la lista cerrada de escritura. */
+  writePermit?: WritePermit;
 }
 
 /** La respuesta superó el tamaño máximo permitido: nunca se devuelve un cuerpo cortado. */

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getEnv } from "../env";
 import { dataforseoAccountInputSchema } from "../../shared/dataforseo-schema";
 import { esGestorDeEspacio } from "../../shared/roles";
 import type { SeccionUi } from "../../shared/alertas-ui";
@@ -19,7 +20,7 @@ import { seoSiteSettingSchema } from "../db/repositories/seo";
 import { getGoogleDeps } from "../oauth/runtime";
 import { createSeoBudget } from "../seo/budget";
 import { cwvFreshness, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, type SeoSummary } from "../seo/read-model";
-import { getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
+import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
 import { requestSeoBackfill } from "../sources/search-console/backfill";
 import { runUi } from "./run-ui";
 import { requireSesionDePanel } from "./session";
@@ -72,8 +73,10 @@ export const getSeoResumen = createServerFn({ method: "GET" })
   .handler(({ data: bruto }) =>
     runUi<ResumenSeoUi>("seo.resumen", {}, async () => {
       const { siteId } = entradaWebSeo.parse(bruto);
+      const sesion = await requireSesionDePanel();
+      const cuenta = await getDataforseoState(dataforseoDeps(), sesion.workspaceId);
       return lectura<{ resumen: SeoSummary | null; puedeRellenar: boolean }>(siteId, { resumen: null, puedeRellenar: false }, async ({ data }) => ({
-        resumen: await seoSummary(data, siteId),
+        resumen: await seoSummary(data, siteId, new Date(), { dataforseo: cuentaDataforseoLista(cuenta), googlePublicKey: Boolean(getEnv().GOOGLE_PUBLIC_DATA_API_KEY) }),
         puedeRellenar: (await data.connections.list(siteId)).some((c) => c.source === "search_console" && c.status === "active"),
       }));
     }),
@@ -137,6 +140,8 @@ export type AuditoriaSeoUi = SeccionUi & {
   ajustes: { auditMode: "demanda" | "mensual"; auditMaxPages: number; auditJavascript: boolean };
   maximoPaginas: number;
   enCurso: boolean;
+  /** La cuenta de DataForSEO está lista: sin ella no se puede pedir auditoría. */
+  cuentaLista: boolean;
 };
 export const getSeoAuditoria = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => entrada)
@@ -144,13 +149,14 @@ export const getSeoAuditoria = createServerFn({ method: "GET" })
     runUi<AuditoriaSeoUi>("seo.auditoria", {}, async () => {
       const { siteId } = entradaWebSeo.parse(bruto);
       const s = await seccion(siteId);
-      const [ajustes, auditorias, activa] = await Promise.all([s.data.seo.getSiteSetting(siteId), s.data.seo.listAudits(siteId, 20), s.data.seo.activeAudit(siteId)]);
+      const [ajustes, auditorias, activa, cuenta] = await Promise.all([s.data.seo.getSiteSetting(siteId), s.data.seo.listAudits(siteId, 20), s.data.seo.activeAudit(siteId), getDataforseoState(dataforseoDeps(), s.workspaceId)]);
       return {
         ...s.comun,
         auditorias: s.comun.moduloActivo ? auditorias.map(serializeAudit) : [],
         ajustes: { auditMode: ajustes.auditMode, auditMaxPages: ajustes.auditMaxPages, auditJavascript: ajustes.auditJavascript },
         maximoPaginas: SEO_AUDIT_HARD_MAX_PAGES,
         enCurso: s.comun.moduloActivo && activa !== undefined && activa !== null,
+        cuentaLista: cuentaDataforseoLista(cuenta),
       };
     }),
   );
@@ -236,7 +242,10 @@ export const solicitarAuditoria = createServerFn({ method: "POST" })
   .handler(({ data: bruto }) =>
     runUi("seo.solicitar-auditoria", {}, async () => {
       const q = entradaWebSeo.parse(bruto);
-      const { data, userId } = await escritura(q.siteId);
+      const { data, userId, workspaceId } = await escritura(q.siteId);
+      // Sin cuenta no se pide: la auditoría se quedaría en «solicitada» y fallaría después por falta de cuenta.
+      const cuenta = await getDataforseoState(dataforseoDeps(), workspaceId);
+      if (!cuentaDataforseoLista(cuenta)) throw new DataforseoAccountRequiredError();
       return serializeAudit(await data.seo.requestAudit(q.siteId, userId));
     }),
   );

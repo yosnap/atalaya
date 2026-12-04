@@ -3,6 +3,9 @@ import { adPlatformSchema } from "../../shared/campaigns";
 import { CAMPAIGNS_MODULE_OFF_WARNING, CAMPAIGN_ORDERS, resolveCampaignRange, withCampaignRange } from "../../shared/campaigns-api-schema";
 import { serializeAccount, serializeAlertsView, serializeGa4Cross, serializeOverview } from "../api/campaigns-serializers";
 import { campaignAccounts, campaignAlerts, campaignDetail, campaignsGa4Cross, campaignsOverview } from "../campaigns/read-model";
+import { SiteNotFoundError } from "../db";
+import { WriteDefinitivelyFailedError, previsualizarCambio } from "../writes/service";
+import { registroDeEscrituras } from "../writes/runtime";
 import { defineTool, ToolFailure, type McpTool, type ToolContext } from "./tool-kit";
 
 /**
@@ -66,6 +69,51 @@ export const CAMPAIGN_TOOLS: readonly McpTool[] = [
         const r = await campaignsGa4Cross(c.data, id, resolveCampaignRange(a));
         return r.moduleActive ? serializeGa4Cross(r) : undefined;
       }),
+  }),
+  defineTool({
+    name: "campanas_previsualizar_cambio",
+    title: "Previsualizar un cambio de campaña",
+    description:
+      "Deja preparado un cambio de campaña (pausar, reactivar o presupuesto) con el antes y el después exactos. No escribe en la plataforma: el cambio queda pendiente y lo tiene que revisar y aplicar un gestor desde la web.",
+    scope: "escritura:campanas",
+    module: "campanas",
+    input: z.strictObject({
+      siteId,
+      plataforma: z.enum(["google_ads", "meta_ads"]).describe("Plataforma de la campaña"),
+      campanaId: z.string().min(1).max(64).describe("Identificador de la campaña en la plataforma"),
+      accion: z.enum(["pausar", "reactivar", "presupuesto"]),
+      presupuestoDiario: z.number().positive().optional().describe("Importe diario; obligatorio al cambiar el presupuesto"),
+    }),
+    run: async (a, c) => {
+      if (a.accion === "presupuesto" && a.presupuestoDiario === undefined) throw new ToolFailure("Indica `presupuestoDiario` para cambiar el presupuesto.");
+      const acciones = registroDeEscrituras({ db: c.db, getData: () => c.data, transport: c.transport });
+      try {
+        const pendiente = await previsualizarCambio(
+          { data: c.data, acciones },
+          {
+            siteId: a.siteId,
+            plataforma: a.plataforma === "google_ads" ? "google_ads" : "meta",
+            accion: a.accion,
+            target: a.campanaId,
+            cambio: a.presupuestoDiario === undefined ? {} : { presupuestoDiario: a.presupuestoDiario },
+            actor: { kind: "clave", id: c.grant.keyId },
+          },
+        );
+        return {
+          data: {
+            previewId: pendiente.id,
+            caduca: pendiente.expiresAt.toISOString(),
+            antes: pendiente.payload.antes,
+            despues: pendiente.payload.despues,
+            comoAplicar: "Un gestor del espacio tiene que revisarlo y aplicarlo desde la web.",
+          },
+        };
+      } catch (error) {
+        if (error instanceof WriteDefinitivelyFailedError) throw new ToolFailure(`No se puede previsualizar ese cambio (${error.code}).`);
+        if (error instanceof SiteNotFoundError) throw new ToolFailure("La web no existe en este espacio.");
+        throw new ToolFailure("No se ha podido previsualizar el cambio: revisa la conexión y la cuenta de la plataforma.");
+      }
+    },
   }),
   defineTool({
     name: "campanas_alertas",

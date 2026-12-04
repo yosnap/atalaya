@@ -99,6 +99,8 @@ describe("roles de base de datos", () => {
       seo_advisor_message: { web: ["INSERT", "SELECT"], worker: [] },
       seo_advisor_plan: { web: ["INSERT", "SELECT"], worker: [] },
       ai_call: { web: ["INSERT", "SELECT", "UPDATE"], worker: [] },
+      pending_action: { web: ["INSERT", "SELECT", "UPDATE"], worker: [] },
+      audit_log: { web: ["INSERT", "SELECT"], worker: [] },
     };
 
     async function concedidos(rol: string, tabla: string): Promise<string[]> {

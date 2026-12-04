@@ -68,7 +68,7 @@ export async function handleReportRequest(request: Request, deps: ReportPublicDe
     }
 
     if (accion === "codigo") {
-      const r = await requestAccessCode(deps, token, transporte.ip);
+      const r = await requestAccessCode({ ...deps, marca: deps.marca ?? (async (workspaceId: string) => resolveBranding(deps.db, deps.crmdev.getData(workspaceId), workspaceId)) }, token, transporte.ip);
       if (!r.ok) throw deps.limiter.exceeded({ ok: false, retryAfterSeconds: r.retryAfterSeconds, window: { seconds: 0, max: 0 } }, { ruta: contexto.ruta, ip: transporte.ip });
       return salida(200, { ok: true, mensaje: REPORT_CODE_REQUEST_MESSAGE });
     }
