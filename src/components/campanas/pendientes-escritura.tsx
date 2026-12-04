@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/inline-notice";
 import { ETIQUETA_ACCION, ETIQUETA_PLATAFORMA_ESCRITURA, type EscriturasUi, type PendienteUi, type ValoresCambio } from "@/shared/escrituras-ui";
 import { aplicarCambioFn, getEscrituras, previsualizarCambioFn } from "@/server/ui/escrituras-functions";
-import { unwrap } from "@/lib/app-error";
+import { mensajeDeError, unwrap } from "@/lib/app-error";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { formatearFechaHora } from "@/lib/format";
@@ -41,7 +41,7 @@ function ConfirmarAplicar({ pendiente, siteId, onAplicado }: { pendiente: Pendie
       onAplicado();
       await cliente.invalidateQueries({ queryKey: ["escrituras", siteId] });
     },
-    onError: () => toast.error("No hemos podido aplicar el cambio. Inténtalo de nuevo."),
+    onError: (error) => toast.error(mensajeDeError(error)),
   });
   return (
     <>
@@ -161,7 +161,7 @@ export function ProponerCambio({ siteId, plataforma, target, accion, cambio }: {
       toast.success("Cambio previsualizado. Revísalo abajo antes de aplicarlo.");
       await cliente.invalidateQueries({ queryKey: ["escrituras", siteId] });
     },
-    onError: () => toast.error("No hemos podido previsualizar el cambio. Puede que falte la conexión de la plataforma o la cuenta."),
+    onError: (error) => toast.error(mensajeDeError(error)),
   });
   return (
     <Button variant="secondary" size="sm" disabled={mutacion.isPending} onClick={() => mutacion.mutate()}>

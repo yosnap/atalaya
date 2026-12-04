@@ -30,13 +30,13 @@ interface CampanaMeta {
   nombre: string;
   estado: "activa" | "pausada";
   estadoPlataforma: string;
-  /** Presupuesto diario en céntimos de la moneda de la cuenta, o `null` si vive en el conjunto de anuncios. */
-  presupuestoCentimos: number | null;
+  /** Presupuesto diario en micro-unidades de la moneda de la cuenta (1.000.000 = 1 unidad), o `null` si vive en el conjunto de anuncios. */
+  presupuestoMicros: number | null;
 }
 
 const CAMPOS = "id,name,status,effective_status,daily_budget,lifetime_budget";
 
-const centimos = (valor: unknown): number | null => {
+const micros = (valor: unknown): number | null => {
   const n = Number(valor);
   return Number.isFinite(n) && n > 0 ? n : null;
 };
@@ -57,15 +57,18 @@ async function leerCampana(deps: MetaWriteDeps, workspaceId: string, siteId: str
       nombre: String(cuerpo.name ?? ""),
       estado: ESTADO_ATALAYA[efectivo] ?? "pausada",
       estadoPlataforma: efectivo,
-      presupuestoCentimos: centimos(cuerpo.daily_budget) ?? centimos(cuerpo.lifetime_budget),
+      presupuestoMicros: micros(cuerpo.daily_budget) ?? micros(cuerpo.lifetime_budget),
     },
     contexto,
     credenciales,
   };
 }
 
-/** Céntimos de la cuenta a la unidad de la moneda. */
-export const centimosAUnidades = (valor: number): number => Math.round(valor) / 100;
+/**
+ * Micro-unidades de la cuenta (lo que lee y escribe la Graph API) a la unidad de la moneda que ve el usuario.
+ * La documentación de Meta expresa los importes en 10⁻⁶ de la moneda: 5.000.000 = 5,00.
+ */
+export const microsAUnidades = (valor: number): number => Math.round(valor) / 1_000_000;
 
 const CAMBIOS_DE_ESTADO: Record<string, "activa" | "pausada"> = { pausar: "pausada", reactivar: "activa" };
 
@@ -111,9 +114,9 @@ export function accionesMeta(deps: MetaWriteDeps): RegistroEscrituras {
       const { campana, contexto } = await leerCampana(deps, workspaceId, siteId, target);
       const unidades = Number(cambio.presupuestoDiario);
       if (!Number.isFinite(unidades) || unidades <= 0) throw new WriteDefinitivelyFailedError("presupuesto_no_valido");
-      if (campana.presupuestoCentimos === null) throw new WriteDefinitivelyFailedError("presupuesto_en_conjunto");
+      if (campana.presupuestoMicros === null) throw new WriteDefinitivelyFailedError("presupuesto_en_conjunto");
       return {
-        antes: { presupuestoDiario: centimosAUnidades(campana.presupuestoCentimos), campana: campana.nombre },
+        antes: { presupuestoDiario: microsAUnidades(campana.presupuestoMicros), campana: campana.nombre },
         despues: { presupuestoDiario: Math.round(unidades * 100) / 100, campana: campana.nombre },
         adAccountId: contexto.adAccountId,
         providerAccountId: contexto.providerAccountId,
@@ -122,14 +125,14 @@ export function accionesMeta(deps: MetaWriteDeps): RegistroEscrituras {
     },
     async escribir({ workspaceId, siteId, target, despues, permit }) {
       const { campana, credenciales } = await leerCampana(deps, workspaceId, siteId, target);
-      if (campana.presupuestoCentimos === null) throw new WriteDefinitivelyFailedError("presupuesto_en_conjunto");
-      const dailyBudget = Math.round(Number(despues.presupuestoDiario) * 100);
+      if (campana.presupuestoMicros === null) throw new WriteDefinitivelyFailedError("presupuesto_en_conjunto");
+      const dailyBudget = Math.round(Number(despues.presupuestoDiario) * 1_000_000);
       if (!Number.isFinite(dailyBudget) || dailyBudget <= 0) throw new WriteDefinitivelyFailedError("presupuesto_no_valido");
       await escribir({ workspaceId, siteId }, credenciales, { url: urlCampana(target), method: "POST", body: JSON.stringify({ daily_budget: dailyBudget }), permit });
     },
     async verificar({ workspaceId, siteId, target, despues }) {
       const { campana } = await leerCampana(deps, workspaceId, siteId, target);
-      const observado = { presupuestoDiario: campana.presupuestoCentimos === null ? null : centimosAUnidades(campana.presupuestoCentimos), campana: campana.nombre };
+      const observado = { presupuestoDiario: campana.presupuestoMicros === null ? null : microsAUnidades(campana.presupuestoMicros), campana: campana.nombre };
       return { coincide: observado.presupuestoDiario === despues.presupuestoDiario, observado };
     },
   };

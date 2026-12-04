@@ -128,13 +128,14 @@ export function accionesGoogleAds(deps: GoogleAdsWriteDeps): RegistroEscrituras 
     module: "campanas",
     async previsualizar({ workspaceId, siteId, target, cambio }) {
       const { campana, contexto } = await leerCampana(deps, workspaceId, siteId, target);
-      const eur = Number(cambio.presupuestoDiarioEur);
+      // El payload llega con la misma clave que usan la API y el MCP: `presupuestoDiario` en euros.
+      const eur = Number(cambio.presupuestoDiario);
       if (!Number.isFinite(eur) || eur <= 0) throw new WriteDefinitivelyFailedError("presupuesto_no_valido");
       if (campana.presupuestoCompartido) throw new WriteDefinitivelyFailedError("presupuesto_compartido");
       if (campana.presupuestoMicros === null || campana.presupuestoId === null) throw new WriteDefinitivelyFailedError("sin_presupuesto_propio");
       return {
-        antes: { presupuestoDiarioEur: microsAEuros(campana.presupuestoMicros), campana: campana.nombre },
-        despues: { presupuestoDiarioEur: Math.round(eur * 100) / 100, campana: campana.nombre },
+        antes: { presupuestoDiario: microsAEuros(campana.presupuestoMicros), campana: campana.nombre },
+        despues: { presupuestoDiario: Math.round(eur * 100) / 100, campana: campana.nombre },
         adAccountId: contexto.adAccountId,
         providerAccountId: contexto.providerAccountId,
         connectionId: contexto.connectionId,
@@ -143,7 +144,7 @@ export function accionesGoogleAds(deps: GoogleAdsWriteDeps): RegistroEscrituras 
     async escribir({ workspaceId, siteId, target, despues, permit }) {
       const { campana, contexto, credenciales } = await leerCampana(deps, workspaceId, siteId, target);
       if (campana.presupuestoId === null) throw new WriteDefinitivelyFailedError("sin_presupuesto_propio");
-      const amountMicros = Math.round(Number(despues.presupuestoDiarioEur) * 1_000_000);
+      const amountMicros = Math.round(Number(despues.presupuestoDiario) * 1_000_000);
       if (!Number.isFinite(amountMicros) || amountMicros <= 0) throw new WriteDefinitivelyFailedError("presupuesto_no_valido");
       const operacion = { update: { resourceName: `customers/${contexto.customerId}/campaignBudgets/${campana.presupuestoId}`, amountMicros }, updateMask: "amount_micros" };
       const url = urlMutate(contexto.customerId, "campaignBudgets");
@@ -153,8 +154,8 @@ export function accionesGoogleAds(deps: GoogleAdsWriteDeps): RegistroEscrituras 
     },
     async verificar({ workspaceId, siteId, target, despues }) {
       const { campana } = await leerCampana(deps, workspaceId, siteId, target);
-      const observado = { presupuestoDiarioEur: campana.presupuestoMicros === null ? null : microsAEuros(campana.presupuestoMicros), campana: campana.nombre };
-      return { coincide: observado.presupuestoDiarioEur === despues.presupuestoDiarioEur, observado };
+      const observado = { presupuestoDiario: campana.presupuestoMicros === null ? null : microsAEuros(campana.presupuestoMicros), campana: campana.nombre };
+      return { coincide: observado.presupuestoDiario === despues.presupuestoDiario, observado };
     },
   };
 

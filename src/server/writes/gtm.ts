@@ -1,5 +1,6 @@
 import { createGuardedRequester, type ConnectorTransport } from "../connectors/connector";
 import { withReadAllowlist } from "../connectors/read-endpoints";
+import { clasificarErrorEscritura } from "../connectors/ads/ads-write-requester";
 import { withWriteAllowlist } from "../connectors/write-endpoints";
 import { WriteDefinitivelyFailedError } from "./service";
 import type { RegistroEscrituras, WriteActionDefinition } from "./service";
@@ -78,7 +79,11 @@ export function accionesGtm(deps: GtmWriteDeps): RegistroEscrituras {
         module: "analiticas",
         getAuthorization: () => autorizacion,
       });
-      await escribir({ workspaceId, siteId }, { url: `${GTM_BASE}/${contexto.contenedor}/versions/${encodeURIComponent(target)}:publish`, method: "POST", body: "{}", writePermit: permit });
+      const respuesta = await escribir({ workspaceId, siteId }, { url: `${GTM_BASE}/${contexto.contenedor}/versions/${encodeURIComponent(target)}:publish`, method: "POST", body: "{}", writePermit: permit });
+      // Un 4xx es rechazo definitivo (no se publicó nada); un 5xx deja la duda y el servicio lo marca `dudosa`.
+      const rechazo = clasificarErrorEscritura(respuesta.status);
+      if (rechazo) throw new WriteDefinitivelyFailedError(`gtm_${rechazo.code}`);
+      if (respuesta.status < 200 || respuesta.status >= 300) throw new Error(`respuesta_${respuesta.status}`);
     },
     async verificar({ workspaceId, siteId, despues }) {
       const contexto = await deps.contexto(workspaceId, siteId);

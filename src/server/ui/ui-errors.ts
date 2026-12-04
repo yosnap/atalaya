@@ -18,6 +18,8 @@ import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "
 import { ConnectionNotFoundError, ProviderAccountNotFoundError, ReportNotFoundError } from "../db/errors";
 import { AlertItemNotFoundError, ArchivedGoalRuleError, BuiltinRuleError, CampaignRuleError } from "../db/repositories/alerts";
 import { fieldsFromZod } from "../http/api-error";
+import { AccountChangedError, PendingActionNotFoundError, SnapshotChangedError } from "../db/repositories/writes";
+import { TooManyPreviewsError, WriteDefinitivelyFailedError } from "../writes/service";
 import type { ErrorUi } from "../../shared/ui-contract";
 
 /** Falta una sesión válida o el usuario no pertenece a ningún espacio. */
@@ -283,6 +285,51 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
     return {
       nivel: "warn",
       error: { code: "no_encontrada", message: "Ese elemento ya no existe o ya estaba revocado. Recarga la lista para ver el estado actual." },
+    };
+  }
+  if (error instanceof SnapshotChangedError) {
+    return {
+      nivel: "warn",
+      error: {
+        code: "cambio_estado_cambiado",
+        message: "La plataforma ha cambiado desde que se previsualizó: el cambio se cerró sin aplicarse. Vuelve a previsualizarlo para ver el estado actual.",
+      },
+    };
+  }
+  if (error instanceof AccountChangedError) {
+    return {
+      nivel: "warn",
+      error: {
+        code: "cambio_cuenta_cambiada",
+        message: "La cuenta de la plataforma ya no es la de la previsualización: el cambio se cerró sin aplicarse. Vuelve a previsualizarlo.",
+      },
+    };
+  }
+  if (error instanceof PendingActionNotFoundError) {
+    return {
+      nivel: "warn",
+      error: {
+        code: "cambio_cerrado",
+        message: "Ese cambio ya se aplicó, caducó o fue cerrado. Recarga la lista para ver los cambios pendientes actuales.",
+      },
+    };
+  }
+  if (error instanceof TooManyPreviewsError) {
+    return {
+      nivel: "warn",
+      error: {
+        code: "cambio_limite",
+        message: `Como máximo ${error.limite} previsualizaciones por minuto en este espacio. Espera un momento y vuelve a intentarlo.`,
+      },
+    };
+  }
+  if (error instanceof WriteDefinitivelyFailedError) {
+    return {
+      nivel: "warn",
+      error: {
+        code: "cambio_rechazado",
+        message: `La plataforma rechazó el cambio (${error.code}) y no se aplicó nada. Revisa la conexión y la cuenta en Integraciones.`,
+      },
     };
   }
   return {

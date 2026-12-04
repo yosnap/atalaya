@@ -9,7 +9,7 @@ const scope = { workspaceId: "espacio-1", siteId: "sitio-1" };
 const permit = issueWritePermit({ workspaceId: "espacio-1", actionId: "accion-1", platform: "gtm" });
 const BASE = "https://tagmanager.googleapis.com/tagmanager/v2/accounts/1/containers/2";
 
-function transporte(inicial: { viva: string; versiones: Record<string, { name: string; tags?: number; triggers?: number }> }) {
+function transporte(inicial: { viva: string; versiones: Record<string, { name: string; tags?: number; triggers?: number }> }, publicacion: { status?: number } = {}) {
   const estado = { viva: inicial.viva };
   const escrituras: ConnectorRequest[] = [];
   const fn: ConnectorTransport = async (peticion) => {
@@ -21,6 +21,7 @@ function transporte(inicial: { viva: string; versiones: Record<string, { name: s
       return { status: 200, headers: {}, body: JSON.stringify({ containerVersionId: id, name: version.name, tag: Array.from({ length: version.tags ?? 0 }, () => ({})), trigger: Array.from({ length: version.triggers ?? 0 }, () => ({})) }) };
     }
     escrituras.push(peticion);
+    if (publicacion.status !== undefined) return { status: publicacion.status, headers: {}, body: JSON.stringify({ error: { code: publicacion.status } }) };
     estado.viva = decodeURIComponent(peticion.url.split("/versions/")[1]!.replace(":publish", ""));
     return { status: 200, headers: {}, body: JSON.stringify({ containerVersion: { containerVersionId: estado.viva } }) };
   };
@@ -60,6 +61,22 @@ describe("publicar una versión de GTM", () => {
     const t = transporte({ viva: "5", versiones: {} });
     await expect(acciones(t)["gtm:publicar_version"]!.previsualizar({ ...scope, target: "9", cambio: {} })).rejects.toBeInstanceOf(WriteDefinitivelyFailedError);
     expect(t.escrituras).toHaveLength(0);
+  });
+
+  it("un rechazo 4xx de GTM es definitivo: no se publica y no queda en duda", async () => {
+    const t = transporte({ viva: "5", versiones: { "7": { name: "Campaña verano" } } }, { status: 403 });
+    await expect(
+      acciones(t)["gtm:publicar_version"]!.escribir({ ...scope, target: "7", antes: {}, despues: { version: "7" }, permit }),
+    ).rejects.toMatchObject({ name: "WriteDefinitivelyFailedError", code: "gtm_permiso" });
+    expect(t.escrituras).toHaveLength(1);
+    expect(t.estado.viva).toBe("5");
+  });
+
+  it("un 5xx deja la duda: no es rechazo definitivo", async () => {
+    const t = transporte({ viva: "5", versiones: { "7": { name: "Campaña verano" } } }, { status: 503 });
+    await expect(
+      acciones(t)["gtm:publicar_version"]!.escribir({ ...scope, target: "7", antes: {}, despues: { version: "7" }, permit }),
+    ).rejects.toThrowError(/respuesta_503/);
   });
 
   it("con el módulo de analíticas apagado no se publica ni se previsualiza", async () => {

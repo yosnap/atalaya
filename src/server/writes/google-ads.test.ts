@@ -85,25 +85,25 @@ describe("acciones de Google Ads", () => {
   it("el presupuesto propio se puede cambiar", async () => {
     const t = transporte();
     const accion = acciones(t)["google_ads:presupuesto"]!;
-    const estado = await accion.previsualizar({ ...scope, target: "555", cambio: { presupuestoDiarioEur: 20.5 } });
-    expect(estado.antes).toMatchObject({ presupuestoDiarioEur: 12.4 });
-    expect(estado.despues).toMatchObject({ presupuestoDiarioEur: 20.5 });
+    const estado = await accion.previsualizar({ ...scope, target: "555", cambio: { presupuestoDiario: 20.5 } });
+    expect(estado.antes).toMatchObject({ presupuestoDiario: 12.4 });
+    expect(estado.despues).toMatchObject({ presupuestoDiario: 20.5 });
     await accion.escribir({ ...scope, target: "555", antes: estado.antes, despues: estado.despues, permit });
     const { coincide, observado } = await accion.verificar({ ...scope, target: "555", despues: estado.despues });
     expect(coincide).toBe(true);
-    expect(observado.presupuestoDiarioEur).toBe(20.5);
+    expect(observado.presupuestoDiario).toBe(20.5);
   });
 
   it("un presupuesto compartido se rechaza: cambiarlo alteraría otras campañas", async () => {
     const t = transporte(campana("ENABLED", { id: "77", amountMicros: 12_400_000, explicitlyShared: true }));
-    await expect(acciones(t)["google_ads:presupuesto"]!.previsualizar({ ...scope, target: "555", cambio: { presupuestoDiarioEur: 20 } })).rejects.toMatchObject({ code: "presupuesto_compartido" });
+    await expect(acciones(t)["google_ads:presupuesto"]!.previsualizar({ ...scope, target: "555", cambio: { presupuestoDiario: 20 } })).rejects.toMatchObject({ code: "presupuesto_compartido" });
     expect(t.escrituras).toHaveLength(0);
   });
 
   it("un presupuesto de cero o negativo no se acepta", async () => {
     const t = transporte();
     for (const valor of [0, -5, Number.NaN]) {
-      await expect(acciones(t)["google_ads:presupuesto"]!.previsualizar({ ...scope, target: "555", cambio: { presupuestoDiarioEur: valor } })).rejects.toBeInstanceOf(WriteDefinitivelyFailedError);
+      await expect(acciones(t)["google_ads:presupuesto"]!.previsualizar({ ...scope, target: "555", cambio: { presupuestoDiario: valor } })).rejects.toBeInstanceOf(WriteDefinitivelyFailedError);
     }
   });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { META_GRAPH_API_VERSION, META_GRAPH_HOST } from "../connectors/ads/constants";
 import type { ConnectorRequest, ConnectorTransport } from "../connectors/connector";
 import { issueWritePermit } from "../connectors/write-permit";
-import { accionesMeta, centimosAUnidades, type ContextoMeta } from "./meta";
+import { accionesMeta, microsAUnidades, type ContextoMeta } from "./meta";
 import { WriteDefinitivelyFailedError } from "./service";
 
 const CONTEXTO: ContextoMeta = { adAccountId: "00000000-0000-4000-8000-0000000000aa", providerAccountId: "00000000-0000-4000-8000-0000000000bb", connectionId: "00000000-0000-4000-8000-0000000000cc" };
@@ -30,7 +30,7 @@ function transporte(inicial: Record<string, unknown>) {
 }
 
 const acciones = (t: ReturnType<typeof transporte>) => accionesMeta({ contexto: async () => CONTEXTO, credenciales: async () => ({ platform: "meta_ads", accessToken: "t" }), transport: t.fn, isActive: () => true });
-const CAMPANA = { id: "1234567890", name: "Prospección", status: "ACTIVE", effective_status: "ACTIVE", daily_budget: "1500" };
+const CAMPANA = { id: "1234567890", name: "Prospección", status: "ACTIVE", effective_status: "ACTIVE", daily_budget: "15000000" };
 
 describe("acciones de Meta", () => {
   it("previsualizar lee estado y presupuesto sin escribir", async () => {
@@ -61,13 +61,13 @@ describe("acciones de Meta", () => {
     expect(coincide).toBe(false);
   });
 
-  it("el presupuesto de la campaña se cambia en céntimos", async () => {
+  it("el presupuesto de la campaña se cambia en micro-unidades de la moneda", async () => {
     const t = transporte(CAMPANA);
     const accion = acciones(t)["meta:presupuesto"]!;
     const estado = await accion.previsualizar({ ...scope, target: "1234567890", cambio: { presupuestoDiario: 20 } });
     expect(estado.antes).toMatchObject({ presupuestoDiario: 15 });
     await accion.escribir({ ...scope, target: "1234567890", antes: estado.antes, despues: estado.despues, permit });
-    expect(JSON.parse(t.escrituras[0]!.body ?? "{}")).toEqual({ daily_budget: 2000 });
+    expect(JSON.parse(t.escrituras[0]!.body ?? "{}")).toEqual({ daily_budget: 20000000 });
   });
 
   it("con el presupuesto en el conjunto de anuncios se rechaza, con su motivo", async () => {
@@ -88,8 +88,9 @@ describe("acciones de Meta", () => {
     await expect(acciones(t)["meta:pausar"]!.previsualizar({ ...scope, target: "1234567890", cambio: {} })).rejects.toMatchObject({ code: "campana_no_encontrada" });
   });
 
-  it("convierte céntimos a unidades", () => {
-    expect(centimosAUnidades(1500)).toBe(15);
-    expect(centimosAUnidades(1)).toBe(0.01);
+  it("convierte micro-unidades a unidades de la moneda", () => {
+    expect(microsAUnidades(15000000)).toBe(15);
+    expect(microsAUnidades(1)).toBeCloseTo(0.000001, 10);
+    expect(microsAUnidades(5000000)).toBe(5);
   });
 });

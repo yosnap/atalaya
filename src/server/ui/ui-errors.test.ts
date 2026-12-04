@@ -8,6 +8,8 @@ import { ModuleDisabledError } from "../connectors/connector";
 import { AuthExpiredError } from "../connectors/source-reader";
 import { GoogleResourceError } from "../sources/google/resources";
 import { SesionCaducadaError, mapUiError } from "./ui-errors";
+import { AccountChangedError, PendingActionNotFoundError, SnapshotChangedError } from "../db/repositories/writes";
+import { TooManyPreviewsError, WriteDefinitivelyFailedError } from "../writes/service";
 
 describe("mapeo de errores de la interfaz", () => {
   it("sesión caducada", () => {
@@ -62,6 +64,37 @@ describe("mapeo de errores de la interfaz", () => {
     expect(error.code).toBe("interno");
     expect(nivel).toBe("error");
     expect(error.message).not.toContain("postgres");
+  });
+});
+
+describe("errores de escrituras con confirmación", () => {
+  it("el estado cambió entre preview y apply: dice que se volvió a previsualizar", () => {
+    const { error, nivel } = mapUiError(new SnapshotChangedError());
+    expect(error.code).toBe("cambio_estado_cambiado");
+    expect(error.message).toMatch(/previsualizar/i);
+    expect(nivel).toBe("warn");
+  });
+
+  it("la cuenta cambió entre preview y apply", () => {
+    expect(mapUiError(new AccountChangedError()).error.code).toBe("cambio_cuenta_cambiada");
+  });
+
+  it("un cambio ya cerrado no invita a reintentar", () => {
+    const { error } = mapUiError(new PendingActionNotFoundError());
+    expect(error.code).toBe("cambio_cerrado");
+    expect(error.message).not.toMatch(/inténtalo/i);
+  });
+
+  it("el límite de previews dice el tope", () => {
+    const { error } = mapUiError(new TooManyPreviewsError(10));
+    expect(error.code).toBe("cambio_limite");
+    expect(error.message).toContain("10");
+  });
+
+  it("un rechazo definitivo de la plataforma lleva su código", () => {
+    const { error } = mapUiError(new WriteDefinitivelyFailedError("gtm_permiso"));
+    expect(error.code).toBe("cambio_rechazado");
+    expect(error.message).toContain("gtm_permiso");
   });
 });
 
