@@ -6,8 +6,8 @@
 |---|---|
 | Versión | **0.10.0** |
 | Rama | `feat/0.10.0-panel-seo-accionable` (se crea desde `develop` al empezar; los commits del plan se traen por cherry-pick) |
-| Estado | ⚪ Pendiente: D5 y D7 confirmadas; D6 y D8 con la dirección dada por Paulo el 05/12 y sintetizadas (pendiente de confirmación final); al confirmar se abre rama |
-| Inicio | — |
+| Estado | 🟡 En curso: implementando (tramo 1) |
+| Inicio | 05/12/2026 |
 | Fin | — |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261205-1330-red-team-plan-fase-10.md) (05/12/2026: Alto 2, Medio 6, Bajo 8; correcciones aplicadas) |
@@ -273,6 +273,7 @@ Ninguno: no hay gasto de DataForSEO ni de IA. El plan de acción se genera con l
 - 05/12/2026: red team del plan (informe `261205-1330`): aprobado con correcciones obligatorias; las
   correcciones R1–R16 se aplican a este plan.
 - 05/12/2026: Paulo confirma **D5** (crear tokens semánticos) y **D7** (coma crea chip con × para
-  quitar). Para **D6** y **D8** da la dirección de **agrupar los problemas por comprobación con recuento
-  y despliegue** (como Screepy) y **resumir el plan de acción por grupo**; se sintetiza en D6/D8 de este
-  documento, pendiente de su confirmación final.
+  quitar), y da la dirección de **agrupar los problemas por comprobación** (D6) y **resumir el plan de
+  acción por grupo** (D8), sintetizadas en este documento.
+- 05/12/2026: Paulo confirma la síntesis de D6 y D8 («ok»). Se abre la rama
+  `feat/0.10.0-panel-seo-accionable` y arranca el tramo 1.
