@@ -150,6 +150,9 @@ export const seoAudit = pgTable(
     costUsd: numeric("cost_usd", { precision: 12, scale: 6 }).notNull().default("0"),
     requestedBy: text("requested_by").references(() => user.id, { onDelete: "set null" }),
     requestedAt: fecha("requested_at").defaultNow().notNull(),
+    /** Momento en que el rastreo se lanzó de verdad (task_post). La TTL del rastreo se cuenta desde aquí y no
+     *  desde `requestedAt`: una auditoría encolada con el trabajador parado no nace muerta. Null hasta lanzar. */
+    crawlingSince: fecha("crawling_since"),
     finishedAt: fecha("finished_at"),
     errorCode: text("error_code"),
   },
