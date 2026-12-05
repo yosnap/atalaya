@@ -61,6 +61,15 @@ export const PERMISOS_WEB: MapaDePermisos = {
   seo_audit: ["SELECT", "INSERT"],
   seo_issue: ["SELECT", "UPDATE"],
   seo_cost_ledger: ["SELECT"],
+  // Fase 7: la web gestiona investigación (con poda al insertar: DELETE solo para podar el histórico de 500 filas),
+  // competidores y preguntas de GEO; los rankings, tareas y menciones los escribe el trabajador.
+  // Competidores y preguntas se desactivan, nunca se borran: sin DELETE.
+  seo_keyword_research: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  seo_competitor: ["SELECT", "INSERT", "UPDATE"],
+  seo_competitor_ranking: ["SELECT"],
+  seo_llm_question: ["SELECT", "INSERT", "UPDATE"],
+  seo_llm_task: ["SELECT"],
+  seo_llm_mention: ["SELECT"],
   // Asesor con IA: la web gestiona sus conversaciones y planes, y apunta cada llamada antes de hacerla.
   // DELETE solo en la conversación que el propio usuario borra (mensajes y planes caen en cascada).
   seo_advisor_thread: ["SELECT", "INSERT", "UPDATE", "DELETE"],
@@ -124,6 +133,13 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   seo_audit: ["SELECT", "INSERT", "UPDATE"],
   seo_issue: ["SELECT", "INSERT", "UPDATE"],
   seo_cost_ledger: ["SELECT", "INSERT", "UPDATE"],
+  // Fase 7: el trabajador lee competidores y preguntas confirmadas, y escribe rankings, tareas y menciones.
+  // DELETE en rankings: reemplazo transaccional del conjunto semanal releído (excepción como `metric_daily`).
+  seo_competitor: ["SELECT"],
+  seo_competitor_ranking: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  seo_llm_question: ["SELECT"],
+  seo_llm_task: ["SELECT", "INSERT", "UPDATE"],
+  seo_llm_mention: ["SELECT", "INSERT", "UPDATE"],
   ad_account: ["SELECT", "UPDATE"],
   ad_campaign: ["SELECT", "INSERT", "UPDATE"],
   fx_rate_daily: ["SELECT", "INSERT"],

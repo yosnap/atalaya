@@ -154,7 +154,7 @@ describe("ajustes, solicitudes y trabajos de sincronización", () => {
     expect(await espacio.settings.setSyncHourMadrid("06:00")).toMatchObject({ syncHourMadrid: "06:00" });
     expect(await espacio.settings.get()).toMatchObject({ syncHourMadrid: "06:00" });
     await expect(espacio.settings.setSyncHourMadrid("25:00")).rejects.toThrow(/HH:MM/);
-    expect(await espacio.settings.get()).toMatchObject({ seoMonthlyBudgetUsd: 15, dataforseoBalanceUsd: null });
+    expect(await espacio.settings.get()).toMatchObject({ seoMonthlyBudgetUsd: 40, dataforseoBalanceUsd: null });
     expect((await espacio.settings.setSeoMonthlyBudgetUsd(0)).seoMonthlyBudgetUsd).toBe(0);
     expect((await espacio.settings.setSeoMonthlyBudgetUsd(25.5)).seoMonthlyBudgetUsd).toBe(25.5);
     await expect(espacio.settings.setSeoMonthlyBudgetUsd(-1)).rejects.toThrow();
