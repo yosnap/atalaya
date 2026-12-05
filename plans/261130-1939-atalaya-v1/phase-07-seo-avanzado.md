@@ -6,12 +6,12 @@
 |---|---|
 | Versión | **0.9.0** (D-a) |
 | Rama | `feat/0.9.0-seo-avanzado` |
-| Estado | ✅ Plan validado con red team y corregido (04/12/2026); decisiones R1, R2, R3 y R6 aprobadas por Paulo el mismo día |
+| Estado | 🟡 En curso: tramos 0 y 1 cerrados; fixers surgidos al conectar la cuenta aplicados; pendiente tramo 2 (fuentes) y verificación real |
 | Inicio | 04/12/2026 |
 | Fin | — |
-| Commits | — |
-| Informes | [Red team del plan](../reports/261204-2015-red-team-plan-fase-7.md) |
-| Pendiente | Prerrequisito externo P1 (cuenta de DataForSEO con saldo) para la verificación con datos reales |
+| Commits | `2dd69e8` (tramo 0), `7839a44` (tramo 1: esquema y migración 0023), `b34bf01` (docs tramo 1), `3797466` (fix: el login de la API no es un correo), `25f8386` (fix: límite de user_data 256 KB), `f7f79f4` (fix: TTL del rastreo y códigos de zona horaria) |
+| Informes | [Red team del plan](../reports/261204-2015-red-team-plan-fase-7.md) · [Tramo 0: precios e inventario](../reports/261204-2100-tramo0-precios-fase-7.md) |
+| Pendiente | **P1 en curso**: cuenta de DataForSEO conectada el 05/12/2026 (el login de la API no era un correo, fix `3797466`); saldo recargándose por Paulo. Pendientes: tramo 2 (fuentes `labs.ts` y `llm-tracking.ts`), tramos 3–7 y la pasada de verificación real (D-h) con saldo. **Migraciones**: la fase 10 sale de `develop` y ocupará el número `0023`; si se integra antes, al cerrar esta fase sus migraciones `0023`/`0024` se renumerarán a `0024`/`0025` (ficheros, `_journal.json` y snapshots, cadena intacta), **se reconciliará `drizzle.__drizzle_migrations` en las bases que ya las aplicaron** (o se recrea la base de desarrollo, descartable) y se verificará en base limpia y existente. La rama rebasada sobre la 10 integrada pasa typecheck y lint. Fase en pausa el 05/12/2026: la fase 10 («Panel SEO accionable», 0.10.0) se implementa primero por prioridad de Paulo. |
 
 ## Contexto
 
@@ -30,13 +30,19 @@ La base ya existe y esta fase la reutiliza entera:
 - Módulo `seo` con su interruptor: apagado, los trabajos se descartan sin ninguna petición.
 - API REST con lecturas y escrituras por alcance, herramientas MCP de lectura SEO y pantalla SEO por pestañas.
 
-Sondeo hecho el 04/12/2026 contra la API real (sin credenciales; el 401 confirma que el endpoint existe, no su
-esquema): `llm_tracking/task_post|tasks_ready|task_get`, `dataforseo_labs/google/keyword_suggestions|
-keywords_for_keywords|keyword_overview|competitors_domain|ranked_keywords|related_searches` y
-`keywords_data/google_ads/search_volume|keywords_for_keywords` existen todos. **Los esquemas de respuesta y los
-precios no se han podido verificar**: en la base de datos de desarrollo no hay cuenta de DataForSEO (P1 de la fase
-2 sigue abierta). La implementación va contra la documentación oficial y la verificación real queda pendiente,
-igual que en las fases 2 y 3.
+**Sondeo corregido (04/12/2026)**: el sondeo inicial contra `api.dataforseo.com` devolvió 401 en todos los endpoints,
+**incluido uno inventado** (`/v3/xyzzy_no_existe/task_post`): la barrera de autenticación responde antes del enrutado,
+así que el 401 **no** confirma la existencia de un endpoint (afirmación corregida; era falsa). Lo que sí confirma la
+existencia de los endpoints es la documentación oficial (`docs.dataforseo.com`) y las páginas de precios oficiales
+(`dataforseo.com/pricing/*`). **Corrección importante**: la familia de GEO es **`ai_optimization`**
+(`llm_responses` por modelo: `chat_gpt`, `claude`, `gemini`, `perplexity`; más `llm_mentions` y `llm_scraper`),
+**no `llm_tracking`**, que no aparece en la documentación. Inventario completo y precios verificados en
+`plans/reports/261204-2100-tramo0-precios-fase-7.md`: Labs $0,012/tarea + $0,00012/ítem; Keywords Data $0,06/tarea
+estándar ($0,09 live, hasta 1.000 palabras por tarea); LLM Responses $0,0002/tarea + $0,01 de prepago (la tarifa del
+LLM va aparte y se devuelve lo que sobre del prepago). **Los esquemas de respuesta siguen sin verificar** (P1): la
+documentación se renderiza en el cliente y sin cuenta no se pueden ejercitar los endpoints; se implementan laxos
+(`z.looseObject`) y se ajustan en la primera pasada real (D-h). La implementación va contra la documentación oficial
+y la verificación real queda pendiente, igual que en las fases 2 y 3.
 
 El red team del plan (informe enlazado arriba) hizo las cuentas de coste: con las 100 palabras al tope, las
 posiciones ya reservan 14,40–14,88 USD/mes del presupuesto por defecto de 15 USD (96–99 %), de modo que las tres
@@ -81,21 +87,25 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
 
 - Por web, hasta 20 preguntas (`seo_llm_question`), sembradas desde las palabras seguidas (D-f) o escritas a mano,
   con flag `confirmada`: la siembra nace sin confirmar y el usuario la revisa antes del primer envío.
-- Trabajo semanal fijo con **tope duro de 3 modelos por web** (D-e), elegidos de los disponibles en la cuenta; si
-  la cuenta expone más, se toman los 3 primeros y se documenta. Cada pregunta se envía a esos modelos
-  (`llm_tracking`), que es asíncrono (task_post → tasks_ready → task_get): la tarea guarda el identificador del
-  proveedor, su estado y su coste, y un **trabajo de sondeo** (como las auditorías de la fase 2) la recoge y la
-  concilia por referencia (`settleByReference`). Si tras los intentos previstos la tarea no termina en la semana,
-  se libera la reserva y se registra el salto.
+- Trabajo semanal fijo con **tope duro de 3 familias de modelo por web** (D-e), elegidas de las cuatro disponibles
+  en la API (`chat_gpt`, `claude`, `gemini`, `perplexity`); si la cuenta expone más, se toman las 3 primeras y se
+  documenta. Cada pregunta se envía a esas familias (`ai_optimization/*/llm_responses`), que es asíncrono
+  (task_post → tasks_ready → task_get): la tarea guarda el identificador del proveedor, su estado y su coste, y un
+  **trabajo de sondeo** (como las auditorías de la fase 2) la recoge y la concilia por referencia
+  (`settleByReference`). Si tras los intentos previstos la tarea no termina en la semana, se libera la reserva y se
+  registra el salto.
 - Se detecta si la marca/web aparece mencionada o citada (`seo_llm_mention`: pregunta, modelo, fecha, mencionada,
   citada, posición de la mención; único por (pregunta, modelo, semana) para que un reintento no duplique).
 - Reserva por `(web, pregunta, modelo, semana ISO)` con importe estimado por consulta × margen
   (`llm:{preguntaId}:{modelo}:{semanaISO}`).
 - Vista: tasa de mención por pregunta y modelo, y su evolución semanal; los estados de la gestión de preguntas
   (pendientes de confirmar / activas) son vistas con URL propia (regla 2.14).
-- Coste: por consulta y modelo, con reserva de presupuesto. **Riesgo**: el seguimiento de LLM puede requerir un
-  producto o contrato aparte dentro de DataForSEO; se confirma en la verificación real (P1). Si no está disponible
-  en la cuenta, la sección sale con «sin configurar» y el trabajo no llama a nada.
+- Coste: por consulta y modelo, con reserva de presupuesto. **Verificado en el tramo 0** (precios oficiales del
+  04/12/2026): LLM Responses cobra $0,0002 por tarea en cola estándar más un prepago de $0,01 que cubre la tarifa
+  del LLM (si la tarifa es menor, se devuelve la diferencia; si la tarea no termina en 72 h, se devuelve el prepago).
+  El riesgo de «producto aparte» se reduce: la familia `ai_optimization` está en la API normal, sin mención de
+  contrato; la confirmación definitiva queda para la verificación real (P1). Si algo no estuviera disponible en la
+  cuenta, la sección sale con «sin configurar» y el trabajo no llama a nada.
 
 ### Fuera de alcance
 
@@ -122,8 +132,8 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
   (cron fijo, zona `Europe/Madrid`, como la lectura diaria), singleton por (web, semana) para que dos espacios o
   dos pasadas no dupliquen. Configurable por web más adelante si hace falta.
 - **D-e. Topes duros**: 5 competidores por web; investigación guardada con máximo de 500 filas por web (se podan
-  las más antiguas al insertar, en lotes de 200); 100 palabras por competidor en `ranked_keywords`; **3 modelos de
-  LLM por web** (R3).
+  las más antiguas al insertar, en lotes de 200); 100 palabras por competidor en `ranked_keywords`; **3 familias de
+  modelo de LLM por web** de las cuatro disponibles (`chat_gpt`, `claude`, `gemini`, `perplexity`) (R3).
 - **D-f. Preguntas de GEO**: máximo 20 por web. Al sembrar, cada pregunta se genera a partir de una palabra seguida
   (p. ej. «mejores [palabra] en España») y **el usuario las revisa y confirma antes del primer envío**; después
   puede editarlas libremente.
@@ -139,34 +149,40 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
   primera pasada real de las tres funciones con el coste real confirmado en `seo_cost_ledger` capturado como
   evidencia**, antes del tag de 0.9.0 o inmediatamente después con issue abierta (R12).
 - **D-i. Presupuesto por defecto de SEO a 40 USD/mes** (R2, aprobado el 04/12/2026). Con 15 USD, las posiciones al
-  tope ya comprometen el 96–99 % y las funciones nuevas nacen muertas por presupuesto; 40 cubren el caso completo
-  con margen (14,9 de posiciones + ~5 de competidores + ~13 de GEO en el peor caso plausible). Sigue siendo
-  editable por espacio. La pestaña SEO muestra el compromiso del mes (lo que ya calcula `monthSummary` del
-  presupuesto) para que se vea por qué algo se salta. Si la cuenta del tramo 0 demuestra que 40 no alcanza, se
-  vuelve a decidir con números delante; lo que no es opción es dejar el defecto abierto a modelos de GEO.
+  tope ya comprometen el 96–99 % y las funciones nuevas nacen muertas por presupuesto; con los precios verificados
+  del tramo 0, el caso completo (posiciones al tope + investigación + competidores + GEO al tope) reserva ≈ 20–27
+  USD/mes (peor caso plausible del red team: ≈ 33), así que 40 USD alcanzan con holgura. Sigue siendo editable por
+  espacio. La pestaña SEO muestra el compromiso del mes (lo que ya calcula `monthSummary` del presupuesto) para que
+  se vea por qué algo se salta. Webs existentes heredadas del defecto de 15 conservan su valor; se documenta en el
+  changelog.
 
 ## Tramos
 
-0. **Precios, esquemas y cuenta de coste contra la documentación oficial**: tabla de precios (Labs por resultado,
-   keywords_data por consulta, llm_tracking por consulta y modelo) con su fecha y fuente; esquemas Zod de las
-   respuestas de los seis endpoints usados; **cuenta mensual por función con los topes de D-e y la respuesta
-   explícita a «¿40 USD alcanzan?»**; y confirmación (o descarte, R6) del endpoint y el precio del tráfico
-   estimado de competidores. Sin cuenta real, esto es documentación, no comprobación: se marca. **Condición para
-   no partir la fase**: si los números muestran que GEO no encaja en ningún presupuesto razonable, 0.9.0 sale con
-   investigación + competidores y GEO pasa a 0.9.1 con su propia cuenta real.
-1. **Esquemas de datos y migración**: `seo_keyword_research`, `seo_competitor`, `seo_competitor_ranking`,
-   `seo_llm_question` (con `confirmada`), `seo_llm_mention` y el estado de tarea de GEO (identificador del
-   proveedor, estado, coste). Restricciones: FK compuesta `(site_id, workspace_id)` en las cinco tablas (convención
-   del fichero); único `(site_id, dominio normalizado sin www.)` en competidores; único
-   `(pregunta, modelo, semana)` en menciones; checks de longitud en pregunta y texto de respuesta. Nuevos
-   `SeoCostKind` (`investigacion`, `competidores`, `llm`) y sus precios: el `satisfies` de `estimateUsd` pasa a un
-   tipo que **exija** una función por `SeoCostKind`, para que añadir un kind sin precio sea error de compilación
-   (R10); la migración regenera el check `seo_cost_ledger_kind_ck`. Revisión de permisos de los roles (regla 2.10);
-   migración generada con `drizzle-kit generate` y aplicada en local con copia previa.
-2. **Fuentes DataForSEO**: `labs.ts` (sugerencias, overview, competidores, ranked) y `llm-tracking.ts`
-   (task_post → tasks_ready → task_get) con el peticionario vigilado, entradas en la lista de lectura, reservas con
-   las referencias deterministas de D-g y clasificación de errores; trabajo de sondeo de GEO con
-   `settleByReference`/`releaseByReference` como las auditorías; pruebas unitarias con fixtures.
+0. **Precios, esquemas y cuenta de coste contra la documentación oficial** — ✅ **Hecho el 04/12/2026**, informe
+   en `plans/reports/261204-2100-tramo0-precios-fase-7.md`: precios verificados en fuentes oficiales con fecha;
+   inventario de endpoints corregido (GEO es `ai_optimization`, no `llm_tracking`); cuenta mensual por función con
+   los topes de D-e: **40 USD alcanzan** (≈ 20–27 USD el caso completo; ≈ 33 en el peor caso plausible del red
+   team), así que **GEO no se parte** y la condición de no partir la fase queda cumplida; tráfico estimado de
+   competidores fuera (R6) con endpoints y precio documentados para el futuro. Los esquemas de respuesta siguen
+   pendientes de verificación real (P1) y se implementan laxos.
+1. **Esquemas de datos y migración** — ✅ **Hecho el 05/12/2026** (`7839a44`): seis tablas nuevas
+   (`seo_keyword_research`, `seo_competitor`, `seo_competitor_ranking`, `seo_llm_question`, `seo_llm_task` con el
+   estado de tarea del proveedor y `seo_llm_mention`), FK compuesta `(site_id, workspace_id)` en todas, únicos por
+   (web, dominio), (pregunta, familia, semana) y (competidor, semana, posición); `seo_site_setting.llm_providers`
+   con CHECK de array (contención jsonb `<@`, tope 3; Postgres no admite subconsultas en CHECK); tres clases nuevas
+   en `seo_cost_ledger` con su CHECK regenerado; presupuesto por defecto 15 → 40 USD solo para filas nuevas;
+   `estimateUsd` con `satisfies` que exige función por `SeoCostKind` (R10); permisos mínimos de web y trabajador
+   (trabajador con DELETE en rankings para reemplazo transaccional semanal; web con DELETE solo para podar el
+   histórico de investigación). Migración `0023_low_fixer` aplicada en local con copia previa y verificada;
+   suite completa en verde (165 ficheros, 1412 pruebas).
+   **Gotcha operativo aprendido**: `db:migrate` ejecuta el bundle construido (`.output/scripts/migrate.mjs`) con
+   `.output/drizzle/` copiado en el último `build:scripts`; tras `db:generate` hay que volver a construir
+   (`bun run build:scripts`) o la migración nueva no se ve. Además, no probar SQL de migración a mano con `psql`
+   sin envolverlo en transacción: el autocommit deja la base a medias.
+2. **Fuentes DataForSEO**: `labs.ts` (sugerencias, palabras relacionadas, overview, ranked) y `llm-tracking.ts`
+   (`ai_optimization/*/llm_responses`: task_post → tasks_ready → task_get) con el peticionario vigilado, entradas
+   en la lista de lectura, reservas con las referencias deterministas de D-g y clasificación de errores; trabajo de
+   sondeo de GEO con `settleByReference`/`releaseByReference` como las auditorías; pruebas unitarias con fixtures.
 3. **Investigación de palabras clave**: servidor (funciones de UI, **sin ruta REST de gasto**, D-c), pestaña
    `seo/investigacion` con su URL y filtros/paginación en search params tipados (2.14), histórico en `sync_job`
    (2.7) y promoción a seguimiento con el tope de 100 activas.
@@ -203,10 +219,11 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
 
 ## Riesgos
 
-- **Precios y esquemas sin verificar** (no hay cuenta): las estimaciones pueden salir torcidas. El techo lo pone el
-  presupuesto mensual, así que el peor caso es «no cabe» y no «gasto descontrolado».
-- **LLM tracking puede requerir producto aparte** en DataForSEO: GEO sale «sin configurar» hasta confirmarlo (P1),
-  o pasa a 0.9.1 si la cuenta del tramo 0 demuestra que no encaja.
+- **Precios verificados, esquemas sin verificar** (no hay cuenta): las estimaciones de coste son sólidas (precios
+  oficiales con fecha), pero los esquemas de respuesta pueden cambiar; el techo lo pone el presupuesto mensual, así
+  que el peor caso es «no cabe» y no «gasto descontrolado».
+- **GEO puede requerir algo aparte en la cuenta** (aunque la familia `ai_optimization` está en la API normal): GEO
+  sale «sin configurar» hasta confirmarlo en la verificación real (P1).
 - **Explosión de coste**: Labs factura por resultado; los topes de D-e, la frecuencia semanal y el tope de 3 modelos
   lo acotan, y el presupuesto es el techo duro.
 - **Cambio del presupuesto por defecto a 40 USD**: webs existentes heredadas del defecto de 15 conservan su valor

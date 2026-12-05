@@ -4,15 +4,15 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.3.0 (subida en `package.json`; integración en `develop` pendiente de la verificación con datos reales) |
+| Versión | 0.3.0 (tag `v0.3.0` en `main`; el código está en `develop`) |
 | Rama | `feat/0.3.0-modulo-seo` |
-| Estado | 🟡 En curso: correcciones aplicadas |
+| Estado | ✅ Terminada e integrada (tag `v0.3.0`, 02/12/2026); verificación con datos reales parcial |
 | Inicio | 02/12/2026 |
 | Fin | — |
 | Commits | `316af88` a `f1ecb38` (`git log develop..HEAD`) |
 | Informes | [Tramos 1 a 6](../reports/261202-0415-stack-coder-seo-tramos-1-6.md), [tramos 7 a 13](../reports/261202-1147-GH-0-stack-coder-seo-tramos-7-13.md), [tramos 14 a 18](../reports/261202-1215-GH-0-stack-coder-seo-tramos-14-18.md), [verificación local](../reports/261202-1245-GH-0-stack-coder-seo-verificacion-local.md), [correcciones](../reports/261202-1300-GH-0-stack-coder-seo-correcciones.md) |
 | Revisión de código | [Informe](../reports/261202-1232-GH-0-code-reviewer-seo.md): 12 hallazgos, todos corregidos |
-| Pendiente | Verificación con datos reales, abierta: P1 cuenta de DataForSEO con saldo y P2 clave de Google Cloud. Sin comprobar contra la API real: código de ubicación 2724 (España) y rutas de On-Page. |
+| Pendiente | Verificación con datos reales, abierta parcialmente. **P1 resuelta el 05/12/2026**: cuenta de DataForSEO conectada (saldo en camino). Quedan por comprobar contra la API real: posiciones y auditoría on-page (cuando haya saldo), código de ubicación 2724 (España). **P2 sigue abierta**: clave `GOOGLE_PUBLIC_DATA_API_KEY` para Core Web Vitals. |
 
 ## Alcance
 
@@ -23,7 +23,7 @@ Progreso de la verificación con datos reales (03/12/2026, web `codeia.dev` del 
 - [x] Sitemaps leídos contra la Search Console API real: `https://codeia.dev/sitemap.xml` con 706 URLs enviadas, 0 avisos y 0 errores. El trabajo `seo-search-console` se ejecutó una vez en el trabajador, quedó registrado y el proceso se paró después.
 - [x] Rutas de On-Page confirmadas contra la documentación de la API: `task_post`, `tasks_ready`, `summary/{id}` y `pages` existen (4 de 4).
 - [x] Inspección de URL: sin filas porque no hay problemas abiertos que inspeccionar; ese camino queda sin ejercitar con datos reales.
-- [ ] Posiciones y auditoría on-page: bloqueadas por P1 (cuenta de DataForSEO con saldo). No hay palabras clave seguidas todavía.
+- [ ] Posiciones y auditoría on-page: P1 resuelta el 05/12/2026 (cuenta conectada; saldo en camino por Paulo). Pendiente de comprobar contra la API real.
 - [ ] Core Web Vitals: bloqueado por P2 (`GOOGLE_PUBLIC_DATA_API_KEY`); el trabajador lo avisa al arrancar.
 - [ ] Código de ubicación 2724 (España): no aparece en la documentación pública, solo se confirma con una llamada real a la API.
 

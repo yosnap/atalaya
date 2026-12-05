@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.6.0** (se publica antes que las escrituras, que pasan a 0.7.0) |
 | Rama | `feat/0.6.0-asistente-seo-ia` |
-| Estado | ✅ Terminada y verificada con datos reales (03/12/2026); lista para publicar como 0.6.0 |
+| Estado | ✅ Publicada (tag `v0.6.0`, 03/12/2026) |
 | Inicio | 03/12/2026 |
 | Fin | 03/12/2026 |
 | Commits | `49ac621` (tramo 1), `e291561` (tramo 2), `71dd24f` (tramo 3), `9f356c7` (tramo 4), `HEAD` (tramos 5 y 6) |
 | Informes | [Red team del plan](../reports/261203-0125-red-team-plan-fase-6.md) |
 | Revisión de código | — |
-| Pendiente | Aceptación de las fases 2 y 4. Decisión de alcance del contexto: **A** (solo datos que ya se leen), elegida el 02/12/2026. |
+| Pendiente | Sección del plan dentro del informe (0.7.1, PATCH propio, sigue sin hacer). Limitación conocida: el SDK de Claude informa `input_tokens` como 2 (el tope cuenta llamadas, no tokens, así que no afecta). Las mejoras de interfaz y chat pedidas el 05/12/2026 son la **fase 9 (0.10.0)**. |
 
 ## Alcance
 

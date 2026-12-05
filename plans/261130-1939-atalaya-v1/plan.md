@@ -15,13 +15,15 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 0 | Correcciones: alta solo por comando y scripts de servidor con Node | 0.1.1 | `fix/0.1.1-alta-por-comando-y-scripts-node` | ✅ Terminada e integrada | 0 |
 | 0 | Interfaz mínima y acceso con Google por enlace restringido | 0.1.2 | `feat/0.1.2-interfaz-minima-y-acceso-google` | ✅ Terminada e integrada (01/12/2026) | 0 |
 | 1 | [Analíticas en lectura](phase-01-analiticas-lectura.md) | 0.2.0 | `feat/0.2.0-analiticas-lectura` | ✅ Terminada e integrada (02/12/2026) | 0 |
-| 2 | [SEO](phase-02-seo.md) | 0.3.0 | `feat/0.3.0-modulo-seo` | 🟡 En curso: correcciones aplicadas | 1 |
+| 2 | [SEO](phase-02-seo.md) | 0.3.0 | `feat/0.3.0-modulo-seo` | ✅ Terminada e integrada (tag `v0.3.0`, 02/12/2026); verificación con datos reales parcial: P1 resuelta el 05/12 (cuenta conectada), quedan posiciones/auditoría con saldo y P2 | 1 |
 | 3 | [Campañas en lectura](phase-03-campanas-lectura.md) | 0.4.0 | `feat/0.4.0-campanas-lectura` | ✅ Terminada e integrada (02/12/2026) | 1 |
 | 4 | [Informes](phase-04-informes.md) | 0.5.0 | `feat/0.5.0-informes` | ✅ Terminada e integrada (03/12/2026); 2 criterios de verificación real pendientes de credenciales | 1, 2, 3 |
 | 5 | [Escrituras con confirmación](phase-05-escrituras-confirmacion.md) | 0.7.0 | `feat/0.7.0-escrituras-confirmacion` | 🟡 Integrada en `develop` con las correcciones de la revisión; sin publicar hasta la verificación real (Meta y GTM) | 1, 3 |
-| 6 | [Asistente SEO con IA (chat y plan)](phase-06-asistente-seo-ia.md) | 0.6.0 | `feat/0.6.0-asistente-seo-ia` | ✅ Publicada (tag `v0.6.0`) | 2, 4 |
-| 7 | [SEO avanzado: investigación de palabras clave, competidores y GEO](phase-07-seo-avanzado.md) | 0.9.0 | `feat/0.9.0-seo-avanzado` | ✅ Plan validado con red team y corregido (04/12/2026); pendiente de implementar | 2 |
+| 6 | [Asistente SEO con IA (chat y plan)](phase-06-asistente-seo-ia.md) | 0.6.0 | `feat/0.6.0-asistente-seo-ia` | ✅ Publicada (tag `v0.6.0`, 03/12/2026) | 2, 4 |
+| 7 | [SEO avanzado: investigación de palabras clave, competidores y GEO](phase-07-seo-avanzado.md) | 0.9.0 | `feat/0.9.0-seo-avanzado` | 🟡 En curso: tramos 0 y 1 cerrados; cuenta de DataForSEO conectada el 05/12 (fixers aplicados); pendiente tramo 2 y verificación real con saldo | 2 |
 | 8 | [Informes mejorados: comparativa, objetivos y anotaciones](phase-08-informes-mejorados.md) | 0.8.0 | `feat/0.8.0-informes-mejorados` | ✅ Publicada (tag `v0.8.0`, 04/12/2026); viaja con el código 0.7.0, cuya verificación real sigue pendiente | 4, 5 |
+| 9 | [Asesor IA mejorado: planes legibles y chat potente](phase-09-asesor-ia-mejorado.md) | 0.11.0 | `feat/0.11.0-asesor-ia` | ⚪ Pospuesta tras la fase 10: plan red-teameado (correcciones aplicadas); decisiones D1–D7 pendientes de Paulo | 6 |
+| 10 | [Panel SEO accionable: problemas, logo, palabras clave y auditorías](phase-10-panel-seo-accionable.md) | 0.10.0 | `feat/0.10.0-panel-seo-accionable` | ⚪ Pendiente: D5 y D7 confirmadas; D6 y D8 sintetizadas con la dirección de Paulo (agrupar por comprobación), confirmación final pendiente; luego se abre rama | 2, 6 |
 
 Correcciones como PATCH. La 1.0.0 se decide aparte.
 
