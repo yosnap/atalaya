@@ -106,6 +106,19 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
     },
 
     /**
+     * Problemas abiertos para construir el plan de acción: solo las columnas necesarias (sin `detail`,
+     * que puede llegar a 8 KB por fila), ordenados por comprobación y URL, con tope de filas (D8).
+     */
+    async abiertosParaPlan(siteId: string, tope: number): Promise<Array<{ checkCode: string; severity: string; url: string }>> {
+      return db
+        .select({ checkCode: seoIssue.checkCode, severity: seoIssue.severity, url: seoIssue.url })
+        .from(seoIssue)
+        .where(and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), eq(seoIssue.status, "abierto")))
+        .orderBy(asc(seoIssue.checkCode), asc(seoIssue.url), asc(seoIssue.publicId))
+        .limit(tope);
+    },
+
+    /**
      * Cambia el estado de uno o varios problemas, en transacción con el mismo cerrojo por web que
      * `applyAuditIssues`. El `UPDATE` es condicional al estado esperado: si el problema cambió de estado
      * entretanto (p. ej. lo resolvió la auditoría), no se pisa. Individual por `publicId` o por lote

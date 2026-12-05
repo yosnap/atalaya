@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, CircleAlert, Info, OctagonX, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleAlert, Copy, Download, Info, OctagonX, TriangleAlert, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Confirmar } from "@/components/alertas/confirmar";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
 import { unwrap } from "@/lib/app-error";
 import { problemasGrupoQuery } from "@/lib/queries";
-import { cambiarEstadoGrupo, cambiarEstadoProblema, type GrupoProblemasUi, type ProblemasAgrupadosUi, type ProblemaUi } from "@/server/ui/seo-functions";
+import { cambiarEstadoGrupo, cambiarEstadoProblema, generarPlanAccion, type GrupoProblemasUi, type PlanAccionUi, type ProblemasAgrupadosUi, type ProblemaUi } from "@/server/ui/seo-functions";
 import { SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES } from "@/shared/seo";
 import { TODOS, esFiltroEstado, esFiltroGravedad, type FiltroEstado, type FiltroGravedad } from "@/shared/seo-ui";
 import { EstadoVacio } from "./dato";
@@ -57,6 +58,9 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, onFiltro }: Propi
         </div>
         <div className="w-60">
           <Select aria-label="Filtrar por gravedad" value={gravedad} onValueChange={(v) => { if (esFiltroGravedad(v)) onFiltro({ gravedad: v }); }} options={GRAVEDADES} />
+        </div>
+        <div className="self-center">
+          <BotonPlanAccion webId={webId} />
         </div>
       </div>
       {grupos.length === 0 ? (
@@ -199,6 +203,68 @@ function AccionesGrupo({ webId, checkCode, abiertos, puedeGestionar }: { webId: 
       <Confirmar etiqueta={`Resolver los ${abiertos}`} titulo={`¿Resolver los ${abiertos} problemas de este grupo?`} descripcion="Desaparecerán de la lista de abiertos. Si una auditoría futura vuelve a detectar alguno, se reabrará." accion="Resolver" pendiente={mutacion.isPending} onConfirmar={() => mutacion.mutate("resolver")} />
       <Confirmar etiqueta={`Ignorar los ${abiertos}`} titulo={`¿Ignorar los ${abiertos} problemas de este grupo?`} descripcion="Se marcarán como ignorados y no volverán a aparecer aunque las auditorías los sigan detectando." accion="Ignorar" pendiente={mutacion.isPending} onConfirmar={() => mutacion.mutate("ignorar")} />
     </div>
+  );
+}
+
+/** El plan de acción lo genera el servidor (Markdown agrupado por comprobación); aquí solo se muestra, se copia y se descarga. */
+function BotonPlanAccion({ webId }: { webId: string }) {
+  const [abierto, setAbierto] = useState(false);
+  const [plan, setPlan] = useState<PlanAccionUi | null>(null);
+  const mutacion = useMutation({
+    mutationFn: async () => unwrap(await generarPlanAccion({ data: { siteId: webId } })),
+    onSuccess: (r) => {
+      setPlan(r);
+      setAbierto(true);
+    },
+    onError: () => toast.error("No se ha podido generar el plan de acción. Inténtalo de nuevo."),
+  });
+
+  async function copiar() {
+    if (!plan) return;
+    try {
+      await navigator.clipboard.writeText(plan.markdown);
+      toast.success("Plan de acción copiado al portapapeles.");
+    } catch (error) {
+      console.error("No se pudo copiar el plan de acción al portapapeles", error);
+      toast.error("No se ha podido copiar porque el navegador bloqueó el portapapeles; descárgalo en .md.");
+    }
+  }
+
+  function descargar() {
+    if (!plan) return;
+    const blob = new Blob([plan.markdown], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const ancla = document.createElement("a");
+    ancla.href = url;
+    ancla.download = "plan-accion-seo.md";
+    ancla.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <>
+      <Button variant="secondary" size="sm" onClick={() => mutacion.mutate()} disabled={mutacion.isPending}>
+        {mutacion.isPending ? "Generando…" : "Plan de acción"}
+      </Button>
+      <Dialog open={abierto} onOpenChange={setAbierto}>
+        <DialogContent className="max-w-3xl">
+          <DialogTitle>Plan de acción</DialogTitle>
+          <DialogDescription>Markdown agrupado por comprobación, listo para llevar a un agente. Las URL son datos y van truncadas.</DialogDescription>
+          {plan ? <pre className="mt-4 max-h-[50vh] overflow-auto rounded-sm bg-hover p-3 text-xs">{plan.markdown}</pre> : null}
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <DialogClose render={<Button variant="secondary" size="sm" />}>Cerrar</DialogClose>
+            <Button size="sm" variant="secondary" onClick={descargar}>
+              <Download className="size-4" aria-hidden="true" />
+              Descargar .md
+            </Button>
+            <Button size="sm" onClick={() => void copiar()}>
+              <Copy className="size-4" aria-hidden="true" />
+              Copiar
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

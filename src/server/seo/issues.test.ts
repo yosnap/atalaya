@@ -198,3 +198,18 @@ describe("acciones manuales sobre problemas", () => {
     expect(filas.find((f) => f.checkCode === "no_description")!.status).toBe("abierto");
   });
 });
+
+describe("plan de acción (repositorio)", () => {
+  it("abiertosParaPlan respeta el tope y no trae el detalle crudo", async () => {
+    const s = await montar();
+    await s.aplicar(await s.auditoria(), [
+      pagina("https://tienda.es/a", { no_title: true }),
+      pagina("https://tienda.es/b", { no_title: true }),
+      pagina("https://tienda.es/c", { no_title: true }),
+    ]);
+    const plan = await s.data.seoIssues.abiertosParaPlan(s.site.id, 2);
+    expect(plan).toHaveLength(2);
+    expect(plan[0]).not.toHaveProperty("detail");
+    expect(plan[0]!.checkCode).toBe("no_title");
+  });
+});

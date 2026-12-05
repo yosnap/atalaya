@@ -12,6 +12,7 @@ import {
   entradaAccionProblema,
   entradaAjustesAuditoria,
   entradaPalabras,
+  entradaPlanAccion,
   entradaPresupuesto,
   entradaProblemas,
   entradaProblemasGrupo,
@@ -23,6 +24,7 @@ import { seoSiteSettingSchema } from "../db/repositories/seo";
 import { getGoogleDeps } from "../oauth/runtime";
 import { createSeoBudget } from "../seo/budget";
 import { checkDefinition } from "../seo/checks";
+import { construirPlanAccion, PLAN_TOPE_PROBLEMAS, type GrupoPlan } from "../seo/plan-accion";
 import { cwvFreshness, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, type SeoSummary } from "../seo/read-model";
 import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
 import { requestSeoBackfill } from "../sources/search-console/backfill";
@@ -245,6 +247,39 @@ export const cambiarEstadoGrupo = createServerFn({ method: "POST" })
       const q = entradaAccionGrupo.parse(bruto);
       const { data, userId } = await escritura(q.siteId);
       return data.seoIssues.cambiarEstado({ siteId: q.siteId, accion: q.accion, checkCode: q.checkCode, usuarioId: userId, now: new Date() });
+    }),
+  );
+
+export type PlanAccionUi = SeccionUi & { markdown: string; incluidos: number; totalAbiertos: number; fuera: number };
+
+/**
+ * Plan de acción en Markdown, generado en el servidor (la lectura pagina de 50 en 50 y el documento
+ * necesita todos los abiertos). Agrupa por comprobación; las URL van en code span y truncadas. Solo lectura.
+ */
+export const generarPlanAccion = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<PlanAccionUi>("seo.plan-accion", {}, async () => {
+      const q = entradaPlanAccion.parse(bruto);
+      return lectura<Omit<PlanAccionUi, keyof SeccionUi>>(q.siteId, { markdown: "", incluidos: 0, totalAbiertos: 0, fuera: 0 }, async (s) => {
+        const abiertos = await s.data.seoIssues.abiertosParaPlan(q.siteId, PLAN_TOPE_PROBLEMAS);
+        const conteos = await s.data.seoIssues.openCounts(q.siteId);
+        const totalAbiertos = Object.values(conteos).reduce((a, b) => a + b, 0);
+        const porCheck = new Map<string, GrupoPlan>();
+        for (const i of abiertos) {
+          let g = porCheck.get(i.checkCode);
+          if (!g) {
+            const def = checkDefinition(i.checkCode);
+            g = { checkCode: i.checkCode, titulo: def?.title ?? i.checkCode, gravedad: def?.severity ?? i.severity, advice: def?.advice ?? "", urls: [] };
+            porCheck.set(i.checkCode, g);
+          }
+          g.urls.push(i.url);
+        }
+        const grupos = [...porCheck.values()].sort((a, b) => (ORDEN_GRAVEDAD[a.gravedad] ?? 9) - (ORDEN_GRAVEDAD[b.gravedad] ?? 9) || a.titulo.localeCompare(b.titulo));
+        const fuera = Math.max(0, totalAbiertos - abiertos.length);
+        const markdown = construirPlanAccion(grupos, { dominio: s.comun.web.domain, fuera, generadoEn: new Date() });
+        return { markdown, incluidos: abiertos.length, totalAbiertos, fuera };
+      });
     }),
   );
 

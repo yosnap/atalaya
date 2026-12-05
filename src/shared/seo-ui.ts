@@ -76,6 +76,8 @@ export const entradaAccionGrupo = z.object({
   accion: z.enum(["resolver", "ignorar"]),
   checkCode: z.string().min(1).max(100),
 });
+/** El plan de acción se genera para una web entera (todos sus problemas abiertos), sin filtros de vista. */
+export const entradaPlanAccion = z.object({ siteId: z.uuid() });
 export const entradaPalabras = z.object({ siteId: z.uuid(), texto: z.string().min(1, "Escribe al menos una palabra clave").max(40_000, "El texto es demasiado largo") });
 export const entradaQuitarPalabra = z.object({ siteId: z.uuid(), keywordId: z.uuid() });
 export const entradaAjustesAuditoria = z.object({
