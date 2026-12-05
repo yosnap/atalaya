@@ -7,7 +7,6 @@ export const TODOS = "todos" as const;
 export const busquedaProblemasSchema = z.object({
   estado: z.enum([...SEO_ISSUE_STATUSES, TODOS]).optional().catch(undefined),
   gravedad: z.enum([...SEO_ISSUE_SEVERITIES, TODOS]).optional().catch(undefined),
-  cursor: z.string().max(500).optional().catch(undefined),
 });
 export type BusquedaProblemas = z.infer<typeof busquedaProblemasSchema>;
 export type FiltroEstado = NonNullable<BusquedaProblemas["estado"]>;
@@ -53,10 +52,16 @@ export function slugsDePalabras(palabras: readonly { id: string; keyword: string
 }
 
 export const entradaWebSeo = z.object({ siteId: z.uuid() });
+/** Los grupos de problemas se filtran solo por gravedad; el estado se aplica al desplegar un grupo. */
 export const entradaProblemas = z.object({
   siteId: z.uuid(),
-  estado: z.enum([...SEO_ISSUE_STATUSES, TODOS]).default("abierto"),
   gravedad: z.enum([...SEO_ISSUE_SEVERITIES, TODOS]).default(TODOS),
+});
+/** Los problemas de un grupo (una comprobación), paginados por cursor y filtrados por estado. */
+export const entradaProblemasGrupo = z.object({
+  siteId: z.uuid(),
+  checkCode: z.string().min(1).max(100),
+  estado: z.enum([...SEO_ISSUE_STATUSES, TODOS]).default("abierto"),
   cursor: z.string().max(500).optional(),
 });
 export const entradaPalabras = z.object({ siteId: z.uuid(), texto: z.string().min(1, "Escribe al menos una palabra clave").max(40_000, "El texto es demasiado largo") });

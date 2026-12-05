@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { getMarca } from "@/server/ui/marca-functions";
 import { getAsesor } from "@/server/ui/asesor-functions";
 import { getResumenesIa } from "@/server/ui/resumenes-ia-functions";
@@ -15,7 +15,7 @@ import { getConexionesWeb, getFichaWeb } from "@/server/ui/ficha-functions";
 import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
 import { getCrmdevEstado, getProyectosVinculadosCrmdev, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
 import { getEspacio, listClaves, listWebs } from "@/server/ui/ui-functions";
-import { getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
+import { getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
 
 export const espacioQuery = () =>
   queryOptions({
@@ -105,10 +105,17 @@ export const seoPalabrasQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "palabras"], queryFn: async () => unwrap(await getSeoPalabras({ data: { siteId } })) });
 export const seoAuditoriaQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "auditoria"], queryFn: async () => unwrap(await getSeoAuditoria({ data: { siteId } })), refetchInterval: (q) => (q.state.data?.enCurso ? 15_000 : false) });
-export const seoProblemasQuery = (siteId: string, estado: string, gravedad: string, cursor: string | undefined) =>
+export const seoProblemasQuery = (siteId: string, gravedad: string) =>
   queryOptions({
-    queryKey: ["seo", siteId, "problemas", estado, gravedad, cursor ?? null],
-    queryFn: async () => unwrap(await getSeoProblemas({ data: { siteId, estado, gravedad, cursor } })),
+    queryKey: ["seo", siteId, "problemas", gravedad],
+    queryFn: async () => unwrap(await getSeoProblemas({ data: { siteId, gravedad } })),
+  });
+export const problemasGrupoQuery = (siteId: string, checkCode: string, estado: string) =>
+  infiniteQueryOptions({
+    queryKey: ["seo", siteId, "problemas", "grupo", checkCode, estado],
+    queryFn: async ({ pageParam }) => unwrap(await getProblemasGrupo({ data: { siteId, checkCode, estado, cursor: pageParam } })),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (ultima) => ultima.siguiente ?? undefined,
   });
 export const asesorQuery = (siteId: string, threadId: string | undefined) =>
   queryOptions({ queryKey: ["seo", siteId, "asesor", threadId ?? null], queryFn: async () => unwrap(await getAsesor({ data: { siteId, threadId } })) });

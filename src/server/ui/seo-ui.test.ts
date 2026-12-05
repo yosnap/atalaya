@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { busquedaPosicionesSchema, busquedaProblemasSchema, entradaAjustesAuditoria, entradaPalabras } from "../../shared/seo-ui";
+import { busquedaPosicionesSchema, busquedaProblemasSchema, entradaAjustesAuditoria, entradaPalabras, entradaProblemasGrupo } from "../../shared/seo-ui";
 import { SeoModuloApagadoError, SeoPermissionError, mapUiError } from "./ui-errors";
 
 describe("errores de la interfaz de SEO", () => {
@@ -16,7 +16,7 @@ describe("errores de la interfaz de SEO", () => {
 
 describe("estado de vista de SEO en la URL", () => {
   it("un filtro desconocido vuelve al valor por defecto sin error", () => {
-    expect(busquedaProblemasSchema.parse({ estado: "inventado", gravedad: "alta" })).toEqual({ estado: undefined, gravedad: "alta", cursor: undefined });
+    expect(busquedaProblemasSchema.parse({ estado: "inventado", gravedad: "alta" })).toEqual({ estado: undefined, gravedad: "alta" });
   });
 
   it("una palabra que no es un identificador se ignora", () => {
@@ -36,5 +36,13 @@ describe("entradas de las server functions de SEO", () => {
     expect(entradaAjustesAuditoria.safeParse({ siteId: id, auditMode: "mensual", auditMaxPages: 1.5, auditJavascript: false }).success).toBe(false);
     expect(entradaAjustesAuditoria.safeParse({ siteId: id, auditMode: "cada-hora", auditMaxPages: 10, auditJavascript: false }).success).toBe(false);
     expect(entradaAjustesAuditoria.safeParse({ siteId: id, auditMode: "demanda", auditMaxPages: 10, auditJavascript: true }).success).toBe(true);
+  });
+
+  it("los grupos de problemas exigen web y comprobación, y el estado va por defecto a abiertos", () => {
+    expect(entradaProblemasGrupo.safeParse({ siteId: id }).success).toBe(false);
+    expect(entradaProblemasGrupo.safeParse({ siteId: id, checkCode: "" }).success).toBe(false);
+    const r = entradaProblemasGrupo.safeParse({ siteId: id, checkCode: "duplicate_title" });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.estado).toBe("abierto");
   });
 });

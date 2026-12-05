@@ -12,6 +12,7 @@ import {
   entradaPalabras,
   entradaPresupuesto,
   entradaProblemas,
+  entradaProblemasGrupo,
   entradaQuitarPalabra,
   entradaWebSeo,
 } from "../../shared/seo-ui";
@@ -19,6 +20,7 @@ import { SiteNotFoundError, type WorkspaceData } from "../db";
 import { seoSiteSettingSchema } from "../db/repositories/seo";
 import { getGoogleDeps } from "../oauth/runtime";
 import { createSeoBudget } from "../seo/budget";
+import { checkDefinition } from "../seo/checks";
 import { cwvFreshness, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, type SeoSummary } from "../seo/read-model";
 import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
 import { requestSeoBackfill } from "../sources/search-console/backfill";
@@ -167,20 +169,54 @@ export interface ProblemaUi extends Omit<ReturnType<typeof serializeIssue>, "dat
 }
 const aProblemaUi = (i: ReturnType<typeof serializeIssue>): ProblemaUi => ({ ...i, datosExternos: { url: i.datosExternos.url, detail: JSON.stringify(i.datosExternos.detail).slice(0, 300) } });
 
-export type ProblemasSeoUi = SeccionUi & { problemas: ProblemaUi[]; siguiente: string | null; abiertos: Record<string, number> };
+/** Un grupo de la vista agrupada: una comprobación del catálogo con su nombre, consejo y recuentos. */
+export interface GrupoProblemasUi {
+  checkCode: string;
+  severity: string;
+  titulo: string;
+  advice: string;
+  abierto: number;
+  resuelto: number;
+  total: number;
+}
+export type ProblemasAgrupadosUi = SeccionUi & { grupos: GrupoProblemasUi[]; abiertos: Record<string, number> };
+
+/** Orden de la escala de gravedad (crítica primero); lo desconocido va al final. */
+const ORDEN_GRAVEDAD: Record<string, number> = { critica: 0, alta: 1, media: 2, baja: 3 };
+
 export const getSeoProblemas = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => entrada)
   .handler(({ data: bruto }) =>
-    runUi<ProblemasSeoUi>("seo.problemas", {}, async () => {
+    runUi<ProblemasAgrupadosUi>("seo.problemas", {}, async () => {
       const q = entradaProblemas.parse(bruto);
-      return lectura<Omit<ProblemasSeoUi, keyof SeccionUi>>(q.siteId, { problemas: [], siguiente: null, abiertos: {} }, async ({ data }) => {
+      return lectura<Omit<ProblemasAgrupadosUi, keyof SeccionUi>>(q.siteId, { grupos: [], abiertos: {} }, async ({ data }) => {
+        const conteos = await data.seoIssues.groupCounts(q.siteId, q.gravedad === TODOS ? undefined : q.gravedad);
+        const grupos = conteos
+          .map((g) => {
+            const def = checkDefinition(g.checkCode);
+            return { checkCode: g.checkCode, severity: g.severity, titulo: def?.title ?? g.checkCode, advice: def?.advice ?? "", abierto: g.abierto, resuelto: g.resuelto, total: g.total };
+          })
+          .sort((a, b) => (ORDEN_GRAVEDAD[a.severity] ?? 9) - (ORDEN_GRAVEDAD[b.severity] ?? 9) || b.abierto - a.abierto || a.titulo.localeCompare(b.titulo));
+        return { grupos, abiertos: await data.seoIssues.openCounts(q.siteId) };
+      });
+    }),
+  );
+
+export type ProblemasGrupoUi = SeccionUi & { items: ProblemaUi[]; siguiente: string | null };
+/** Los problemas de una comprobación concreta (un grupo), paginados por cursor y filtrados por estado. */
+export const getProblemasGrupo = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<ProblemasGrupoUi>("seo.problemas.grupo", {}, async () => {
+      const q = entradaProblemasGrupo.parse(bruto);
+      return lectura<Omit<ProblemasGrupoUi, keyof SeccionUi>>(q.siteId, { items: [], siguiente: null }, async ({ data }) => {
         const pagina = await data.seoIssues.list(q.siteId, {
+          checkCode: q.checkCode,
           status: q.estado === TODOS ? undefined : q.estado,
-          severity: q.gravedad === TODOS ? undefined : q.gravedad,
           limit: 50,
           cursor: q.cursor,
         });
-        return { problemas: pagina.items.map((i) => aProblemaUi(serializeIssue(i))), siguiente: pagina.nextCursor ?? null, abiertos: await data.seoIssues.openCounts(q.siteId) };
+        return { items: pagina.items.map((i) => aProblemaUi(serializeIssue(i))), siguiente: pagina.nextCursor ?? null };
       });
     }),
   );

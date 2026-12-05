@@ -16,7 +16,7 @@ function SeoLayout() {
         <Link to="/webs/$webId/seo/core-web-vitals" params={{ webId }} className={SUBPESTANA}>Core Web Vitals</Link>
         <Link to="/webs/$webId/seo/palabras-clave" params={{ webId }} search={{ palabra: undefined }} className={SUBPESTANA}>Palabras clave</Link>
         <Link to="/webs/$webId/seo/auditoria" params={{ webId }} className={SUBPESTANA}>Auditoría</Link>
-        <Link to="/webs/$webId/seo/problemas" params={{ webId }} search={{ estado: undefined, gravedad: undefined, cursor: undefined }} className={SUBPESTANA}>Problemas</Link>
+        <Link to="/webs/$webId/seo/problemas" params={{ webId }} search={{ estado: undefined, gravedad: undefined }} className={SUBPESTANA}>Problemas</Link>
         <Link to="/webs/$webId/seo/asesor" params={{ webId }} search={{ hilo: undefined }} className={SUBPESTANA}>Asesor</Link>
       </nav>
       <Outlet />
