@@ -2,10 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { EditarWeb } from "@/components/webs/editar-web";
+import { LogoWeb } from "@/components/webs/logo-web";
 import { ErrorPanel } from "@/components/error-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
-import { fichaQuery } from "@/lib/queries";
+import { crmdevVinculoQuery, fichaQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_panel/webs/$webId")({
   component: FichaLayout,
@@ -16,6 +17,7 @@ const PESTANA = "-mb-px inline-flex min-h-11 items-center border-b-2 border-tran
 function FichaLayout() {
   const { webId } = Route.useParams();
   const consulta = useQuery(fichaQuery(webId));
+  const vinculo = useQuery(crmdevVinculoQuery(webId));
   const web = consulta.data?.web;
   return (
     <div>
@@ -25,9 +27,12 @@ function FichaLayout() {
       </Link>
       {web ? (
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-2xl leading-tight font-semibold">{web.name}</h1>
-            <p className="font-mono text-tenue">{web.domain}</p>
+          <div className="flex min-w-0 items-center gap-3">
+            <LogoWeb logo={vinculo.data?.logo ?? null} nombre={vinculo.data?.clientName ?? vinculo.data?.projectName ?? web.name} className="size-10" />
+            <div className="min-w-0">
+              <h1 className="text-2xl leading-tight font-semibold">{web.name}</h1>
+              <p className="font-mono text-tenue">{web.domain}</p>
+            </div>
           </div>
           {consulta.data?.puedeGestionar ? <EditarWeb web={web} /> : null}
         </div>

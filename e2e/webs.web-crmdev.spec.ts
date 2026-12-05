@@ -79,13 +79,15 @@ test("configurar CRMDev en Integraciones, crear la web desde un proyecto y verla
   await expect(filaWeb.getByRole("img", { name: "Logo de Cliente Aurora" })).toBeVisible();
   await expect(filaWeb.getByText("Cliente Aurora", { exact: true })).toBeVisible();
 
-  // La ficha muestra el vínculo (con su logo) y el nombre con su fecha de lectura.
+  // La ficha muestra el vínculo y el nombre con su fecha de lectura. El logo ya no se pinta aquí:
+  // vive en la cabecera de la web (que sustituye al resumen).
   await page.getByRole("link", { name: "Web con CRMDev" }).click();
   const linea = page.getByTestId("ficha-crmdev");
   await expect(linea).toContainText("Web Aurora");
   await expect(linea).toContainText("Cliente Aurora");
   await expect(linea).toContainText("nombre leído el");
-  await expect(linea.getByRole("img", { name: "Logo de Cliente Aurora" })).toBeVisible();
+  await expect(linea.getByRole("img", { name: "Logo de Cliente Aurora" })).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "Logo de Cliente Aurora" })).toBeVisible();
 
   // Integraciones ya enseña el proyecto como vinculado, con enlace a la web; el otro sigue sin web.
   await page.goto("/integraciones", { waitUntil: "networkidle" });
