@@ -64,6 +64,18 @@ export const entradaProblemasGrupo = z.object({
   estado: z.enum([...SEO_ISSUE_STATUSES, TODOS]).default("abierto"),
   cursor: z.string().max(500).optional(),
 });
+/** Acción manual sobre un problema suelto: resolver, ignorar o deshacer lo ignorado. */
+export const entradaAccionProblema = z.object({
+  siteId: z.uuid(),
+  accion: z.enum(["resolver", "ignorar", "deshacer"]),
+  publicId: z.string().regex(/^iss_[a-z2-7]{20}$/, "Identificador de problema no válido"),
+});
+/** Acción por lote sobre un grupo (una comprobación): resolver o ignorar sus abiertos, con tope de filas. */
+export const entradaAccionGrupo = z.object({
+  siteId: z.uuid(),
+  accion: z.enum(["resolver", "ignorar"]),
+  checkCode: z.string().min(1).max(100),
+});
 export const entradaPalabras = z.object({ siteId: z.uuid(), texto: z.string().min(1, "Escribe al menos una palabra clave").max(40_000, "El texto es demasiado largo") });
 export const entradaQuitarPalabra = z.object({ siteId: z.uuid(), keywordId: z.uuid() });
 export const entradaAjustesAuditoria = z.object({

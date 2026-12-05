@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, or } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { decodeCursor, encodeCursor, type Page } from "../../../shared/pagination";
 import { SEO_ISSUE_SEVERITIES, type SeoIssueSeverity, type SeoIssueStatus } from "../../../shared/seo";
@@ -33,6 +33,13 @@ const columnas = {
 };
 
 const cursorSchema = z.tuple([z.string(), z.string()]);
+
+/** Qué estado se espera ahora y a cuál se pasa en cada acción manual, con las columnas de quién y cuándo. */
+function objetivoAccion(accion: "resolver" | "ignorar" | "deshacer", usuarioId: string, now: Date) {
+  if (accion === "resolver") return { esperado: "abierto", set: { status: "resuelto", resolvedBy: usuarioId, resolvedAt: now } };
+  if (accion === "ignorar") return { esperado: "abierto", set: { status: "ignorado", ignoredBy: usuarioId, ignoredAt: now } };
+  return { esperado: "ignorado", set: { status: "abierto", ignoredBy: null, ignoredAt: null } };
+}
 
 /** Problemas de SEO de una web, por cursor estable (`url`, `public_id`). Todo filtra por espacio. */
 export function createSeoIssuesRepository(db: Database, workspaceId: string) {
@@ -96,6 +103,43 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
         g.total += f.total;
       }
       return [...grupos.values()];
+    },
+
+    /**
+     * Cambia el estado de uno o varios problemas, en transacción con el mismo cerrojo por web que
+     * `applyAuditIssues`. El `UPDATE` es condicional al estado esperado: si el problema cambió de estado
+     * entretanto (p. ej. lo resolvió la auditoría), no se pisa. Individual por `publicId` o por lote
+     * `checkCode` con tope de filas. Devuelve cuántos cambió de verdad y si quedaron más fuera del tope.
+     */
+    async cambiarEstado(opts: {
+      siteId: string;
+      accion: "resolver" | "ignorar" | "deshacer";
+      publicId?: string;
+      checkCode?: string;
+      usuarioId: string;
+      now: Date;
+      tope?: number;
+    }): Promise<{ actualizados: number; hayMas: boolean }> {
+      const { siteId, accion, usuarioId, now, tope = 200 } = opts;
+      const { esperado, set } = objetivoAccion(accion, usuarioId, now);
+      const esLote = opts.publicId === undefined;
+      return db.transaction(async (tx) => {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`seo_issue:${siteId}`}))`);
+        const base = and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), eq(seoIssue.status, esperado));
+        if (!esLote) {
+          const filas = await tx.update(seoIssue).set(set).where(and(base, eq(seoIssue.publicId, opts.publicId as string))).returning({ id: seoIssue.id });
+          return { actualizados: filas.length, hayMas: false };
+        }
+        const candidatos = await tx
+          .select({ id: seoIssue.id })
+          .from(seoIssue)
+          .where(and(base, eq(seoIssue.checkCode, opts.checkCode as string)))
+          .orderBy(asc(seoIssue.url), asc(seoIssue.publicId))
+          .limit(tope + 1);
+        const ids = candidatos.slice(0, tope).map((c) => c.id);
+        if (ids.length > 0) await tx.update(seoIssue).set(set).where(and(eq(seoIssue.workspaceId, workspaceId), inArray(seoIssue.id, ids)));
+        return { actualizados: ids.length, hayMas: candidatos.length > tope };
+      });
     },
   };
 }

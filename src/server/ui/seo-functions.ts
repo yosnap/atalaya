@@ -8,6 +8,8 @@ import type { Freshness } from "../seo/freshness";
 import type { SeoLineResult } from "../../shared/seo-schema";
 import {
   TODOS,
+  entradaAccionGrupo,
+  entradaAccionProblema,
   entradaAjustesAuditoria,
   entradaPalabras,
   entradaPresupuesto,
@@ -219,6 +221,30 @@ export const getProblemasGrupo = createServerFn({ method: "GET" })
         });
         return { items: pagina.items.map((i) => aProblemaUi(serializeIssue(i))), siguiente: pagina.nextCursor ?? null };
       });
+    }),
+  );
+
+export type ResultadoAccionProblema = { actualizados: number; hayMas: boolean };
+
+/** Acción manual sobre un problema suelto (resolver, ignorar o deshacer). Solo gestores; el update es condicional al estado actual. */
+export const cambiarEstadoProblema = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<ResultadoAccionProblema>("seo.accion-problema", {}, async () => {
+      const q = entradaAccionProblema.parse(bruto);
+      const { data, userId } = await escritura(q.siteId);
+      return data.seoIssues.cambiarEstado({ siteId: q.siteId, accion: q.accion, publicId: q.publicId, usuarioId: userId, now: new Date() });
+    }),
+  );
+
+/** Acción por lote sobre un grupo (todos los abiertos de una comprobación), con tope de filas. */
+export const cambiarEstadoGrupo = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<ResultadoAccionProblema>("seo.accion-grupo", {}, async () => {
+      const q = entradaAccionGrupo.parse(bruto);
+      const { data, userId } = await escritura(q.siteId);
+      return data.seoIssues.cambiarEstado({ siteId: q.siteId, accion: q.accion, checkCode: q.checkCode, usuarioId: userId, now: new Date() });
     }),
   );
 

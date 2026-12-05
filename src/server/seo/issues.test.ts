@@ -142,3 +142,59 @@ describe("transiciones de la auditoría con ignorado y resolución manual", () =
     expect(final!.resolvedAt).not.toBeNull();
   });
 });
+
+describe("acciones manuales sobre problemas", () => {
+  async function usuario(): Promise<string> {
+    const id = `gestor-${randomUUID()}`;
+    await ownerDb().insert(user).values({ id, name: "Gestor", email: `${id}@ejemplo.com` });
+    return id;
+  }
+
+  it("resolver un problema abierto lo marca con quién y cuándo", async () => {
+    const s = await montar();
+    await s.aplicar(await s.auditoria(), [pagina("https://tienda.es/a", { no_title: true })]);
+    const [fila] = await s.filas();
+    const uid = await usuario();
+    const ahora = new Date("2026-06-01T12:00:00Z");
+    const r = await s.data.seoIssues.cambiarEstado({ siteId: s.site.id, accion: "resolver", publicId: fila!.publicId, usuarioId: uid, now: ahora });
+    expect(r).toEqual({ actualizados: 1, hayMas: false });
+    const [final] = await s.filas();
+    expect(final).toMatchObject({ status: "resuelto", resolvedBy: uid });
+    expect(final!.resolvedAt).toEqual(ahora);
+  });
+
+  it("ignorar un problema abierto lo marca y deshacer lo devuelve a abierto", async () => {
+    const s = await montar();
+    await s.aplicar(await s.auditoria(), [pagina("https://tienda.es/a", { no_title: true })]);
+    const [fila] = await s.filas();
+    const uid = await usuario();
+    await s.data.seoIssues.cambiarEstado({ siteId: s.site.id, accion: "ignorar", publicId: fila!.publicId, usuarioId: uid, now: new Date("2026-06-01T12:00:00Z") });
+    expect((await s.filas())[0]).toMatchObject({ status: "ignorado", ignoredBy: uid });
+    const r = await s.data.seoIssues.cambiarEstado({ siteId: s.site.id, accion: "deshacer", publicId: fila!.publicId, usuarioId: uid, now: new Date() });
+    expect(r).toEqual({ actualizados: 1, hayMas: false });
+    expect((await s.filas())[0]).toMatchObject({ status: "abierto", ignoredBy: null, ignoredAt: null });
+  });
+
+  it("una acción condicional no pisa un problema que ya cambió de estado", async () => {
+    const s = await montar();
+    await s.aplicar(await s.auditoria(), [pagina("https://tienda.es/a", { no_title: true })]);
+    const [fila] = await s.filas();
+    await s.data.seoIssues.cambiarEstado({ siteId: s.site.id, accion: "resolver", publicId: fila!.publicId, usuarioId: await usuario(), now: new Date() });
+    const r = await s.data.seoIssues.cambiarEstado({ siteId: s.site.id, accion: "resolver", publicId: fila!.publicId, usuarioId: await usuario(), now: new Date() });
+    expect(r.actualizados).toBe(0);
+  });
+
+  it("el lote resuelve los abiertos de un grupo y respeta el tope", async () => {
+    const s = await montar();
+    const paginas = [pagina("https://tienda.es/a", { no_title: true }), pagina("https://tienda.es/b", { no_title: true }), pagina("https://tienda.es/c", { no_description: true })];
+    await s.aplicar(await s.auditoria(), paginas);
+    const uid = await usuario();
+    const r = await s.data.seoIssues.cambiarEstado({ siteId: s.site.id, accion: "resolver", checkCode: "no_title", usuarioId: uid, now: new Date(), tope: 1 });
+    expect(r).toEqual({ actualizados: 1, hayMas: true });
+    const filas = await s.filas();
+    const noTitle = filas.filter((f) => f.checkCode === "no_title");
+    expect(noTitle.filter((f) => f.status === "resuelto")).toHaveLength(1);
+    expect(noTitle.filter((f) => f.status === "abierto")).toHaveLength(1);
+    expect(filas.find((f) => f.checkCode === "no_description")!.status).toBe("abierto");
+  });
+});
