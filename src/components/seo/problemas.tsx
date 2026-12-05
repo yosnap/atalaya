@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, CircleAlert, Info, OctagonX, TriangleAlert, type LucideIcon } from "lucide-react";
+import { toast } from "sonner";
+import { Confirmar } from "@/components/alertas/confirmar";
 import { buttonVariants } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { unwrap } from "@/lib/app-error";
 import { problemasGrupoQuery } from "@/lib/queries";
-import type { GrupoProblemasUi, ProblemasAgrupadosUi, ProblemaUi } from "@/server/ui/seo-functions";
+import { cambiarEstadoGrupo, cambiarEstadoProblema, type GrupoProblemasUi, type ProblemasAgrupadosUi, type ProblemaUi } from "@/server/ui/seo-functions";
 import { SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES } from "@/shared/seo";
 import { TODOS, esFiltroEstado, esFiltroGravedad, type FiltroEstado, type FiltroGravedad } from "@/shared/seo-ui";
 import { EstadoVacio } from "./dato";
@@ -60,7 +63,7 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, onFiltro }: Propi
         <EstadoVacio titulo="No hay problemas con estos filtros">Si aún no has hecho ninguna auditoría, los problemas aparecerán al terminar la primera.</EstadoVacio>
       ) : (
         <div className="flex flex-col gap-2">
-          {grupos.map((grupo) => <GrupoProblemas key={grupo.checkCode} webId={webId} grupo={grupo} estado={estado} />)}
+          {grupos.map((grupo) => <GrupoProblemas key={grupo.checkCode} webId={webId} grupo={grupo} estado={estado} puedeGestionar={datos.puedeGestionar} />)}
         </div>
       )}
       <p className="text-tenue">Abiertos ahora: {SEO_ISSUE_SEVERITIES.map((g) => `${ETIQUETA_GRAVEDAD[g]} ${formatearEntero(datos.abiertos[g] ?? 0)}`).join(" · ")}</p>
@@ -77,7 +80,7 @@ function conteoGrupo(grupo: GrupoProblemasUi, estado: FiltroEstado): number {
 }
 
 /** Una comprobación del catálogo: cabecera con insignia, nombre y recuento; al desplegar, sus problemas. */
-function GrupoProblemas({ webId, grupo, estado }: { webId: string; grupo: GrupoProblemasUi; estado: FiltroEstado }) {
+function GrupoProblemas({ webId, grupo, estado, puedeGestionar }: { webId: string; grupo: GrupoProblemasUi; estado: FiltroEstado; puedeGestionar: boolean }) {
   const [abierto, setAbierto] = useState(false);
   const consulta = useInfiniteQuery({ ...problemasGrupoQuery(webId, grupo.checkCode, estado), enabled: abierto });
   const problemas = consulta.data?.pages.flatMap((p) => p.items) ?? [];
@@ -104,7 +107,8 @@ function GrupoProblemas({ webId, grupo, estado }: { webId: string; grupo: GrupoP
       {abierto ? (
         <div className="border-t border-linea px-4 py-3">
           {grupo.advice ? <p className="mb-3 text-tenue">{grupo.advice}</p> : null}
-          <ListaProblemas grupo={grupo} estado={estado} consulta={consulta} problemas={problemas} />
+          <AccionesGrupo webId={webId} checkCode={grupo.checkCode} abiertos={grupo.abierto} puedeGestionar={puedeGestionar} />
+          <ListaProblemas grupo={grupo} estado={estado} consulta={consulta} problemas={problemas} webId={webId} puedeGestionar={puedeGestionar} />
         </div>
       ) : null}
     </div>
@@ -116,11 +120,15 @@ function ListaProblemas({
   estado,
   consulta,
   problemas,
+  webId,
+  puedeGestionar,
 }: {
   grupo: GrupoProblemasUi;
   estado: FiltroEstado;
   consulta: ReturnType<typeof useInfiniteQuery>;
   problemas: ProblemaUi[];
+  webId: string;
+  puedeGestionar: boolean;
 }) {
   if (consulta.isPending) return <p className="text-tenue" role="status">Cargando los problemas de «{grupo.titulo}»…</p>;
   if (consulta.isError) return <p className="text-tenue">No se han podido cargar los problemas de esta comprobación.</p>;
@@ -130,7 +138,7 @@ function ListaProblemas({
   return (
     <div className="flex flex-col gap-3">
       <ul className="flex flex-col gap-3">
-        {problemas.map((p) => <FilaProblema key={p.id} problema={p} />)}
+        {problemas.map((p) => <FilaProblema key={p.id} problema={p} webId={webId} puedeGestionar={puedeGestionar} />)}
       </ul>
       {consulta.hasNextPage ? (
         <button type="button" onClick={() => void consulta.fetchNextPage()} className={buttonVariants({ variant: "secondary", size: "sm" }) + " self-start"} disabled={consulta.isFetchingNextPage}>
@@ -141,8 +149,61 @@ function ListaProblemas({
   );
 }
 
+/** Acciones sobre un problema suelto: resolver, ignorar o deshacer lo ignorado. Solo las ve quien puede gestionar. */
+function AccionesProblema({ webId, publicId, estado, puedeGestionar }: { webId: string; publicId: string; estado: ProblemaUi["status"]; puedeGestionar: boolean }) {
+  const cliente = useQueryClient();
+  const mutacion = useMutation({
+    mutationFn: async (accion: "resolver" | "ignorar" | "deshacer") => unwrap(await cambiarEstadoProblema({ data: { siteId: webId, accion, publicId } })),
+    onSuccess: (r, accion) => {
+      if (r.actualizados === 0) {
+        toast.error("El problema cambió de estado mientras lo revisabas; vuelve a cargar la lista.");
+      } else {
+        toast.success(accion === "resolver" ? "Problema marcado como resuelto." : accion === "ignorar" ? "Problema ignorado." : "Problema reabierto.");
+      }
+      void cliente.invalidateQueries({ queryKey: ["seo", webId, "problemas"] });
+    },
+    onError: () => toast.error("No se ha podido cambiar el estado. Inténtalo de nuevo."),
+  });
+
+  if (!puedeGestionar || estado === "resuelto") return null;
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {estado === "ignorado" ? (
+        <Confirmar etiqueta="Deshacer" titulo="¿Reabrir el problema?" descripcion="Volverá a la lista de abiertos." accion="Reabrir" pendiente={mutacion.isPending} onConfirmar={() => mutacion.mutate("deshacer")} />
+      ) : (
+        <>
+          <Confirmar etiqueta="Resolver" titulo="¿Marcar como resuelto?" descripcion="Desaparecerá de la lista de abiertos. Si una auditoría futura vuelve a detectar el problema, se reabrará." accion="Resolver" pendiente={mutacion.isPending} onConfirmar={() => mutacion.mutate("resolver")} />
+          <Confirmar etiqueta="Ignorar" titulo="¿Ignorar el problema?" descripcion="Se marcará como ignorado y no volverá a aparecer aunque las auditorías lo sigan detectando, hasta que lo reabras." accion="Ignorar" pendiente={mutacion.isPending} onConfirmar={() => mutacion.mutate("ignorar")} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Acciones por lote de un grupo: resolver o ignorar de golpe sus problemas abiertos (con tope de filas). */
+function AccionesGrupo({ webId, checkCode, abiertos, puedeGestionar }: { webId: string; checkCode: string; abiertos: number; puedeGestionar: boolean }) {
+  const cliente = useQueryClient();
+  const mutacion = useMutation({
+    mutationFn: async (accion: "resolver" | "ignorar") => unwrap(await cambiarEstadoGrupo({ data: { siteId: webId, accion, checkCode } })),
+    onSuccess: (r, accion) => {
+      toast.success(`${r.actualizados === 1 ? "1 problema" : `${r.actualizados} problemas`} ${accion === "resolver" ? "resueltos" : "ignorados"}.`);
+      if (r.hayMas) toast.info("Quedan más problemas abiertos en este grupo; el lote tiene un límite de filas.");
+      void cliente.invalidateQueries({ queryKey: ["seo", webId, "problemas"] });
+    },
+    onError: () => toast.error("No se ha podido cambiar el estado. Inténtalo de nuevo."),
+  });
+
+  if (!puedeGestionar || abiertos === 0) return null;
+  return (
+    <div className="mb-3 flex flex-wrap gap-2">
+      <Confirmar etiqueta={`Resolver los ${abiertos}`} titulo={`¿Resolver los ${abiertos} problemas de este grupo?`} descripcion="Desaparecerán de la lista de abiertos. Si una auditoría futura vuelve a detectar alguno, se reabrará." accion="Resolver" pendiente={mutacion.isPending} onConfirmar={() => mutacion.mutate("resolver")} />
+      <Confirmar etiqueta={`Ignorar los ${abiertos}`} titulo={`¿Ignorar los ${abiertos} problemas de este grupo?`} descripcion="Se marcarán como ignorados y no volverán a aparecer aunque las auditorías los sigan detectando." accion="Ignorar" pendiente={mutacion.isPending} onConfirmar={() => mutacion.mutate("ignorar")} />
+    </div>
+  );
+}
+
 /** Un problema concreto: la URL y el detalle externo se muestran como dato (texto), nunca como instrucciones. */
-function FilaProblema({ problema }: { problema: ProblemaUi }) {
+function FilaProblema({ problema, webId, puedeGestionar }: { problema: ProblemaUi; webId: string; puedeGestionar: boolean }) {
   return (
     <li className="rounded-sm border border-linea px-3 py-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -155,6 +216,7 @@ function FilaProblema({ problema }: { problema: ProblemaUi }) {
           <code className="mt-1 block overflow-x-auto whitespace-pre-wrap break-all rounded-sm bg-hover p-2 text-xs">{problema.datosExternos.detail}</code>
         </details>
       ) : null}
+      <AccionesProblema webId={webId} publicId={problema.id} estado={problema.status} puedeGestionar={puedeGestionar} />
     </li>
   );
 }

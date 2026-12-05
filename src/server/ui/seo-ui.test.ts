@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { busquedaPosicionesSchema, busquedaProblemasSchema, entradaAjustesAuditoria, entradaPalabras, entradaProblemasGrupo } from "../../shared/seo-ui";
+import { busquedaPosicionesSchema, busquedaProblemasSchema, entradaAccionGrupo, entradaAccionProblema, entradaAjustesAuditoria, entradaPalabras, entradaProblemasGrupo } from "../../shared/seo-ui";
 import { SeoModuloApagadoError, SeoPermissionError, mapUiError } from "./ui-errors";
 
 describe("errores de la interfaz de SEO", () => {
@@ -44,5 +44,17 @@ describe("entradas de las server functions de SEO", () => {
     const r = entradaProblemasGrupo.safeParse({ siteId: id, checkCode: "duplicate_title" });
     expect(r.success).toBe(true);
     if (r.success) expect(r.data.estado).toBe("abierto");
+  });
+
+  it("la acción sobre un problema exige un identificador válido y una acción conocida", () => {
+    expect(entradaAccionProblema.safeParse({ siteId: id, accion: "resolver", publicId: "no-es-un-id" }).success).toBe(false);
+    expect(entradaAccionProblema.safeParse({ siteId: id, accion: "borrar", publicId: "iss_234567abcdefghij2345" }).success).toBe(false);
+    expect(entradaAccionProblema.safeParse({ siteId: id, accion: "ignorar", publicId: "iss_234567abcdefghij2345" }).success).toBe(true);
+  });
+
+  it("la acción por lote exige web, comprobación y una acción de lote", () => {
+    expect(entradaAccionGrupo.safeParse({ siteId: id, accion: "deshacer", checkCode: "no_title" }).success).toBe(false);
+    expect(entradaAccionGrupo.safeParse({ siteId: id, accion: "resolver" }).success).toBe(false);
+    expect(entradaAccionGrupo.safeParse({ siteId: id, accion: "resolver", checkCode: "no_title" }).success).toBe(true);
   });
 });
