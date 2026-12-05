@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { user } from "../db/schema/auth";
 import { seoAudit, seoIssue } from "../db/schema/seo";
 import { closeDatabasesAfterAll, createWorkspace, ownerDb, workerDb } from "../db/test/helpers";
 import { applyAuditIssues } from "./issue-store";
@@ -94,5 +96,49 @@ describe("problemas entre auditorías", () => {
     await b.aplicar(await b.auditoria(), p);
     expect((await a.filas())[0]!.publicId).not.toBe((await b.filas())[0]!.publicId);
     await expect(a.aplicar(await b.auditoria(), p)).rejects.toThrow();
+  });
+});
+
+describe("transiciones de la auditoría con ignorado y resolución manual", () => {
+  const cuandoIgnorado = new Date("2026-01-01T00:00:00Z");
+
+  it("un ignorado que reaparece se mantiene ignorado, se refresca y cuenta como ignorado", async () => {
+    const s = await montar();
+    const mala = [pagina("https://tienda.es/a", { no_title: true })];
+    await s.aplicar(await s.auditoria(), mala);
+    const [fila] = await s.filas();
+    await ownerDb().update(seoIssue).set({ status: "ignorado", ignoredAt: cuandoIgnorado }).where(eq(seoIssue.id, fila!.id));
+    const a2 = await s.auditoria();
+    const r = await s.aplicar(a2, mala);
+    expect(r).toMatchObject({ inserted: 0, ignored: 1, reopened: 0, updated: 0 });
+    const [final] = await s.filas();
+    expect(final).toMatchObject({ status: "ignorado", lastSeenAuditId: a2 });
+    expect(final!.ignoredAt).toEqual(cuandoIgnorado);
+    // Queda marcada como «aún detectada»: la última detección es posterior a ignorarla.
+    expect(final!.lastSeenAt.getTime()).toBeGreaterThan(cuandoIgnorado.getTime());
+  });
+
+  it("un resuelto manualmente que reaparece se reabre y limpia resolvedBy", async () => {
+    const s = await montar();
+    const mala = [pagina("https://tienda.es/a", { no_title: true })];
+    await s.aplicar(await s.auditoria(), mala);
+    const gestorId = `gestor-${randomUUID()}`;
+    await ownerDb().insert(user).values({ id: gestorId, name: "Gestor", email: `${gestorId}@ejemplo.com` });
+    const [fila] = await s.filas();
+    await ownerDb().update(seoIssue).set({ status: "resuelto", resolvedAt: cuandoIgnorado, resolvedBy: gestorId }).where(eq(seoIssue.id, fila!.id));
+    const a2 = await s.auditoria();
+    const r = await s.aplicar(a2, mala);
+    expect(r).toMatchObject({ reopened: 1 });
+    const [final] = await s.filas();
+    expect(final).toMatchObject({ status: "abierto", resolvedAt: null, resolvedBy: null });
+  });
+
+  it("la resolución automática no escribe resolvedBy", async () => {
+    const s = await montar();
+    await s.aplicar(await s.auditoria(), [pagina("https://tienda.es/a", { no_title: true })]);
+    await s.aplicar(await s.auditoria(), [pagina("https://tienda.es/a", {})]);
+    const [final] = await s.filas();
+    expect(final).toMatchObject({ status: "resuelto", resolvedBy: null });
+    expect(final!.resolvedAt).not.toBeNull();
   });
 });

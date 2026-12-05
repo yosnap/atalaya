@@ -177,6 +177,7 @@ export interface GrupoProblemasUi {
   advice: string;
   abierto: number;
   resuelto: number;
+  ignorado: number;
   total: number;
 }
 export type ProblemasAgrupadosUi = SeccionUi & { grupos: GrupoProblemasUi[]; abiertos: Record<string, number> };
@@ -194,7 +195,7 @@ export const getSeoProblemas = createServerFn({ method: "GET" })
         const grupos = conteos
           .map((g) => {
             const def = checkDefinition(g.checkCode);
-            return { checkCode: g.checkCode, severity: g.severity, titulo: def?.title ?? g.checkCode, advice: def?.advice ?? "", abierto: g.abierto, resuelto: g.resuelto, total: g.total };
+            return { checkCode: g.checkCode, severity: g.severity, titulo: def?.title ?? g.checkCode, advice: def?.advice ?? "", abierto: g.abierto, resuelto: g.resuelto, ignorado: g.ignorado, total: g.total };
           })
           .sort((a, b) => (ORDEN_GRAVEDAD[a.severity] ?? 9) - (ORDEN_GRAVEDAD[b.severity] ?? 9) || b.abierto - a.abierto || a.titulo.localeCompare(b.titulo));
         return { grupos, abiertos: await data.seoIssues.openCounts(q.siteId) };

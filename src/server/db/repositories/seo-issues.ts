@@ -77,21 +77,22 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
      * Conteo de problemas agrupado por comprobación (para la vista agrupada). Devuelve una fila por
      * comprobación con el recuento por estado y el total. Respeta el filtro de gravedad si viene.
      */
-    async groupCounts(siteId: string, severity?: SeoIssueSeverity): Promise<Array<{ checkCode: string; severity: string; abierto: number; resuelto: number; total: number }>> {
+    async groupCounts(siteId: string, severity?: SeoIssueSeverity): Promise<Array<{ checkCode: string; severity: string; abierto: number; resuelto: number; ignorado: number; total: number }>> {
       const filas = await db
         .select({ checkCode: seoIssue.checkCode, severity: seoIssue.severity, status: seoIssue.status, total: count() })
         .from(seoIssue)
         .where(and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), severity ? eq(seoIssue.severity, severity) : undefined))
         .groupBy(seoIssue.checkCode, seoIssue.severity, seoIssue.status);
-      const grupos = new Map<string, { checkCode: string; severity: string; abierto: number; resuelto: number; total: number }>();
+      const grupos = new Map<string, { checkCode: string; severity: string; abierto: number; resuelto: number; ignorado: number; total: number }>();
       for (const f of filas) {
         let g = grupos.get(f.checkCode);
         if (!g) {
-          g = { checkCode: f.checkCode, severity: f.severity, abierto: 0, resuelto: 0, total: 0 };
+          g = { checkCode: f.checkCode, severity: f.severity, abierto: 0, resuelto: 0, ignorado: 0, total: 0 };
           grupos.set(f.checkCode, g);
         }
         if (f.status === "abierto") g.abierto += f.total;
         else if (f.status === "resuelto") g.resuelto += f.total;
+        else if (f.status === "ignorado") g.ignorado += f.total;
         g.total += f.total;
       }
       return [...grupos.values()];

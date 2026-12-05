@@ -29,7 +29,7 @@ export const SEO_AUDIT_HARD_MAX_PAGES = 1000;
 
 export const SEO_ISSUE_SEVERITIES = ["critica", "alta", "media", "baja"] as const;
 export type SeoIssueSeverity = (typeof SEO_ISSUE_SEVERITIES)[number];
-export const SEO_ISSUE_STATUSES = ["abierto", "resuelto"] as const;
+export const SEO_ISSUE_STATUSES = ["abierto", "resuelto", "ignorado"] as const;
 export type SeoIssueStatus = (typeof SEO_ISSUE_STATUSES)[number];
 
 export const SEO_COST_KINDS = ["posiciones", "auditoria"] as const;

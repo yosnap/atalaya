@@ -10,7 +10,9 @@ import { TODOS, esFiltroEstado, esFiltroGravedad, type FiltroEstado, type Filtro
 import { EstadoVacio } from "./dato";
 import { ETIQUETA_GRAVEDAD, formatearEntero } from "./formato";
 
-const ESTADOS = [{ value: TODOS, label: "Todos los estados" }, ...SEO_ISSUE_STATUSES.map((e) => ({ value: e, label: e === "abierto" ? "Abiertos" : "Resueltos" }))];
+const ETIQUETA_ESTADO_PLURAL: Record<string, string> = { abierto: "Abiertos", resuelto: "Resueltos", ignorado: "Ignorados" };
+const ETIQUETA_ESTADO_UNO: Record<string, string> = { abierto: "Abierto", resuelto: "Resuelto", ignorado: "Ignorado" };
+const ESTADOS = [{ value: TODOS, label: "Todos los estados" }, ...SEO_ISSUE_STATUSES.map((e) => ({ value: e, label: ETIQUETA_ESTADO_PLURAL[e] ?? e }))];
 const GRAVEDADES = [{ value: TODOS, label: "Todas las gravedades" }, ...SEO_ISSUE_SEVERITIES.map((g) => ({ value: g, label: ETIQUETA_GRAVEDAD[g] ?? g }))];
 
 /** Clases estáticas por gravedad (Tailwind no genera clases dinámicas); icono + texto + color, nunca solo color. */
@@ -66,9 +68,10 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, onFiltro }: Propi
   );
 }
 
-/** El recuento que depende del filtro de estado: abiertos, resueltos o todos. */
+/** El recuento que depende del filtro de estado: abiertos, resueltos, ignorados o todos. */
 function conteoGrupo(grupo: GrupoProblemasUi, estado: FiltroEstado): number {
   if (estado === "resuelto") return grupo.resuelto;
+  if (estado === "ignorado") return grupo.ignorado;
   if (estado === TODOS) return grupo.total;
   return grupo.abierto;
 }
@@ -94,7 +97,7 @@ function GrupoProblemas({ webId, grupo, estado }: { webId: string; grupo: GrupoP
           <span className="flex-1 font-medium">{grupo.titulo}</span>
           <span className="shrink-0 text-tenue tabular-nums">
             {formatearEntero(conteo)} {conteo === 1 ? "problema" : "problemas"}
-            {estado === "abierto" ? " abiertos" : estado === "resuelto" ? " resueltos" : ""}
+            {estado === TODOS ? "" : ` ${(ETIQUETA_ESTADO_PLURAL[estado] ?? estado).toLowerCase()}`}
           </span>
         </button>
       </h3>
@@ -122,7 +125,7 @@ function ListaProblemas({
   if (consulta.isPending) return <p className="text-tenue" role="status">Cargando los problemas de «{grupo.titulo}»…</p>;
   if (consulta.isError) return <p className="text-tenue">No se han podido cargar los problemas de esta comprobación.</p>;
   if (problemas.length === 0) {
-    return <p className="text-tenue">No hay problemas {estado === "resuelto" ? "resueltos" : estado === TODOS ? "" : "abiertos"} en esta comprobación.</p>;
+    return <p className="text-tenue">{estado === TODOS ? "No hay problemas en esta comprobación." : `No hay problemas ${(ETIQUETA_ESTADO_PLURAL[estado] ?? estado).toLowerCase()} en esta comprobación.`}</p>;
   }
   return (
     <div className="flex flex-col gap-3">
@@ -144,7 +147,7 @@ function FilaProblema({ problema }: { problema: ProblemaUi }) {
     <li className="rounded-sm border border-linea px-3 py-2">
       <div className="flex flex-wrap items-center gap-2">
         <code className="min-w-0 flex-1 truncate text-[0.8125rem]" title={problema.datosExternos.url}>{problema.datosExternos.url}</code>
-        <span className="shrink-0 text-xs text-tenue">{problema.status === "abierto" ? "Abierto" : "Resuelto"}</span>
+        <span className="shrink-0 text-xs text-tenue">{ETIQUETA_ESTADO_UNO[problema.status] ?? problema.status}</span>
       </div>
       {problema.datosExternos.detail && problema.datosExternos.detail !== "{}" ? (
         <details className="mt-1">
