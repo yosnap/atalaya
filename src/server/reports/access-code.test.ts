@@ -24,7 +24,7 @@ const RUTA = "POST api.resend.com/emails";
 let ipN = 0;
 const nuevaIp = () => `10.9.${Math.floor(ipN / 250)}.${(ipN++ % 250) + 1}`;
 
-async function montar(contacts: Record<string, unknown> = { c1: { contacts: [{ email: CORREO, primary: true }] } }) {
+async function montar(contacts: Record<string, unknown> = { p1: { primaryClientContact: { email: CORREO }, client: null } }) {
   const s = await seedSpaceWithSite();
   const doble = createCrmdevSseDouble({ key: CLAVE_CRM, clients: [{ id: "c1", name: "Cliente" }], projects: [{ id: "p1", name: "Web", clientId: "c1" }], contacts });
   const resend = createRecordingTransport({ [RUTA]: () => ({ status: 200, body: JSON.stringify({ id: `msg_${Math.random()}` }) }) });
@@ -104,7 +104,7 @@ describe("código de un solo uso", () => {
     const s = await montar();
     const revocado = await montar();
     await revokeLink(webDb(), { workspaceId: revocado.workspaceId, reportId: revocado.informe.id });
-    const sinContacto = await montar({ c1: { contacts: [] } });
+    const sinContacto = await montar({ p1: { primaryClientContact: null, client: null } });
     const respuestas = [
       await requestAccessCode(s.deps, s.enlace.token, nuevaIp()),
       await requestAccessCode(revocado.deps, revocado.enlace.token, nuevaIp()),

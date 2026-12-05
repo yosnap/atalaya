@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { gscRange, searchConsoleContext } from "./read-model";
 import { buildAdvisorContext, limpiarCacheAsesor, MARCAS_DATOS, bloqueParaModelo } from "./advisor-context";
 import { forWorkspace } from "../db/workspace-data";
 import { ownerDb, workerDb } from "../db/test/helpers";
 import { seoAudit, seoIssue } from "../db/schema/seo";
+import { closeDatabasesAfterAll } from "../db/test/helpers";
 import { seedSpaceWithSite } from "../worker/test/helpers";
+
+afterAll(closeDatabasesAfterAll);
 
 // Instante fijo: el rango de Search Console no depende de la hora a la que se ejecuten las pruebas.
 const AHORA = new Date("2026-12-03T10:00:00Z");

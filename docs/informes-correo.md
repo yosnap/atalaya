@@ -13,7 +13,7 @@ Evidencia fijada el 02/12/2026 con la documentación vigente (context7: `/websit
 ## Contacto del cliente en CRMDev
 
 - Atalaya usa `list_clients`, `list_projects` y `get_client_contact` (`src/server/connectors/crmdev/read-tools.ts`), todas de solo lectura. `get_client_contact(clientId)` devuelve el contacto del cliente, de donde sale el correo del destinatario.
-- **P2 cerrado (02/12/2026):** se verificó el catálogo real del MCP de CRMDev y expone `get_client_contact` como herramienta de lectura, que es la que usa Atalaya (junto a `list_clients` y `list_projects`). La forma exacta de la respuesta se confirma contra un contacto real en la verificación (tramo 23); hasta entonces la fixture (`fixtures/informes/crmdev/`) modela `{ contacts: [{ email, primary }] }`.
+- **P2 corregido (02/12/2026):** se verificó el catálogo real del MCP de CRMDev y expone `get_client_contact` como herramienta de lectura, que es la que usa Atalaya (junto a `list_clients` y `list_projects`). La forma exacta de la respuesta se confirma contra un contacto real en la verificación (tramo 23); hasta entonces la fixture (`fixtures/informes/crmdev/`) modela `{ contacts: [{ email, primary }] }`.
 - El correo no se guarda nunca: se lee al enviar y al pedir código, y solo se persiste su huella HMAC.
 
 ## Anthropic (resumen por IA)
@@ -41,3 +41,26 @@ El resumen lo redacta un proveedor configurable (`AI_PROVIDER`): `claude-agent-s
 - Salida: texto plano de hasta 1500 caracteres, sin URLs, Markdown ni HTML. Se guarda por informe, periodo y huella de los datos (mismos datos, una sola llamada). Límite de 30 resúmenes al día por espacio; los tokens se registran en el log y en `report_ai_summary`.
 - El proveedor `claude-agent-sdk` va sin herramientas (`allowedTools` vacío), un solo turno, sin ajustes del disco y con un entorno mínimo para el subproceso; el token no se registra.
 - Modelo por defecto `claude-sonnet-5-5` (`AI_MODEL`). Contraste a 02/12/2026: es el identificador del modelo que expone el propio entorno de Claude Code; falta confirmarlo en la documentación pública de Anthropic antes de la verificación real (tramo 23). La API del SDK (`query`, `allowedTools`, `maxTurns`, `settingSources`) se verificó con la documentación en https://code.claude.com/docs/en/agent-sdk/typescript.
+
+### Envío real en desarrollo con Resend y desvío del correo
+
+Con `MAIL_TRANSPORT=resend`, `RESEND_API_KEY` y `RESEND_FROM` el correo sale de verdad. Para no mandar un informe a un
+cliente real desde una máquina de desarrollo, `MAIL_TO_OVERRIDE=tu-correo@ejemplo.com` desvía todo el correo saliente a
+esa dirección; el destinatario del informe (el contacto de CRMDev) sigue siendo el que decide el flujo, y solo cambia a
+quién llega físicamente el mensaje. La configuración rechaza la variable en producción.
+
+Verificado el 03/12/2026 con la clave real: envío aceptado por Resend, y el reintento con la misma clave de idempotencia
+devuelve el mismo id (no se duplica). Con la misma clave y contenido distinto, Resend responde 409 y Atalaya lo trata
+como conflicto definitivo.
+
+### De dónde sale el correo del contacto
+
+El MCP real de CRMDev **no expone `get_client_contact`** (comprobado con `tools/list` el 03/12/2026: 23 herramientas, y
+no está). El correo se lee de **`get_project`**, que devuelve `primaryClientContact` y el propio `client`:
+
+1. Si hay `primaryClientContact.email`, ese.
+2. Si no, `client.email`.
+3. Si no hay ninguno, el envío queda `sin_destinatario` y no sale nada.
+
+El identificador que se usa es el **del proyecto** (`external_refs` guarda el proyecto en `id` y el cliente en `org`).
+Verificado con `codeia.dev`: el proyecto devuelve `yosnap@gmail.com`.

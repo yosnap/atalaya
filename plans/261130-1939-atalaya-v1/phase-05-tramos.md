@@ -6,10 +6,10 @@
 |---|---|
 | Versión | **0.7.0** (ver «Orden de versiones»: el asistente se publica antes como 0.6.0) |
 | Rama | `feat/0.7.0-escrituras-confirmacion`, desde `develop` con el asistente ya integrado |
-| Estado | ⚪ Plan corregido tras red team; sin implementar |
+| Estado | 🟡 Tramos 1 a 9 hechos y en verde. **Sin publicar**: falta la verificación real (aprobaciones de Meta y GTM) |
 | Inicio | — |
 | Fin | — |
-| Commits | — |
+| Commits | `9976d72` (1 y 2), `fa728d3` (3), `01361bc` (4), `60ebc15` (5 y 6), `676bb2a` (7), `dcade77` (8), `HEAD` (9) |
 | Informes | [Red team del plan](../reports/261203-0630-red-team-plan-fase-5.md) |
 | Pendiente | Bloqueantes de plataforma (tabla siguiente). Aprobaciones de Meta y de los alcances nuevos de Google, que tardan semanas. |
 
@@ -59,15 +59,15 @@ salta ninguna versión y cada tag corresponde a un árbol coherente.
 
 | # | Tramo | Depende de |
 |---|---|---|
-| 1 | Transporte de escritura: `WRITE_ENDPOINTS`, permiso de acción y requester propio | — |
-| 2 | `pending_action`, `audit_log` y máquina de estados (migración 0021) | 1 |
-| 3 | Servicio de escrituras: preview, apply, cerrojo, verificación y `dudosa` | 2 |
-| 4 | Conector de escritura de Google Ads (pausar, reactivar, presupuesto propio) | 3 |
-| 5 | Conector de escritura de Meta | 3 |
-| 6 | Conector de escritura de GTM: publicar una versión | 3 |
-| 7 | Interfaz: bandeja de pendientes y confirmación con el cambio exacto | 4, 5, 6 |
-| 8 | API de preview y MCP | 3 |
-| 9 | Pruebas de seguridad, e2e, verificación real y cierre | 1 a 8 |
+| 1 | Transporte de escritura: `WRITE_ENDPOINTS`, permiso de acción y requester propio — **hecho** | — |
+| 2 | `pending_action`, `audit_log` y máquina de estados (migración 0021) — **hecho** | 1 |
+| 3 | Servicio de escrituras: preview, apply, cerrojo, verificación y `dudosa` — **hecho** | 2 |
+| 4 | Conector de escritura de Google Ads (pausar, reactivar, presupuesto propio) — **hecho con dobles** | 3 |
+| 5 | Conector de escritura de Meta — **hecho con dobles** | 3 |
+| 6 | Conector de escritura de GTM: publicar una versión — **hecho con dobles** | 3 |
+| 7 | Cableado real y bandeja de pendientes — **hecho** (falta la interfaz de GTM) | 4, 5, 6 |
+| 8 | API de preview y MCP — **hecho** (previsualizan, nunca aplican) | 3 |
+| 9 | Pruebas de seguridad, e2e y cierre — **hecho**; la verificación real queda pendiente | 1 a 8 |
 
 ### 1. Transporte de escritura
 
@@ -160,6 +160,39 @@ se **verifica primero** el estado en la plataforma antes de decidir si se ejecut
 - e2e: confirmación, caducidad visible, cancelar con Escape y foco devuelto.
 - **Verificación real** (criterio 12) con cuenta de Google Ads de prueba y contenedor GTM de pruebas.
 - Cierre: CHANGELOG, README (alcances nuevos y migración), PRD y `plan.md`.
+
+## Estado de los conectores
+
+Los tres están escritos y probados con dobles, con los nombres reales de cada API:
+
+| Plataforma | Preview | Apply | Verificación |
+|---|---|---|---|
+| Google Ads | GAQL de estado y presupuesto | `validateOnly` y después `campaigns:mutate` | Relee `campaign.status` |
+| Meta | `GET` del nodo con `effective_status` y `daily_budget` | `POST` al nodo con `status` o `daily_budget` | Relee `effective_status` |
+| GTM | Versión pedida y versión viva, con sus etiquetas y activadores | `versions/{id}:publish` | Relee `versions:live` |
+
+Ya están **conectados** al camino real (`writes/runtime.ts`): busca la conexión activa de la plataforma en la web, carga
+el contexto de la cuenta y resuelve la credencial con el mismo `AdsAuth` y el mismo gestor de tokens de Google que las
+lecturas. Si falta la conexión, la cuenta o la credencial, no se llega a la red y el cambio se cierra como `fallida`.
+
+La **verificación con datos reales** sigue pendiente de las aprobaciones de plataforma. GTM no tiene todavía su pantalla:
+su acción existe y está probada, pero solo se puede usar desde el servicio.
+
+## Verificación de cierre (03/12/2026)
+
+- **Unidad**: 1371 pruebas en 161 ficheros, en verde. `typecheck`, `lint` y `build` limpios.
+- **e2e completo en navegador**: 112 de 112, incluido el flujo de escritura: la bandeja enseña el cambio, el diálogo
+  muestra antes y después, Escape lo cierra y devuelve el foco, y **aplicar sin conexión acaba en rechazado**, nunca en
+  «hecho».
+- **Seguridad**: prueba que recorre el código de `writes/` y los tres conectores buscando `remove`, `delete`, `destroy`,
+  `:remove` y `removeOperations`; prueba que ninguna ruta de la API aplica y que la única ruta de escritura de campañas
+  es la de previsualizar; y que en MCP la única herramienta con alcance de escritura es la previsualización.
+- **Estados probados**: apply repetido, dos applies simultáneos (uno solo), caducidad, estado cambiado entre preview y
+  apply, cuenta cambiada, rechazo definitivo, error ambiguo, relectura que no coincide y módulo apagado entre preview y
+  apply.
+
+**Pendiente para cerrar la fase:** la verificación real con una cuenta de Google Ads de prueba, un contenedor GTM de
+pruebas y una cuenta de Meta con `ads_management`. Es el criterio 12 de la aceptación y depende de esas aprobaciones.
 
 ## Riesgos
 

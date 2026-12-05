@@ -1,7 +1,8 @@
 import type { WorkspaceData } from "../db";
 
 /** Estado de frescura de un bloque de datos que viene de una fuente externa. */
-export type FreshnessState = "al_dia" | "desfasado" | "error";
+/** `sin_configurar`: falta el requisito para leer esa fuente (cuenta, clave). No es un dato viejo: no hay fuente. */
+export type FreshnessState = "al_dia" | "desfasado" | "error" | "sin_configurar";
 
 export interface Freshness {
   estado: FreshnessState;

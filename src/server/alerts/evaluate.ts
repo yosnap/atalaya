@@ -5,19 +5,19 @@ import { addDays, dayInZone } from "../../shared/sync-schema";
 import { getSiteFreshness } from "../sync/freshness";
 import { getLogger } from "../logger";
 import { evaluateCampaignThreshold, evaluateTokenExpiry } from "./evaluate-campaigns";
+import { evaluarGoal, lastCompletePeriod } from "./goal-eval";
+
+export { lastCompletePeriod };
 
 /**
  * Evaluación de reglas de alerta. Solo lee la base de datos: no hace ninguna petición a la red. Los
  * resultados llevan códigos y números, nunca nombres ni textos que vengan de fuera.
  */
 
-const DIA_MS = 86_400_000;
 /** Hasta dónde se mira atrás para encontrar el último día con datos. */
 const MIRADA_ATRAS_DIAS = 14;
 
 const redondear = (n: number) => Math.round(n * 1e6) / 1e6;
-const diaSemana = (dia: string) => new Date(`${dia}T00:00:00Z`).getUTCDay();
-const diasEntre = (desde: string, hasta: string) => Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / DIA_MS) + 1;
 
 /** Totales diarios de una métrica (la fila sin dimensión de cada día). */
 async function dailyTotals(data: WorkspaceData, siteId: string, source: string, metric: string, from: string, to: string): Promise<{ apagado: boolean; porDia: Map<string, number> }> {
@@ -71,39 +71,23 @@ async function evaluateVariation(data: WorkspaceData, regla: AlertRule, hoy: str
   };
 }
 
-/** Último periodo completo del objetivo respecto a hoy: `[desde, hasta]` en UTC. */
-export function lastCompletePeriod(periodo: Goal["period"], hoy: string): { from: string; to: string } {
-  if (periodo === "dia") {
-    const ayer = addDays(hoy, -1);
-    return { from: ayer, to: ayer };
-  }
-  if (periodo === "semana") {
-    const lunesActual = addDays(hoy, -((diaSemana(hoy) + 6) % 7));
-    return { from: addDays(lunesActual, -7), to: addDays(lunesActual, -1) };
-  }
-  const primero = `${hoy.slice(0, 7)}-01`;
-  const ultimo = addDays(primero, -1);
-  return { from: `${ultimo.slice(0, 7)}-01`, to: ultimo };
-}
+/** Último periodo completo del objetivo respecto a hoy: vive en `goal-eval.ts`, compartido con los informes. */
 
 async function evaluateGoal(data: WorkspaceData, regla: AlertRule, objetivos: Map<string, Goal>, hoy: string): Promise<RuleOutcome> {
   const objetivo = regla.goalId ? objetivos.get(regla.goalId) : undefined;
   if (!objetivo || objetivo.state !== "activo") return { status: "sin_datos", reason: "objetivo_inactivo" };
-  const { from, to } = lastCompletePeriod(objetivo.period as Goal["period"], hoy);
-  const { apagado, porDia } = await dailyTotals(data, regla.siteId, objetivo.source, objetivo.metric, from, to);
-  if (apagado) return { status: "modulo_apagado", reason: "modulo_apagado" };
-  const esperados = diasEntre(from, to);
-  // Un periodo con huecos no se juzga: un valor parcial no es un incumplimiento.
-  if (porDia.size < esperados) return { status: "sin_datos", reason: porDia.size === 0 ? "ventana_vacia" : "periodo_incompleto" };
-  const suma = [...porDia.values()].reduce((a, b) => a + b, 0);
-  const valor = objetivo.aggregation === "media" ? suma / porDia.size : suma;
-  const incumple = objetivo.direction === "minimo" ? valor < objetivo.target : valor > objetivo.target;
-  return {
-    status: incumple ? "cumple" : "no_cumple",
-    period: from,
-    code: "objetivo_no_cumplido",
-    values: { valor: redondear(valor), objetivo: objetivo.target, periodo: objetivo.period, direccion: objetivo.direction },
-  };
+  const resultado = await evaluarGoal(data, objetivo, hoy);
+  if ("valor" in resultado) {
+    // Para la alerta, «cumple» significa que se disparó: se dispara cuando el objetivo NO se cumple.
+    const incumple = resultado.estado === "no_cumple";
+    return {
+      status: incumple ? "cumple" : "no_cumple",
+      period: resultado.desde,
+      code: "objetivo_no_cumplido",
+      values: { valor: resultado.valor, objetivo: objetivo.target, periodo: objetivo.period, direccion: objetivo.direction },
+    };
+  }
+  return { status: resultado.estado === "modulo_apagado" ? "modulo_apagado" : "sin_datos", reason: resultado.reason };
 }
 
 async function evaluateFreshness(data: WorkspaceData, regla: AlertRule, hoy: string, now: Date): Promise<RuleOutcome> {

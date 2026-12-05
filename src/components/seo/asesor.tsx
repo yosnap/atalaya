@@ -10,6 +10,7 @@ import { AI_ADVISOR_CONTENT_MAX } from "@/shared/ai-advisor";
 import { borrarHiloAsesor, generarPlanAsesorFn, guardarChatComoPlanFn, preguntarAsesor, seguirPlanEnChatFn } from "@/server/ui/asesor-functions";
 import { formatearFechaHora } from "@/lib/format";
 import { useEscrituraSeo } from "./use-escritura-seo";
+import { TextoPlano } from "@/components/asesor/texto-plano";
 
 const ETIQUETA_FUENTE: Record<string, string> = {
   search_console: "Search Console",
@@ -167,11 +168,11 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
               <li key={p.id} className="rounded-md border border-borde">
                 <details>
                   <summary className="cursor-pointer px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento">
-                    <span className="block truncate text-sm">{p.extracto}</span>
+                    <span className="text-sm leading-snug line-clamp-2">{p.extracto}</span>
                     <span className="block text-xs text-tenue">{formatearFechaHora(p.fecha)}</span>
                   </summary>
                   <div className="flex flex-col gap-2 px-3 pb-3">
-                    <p className="whitespace-pre-wrap break-words text-sm">{p.contenido}</p>
+                    <TextoPlano texto={p.contenido} />
                     <div className="flex flex-wrap gap-2">
                       <Button
                         type="button"
@@ -216,12 +217,12 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
               ) : (
                 <ul className="flex flex-col gap-1">
                   {datos.hilos.map((h) => (
-                    <li key={h.id} className="flex items-center gap-1">
+                    <li key={h.id} className="flex min-w-0 items-center gap-1">
                       <Link
                         to="/webs/$webId/seo/asesor"
                         params={{ webId: siteId }}
                         search={{ hilo: h.id }}
-                        className="min-h-11 flex-1 cursor-pointer rounded-md px-3 py-2 text-left hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento aria-[current=page]:bg-hover"
+                        className="min-h-11 min-w-0 flex-1 cursor-pointer rounded-md px-3 py-2 text-left hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco aria-[current=page]:bg-hover"
                         activeOptions={{ exact: true }}
                       >
                         <span className="block truncate text-sm">{h.titulo}</span>
@@ -250,13 +251,13 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
               ) : null}
             </nav>
 
-            <section aria-label="Conversación" className="flex flex-col gap-4">
+            <section aria-label="Conversación" className="flex min-w-0 flex-col gap-4">
               {datos.hilo && datos.hilo.mensajes.length > 0 ? (
                 <ol className="flex flex-col gap-3">
                   {datos.hilo.mensajes.map((m) => (
                     <li key={m.id} className={m.rol === "user" ? "rounded-md bg-hover p-3" : "rounded-md border border-borde p-3"}>
                       <p className="text-xs text-tenue">{m.rol === "user" ? "Tú" : "Asesor"} · {formatearFechaHora(m.fecha)}</p>
-                      <p className="whitespace-pre-wrap break-words">{m.texto}</p>
+                      {m.rol === "user" ? <p className="break-words">{m.texto}</p> : <TextoPlano texto={m.texto} />}
                     </li>
                   ))}
                 </ol>

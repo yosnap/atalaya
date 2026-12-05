@@ -11,6 +11,7 @@ import type { Database } from "../db";
 import { report, reportDelivery, reportRecipientState } from "../db/schema/reports";
 import { getLogger } from "../logger";
 import { periodRange } from "./compose";
+import { destinatarioDeCorreo } from "../mail/destinatario";
 import { buildReportEmail } from "./email-template";
 import { ensureLink } from "./links";
 
@@ -117,7 +118,7 @@ export async function deliverReport(deps: DeliverDeps, input: { workspaceId: str
     enlace: `${deps.publicOrigin}/informe/${enlace.token}`,
   });
   try {
-    const { id } = await cliente.send({ to: contacto.correo, ...correo, idempotencyKey: `report-delivery-${deliveryId}` });
+    const { id } = await cliente.send({ to: destinatarioDeCorreo(contacto.correo, logger, { informe: envio.reportId }), ...correo, idempotencyKey: `report-delivery-${deliveryId}` });
     await terminar("enviado", { recipientHash: contacto.huella, providerMessageId: id });
     logger.info({ ...cuenta, enlace: enlace.id }, "Informe enviado");
     return "enviado";

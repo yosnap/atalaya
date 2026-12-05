@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { forWorkspace } from "../db/workspace-data";
 import { workerDb } from "../db/test/helpers";
 import type { SummaryProvider } from "../connectors/ai/provider";
 import { SummaryProviderError } from "../connectors/ai/provider";
 import { AiDailyLimitError, AsesorApagadoError } from "./advisor-errors";
+import { closeDatabasesAfterAll } from "../db/test/helpers";
 import { seedSpaceWithSite } from "../worker/test/helpers";
+
+afterAll(closeDatabasesAfterAll);
 import { limpiarCacheAsesor } from "./advisor-context";
 import { abrirPlanEnChat, congelarChatComoPlan, construirPeticion, estadoDelAsesor, preguntarAlAsesor, recortarHistorial, tituloDePregunta } from "./advisor";
 

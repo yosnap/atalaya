@@ -6,23 +6,21 @@ import { getCrmdevClient, type CrmdevDeps } from "./account";
 import { CrmdevError } from "./client";
 import { vinculoDe } from "./link";
 
-export type MotivoSinContacto = "sin_vinculo" | "sin_cliente" | "sin_contacto" | "sin_principal";
+export type MotivoSinContacto = "sin_vinculo" | "sin_contacto";
 
 /** Resultado de buscar el contacto. El correo va solo en memoria: quien lo recibe no lo guarda ni lo registra. */
 export type ContactoDeInforme = { ok: true; correo: string; huella: string } | { ok: false; motivo: MotivoSinContacto };
 
 const MENSAJES: Record<MotivoSinContacto, string> = {
   sin_vinculo: "Esta web no está vinculada a un proyecto de CRMDev.",
-  sin_cliente: "El proyecto de CRMDev no tiene un cliente asignado.",
-  sin_contacto: "El cliente no tiene un contacto con correo en CRMDev.",
-  sin_principal: "El cliente tiene varios contactos y ninguno está marcado como principal en CRMDev.",
+  sin_contacto: "El proyecto de CRMDev no tiene ningún correo: ni contacto principal ni correo del cliente.",
 };
 
 export const mensajeSinContacto = (motivo: MotivoSinContacto): string => MENSAJES[motivo];
 
 /**
  * Contacto del cliente de una web: web, vínculo de proyecto en `external_refs`, cliente del proyecto y su contacto.
- * Con un solo contacto se usa; con varios, el principal; sin principal, `sin_principal`. Solo se valida el correo;
+ * El correo sale de `get_project`: primero el contacto principal del cliente y, si no lo hay, el correo del cliente. Solo se valida el correo;
  * el texto que viene de CRMDev es dato. CRMDev apagado o caído se propaga como error del conector.
  */
 export async function resolveReportContact(
@@ -33,10 +31,10 @@ export async function resolveReportContact(
   const sitio = await deps.getData(input.workspaceId).sites.get(input.siteId);
   const vinculo = vinculoDe(sitio?.externalRefs ?? []);
   if (!vinculo) return { ok: false, motivo: "sin_vinculo" };
-  if (!vinculo.clientId) return { ok: false, motivo: "sin_cliente" };
+  if (!vinculo.projectId) return { ok: false, motivo: "sin_vinculo" };
   let contactos: { email: string; primary: boolean }[];
   try {
-    contactos = await (await getCrmdevClient(deps, input.workspaceId)).getClientContacts(vinculo.clientId);
+    contactos = await (await getCrmdevClient(deps, input.workspaceId)).getProjectContacts(vinculo.projectId);
   } catch (error) {
     if (!(error instanceof ConnectorInactiveError)) {
       (deps.logger ?? getLogger()).warn(
@@ -46,8 +44,7 @@ export async function resolveReportContact(
     }
     throw error;
   }
-  const elegido = contactos.length === 1 ? contactos[0] : contactos.filter((c) => c.primary).length === 1 ? contactos.find((c) => c.primary) : undefined;
-  if (contactos.length === 0) return { ok: false, motivo: "sin_contacto" };
-  if (!elegido) return { ok: false, motivo: "sin_principal" };
+  const elegido = contactos[0];
+  if (!elegido) return { ok: false, motivo: "sin_contacto" };
   return { ok: true, correo: elegido.email, huella: recipientHash(keyring, elegido.email) };
 }

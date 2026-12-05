@@ -33,7 +33,7 @@ async function sembrarInformeAbierto(): Promise<InformeSembrado> {
       await getData(espacio.id).modules.setForSite(web.id, modulo, true);
     }
     const nombre = `Informe de ${sufijo()}`;
-    const informe = await createReport({ getData }, { workspaceId: espacio.id, siteId: web.id, datos: { name: nombre, sections: ["analiticas", "seo"] } });
+    const informe = await createReport({ getData }, { workspaceId: espacio.id, siteId: web.id, datos: { name: nombre, sections: ["analiticas", "seo", "objetivos", "anotaciones"] } });
     const enlace = await issueLink(db, { workspaceId: espacio.id, reportId: informe.id });
     const huella = "huella-e2e";
     await db.insert(reportRecipientState).values({ reportId: informe.id, workspaceId: espacio.id, recipientHash: huella, checkedAt: new Date() });
@@ -54,6 +54,10 @@ test.describe("informe público con sesión abierta", () => {
     await expect(page.getByRole("heading", { level: 1, name: s.nombre })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Analíticas" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "SEO" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Objetivos" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Anotaciones" })).toBeVisible();
+    await expect(page.getByText("No hay objetivos definidos para esta web.")).toBeVisible();
+    await expect(page.getByText("No hay anotaciones en este periodo.")).toBeVisible();
     await expect(page.getByText("Atalaya")).toHaveCount(0);
     await sinErroresDeAccesibilidad(page);
 

@@ -347,3 +347,9 @@ Pendiente en Coolify, a cargo de Paulo (no se ha tocado ningún servidor): hoy n
   ```
 - Las migraciones `0013` a `0016` añaden el módulo de campañas: cuentas publicitarias, campañas y tipos de cambio (0013), la base de día de Google Ads en la conexión (0014), las alertas por campaña y de caducidad de token (0015) y el identificador del proveedor para reconectar Meta y TikTok sin duplicar cuentas (0016). Ninguna borra tablas, columnas ni filas; 0013, 0014 y 0015 sustituyen restricciones `CHECK` y 0016 añade una columna nueva con índice parcial. Antes de aplicarlas en producción, haz una copia con `pg_dump` y confirma el paso explícitamente. Las conexiones de Meta y TikTok que existieran antes de `0016` no tienen identificador del proveedor: hay que volver a vincularlas.
 - Las migraciones `0017` a `0019` añaden el esquema de informes: las tablas de informe, enlace, código, sesión, estado del destinatario, envío, resumen por IA y marca (0017), el PDF (0018) y el interruptor de resúmenes por IA en `workspace_setting` (0019). Ninguna borra tablas, columnas ni filas; `0017` sustituye la restricción `CHECK` de proveedores de `provider_account` para admitir `resend`, `anthropic` y `openai`. Antes de aplicarlas en producción, haz una copia con `pg_dump` y confirma el paso explícitamente.
+
+### Correo en desarrollo
+
+- `MAIL_TRANSPORT=mailpit` (con `MAILPIT_URL`) envía a Mailpit local: no necesita cuenta ni clave y la configuración lo rechaza en producción.
+- `MAIL_TRANSPORT=resend` con `RESEND_API_KEY` y `RESEND_FROM` usa Resend de verdad. Sin dominio verificado, Resend solo entrega a la dirección de la propia cuenta.
+- **`MAIL_TO_OVERRIDE`** (solo desarrollo, rechazado en producción) desvía **todo** el correo saliente a una dirección propia. Sirve para probar el envío sin mandar un informe a un cliente real y sin tocar los contactos de CRMDev. Cada desvío deja un aviso en el log (`correo.desviado`).

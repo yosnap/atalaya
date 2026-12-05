@@ -6,6 +6,7 @@ import type { AdPlatform } from "@/shared/campaigns";
 import { formatearFecha } from "@/lib/format";
 import { formatearDecimal, formatearDinero, formatearEntero, formatearEuros, formatearPorcentaje, formatearRoas } from "./formato";
 import { SeriesCampanas } from "./series-campanas";
+import { ProponerCambio } from "./pendientes-escritura";
 
 interface Detalle {
   campaign: { externalId: string; platform: AdPlatform; status: string | null; currency: string; timeZone: string; datosExternos: { name: string } };
@@ -16,7 +17,7 @@ interface Detalle {
 }
 
 /** Una campaña: cifras en la moneda de la cuenta, gasto en euros (si hay tipo de cambio) y serie diaria. */
-export function DetalleCampana({ detalle }: { detalle: Detalle }) {
+export function DetalleCampana({ detalle, siteId }: { detalle: Detalle; siteId: string }) {
   const c = detalle.campaign;
   const k = detalle.kpis ?? { spend: 0, impressions: 0, clicks: 0, ctr: null, cpc: null, conversions: 0, cpa: null, conversionValue: 0, roas: null };
   const frescura = detalle.freshness[c.platform];
@@ -28,6 +29,11 @@ export function DetalleCampana({ detalle }: { detalle: Detalle }) {
           {ETIQUETA_PLATAFORMA[c.platform]} · {c.status ? (ETIQUETA_ESTADO_CAMPANA[c.status] ?? c.status) : "Sin estado"} · cuenta en <span className="font-mono">{c.currency}</span>, día en <span className="font-mono">{c.timeZone}</span>
         </p>
         {frescura ? <FreshnessBadge className="mt-1" estado={frescura.estado as FreshnessState} ultimoDia={frescura.ultimoDia} /> : null}
+        {c.platform === "google_ads" || c.platform === "meta_ads" ? (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <ProponerCambio siteId={siteId} plataforma={c.platform === "google_ads" ? "google_ads" : "meta"} target={c.externalId} accion={c.status === "PAUSED" ? "reactivar" : "pausar"} />
+          </div>
+        ) : null}
       </div>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Dato titulo={`Gasto (${c.currency})`}>{formatearDinero(k.spend, c.currency)}</Dato>

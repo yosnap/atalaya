@@ -4,7 +4,7 @@
  */
 
 /** Recursos desde los que se permite leer. */
-const ALLOWED_RESOURCES = new Set(["campaign", "customer"]);
+const ALLOWED_RESOURCES = new Set(["campaign", "customer", "campaign_budget"]);
 
 export class UnsafeGaqlError extends Error {
   constructor(motivo: string) {
@@ -36,6 +36,22 @@ export function campaignReportQuery(desde: string, hasta: string): string {
     "FROM campaign",
     `WHERE segments.date BETWEEN '${assertDay(desde)}' AND '${assertDay(hasta)}'`,
   ].join(" ");
+}
+
+/** Id numérico de campaña: solo dígitos, sin comillas ni operadores. */
+function assertCampaignId(id: string): string {
+  if (!/^[0-9]{1,20}$/.test(id)) throw new UnsafeGaqlError("id de campaña no válido");
+  return id;
+}
+
+/** Estado y presupuesto asociado de una campaña, para previsualizar un cambio. */
+export function campaignForWriteQuery(campaignId: string): string {
+  return `SELECT campaign.id, campaign.name, campaign.status, campaign.campaign_budget FROM campaign WHERE campaign.id = ${assertCampaignId(campaignId)}`;
+}
+
+/** Presupuesto de la campaña y si es compartido con otras: si lo es, no se cambia desde aquí. */
+export function campaignBudgetQuery(campaignId: string): string {
+  return `SELECT campaign_budget.id, campaign_budget.amount_micros, campaign_budget.explicitly_shared FROM campaign_budget WHERE campaign.id = ${assertCampaignId(campaignId)}`;
 }
 
 /** Moneda y zona horaria de la cuenta. */

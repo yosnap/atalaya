@@ -29,7 +29,9 @@ export async function composeAnaliticas(c: SectionContext): Promise<Vista | unde
       if (actual.length === 0) return [];
       const previo = filas.filter((f) => f.date <= anteriorHasta).map((f) => f.value);
       const agrega = (xs: number[]) => (m.aditiva ? suma(xs) : suma(xs) / xs.length) * (m.factor ?? 1);
-      return [{ nombre: m.nombre, unidad: m.unidad ?? null, valor: agrega(actual), anterior: previo.length > 0 ? agrega(previo) : null }];
+      // Una métrica no aditiva se agrega como media diaria: el nombre lo dice para que no parezca un total.
+      const nombre = m.aditiva ? m.nombre : `${m.nombre} (media diaria)`;
+      return [{ nombre, unidad: m.unidad ?? null, valor: agrega(actual), anterior: previo.length > 0 ? agrega(previo) : null }];
     });
     fuentes.push({ fuente: url, frescura: vistaFrescura(frescura), metricas: totales });
   }

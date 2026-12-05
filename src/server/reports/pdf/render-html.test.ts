@@ -40,10 +40,28 @@ describe("HTML del PDF", () => {
       ...base,
       omitidas: [],
       secciones: [
-        { seccion: "campanas", frescura: { estado: "al_dia" }, actualizadoEl: null, gasto: 10, clics: 1, conversiones: 1, cpa: 10, roas: null, sinConversionAEur: false, campanas: [{ plataforma: "google_ads", nombre: "<img src=http://evil.test/p>", gasto: 10, conversiones: 1 }] },
+        { seccion: "campanas", frescura: { estado: "al_dia" }, actualizadoEl: null, gasto: 10, clics: 1, conversiones: 1, cpa: 10, roas: null, sinConversionAEur: false, anterior: null, campanas: [{ plataforma: "google_ads", nombre: "<img src=http://evil.test/p>", gasto: 10, conversiones: 1 }] },
       ] as unknown as ReportView["secciones"],
     });
     expect(html).toContain("<h2>Campañas</h2>");
     expect(html).not.toMatch(/<img[^>]*src="?http/);
+  });
+
+  it("pinta objetivos y anotaciones, con el texto de las anotaciones escapado", () => {
+    const html = renderReportHtml({
+      ...base,
+      omitidas: [],
+      secciones: [
+        { seccion: "objetivos", frescura: { estado: "al_dia" }, actualizadoEl: null, objetivos: [{ metrica: "Sesiones", fuente: "Google Analytics 4", periodo: "dia", valor: 150, objetivo: 100, direccion: "minimo", cumple: true }] },
+        { seccion: "anotaciones", frescura: { estado: "al_dia" }, actualizadoEl: null, anotaciones: [{ fecha: "2026-11-10", texto: "<img src=http://evil.test/a>" }], mas: 2 },
+      ] as unknown as ReportView["secciones"],
+    });
+    expect(html).toContain("<h2>Objetivos</h2>");
+    expect(html).toContain("Google Analytics 4");
+    expect(html).toContain("sí");
+    expect(html).toContain("<h2>Anotaciones</h2>");
+    expect(html).toContain("Y 2 anotación(es) más en este periodo.");
+    expect(html).not.toMatch(/<img[^>]*src="?http/);
+    expect(html).toContain("&lt;img src=http://evil.test/a&gt;");
   });
 });

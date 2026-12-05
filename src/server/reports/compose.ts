@@ -3,16 +3,20 @@ import { reportViewSchema, type BrandView, type ReportSectionView, type ReportVi
 import type { WorkspaceData } from "../db";
 import { addDays, isoWeekday, madridDay } from "./schedule";
 import { composeAnaliticas } from "./sections/analiticas";
+import { composeAnotaciones } from "./sections/anotaciones";
 import { composeCampanas } from "./sections/campanas";
 import { composeEstadoTecnico } from "./sections/estado-tecnico";
+import { composeObjetivos } from "./sections/objetivos";
 import { composeSeo } from "./sections/seo";
 import type { SectionContext } from "./sections/shared";
 
 const COMPONEDORES: Record<ReportSection, (c: SectionContext) => Promise<ReportSectionView | undefined>> = {
   analiticas: composeAnaliticas,
+  objetivos: composeObjetivos,
   seo: composeSeo,
   campanas: composeCampanas,
   estado_tecnico: composeEstadoTecnico,
+  anotaciones: composeAnotaciones,
 };
 
 /** Rango del periodo en días de Madrid, siempre ya terminado (nunca incluye hoy). */

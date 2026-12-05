@@ -10,7 +10,7 @@ export interface CrmdevDoubleOptions {
   announcePath?: string;
   clients?: unknown[];
   projects?: unknown[];
-  /** Respuesta de `get_client_contact` por id de cliente. */
+  /** Respuesta de `get_project` por id de proyecto. */
   contacts?: Record<string, unknown>;
   /** Eventos extra que el doble empuja por el flujo tras el `initialize` (p. ej. un `id` desconocido). */
   extraEvents?: string[];
@@ -116,8 +116,8 @@ export function createCrmdevSseDouble(opciones: CrmdevDoubleOptions = {}) {
               ? (opciones.clients ?? [])
               : nombre === "list_projects"
                 ? (opciones.projects ?? [])
-                : nombre === "get_client_contact"
-                  ? (opciones.contacts?.[argumentos?.clientId ?? ""] ?? { contacts: [] })
+                : nombre === "get_project"
+                  ? (opciones.contacts?.[(argumentos as { projectId?: string } | undefined)?.projectId ?? ""] ?? { primaryClientContact: null, client: null })
                   : [];
           empujar?.(respuesta(mensaje.id, { content: [{ type: "text", text: JSON.stringify(datos) }] }));
         }
