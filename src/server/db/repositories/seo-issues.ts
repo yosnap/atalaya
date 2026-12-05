@@ -37,7 +37,7 @@ const cursorSchema = z.tuple([z.string(), z.string()]);
 /** Problemas de SEO de una web, por cursor estable (`url`, `public_id`). Todo filtra por espacio. */
 export function createSeoIssuesRepository(db: Database, workspaceId: string) {
   return {
-    async list(siteId: string, opciones: { status?: SeoIssueStatus; severity?: SeoIssueSeverity; limit: number; cursor?: string }): Promise<Page<SeoIssueSummary>> {
+    async list(siteId: string, opciones: { status?: SeoIssueStatus; severity?: SeoIssueSeverity; checkCode?: string; limit: number; cursor?: string }): Promise<Page<SeoIssueSummary>> {
       const previo = opciones.cursor === undefined ? undefined : decodeCursor(opciones.cursor, cursorSchema);
       if (opciones.cursor !== undefined && !previo) throw new InvalidCursorError();
       const filas = await db
@@ -49,6 +49,7 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
             eq(seoIssue.siteId, siteId),
             opciones.status ? eq(seoIssue.status, opciones.status) : undefined,
             opciones.severity ? eq(seoIssue.severity, opciones.severity) : undefined,
+            opciones.checkCode ? eq(seoIssue.checkCode, opciones.checkCode) : undefined,
             previo ? or(gt(seoIssue.url, previo[0]), and(eq(seoIssue.url, previo[0]), gt(seoIssue.publicId, previo[1]))) : undefined,
           ),
         )
@@ -70,6 +71,30 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
       const cuentas = Object.fromEntries(SEO_ISSUE_SEVERITIES.map((g) => [g, 0])) as Record<SeoIssueSeverity, number>;
       for (const f of filas) if (f.severity in cuentas) cuentas[f.severity as SeoIssueSeverity] = f.total;
       return cuentas;
+    },
+
+    /**
+     * Conteo de problemas agrupado por comprobación (para la vista agrupada). Devuelve una fila por
+     * comprobación con el recuento por estado y el total. Respeta el filtro de gravedad si viene.
+     */
+    async groupCounts(siteId: string, severity?: SeoIssueSeverity): Promise<Array<{ checkCode: string; severity: string; abierto: number; resuelto: number; total: number }>> {
+      const filas = await db
+        .select({ checkCode: seoIssue.checkCode, severity: seoIssue.severity, status: seoIssue.status, total: count() })
+        .from(seoIssue)
+        .where(and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), severity ? eq(seoIssue.severity, severity) : undefined))
+        .groupBy(seoIssue.checkCode, seoIssue.severity, seoIssue.status);
+      const grupos = new Map<string, { checkCode: string; severity: string; abierto: number; resuelto: number; total: number }>();
+      for (const f of filas) {
+        let g = grupos.get(f.checkCode);
+        if (!g) {
+          g = { checkCode: f.checkCode, severity: f.severity, abierto: 0, resuelto: 0, total: 0 };
+          grupos.set(f.checkCode, g);
+        }
+        if (f.status === "abierto") g.abierto += f.total;
+        else if (f.status === "resuelto") g.resuelto += f.total;
+        g.total += f.total;
+      }
+      return [...grupos.values()];
     },
   };
 }
