@@ -2,10 +2,12 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
-## [0.8.0] - sin publicar
+## [0.8.0] - 2026-12-04
 
-Informes mejorados: comparativa con el periodo anterior, objetivos y anotaciones. Verificado en local; la versión
-y el tag se deciden al integrarla.
+Informes mejorados: comparativa con el periodo anterior, objetivos y anotaciones. Verificada en local (typecheck,
+lint, 165 ficheros y 1.412 pruebas unitarias, e2e con axe). Viaja con el código de la 0.7.0 (la 0.8.0 depende de
+ella): las escrituras siguen pendientes de su verificación con datos reales (aprobaciones de Meta y alcances de
+GTM), como detalla su propia entrada.
 
 ### Añadido
 

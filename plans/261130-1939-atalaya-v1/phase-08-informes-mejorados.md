@@ -6,7 +6,7 @@
 |---|---|
 | Versión | **0.8.0** |
 | Rama | `feat/0.8.0-informes-mejorados` |
-| Estado | ✅ Implementado y verificado en local; pendiente de decidir versión y publicación |
+| Estado | ✅ Publicada como 0.8.0 (tag `v0.8.0`, 04/12/2026) |
 | Inicio | 04/12/2026 |
 | Fin | — |
 | Commits | — |
