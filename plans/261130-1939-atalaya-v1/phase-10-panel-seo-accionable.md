@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.10.0** |
 | Rama | `feat/0.10.0-panel-seo-accionable` (se crea desde `develop` al empezar; los commits del plan se traen por cherry-pick) |
-| Estado | 🟡 En curso: tramo 1 cerrado (tokens de gravedad + vista agrupada); sigue el tramo 2 |
+| Estado | 🟡 En curso: tramo 1 y la base del 2 cerrados (ignorado + transiciones de la auditoría); siguen las acciones |
 | Inicio | 05/12/2026 |
 | Fin | — |
-| Commits | `e66bbf3` (tokens de gravedad), `dff631a` (recuento por comprobación), `7ef9512` (vista agrupada) |
+| Commits | `e66bbf3` (tokens), `dff631a` (recuento), `7ef9512` (vista agrupada), `edf2c2e` (ignorado + transiciones) |
 | Informes | [Red team del plan](../reports/261205-1330-red-team-plan-fase-10.md) (05/12/2026: Alto 2, Medio 6, Bajo 8; correcciones aplicadas) |
 | Revisión de código | — |
-| Pendiente | Tramo 2 (migración + acciones resolver/ignorar); logo en cabecera; palabras clave como chips; detalle de auditoría. Hallazgo: `DESIGN.md` mantiene la paleta anterior al rediseño «nueva paleta» (`95d39c7`) y hay que reconciliarlo con `app.css` |
+| Pendiente | Acciones resolver/ignorar (servidor con cerrojo + UI con `AlertDialog`); REST/MCP y documentación; logo en cabecera; palabras clave como chips; detalle de auditoría. Hallazgo: `DESIGN.md` mantiene la paleta anterior al rediseño «nueva paleta» (`95d39c7`) y hay que reconciliarlo con `app.css` |
 
 **Orden de tags en `main`** (decisión del 05/12/2026): la 0.10.0 se integra y se etiqueta antes que la
 0.9.0 (fase 7, aún abierta), así que `main` recibirá los tags en el orden **0.10.0 → 0.9.0 → 0.11.0**.
