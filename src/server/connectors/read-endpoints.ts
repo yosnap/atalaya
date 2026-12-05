@@ -76,7 +76,9 @@ export const READ_ENDPOINTS: readonly ReadEndpoint[] = [
   endpoint("crux.queryRecord", "chromeuxreport.googleapis.com", "POST", "/v1/records:queryRecord", "/v1/records:queryRecord", 30_000, 2 * MB),
   endpoint("psi.runPagespeed", "pagespeedonline.googleapis.com", "GET", "/pagespeedonline/v5/runPagespeed", "/pagespeedonline/v5/runPagespeed", 30_000, 2 * MB),
   // DataForSEO. `user_data` es gratuita; las demás cuestan y exigen permiso de gasto, salvo las de lectura de resultados ya pagados.
-  endpoint("dataforseo.userData", "api.dataforseo.com", "GET", "/v3/appendix/user_data", "/v3/appendix/user_data", 20_000, 64 * KB),
+  // user_data devuelve metadatos de la cuenta (saldo, historial de movimientos): crece con la cuenta,
+  // medido en una cuenta real a más de 64 KB el 05/12/2026; se acota como las demás de metadatos.
+  endpoint("dataforseo.userData", "api.dataforseo.com", "GET", "/v3/appendix/user_data", "/v3/appendix/user_data", 20_000, 256 * KB),
   endpoint("dataforseo.serpLive", "api.dataforseo.com", "POST", "/v3/serp/google/organic/live/regular", "/v3/serp/google/organic/live/regular", 20_000, MB, true),
   endpoint("dataforseo.onPageTaskPost", "api.dataforseo.com", "POST", "/v3/on_page/task_post", "/v3/on_page/task_post", 20_000, 256 * KB, true),
   endpoint("dataforseo.onPageTasksReady", "api.dataforseo.com", "GET", "/v3/on_page/tasks_ready", "/v3/on_page/tasks_ready", 20_000, 256 * KB),
