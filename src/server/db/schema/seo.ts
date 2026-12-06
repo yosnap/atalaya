@@ -173,6 +173,11 @@ export const seoIssue = pgTable(
     firstSeenAt: fecha("first_seen_at").defaultNow().notNull(),
     lastSeenAt: fecha("last_seen_at").defaultNow().notNull(),
     resolvedAt: fecha("resolved_at"),
+    /** Quién marcó el problema como resuelto; solo la acción manual lo escribe, la auditoría automática no. */
+    resolvedBy: text("resolved_by").references(() => user.id, { onDelete: "set null" }),
+    /** Quién ignoró el problema y cuándo; ignorar no se deshace solo por reaparecer en una auditoría. */
+    ignoredBy: text("ignored_by").references(() => user.id, { onDelete: "set null" }),
+    ignoredAt: fecha("ignored_at"),
   },
   (tabla) => [
     fkWeb("seo_issue_site_fk", tabla as never),

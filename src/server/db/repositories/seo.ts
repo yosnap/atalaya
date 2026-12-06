@@ -172,6 +172,15 @@ export function createSeoRepository(db: Database, workspaceId: string) {
         .limit(limit);
     },
 
+    /** Una auditoría concreta. Filtra por espacio y web: la de otro espacio o de otra web no existe. */
+    async getAudit(siteId: string, auditId: string): Promise<SeoAuditSummary | undefined> {
+      const [fila] = await db
+        .select(columnasAudit)
+        .from(seoAudit)
+        .where(and(eq(seoAudit.workspaceId, workspaceId), eq(seoAudit.siteId, siteId), eq(seoAudit.id, auditId)));
+      return fila;
+    },
+
     async activeAudit(siteId: string): Promise<SeoAuditSummary | undefined> {
       const [fila] = await db
         .select(columnasAudit)

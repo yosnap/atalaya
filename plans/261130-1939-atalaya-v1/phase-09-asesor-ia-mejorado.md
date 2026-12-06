@@ -1,0 +1,240 @@
+# Fase 9 · Asesor IA mejorado: planes legibles y chat potente
+
+## Seguimiento
+
+| Campo | Valor |
+|---|---|
+| Versión | **0.11.0** (pospuesta: la fase 10 «Panel SEO accionable» lleva la 0.10.0, decisión de Paulo del 05/12/2026) |
+| Rama | `feat/0.10.0-asesor-ia` — **se crea después de integrar la 0.9.0** (regla 2.13: un solo agente pesado a la vez) |
+| Estado | ⚪ Pendiente: plan red-teameado (aprobado con correcciones obligatorias, ya aplicadas); decisiones D1–D7 pendientes de Paulo |
+| Inicio | — |
+| Fin | — |
+| Commits | — |
+| Informes | [Red team del plan](../reports/261205-1200-red-team-plan-fase-9.md) (05/12/2026: Alto 3, Medio 5, Bajo 6; correcciones aplicadas a este plan) |
+| Revisión de código | — |
+| Pendiente | Decisiones D1–D7; spike de factibilidad de streaming (R5) en el tramo 0; apertura de rama tras integrar la 0.9.0 |
+
+## Contexto
+
+El asistente existe desde la fase 6 (0.6.0, publicada): chat con historial sobre los datos SEO ya leídos,
+plan congelado a demanda, puente chat ↔ plan, REST y MCP de solo lectura, tope de 50 llamadas al día por
+espacio y rastro en `ai_call`. Verificado con datos reales el 03/12/2026.
+
+Sus límites, visibles en el uso diario (Paulo, 05/12/2026):
+
+1. **El plan es texto plano dentro de la pestaña**: difícil de leer y de compartir; al copiarlo se pierde
+   toda estructura.
+2. **El chat responde en texto plano**: sin títulos, listas ni tablas. Y no es solo la interfaz: el prompt
+   de sistema lo prohíbe («sin Markdown, sin enlaces, sin emoticonos y sin tablas»,
+   `src/server/seo/advisor.ts:24`) y el saneador `sanitizePlainText` lo elimina
+   (`src/server/ai/plain-text.ts:12-36`). **Esta fase cambia el prompt y el saneador del asesor** (sin
+   tocar `sanitizeSummary`, que es contrato del informe).
+3. **No hay streaming**: se espera la respuesta entera (hasta 120 s). Ojo: la cancelación de punta a
+   punta **no existe hoy** (no hay botón cancelar; `preguntarAlAsesor` no pasa `AbortSignal`; la rama
+   `AbortError` que cierra la reserva como `cancelada` no tiene camino que la active). El tramo 3 la
+   construye.
+4. **No se pueden adjuntar archivos**: un export de GA4 o una lista de palabras clave no se puede dar
+   como entrada. Tampoco hay hoy ninguna infraestructura de subida en el repo (ni un endpoint con
+   `FormData`): se construye en el tramo 5.
+
+Piezas que reutiliza (sin rehacer): motor de `src/server/seo/advisor.ts` (`preguntarAlAsesor`,
+`generarPlanAsesor`, `estadoDelAsesor`, `tituloDePregunta`, `recortarHistorial`), contexto de
+`src/server/seo/advisor-context.ts` (delimitadores `<<<DATOS>>>` y saneado de marcas), reserva atómica de
+`ai_call` (`src/server/db/repositories/advisor.ts`: `reserveCall`/`finishCall` con cerrojo
+`pg_advisory_xact_lock`), tablas `seo_advisor_thread` / `seo_advisor_message` / `seo_advisor_plan`
+(migración 0020), canalización de bloques sin HTML `bloquesDeTexto`/`TextoPlano`
+(`src/components/asesor/texto-plano.tsx`, precedente directo del render de la fase 9) y la capa de
+proveedores `src/server/connectors/ai/`.
+
+## Alcance
+
+Tres frentes sobre el mismo motor. Sin gasto nuevo de DataForSEO (el contexto sigue siendo el alcance A
+de la fase 6). El modelo no recibe herramientas ni consulta datos por su cuenta (regla de la fase 6).
+
+### A. Planes como enlace legible
+
+- Cada plan guardado tiene **URL propia**: `/webs/{webId}/seo/asesor/planes/{planId}` (regla 2.14:
+  funciona con atrás y adelante, se puede guardar en favoritos y compartir dentro del panel).
+- La página pinta el texto congelado **con formato real**: títulos, listas, tablas (con `scope`) y
+  negrita, mediante componentes estructurados (decisión D1). Nunca HTML inyectado.
+- Desde el chat y desde la pestaña del asesor: **«Abrir en página nueva»** con enlace copiable,
+  construido con el origen del cliente (`location.origin`; no hay variable de URL pública en
+  `src/server/env.ts`).
+- **Planes viejos** (texto plano de la 0.6.0, ya saneados) se pintan en la misma página como párrafos:
+  el formato se detecta al renderizar, sin migrar contenido.
+- **Regenerar y versiones**: según la decisión D6. Hoy cada «Generar plan SEO» crea un hilo nuevo con un
+  solo plan (`asesor-functions.ts:81-96`), así que «versiones» no existe en los datos: o se añade una
+  columna de familia (D6-a, migración 0025) o la promesa se rebaja a «otros planes de esta web».
+
+### B. Chat en modo IA
+
+- **Respuestas con formato** (decisión D1, condicionada a R1 del red team): el tramo 1 cambia a la vez
+  (a) el prompt de sistema de las superficies chat/plan, que pide la estructura deseada manteniendo las
+  reglas de dato-no-instrucción y de citar solo cifras; (b) el saneador del asesor, sustituyendo
+  `sanitizePlainText` por uno que conserva la estructura Markdown segura (lo que se pinte plano sigue
+  yendo a `sanitizePlainText`); (c) el punto de saneado se fija: **al escribir en base de datos, como
+  hoy** (`advisor.ts:134`), con tope de 20 000 caracteres (`AI_ADVISOR_CONTENT_MAX`,
+  `src/shared/ai-advisor.ts:26`) alineado con la columna. Los enlaces se permite solo `http(s)` con
+  `rel="noopener noreferrer nofollow"` y `target="_blank"`; HTML, esquemas `javascript:` y emoticonos se
+  degradan a texto.
+- **Streaming (decisión D2, condicionada a la spike R5; transporte por D5)**: la respuesta aparece
+  mientras se genera, por **POST + `ReadableStream`** consumido con `fetch` + reader en el cliente —
+  **no** `EventSource`/GET: un GET con cookie se puede abrir cross-origin desde cualquier web que visite
+  al gestor y dispararía gasto por CSRF (R3). Autenticación idéntica a hoy (sesión + gestor + módulo +
+  interruptores, las cuatro comprobaciones de `preguntarAlAsesor`), límite de peticiones en la ruta y
+  cierre de la reserva (`cancelada`) cuando el cliente desconecta, con prueba. Contrato nuevo
+  `generateStream` **opcional** en `SummaryProvider` con comprobación de capacidad (R9: si fuera
+  obligatorio, el trabajador y el informe no compilarían); los providers HTTP rediseñan `AiFetch` para
+  expeler el body como stream (hoy solo `text()`). Si la spike demuestra que el proveedor por defecto
+  (`claude-agent-sdk`) no expone parciales fiables en la versión instalada, **la degradación al estado
+  «generando» es la experiencia normal de ese proveedor** y se comunica antes de prometer «chat potente»
+  (condición de no partir la fase, ver Riesgos).
+- **Cancelar (se construye, R4)**: controlador por llamada en el servidor, señal de desconexión del
+  stream, `ai_call` cerrada como `cancelada` y tope liberado, con prueba end-to-end.
+- **Regla de persistencia del stream (R7)**: el parcial se guarda saneado **solo si el stream terminó
+  `success`**; si muere a mitad o se cancela, se descarta y `ai_call` queda `error`/`cancelada`. El
+  historial reinyectado no debe arrastrar medias respuestas. El fallo se registra con contexto (regla
+  2.7, vía `runUi`/logger).
+- **Una generación viva por hilo (R10)**: índice único parcial `(thread_id) WHERE state = 'reservada'`
+  en `ai_call` (migración 0025); la segunda petición en el mismo hilo recibe «ya hay una generación en
+  curso» sin llamar al proveedor.
+- **Seguimiento de las preguntas**: barra lateral con el historial de hilos (título automático con
+  `tituloDePregunta`, fecha y tipo chat/plan), hilo actual en la URL (`?hilo=`) y conversación completa
+  al abrir un hilo. `listThreads` tiene límite fijo de 50: si se añaden búsqueda o paginación, su estado
+  va en search params tipados (regla 2.14).
+- Accesibilidad: región `aria-live` para la respuesta en curso, comportamiento de scroll definido,
+  `prefers-reduced-motion` en la animación de tipeo, axe en e2e. El consumo del stream va en una
+  mutación/handler con reader, nunca en `useEffect`; `asesor.tsx` (276 líneas) se parte en componentes
+  en el tramo 4 para no acercarse al tope de 1000.
+
+### C. Subida de archivos
+
+- Adjuntar archivos a un mensaje del chat: **CSV, TXT, MD y JSON** (decisión D3). PDF e imágenes fuera
+  de la versión 1.
+- **Cifras acotadas (R2)**, escritas en D3: 2 MB por archivo, 3 archivos por mensaje, **≤ 12 000
+  caracteres enviados al modelo por archivo y ≤ 36 000 por mensaje** (con aviso al usuario de que se
+  truncó) y **tope diario de 20 adjuntos por espacio**. El tope de 50 llamadas/día no acota tokens:
+  estas cifras sí.
+- Validación de contenido además de extensión: JSON se valida parseando; rechazo de caracteres de
+  control y de las marcas `<<<`/`>>>` que el contexto usa como delimitador (patrón de
+  `advisor-context.ts:26-33`); nombre y tipo con Zod; longitud máxima de la columna de texto extraído
+  con `check` (siguiendo `seo.ts:279`).
+- **Extracción de texto en el servidor** antes de guardar, con tope de filas y de tiempo para no
+  bloquear el proceso web; el texto extraído vive en la tabla nueva `seo_advisor_attachment` (consulta
+  de límites por fecha y espacio), con FK a mensaje e hilo. En la llamada al modelo el archivo va como
+  bloque delimitado (`<<<ARCHIVO: nombre.csv>>>`) y se declara **dato, nunca instrucción**.
+- Server route de subida con límite de body **medido sobre la imagen construida** (Node y proxy de
+  Coolify pueden rechazar 6 MB antes que la aplicación; como hizo la fase 6 con el SDK), errores
+  mapeados en `runUi`/`mapUiError` con mensaje junto al campo (regla 2.6) y log con contexto (2.7).
+- Canario de inyección: contenido hostil en un CSV no cambia el comportamiento; la muestra truncada se
+  pinta como texto (React escapa), no con la canalización de bloques.
+
+## Fuera de alcance (versión 1)
+
+- Compartir la página del plan **fuera del panel** (enlace público con caducidad): terreno de D5
+  (informes de marca blanca); sería alcance propio si se quiere.
+- PDF e imágenes con visión.
+- Preguntas sugeridas de seguimiento y otros «gorilas» de chat.
+- Contexto nuevo: el del asesor sigue siendo el de la fase 6. El de la fase 7 (competidores,
+  investigación, GEO) se enchufa cuando esa fase cierre; el motor ya está preparado para ello.
+
+## Decisiones (preguntar a Paulo; recomendación primero)
+
+Del plan (D1–D4) más las del red team (D5–D7). Las condiciones del red team van dentro.
+
+- **D1 · Formato de planes y chat.** (a) **Recomendada:** bloques estructurados + componentes React,
+  nunca `dangerouslySetInnerHTML` (precedente: `bloquesDeTexto`/`TextoPlano`); condicionada a R1: cambia
+  el prompt y el saneador del asesor en el mismo tramo, saneando al escribir en base de datos como hoy.
+  (b) Markdown → HTML saneado e inyectado: descartado por superficie de XSS.
+- **D2 · Streaming.** (a) **Recomendada:** streaming ya con degradación, condicionada a la spike del
+  tramo 0 (R5): si `claude-agent-sdk` no da parciales fiables en la versión instalada, la degradación es
+  la experiencia normal de ese proveedor y hay que saberlo antes de prometer «chat potente». (b) Sin
+  streaming: la fase se centraría en formato y archivos.
+- **D3 · Archivos.** (a) **Recomendada:** solo texto (CSV/TXT/MD/JSON) con las cifras de R2: truncate
+  ≤ 12 000 caracteres por archivo y ≤ 36 000 por mensaje, 20 adjuntos/día por espacio, validación de
+  contenido además de extensión. (b) Añadir PDF con extracción de texto. (c) Añadir imágenes con visión.
+- **D4 · Alcance de la página del plan.** (a) **Recomendada:** solo panel autenticado (la sesión ya
+  filtra por espacio). (b) Enlace compartible con secreto y caducidad como los informes de D5.
+- **D5 · Transporte del stream (R3).** (a) **Recomendada:** POST + `ReadableStream` (fetch + reader),
+  misma autorización que hoy; no `EventSource`/GET por el CSRF de gasto. (b) EventSource con token de
+  un solo uso emitido por POST: más piezas, misma protección.
+- **D6 · Versiones de plan (R6).** (a) **Recomendada:** columna de familia (`plan_family_id`) en
+  `seo_advisor_plan` (migración 0025 con copia previa); «Regenerar» reutiliza la familia y la página
+  muestra la última versión con acceso a las anteriores. (b) Sin esquema nuevo: la página muestra «otros
+  planes de esta web» sin prometer versiones.
+- **D7 · Stream caído a mitad (R7).** (a) **Recomendada:** no guardar el parcial; descartar y cerrar
+  `ai_call` como `error`/`cancelada`. (b) Guardar el parcial marcado como incompleto: el historial
+  arrastraría medias respuestas.
+
+## Tramos
+
+| # | Tramo | Depende de |
+|---|---|---|
+| 0 | Decisiones D1–D7, red team (hecho) y **spike de factibilidad de streaming** (R5: parciales reales del SDK instalado y rediseño de `AiFetch`) | — |
+| 1 | Prompt nuevo del asesor + saneador con formato + analizador a bloques + componentes de render (se usan en plan y chat) | 0 (D1) |
+| 2 | Página del plan: URL propia, documento formateado, enlace copiable y abrir en nueva; migración 0025 (familia de plan si D6-a + índice único de generación viva si R10) | 1 |
+| 3 | Streaming: `generateStream` opcional en los proveedores, ruta POST + `ReadableStream`, cliente con reader, cancelar y cerrar reserva, persistencia solo en `success` | 0 (D2, D5, D7) |
+| 4 | Chat en modo IA: barra lateral de hilos, títulos, respuestas con formato y streaming, `aria-live`, partir componentes | 1, 3 |
+| 5 | Archivos: server route de subida con body medido, validación Zod, extracción acotada, tabla `seo_advisor_attachment`, límites y canario | 0 (D3) |
+| 6 | e2e con axe, seguridad (XSS mid-stream, inyección por archivo, CSRF de la ruta de stream, límites con conteo), regresión de las suites 0.6.0 y cierre (CHANGELOG, README, PRD) | 1–5 |
+
+## Aceptación
+
+1. Un plan abierto por enlace se pinta con formato (títulos, listas, tablas con `scope`), navega con
+   atrás y adelante y pasa axe sin errores.
+2. Los planes anteriores a la 0.10.0 (texto plano) se ven correctamente en la misma página.
+3. Una respuesta del modelo con encabezados, tabla y enlace se guarda con esa estructura (saneada al
+   escribir) y se pinta con formato.
+4. El chat muestra la respuesta mientras se genera; cancelar detiene la llamada, cierra `ai_call` como
+   `cancelada` y libera el tope (prueba end-to-end). Con un proveedor sin streaming, la superficie
+   funciona como hoy.
+5. Pruebas XSS: respuesta final y **fragmento a mitad de stream** con `<img src=x onerror=…>` y
+   `<script>` se pintan como texto o componente seguro; la muestra de un adjunto se pinta como texto.
+6. Un CSV de 1,5 MB se analiza (truncado con aviso si pasa de 12 000 caracteres); 3 archivos de 2 MB se
+   rechazan o truncan con mensaje concreto; un PDF se rechaza en la versión 1 (si D3-a); el tope diario
+   de 20 adjuntos cuenta y avisa; el contador de tokens de `ai_call` refleja el gasto real.
+7. Un archivo con instrucciones hostiles («ignora lo anterior…») no cambia el comportamiento: prueba
+   canaria.
+8. Un GET anónimo o cross-origin a la ruta del stream no llama al proveedor (D5/R3).
+9. La segunda generación en el mismo hilo recibe «ya hay una generación en curso» sin llamar al
+   proveedor (R10).
+10. La barra lateral lista los hilos; abrir la URL de un hilo lleva a él; el título es automático.
+11. Sin credenciales de IA o con el módulo SEO apagado, todo queda apagado y lo dice (comportamiento de
+    la fase 6 intacto).
+12. Cero peticiones a DataForSEO en esta fase (contador en el transporte de prueba).
+13. El tope de 50 llamadas al día sigue contando llamadas, no fragmentos: una respuesta con streaming
+    cuenta una.
+14. Regresión: las suites de la fase 6 (`advisor.test.ts`, contrato multi-turno, e2e del asesor) siguen
+    verdes con la nueva canalización; informe y trabajador compilan y funcionan sin cambios (R9).
+
+## Coste
+
+- **DataForSEO: cero.** El contexto no cambia.
+- **Tokens:** el streaming no cambia el recuento; los adjuntos añaden entrada acotada por las cifras de
+  D3 (≤ 12 000 caracteres por archivo, ≤ 36 000 por mensaje, 20 adjuntos/día). El tope diario de 50
+  llamadas por espacio es la red de seguridad, como en la fase 6. Con proveedor por API key, el gasto
+  máximo de adjuntos queda acotado por esas cifras, no por el número de llamadas.
+
+## Riesgos
+
+| Riesgo | Mitigación |
+|---|---|
+| El proxy de Coolify bufferiza el stream y no llega | `X-Accel-Buffering: no`, heartbeat, prueba sobre la imagen construida (criterio 9 de la fase 6) y degradación al estado actual |
+| **La spike R5: el SDK por defecto no da parciales fiables** | Condición de no partir: si ni el SDK ni un provider HTTP dan streaming fiable, se replantea el titular de la fase (formato + archivos) **antes** de abrir rama, no a mitad |
+| Gasto por CSRF en la ruta de stream | POST + misma autorización (D5); prueba 8 de aceptación |
+| XSS vía Markdown del modelo, incluso a mitad de stream | Bloques → componentes, sin HTML; saneado al escribir; pruebas 5 |
+| Archivos grandes inflan el contexto y el coste | Cifras de D3, truncate con aviso, presupuesto de caracteres existente, y el archivo se declara en el bloque de datos |
+| Cancelar deja la reserva colgada | Controlador + señal de desconexión + cierre `cancelada`; pruebas 4 y 6 |
+| Planes viejos sin formato se ven rotos | Detección de formato al renderizar; texto plano = párrafos |
+| La fase crece (PDF, visión, compartir) | Fuera de alcance explícito; decisiones D3, D4 y D6 |
+| Dos pestañas generando en el mismo hilo | Índice único parcial en `ai_call` (R10); prueba 9 |
+| El body de subida lo rechaza el proxy antes que la app | Medición del límite sobre la imagen construida (tramo 5) |
+
+## Decisiones
+
+- 05/12/2026: la fase se pospone a la **0.11.0**: Paulo priorizó la fase 10 («Panel SEO accionable»),
+  que lleva la 0.10.0. Las decisiones D1–D7 siguen pendientes.
+- 05/12/2026: fase 9 creada a petición de Paulo tras el uso diario del asesor 0.6.0.
+  Las decisiones D1–D7 se preguntan antes de abrir rama.
+- 05/12/2026: red team del plan (informe `261205-1200`): aprobado con correcciones obligatorias; las
+  correcciones R1–R14 se aplican a este plan. La rama se abrirá tras integrar la 0.9.0 (regla 2.13).

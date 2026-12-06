@@ -34,6 +34,17 @@
   --ambar-tinte: #fff4e0;
   --error: #b3261e;
   --positivo: #1d7a54;
+  /* Gravedad de los problemas de SEO. El ámbar queda reservado a «ha cambiado» (One Voice Rule),
+     así que la escala va del rojo (crítica) a los neutros fríos (baja). El nivel se transmite
+     también con texto e icono, nunca solo con color. Contraste AA medido en los dos temas. */
+  --gravedad-critica: #b3261e;
+  --gravedad-critica-fondo: #fbeae8;
+  --gravedad-alta: #c2410c;
+  --gravedad-alta-fondo: #fdeee3;
+  --gravedad-media: #46566e;
+  --gravedad-media-fondo: #edf0f4;
+  --gravedad-baja: #5a6880;
+  --gravedad-baja-fondo: #f2f4f7;
   --seleccion: #c9d3e6;
   --seleccion-texto: #0f1f3a;
 }
@@ -65,6 +76,14 @@
     --ambar-tinte: #2e2210;
     --error: #ff9d92;
     --positivo: #4cc38a;
+    --gravedad-critica: #ff9d92;
+    --gravedad-critica-fondo: #3d1a16;
+    --gravedad-alta: #ffab73;
+    --gravedad-alta-fondo: #3a2110;
+    --gravedad-media: #aeb9cd;
+    --gravedad-media-fondo: #242e3d;
+    --gravedad-baja: #8b99b0;
+    --gravedad-baja-fondo: #1f2733;
     --seleccion: #2f4a7a;
     --seleccion-texto: #ffffff;
   }
@@ -94,6 +113,14 @@
   --color-ambar-tinte: var(--ambar-tinte);
   --color-error: var(--error);
   --color-positivo: var(--positivo);
+  --color-gravedad-critica: var(--gravedad-critica);
+  --color-gravedad-critica-fondo: var(--gravedad-critica-fondo);
+  --color-gravedad-alta: var(--gravedad-alta);
+  --color-gravedad-alta-fondo: var(--gravedad-alta-fondo);
+  --color-gravedad-media: var(--gravedad-media);
+  --color-gravedad-media-fondo: var(--gravedad-media-fondo);
+  --color-gravedad-baja: var(--gravedad-baja);
+  --color-gravedad-baja-fondo: var(--gravedad-baja-fondo);
   --radius-sm: 6px;
   --radius-md: 8px;
 }

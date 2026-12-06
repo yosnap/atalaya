@@ -53,3 +53,20 @@ test("se recorre con el teclado y el control mide al menos 44 px", async ({ page
   await expect(page.getByText("Módulo encendido en esta web.")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("la barra oculta la pestaña de un módulo apagado y la devuelve al encenderlo", async ({ page }) => {
+  await page.goto(`/webs/${webId}/modulos`);
+  const pestanaSeo = page.getByRole("link", { name: "SEO", exact: true });
+  const interruptorSeo = page.getByRole("checkbox", { name: "SEO" });
+  // Se deja SEO apagado para empezar (los tests anteriores pueden haberlo movido).
+  if (await interruptorSeo.isChecked()) await interruptorSeo.click();
+  // Con el módulo apagado, su pestaña no aparece en la barra.
+  await expect(pestanaSeo).toHaveCount(0);
+  // Las que no dependen de ningún módulo siempre están.
+  await expect(page.getByRole("link", { name: "Resumen" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Módulos" })).toBeVisible();
+  // Al encender el módulo, su pestaña vuelve a la barra.
+  await interruptorSeo.click();
+  await expect(pestanaSeo).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
+});

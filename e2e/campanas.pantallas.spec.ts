@@ -39,7 +39,9 @@ test.beforeAll(async () => {
     const ayer = addDays(dayInZone(new Date(), "Europe/Madrid"), -1);
     // Un único tipo del BCE, tres días antes de ayer: los días siguientes usan ese último tipo publicado.
     const dia = addDays(ayer, -3);
-    fechaTipoVista = new Intl.DateTimeFormat("es-ES", { timeZone: "UTC" }).format(new Date(`${dia}T12:00:00Z`));
+    // El formato debe coincidir con el de `formatearFecha` (día y mes de dos dígitos); el formato por defecto de
+    // `Intl` para es-ES varía según el entorno y no coincide con el que pinta la aplicación.
+    fechaTipoVista = new Intl.DateTimeFormat("es-ES", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${dia}T12:00:00Z`));
     await data.fx.saveMissing([{ rateDate: dia, currencyCode: "USD", eurRate: "1.10" }]);
 
     const aleatorio = () => String(Math.floor(1_000_000_000 + Math.random() * 8_999_999_999));

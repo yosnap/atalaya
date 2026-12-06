@@ -4,7 +4,7 @@ import { AuditoriaSeo } from "@/components/seo/auditoria";
 import { SeccionSeo } from "@/components/seo/seccion-seo";
 import { seoAuditoriaQuery } from "@/lib/queries";
 
-export const Route = createFileRoute("/_panel/webs/$webId/seo/auditoria")({
+export const Route = createFileRoute("/_panel/webs/$webId/seo/auditoria/")({
   head: () => ({ meta: [{ title: "Auditoría · SEO · Atalaya" }] }),
   component: Pantalla,
 });

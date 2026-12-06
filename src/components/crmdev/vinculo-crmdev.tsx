@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { unwrap } from "@/lib/app-error";
 import { formatearFechaHora } from "@/lib/format";
 import { crmdevVinculoQuery } from "@/lib/queries";
-import { desvincularCrmdev, vincularCrmdev } from "@/server/ui/crmdev-functions";
+import { desvincularCrmdev, refrescarVinculoCrmdev, vincularCrmdev } from "@/server/ui/crmdev-functions";
 import { aErrorDeFormulario } from "@/components/conexiones/errores";
 import { SelectorCrmdev } from "./selector-crmdev";
 
@@ -41,6 +41,14 @@ export function VinculoCrmdev({ siteId, puedeGestionar }: { siteId: string; pued
     },
     onError: (e) => void aErrorDeFormulario(e, "No hemos podido quitar el vínculo."),
   });
+  const sincronizar = useMutation({
+    mutationFn: async () => unwrap(await refrescarVinculoCrmdev({ data: { siteId } })),
+    onSuccess: async () => {
+      toast.success("Datos actualizados desde CRMDev.");
+      await refrescar();
+    },
+    onError: (e) => void aErrorDeFormulario(e, "No hemos podido actualizar la sincronización con CRMDev."),
+  });
 
   const guardado = vinculo.data;
   // Sin vínculo el selector sale siempre; con vínculo, solo cuando se ha pedido cambiarlo.
@@ -65,6 +73,9 @@ export function VinculoCrmdev({ siteId, puedeGestionar }: { siteId: string; pued
           </p>
           {puedeGestionar ? (
             <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" disabled={sincronizar.isPending} onClick={() => sincronizar.mutate()}>
+                {sincronizar.isPending ? "Sincronizando…" : "Sincronizar con CRMDev"}
+              </Button>
               <Button variant="secondary" onClick={() => { setErrores(undefined); setCambiando(true); }}>
                 Cambiar vínculo
               </Button>

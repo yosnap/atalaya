@@ -2,10 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { EditarWeb } from "@/components/webs/editar-web";
+import { LogoWeb } from "@/components/webs/logo-web";
 import { ErrorPanel } from "@/components/error-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
-import { fichaQuery } from "@/lib/queries";
+import { crmdevVinculoQuery, fichaQuery, modulosWebQuery } from "@/lib/queries";
+import type { ModuleName } from "@/shared/modules";
 
 export const Route = createFileRoute("/_panel/webs/$webId")({
   component: FichaLayout,
@@ -16,7 +18,12 @@ const PESTANA = "-mb-px inline-flex min-h-11 items-center border-b-2 border-tran
 function FichaLayout() {
   const { webId } = Route.useParams();
   const consulta = useQuery(fichaQuery(webId));
+  const vinculo = useQuery(crmdevVinculoQuery(webId));
+  const modulos = useQuery(modulosWebQuery(webId));
   const web = consulta.data?.web;
+  // Módulos encendidos de la web. `null` mientras carga o si la lectura falla: entonces se muestran todas las pestañas.
+  const activos = modulos.data ? new Set(modulos.data.modulos.filter((m) => m.activo).map((m) => m.modulo)) : null;
+  const veo = (modulo: ModuleName) => activos === null || activos.has(modulo);
   return (
     <div>
       <Link to="/webs" search={{ buscar: undefined }} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-3" })}>
@@ -25,9 +32,12 @@ function FichaLayout() {
       </Link>
       {web ? (
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-2xl leading-tight font-semibold">{web.name}</h1>
-            <p className="font-mono text-tenue">{web.domain}</p>
+          <div className="flex min-w-0 items-center gap-3">
+            <LogoWeb logo={vinculo.data?.logo ?? null} nombre={vinculo.data?.clientName ?? vinculo.data?.projectName ?? web.name} className="size-10" />
+            <div className="min-w-0">
+              <h1 className="text-2xl leading-tight font-semibold">{web.name}</h1>
+              <p className="font-mono text-tenue">{web.domain}</p>
+            </div>
           </div>
           {consulta.data?.puedeGestionar ? <EditarWeb web={web} /> : null}
         </div>
@@ -47,30 +57,42 @@ function FichaLayout() {
             <Link to="/webs/$webId/conexiones" params={{ webId }} search={{ google: undefined }} className={PESTANA}>
               Conexiones
             </Link>
-            <Link to="/webs/$webId/analiticas" params={{ webId }} search={{ periodo: undefined, fuente: undefined, comparar: undefined }} className={PESTANA}>
-              Analíticas
-            </Link>
-            <Link to="/webs/$webId/etiquetas" params={{ webId }} search={{ pestana: undefined }} className={PESTANA}>
-              Etiquetas
-            </Link>
-            <Link to="/webs/$webId/alertas" params={{ webId }} search={{ estado: undefined }} className={PESTANA}>
-              Alertas
-            </Link>
-            <Link to="/webs/$webId/seo" params={{ webId }} className={PESTANA}>
-              SEO
-            </Link>
-            <Link to="/webs/$webId/campanas" params={{ webId }} search={{ rango: undefined, orden: undefined, pagina: undefined }} className={PESTANA}>
-              Campañas
-            </Link>
+            {veo("analiticas") ? (
+              <>
+                <Link to="/webs/$webId/analiticas" params={{ webId }} search={{ periodo: undefined, fuente: undefined, comparar: undefined }} className={PESTANA}>
+                  Analíticas
+                </Link>
+                <Link to="/webs/$webId/etiquetas" params={{ webId }} search={{ pestana: undefined }} className={PESTANA}>
+                  Etiquetas
+                </Link>
+                <Link to="/webs/$webId/alertas" params={{ webId }} search={{ estado: undefined }} className={PESTANA}>
+                  Alertas
+                </Link>
+              </>
+            ) : null}
+            {veo("seo") ? (
+              <Link to="/webs/$webId/seo" params={{ webId }} className={PESTANA}>
+                SEO
+              </Link>
+            ) : null}
+            {veo("campanas") ? (
+              <Link to="/webs/$webId/campanas" params={{ webId }} search={{ rango: undefined, orden: undefined, pagina: undefined }} className={PESTANA}>
+                Campañas
+              </Link>
+            ) : null}
             <Link to="/webs/$webId/informes" params={{ webId }} className={PESTANA}>
               Informes
             </Link>
-            <Link to="/webs/$webId/objetivos" params={{ webId }} className={PESTANA}>
-              Objetivos
-            </Link>
-            <Link to="/webs/$webId/anotaciones" params={{ webId }} className={PESTANA}>
-              Anotaciones
-            </Link>
+            {veo("analiticas") ? (
+              <>
+                <Link to="/webs/$webId/objetivos" params={{ webId }} className={PESTANA}>
+                  Objetivos
+                </Link>
+                <Link to="/webs/$webId/anotaciones" params={{ webId }} className={PESTANA}>
+                  Anotaciones
+                </Link>
+              </>
+            ) : null}
             <Link to="/webs/$webId/modulos" params={{ webId }} className={PESTANA}>
               Módulos
             </Link>

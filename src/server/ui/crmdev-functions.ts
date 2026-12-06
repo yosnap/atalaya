@@ -116,6 +116,24 @@ export const vincularCrmdev = createServerFn({ method: "POST" })
     }),
   );
 
+/**
+ * Vuelve a leer en CRMDev el proyecto ya vinculado y actualiza el nombre y el logo guardados. Sirve cuando el logo o el
+ * nombre cambiaron en CRMDev después de vincular: reutiliza el enlace, así que la fecha de lectura también se actualiza.
+ */
+export const refrescarVinculoCrmdev = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data }) =>
+    runUi<CrmdevVinculoUi>("crmdev.refrescar", {}, async () => {
+      const sesion = await gestorDeEspacio();
+      const { siteId } = entradaWeb.parse(data);
+      const web = await sesion.data.sites.get(siteId);
+      const vinculo = web ? vinculoDe(web.externalRefs) : null;
+      // El botón solo sale con vínculo guardado; si no lo hubiera (estado viejo de la pantalla), se registra y no se toca nada.
+      if (!vinculo) throw new Error("La web no está vinculada a CRMDev.");
+      return linkCrmdevProject(await getCrmdevDeps(), { workspaceId: sesion.workspaceId, siteId, projectId: vinculo.projectId });
+    }),
+  );
+
 export const desvincularCrmdev = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entrada)
   .handler(({ data: bruto }) =>

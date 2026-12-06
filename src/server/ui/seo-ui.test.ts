@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { busquedaPosicionesSchema, busquedaProblemasSchema, entradaAjustesAuditoria, entradaPalabras } from "../../shared/seo-ui";
+import { busquedaPosicionesSchema, busquedaProblemasSchema, entradaAccionGrupo, entradaAccionProblema, entradaAjustesAuditoria, entradaPalabras, entradaProblemasGrupo } from "../../shared/seo-ui";
 import { SeoModuloApagadoError, SeoPermissionError, mapUiError } from "./ui-errors";
 
 describe("errores de la interfaz de SEO", () => {
@@ -16,7 +16,7 @@ describe("errores de la interfaz de SEO", () => {
 
 describe("estado de vista de SEO en la URL", () => {
   it("un filtro desconocido vuelve al valor por defecto sin error", () => {
-    expect(busquedaProblemasSchema.parse({ estado: "inventado", gravedad: "alta" })).toEqual({ estado: undefined, gravedad: "alta", cursor: undefined });
+    expect(busquedaProblemasSchema.parse({ estado: "inventado", gravedad: "alta" })).toEqual({ estado: undefined, gravedad: "alta" });
   });
 
   it("una palabra que no es un identificador se ignora", () => {
@@ -36,5 +36,25 @@ describe("entradas de las server functions de SEO", () => {
     expect(entradaAjustesAuditoria.safeParse({ siteId: id, auditMode: "mensual", auditMaxPages: 1.5, auditJavascript: false }).success).toBe(false);
     expect(entradaAjustesAuditoria.safeParse({ siteId: id, auditMode: "cada-hora", auditMaxPages: 10, auditJavascript: false }).success).toBe(false);
     expect(entradaAjustesAuditoria.safeParse({ siteId: id, auditMode: "demanda", auditMaxPages: 10, auditJavascript: true }).success).toBe(true);
+  });
+
+  it("los grupos de problemas exigen web y comprobación, y el estado va por defecto a abiertos", () => {
+    expect(entradaProblemasGrupo.safeParse({ siteId: id }).success).toBe(false);
+    expect(entradaProblemasGrupo.safeParse({ siteId: id, checkCode: "" }).success).toBe(false);
+    const r = entradaProblemasGrupo.safeParse({ siteId: id, checkCode: "duplicate_title" });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.estado).toBe("abierto");
+  });
+
+  it("la acción sobre un problema exige un identificador válido y una acción conocida", () => {
+    expect(entradaAccionProblema.safeParse({ siteId: id, accion: "resolver", publicId: "no-es-un-id" }).success).toBe(false);
+    expect(entradaAccionProblema.safeParse({ siteId: id, accion: "borrar", publicId: "iss_234567abcdefghij2345" }).success).toBe(false);
+    expect(entradaAccionProblema.safeParse({ siteId: id, accion: "ignorar", publicId: "iss_234567abcdefghij2345" }).success).toBe(true);
+  });
+
+  it("la acción por lote exige web, comprobación y una acción de lote", () => {
+    expect(entradaAccionGrupo.safeParse({ siteId: id, accion: "deshacer", checkCode: "no_title" }).success).toBe(false);
+    expect(entradaAccionGrupo.safeParse({ siteId: id, accion: "resolver" }).success).toBe(false);
+    expect(entradaAccionGrupo.safeParse({ siteId: id, accion: "resolver", checkCode: "no_title" }).success).toBe(true);
   });
 });

@@ -52,13 +52,14 @@ export const PERMISOS_WEB: MapaDePermisos = {
   alert_event: ["SELECT", "UPDATE"],
   site_key_page: ["SELECT", "INSERT", "UPDATE"],
   rate_limit_counter: DML,
-  // SEO: la web gestiona palabras clave y ajustes y solicita auditorías; posiciones y problemas los escribe el trabajador.
+  // SEO: la web gestiona palabras clave y ajustes y solicita auditorías; las posiciones las escribe el trabajador.
+  // Los problemas los escribe el trabajador (detección) y la web solo los actualiza para resolver o ignorar a mano.
   // Las palabras clave se desactivan, no se borran: ninguna de estas tablas da DELETE.
   seo_site_setting: ["SELECT", "INSERT", "UPDATE"],
   seo_keyword: ["SELECT", "INSERT", "UPDATE"],
   seo_rank: ["SELECT"],
   seo_audit: ["SELECT", "INSERT"],
-  seo_issue: ["SELECT"],
+  seo_issue: ["SELECT", "UPDATE"],
   seo_cost_ledger: ["SELECT"],
   // Asesor con IA: la web gestiona sus conversaciones y planes, y apunta cada llamada antes de hacerla.
   // DELETE solo en la conversación que el propio usuario borra (mensajes y planes caen en cascada).

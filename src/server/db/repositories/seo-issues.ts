@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, or } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { decodeCursor, encodeCursor, type Page } from "../../../shared/pagination";
 import { SEO_ISSUE_SEVERITIES, type SeoIssueSeverity, type SeoIssueStatus } from "../../../shared/seo";
@@ -34,10 +34,17 @@ const columnas = {
 
 const cursorSchema = z.tuple([z.string(), z.string()]);
 
+/** Qué estado se espera ahora y a cuál se pasa en cada acción manual, con las columnas de quién y cuándo. */
+function objetivoAccion(accion: "resolver" | "ignorar" | "deshacer", usuarioId: string, now: Date) {
+  if (accion === "resolver") return { esperado: "abierto", set: { status: "resuelto", resolvedBy: usuarioId, resolvedAt: now } };
+  if (accion === "ignorar") return { esperado: "abierto", set: { status: "ignorado", ignoredBy: usuarioId, ignoredAt: now } };
+  return { esperado: "ignorado", set: { status: "abierto", ignoredBy: null, ignoredAt: null } };
+}
+
 /** Problemas de SEO de una web, por cursor estable (`url`, `public_id`). Todo filtra por espacio. */
 export function createSeoIssuesRepository(db: Database, workspaceId: string) {
   return {
-    async list(siteId: string, opciones: { status?: SeoIssueStatus; severity?: SeoIssueSeverity; limit: number; cursor?: string }): Promise<Page<SeoIssueSummary>> {
+    async list(siteId: string, opciones: { status?: SeoIssueStatus; severity?: SeoIssueSeverity; checkCode?: string; auditId?: string; limit: number; cursor?: string }): Promise<Page<SeoIssueSummary>> {
       const previo = opciones.cursor === undefined ? undefined : decodeCursor(opciones.cursor, cursorSchema);
       if (opciones.cursor !== undefined && !previo) throw new InvalidCursorError();
       const filas = await db
@@ -49,6 +56,8 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
             eq(seoIssue.siteId, siteId),
             opciones.status ? eq(seoIssue.status, opciones.status) : undefined,
             opciones.severity ? eq(seoIssue.severity, opciones.severity) : undefined,
+            opciones.checkCode ? eq(seoIssue.checkCode, opciones.checkCode) : undefined,
+            opciones.auditId ? or(eq(seoIssue.firstSeenAuditId, opciones.auditId), eq(seoIssue.lastSeenAuditId, opciones.auditId)) : undefined,
             previo ? or(gt(seoIssue.url, previo[0]), and(eq(seoIssue.url, previo[0]), gt(seoIssue.publicId, previo[1]))) : undefined,
           ),
         )
@@ -70,6 +79,81 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
       const cuentas = Object.fromEntries(SEO_ISSUE_SEVERITIES.map((g) => [g, 0])) as Record<SeoIssueSeverity, number>;
       for (const f of filas) if (f.severity in cuentas) cuentas[f.severity as SeoIssueSeverity] = f.total;
       return cuentas;
+    },
+
+    /**
+     * Conteo de problemas agrupado por comprobación (para la vista agrupada). Devuelve una fila por
+     * comprobación con el recuento por estado y el total. Respeta el filtro de gravedad si viene.
+     */
+    async groupCounts(siteId: string, severity?: SeoIssueSeverity): Promise<Array<{ checkCode: string; severity: string; abierto: number; resuelto: number; ignorado: number; total: number }>> {
+      const filas = await db
+        .select({ checkCode: seoIssue.checkCode, severity: seoIssue.severity, status: seoIssue.status, total: count() })
+        .from(seoIssue)
+        .where(and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), severity ? eq(seoIssue.severity, severity) : undefined))
+        .groupBy(seoIssue.checkCode, seoIssue.severity, seoIssue.status);
+      const grupos = new Map<string, { checkCode: string; severity: string; abierto: number; resuelto: number; ignorado: number; total: number }>();
+      for (const f of filas) {
+        let g = grupos.get(f.checkCode);
+        if (!g) {
+          g = { checkCode: f.checkCode, severity: f.severity, abierto: 0, resuelto: 0, ignorado: 0, total: 0 };
+          grupos.set(f.checkCode, g);
+        }
+        if (f.status === "abierto") g.abierto += f.total;
+        else if (f.status === "resuelto") g.resuelto += f.total;
+        else if (f.status === "ignorado") g.ignorado += f.total;
+        g.total += f.total;
+      }
+      return [...grupos.values()];
+    },
+
+    /**
+     * Problemas abiertos para construir el plan de acción: solo las columnas necesarias (sin `detail`,
+     * que puede llegar a 8 KB por fila), ordenados por comprobación y URL, con tope de filas (D8).
+     */
+    async abiertosParaPlan(siteId: string, tope: number): Promise<Array<{ checkCode: string; severity: string; url: string }>> {
+      return db
+        .select({ checkCode: seoIssue.checkCode, severity: seoIssue.severity, url: seoIssue.url })
+        .from(seoIssue)
+        .where(and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), eq(seoIssue.status, "abierto")))
+        .orderBy(asc(seoIssue.checkCode), asc(seoIssue.url), asc(seoIssue.publicId))
+        .limit(tope);
+    },
+
+    /**
+     * Cambia el estado de uno o varios problemas, en transacción con el mismo cerrojo por web que
+     * `applyAuditIssues`. El `UPDATE` es condicional al estado esperado: si el problema cambió de estado
+     * entretanto (p. ej. lo resolvió la auditoría), no se pisa. Individual por `publicId` o por lote
+     * `checkCode` con tope de filas. Devuelve cuántos cambió de verdad y si quedaron más fuera del tope.
+     */
+    async cambiarEstado(opts: {
+      siteId: string;
+      accion: "resolver" | "ignorar" | "deshacer";
+      publicId?: string;
+      checkCode?: string;
+      usuarioId: string;
+      now: Date;
+      tope?: number;
+    }): Promise<{ actualizados: number; hayMas: boolean }> {
+      const { siteId, accion, usuarioId, now, tope = 200 } = opts;
+      const { esperado, set } = objetivoAccion(accion, usuarioId, now);
+      const esLote = opts.publicId === undefined;
+      return db.transaction(async (tx) => {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`seo_issue:${siteId}`}))`);
+        const base = and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), eq(seoIssue.status, esperado));
+        if (!esLote) {
+          const filas = await tx.update(seoIssue).set(set).where(and(base, eq(seoIssue.publicId, opts.publicId as string))).returning({ id: seoIssue.id });
+          return { actualizados: filas.length, hayMas: false };
+        }
+        const candidatos = await tx
+          .select({ id: seoIssue.id })
+          .from(seoIssue)
+          .where(and(base, eq(seoIssue.checkCode, opts.checkCode as string)))
+          .orderBy(asc(seoIssue.url), asc(seoIssue.publicId))
+          .limit(tope + 1);
+        const ids = candidatos.slice(0, tope).map((c) => c.id);
+        if (ids.length > 0) await tx.update(seoIssue).set(set).where(and(eq(seoIssue.workspaceId, workspaceId), inArray(seoIssue.id, ids)));
+        return { actualizados: ids.length, hayMas: candidatos.length > tope };
+      });
     },
   };
 }
