@@ -94,3 +94,24 @@ test("el filtro de tipo va en la URL y se puede abrir directamente", async ({ pa
   await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Cadena de redirecciones" })).toBeVisible();
   await sinErroresDeAccesibilidad(page);
 });
+test("el medidor cuenta los abiertos por gravedad y baja al resolver sin recargar", async ({ page }) => {
+  await page.goto(`/webs/${webId}/seo/problemas`);
+  const medidor = page.getByRole("region", { name: "Abiertos ahora" });
+  await expect(medidor).toContainText("2 problemas");
+  await expect(medidor).toContainText("Alta");
+  await expect(medidor).toContainText("Media");
+
+  // Resolver el de gravedad media: el total baja a 1 sin recargar la página.
+  const grupo = page.getByRole("heading", { level: 3 }).filter({ hasText: "Cadena de redirecciones" });
+  await grupo.getByRole("button").click();
+  await page.getByRole("button", { name: "Resolver los 1" }).click();
+  await page.getByRole("button", { name: "Resolver", exact: true }).click();
+  await expect(page.getByText("1 problema resuelto.")).toBeVisible();
+  await expect(medidor).toContainText("1 problema");
+
+  // Alternar el filtro de gravedad no cambia lo que el medidor cuenta (siempre abiertos).
+  await page.getByRole("combobox", { name: "Filtrar por gravedad" }).click();
+  await page.getByRole("option", { name: "Alta", exact: true }).click();
+  await expect(medidor).toContainText("1 problema");
+  await sinErroresDeAccesibilidad(page);
+});

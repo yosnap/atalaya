@@ -86,8 +86,55 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }:
           {grupos.map((grupo) => <GrupoProblemas key={grupo.checkCode} webId={webId} grupo={grupo} estado={estado} puedeGestionar={datos.puedeGestionar} />)}
         </div>
       )}
-      <p className="text-tenue">Abiertos ahora: {SEO_ISSUE_SEVERITIES.map((g) => `${ETIQUETA_GRAVEDAD[g]} ${formatearEntero(datos.abiertos[g] ?? 0)}`).join(" · ")}</p>
+      <MedidorGravedades abiertos={datos.abiertos} />
     </div>
+  );
+}
+
+/**
+ * Medidor de la cabecera: cuántos problemas abiertos hay de cada gravedad. Cuenta siempre los abiertos, con
+ * filtro o sin él (el filtro es de la vista), y el color solo refuerza: los recuentos van en texto.
+ */
+function MedidorGravedades({ abiertos }: { abiertos: Record<string, number> }) {
+  const total = SEO_ISSUE_SEVERITIES.reduce((n, g) => n + (abiertos[g] ?? 0), 0);
+  return (
+    <section aria-labelledby="medidor-gravedad" className="rounded-md border border-linea bg-panel p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id="medidor-gravedad" className="text-sm font-semibold">
+          Abiertos ahora
+        </h2>
+        <p className="text-sm text-tenue tabular-nums">
+          {formatearEntero(total)} {total === 1 ? "problema" : "problemas"}
+        </p>
+      </div>
+      {total === 0 ? (
+        <p className="mt-2 text-sm text-tenue">Ningún problema abierto.</p>
+      ) : (
+        <>
+          <div className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+            {SEO_ISSUE_SEVERITIES.map((g) => (
+              <span
+                key={g}
+                style={{ flexGrow: ((abiertos[g] ?? 0) / total) * 100 }}
+                className={g === "critica" ? "bg-gravedad-critica" : g === "alta" ? "bg-gravedad-alta" : g === "media" ? "bg-gravedad-media" : "bg-gravedad-baja"}
+              />
+            ))}
+          </div>
+          <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-tenue">
+            {SEO_ISSUE_SEVERITIES.map((g) => (
+              <div key={g} className="flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className={`size-2.5 rounded-sm border ${ESTILO_GRAVEDAD[g]?.clase ?? ESTILO_DESCONOCIDO.clase}`}
+                />
+                <dt>{ETIQUETA_GRAVEDAD[g]}</dt>
+                <dd className="font-semibold text-texto tabular-nums">{formatearEntero(abiertos[g] ?? 0)}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -207,7 +254,9 @@ function AccionesGrupo({ webId, checkCode, abiertos, puedeGestionar }: { webId: 
   const mutacion = useMutation({
     mutationFn: async (accion: "resolver" | "ignorar") => unwrap(await cambiarEstadoGrupo({ data: { siteId: webId, accion, checkCode } })),
     onSuccess: (r, accion) => {
-      toast.success(`${r.actualizados === 1 ? "1 problema" : `${r.actualizados} problemas`} ${accion === "resolver" ? "resueltos" : "ignorados"}.`);
+      const cuantos = r.actualizados === 1 ? "1 problema" : `${r.actualizados} problemas`;
+      const verbo = accion === "resolver" ? (r.actualizados === 1 ? "resuelto" : "resueltos") : r.actualizados === 1 ? "ignorado" : "ignorados";
+      toast.success(`${cuantos} ${verbo}.`);
       if (r.hayMas) toast.info("Quedan más problemas abiertos en este grupo; el lote tiene un límite de filas.");
       void cliente.invalidateQueries({ queryKey: ["seo", webId, "problemas"] });
     },

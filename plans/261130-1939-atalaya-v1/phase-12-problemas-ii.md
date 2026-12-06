@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.13.0** |
 | Rama | `feat/0.13.0-problemas-ii` (creada desde `develop` el 06/12/2026) |
-| Estado | 🟡 **Tramo 1 cerrado**: clasificación contenido/técnico en el catálogo, insignias, filtro `?tipo=` en la URL y `tipo` aditivo en REST y MCP. Siguiente: tramo 2 (medidor de gravedades en la cabecera) |
+| Estado | 🟡 **Tramos 1 y 2 cerrados**: clasificación contenido/técnico con filtro `?tipo=` y `tipo` en REST/MCP; medidor de gravedades en la cabecera de Problemas que baja al resolver. Siguiente: tramo 3 (detalle en panel lateral) |
 | Inicio | 06/12/2026 |
 | Fin | — |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261206-1930-red-team-plan-fase-12.md) (06/12/2026: Alto 2, Medio 5, Bajo 4; correcciones aplicadas) |
 | Revisión de código | — |
-| Pendiente | Tramos 2–6 |
+| Pendiente | Tramos 3–6 |
 
 ## Contexto
 
