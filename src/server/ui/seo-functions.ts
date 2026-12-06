@@ -3,7 +3,7 @@ import { getEnv } from "../env";
 import { dataforseoAccountInputSchema } from "../../shared/dataforseo-schema";
 import { esGestorDeEspacio } from "../../shared/roles";
 import type { SeccionUi } from "../../shared/alertas-ui";
-import { SEO_AUDIT_HARD_MAX_PAGES, seoBudgetSchema } from "../../shared/seo";
+import { SEO_AUDIT_HARD_MAX_PAGES, seoBudgetSchema, type SeoIssueTipo } from "../../shared/seo";
 import type { Freshness } from "../seo/freshness";
 import type { SeoLineResult } from "../../shared/seo-schema";
 import {
@@ -205,6 +205,7 @@ export interface GrupoProblemasUi {
   severity: string;
   titulo: string;
   advice: string;
+  tipo: SeoIssueTipo;
   abierto: number;
   resuelto: number;
   ignorado: number;
@@ -225,7 +226,7 @@ export const getSeoProblemas = createServerFn({ method: "GET" })
         const grupos = conteos
           .map((g) => {
             const def = checkDefinition(g.checkCode);
-            return { checkCode: g.checkCode, severity: g.severity, titulo: def?.title ?? g.checkCode, advice: def?.advice ?? "", abierto: g.abierto, resuelto: g.resuelto, ignorado: g.ignorado, total: g.total };
+            return { checkCode: g.checkCode, severity: g.severity, titulo: def?.title ?? g.checkCode, advice: def?.advice ?? "", tipo: def?.tipo ?? "tecnico", abierto: g.abierto, resuelto: g.resuelto, ignorado: g.ignorado, total: g.total };
           })
           .sort((a, b) => (ORDEN_GRAVEDAD[a.severity] ?? 9) - (ORDEN_GRAVEDAD[b.severity] ?? 9) || b.abierto - a.abierto || a.titulo.localeCompare(b.titulo));
         return { grupos, abiertos: await data.seoIssues.openCounts(q.siteId) };

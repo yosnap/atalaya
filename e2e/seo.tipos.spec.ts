@@ -1,0 +1,96 @@
+import { expect, test } from "@playwright/test";
+import { like } from "drizzle-orm";
+import config from "../playwright.config";
+import { sinErroresDeAccesibilidad, sufijo } from "./support";
+
+/** Clasificación contenido/técnico de los problemas: se ve en la lista y se filtra por la URL. */
+
+let webId = "";
+
+const dominio = () => `tipos-${sufijo()}-${Math.random().toString(36).slice(2, 6)}.example.com`;
+
+test.beforeAll(async () => {
+  const entorno = (config.webServer as { env?: Record<string, string> } | undefined)?.env ?? {};
+  Object.assign(globalThis.process["env"], entorno, { NODE_ENV: "test", LOG_LEVEL: "silent" });
+  const { closeDatabases, getAuthDatabase, getWorkspaceData } = await import("../src/server/db");
+  const { organization } = await import("../src/server/db/schema/auth");
+  const { seoAudit, seoIssue } = await import("../src/server/db/schema/seo");
+  try {
+    const [espacio] = await getAuthDatabase().select({ id: organization.id }).from(organization).where(like(organization.name, "Espacio de %"));
+    if (!espacio) throw new Error("No hay espacio de pruebas.");
+    const data = getWorkspaceData(espacio.id);
+    await data.modules.setForWorkspace("seo", true);
+    const web = await data.sites.create({ name: "Web de tipos", domain: dominio() });
+    await data.modules.setForSite(web.id, "seo", true);
+    webId = web.id;
+
+    const [auditoria] = await getAuthDatabase()
+      .insert(seoAudit)
+      .values({ workspaceId: espacio.id, siteId: web.id, status: "terminada", maxPages: 10 })
+      .returning();
+    const publicId = () => `iss_${(Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/[^a-z2-7]/g, "a").padEnd(20, "b").slice(0, 20)}`;
+    await getAuthDatabase()
+      .insert(seoIssue)
+      .values([
+        {
+          workspaceId: espacio.id,
+          siteId: web.id,
+          publicId: publicId(),
+          fingerprint: `huella-titulo-${Date.now()}`,
+          checkCode: "no_title",
+          severity: "alta",
+          status: "abierto",
+          url: `https://${web.domain}/sin-titulo`,
+          detail: {},
+          firstSeenAuditId: auditoria!.id,
+          lastSeenAuditId: auditoria!.id,
+        },
+        {
+          workspaceId: espacio.id,
+          siteId: web.id,
+          publicId: publicId(),
+          fingerprint: `huella-redirect-${Date.now()}`,
+          checkCode: "redirect_chain",
+          severity: "media",
+          status: "abierto",
+          url: `https://${web.domain}/redireccion`,
+          detail: {},
+          firstSeenAuditId: auditoria!.id,
+          lastSeenAuditId: auditoria!.id,
+        },
+      ]);
+  } finally {
+    await closeDatabases();
+  }
+});
+
+test("cada grupo dice si es de contenido o técnico", async ({ page }) => {
+  await page.goto(`/webs/${webId}/seo/problemas`);
+  const contenido = page.getByRole("heading", { level: 3 }).filter({ hasText: "Falta el título" });
+  const tecnico = page.getByRole("heading", { level: 3 }).filter({ hasText: "Cadena de redirecciones" });
+  await expect(contenido.getByText("Contenido", { exact: true })).toBeVisible();
+  await expect(tecnico.getByText("Técnico", { exact: true })).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
+});
+
+test("el filtro de tipo va en la URL y se puede abrir directamente", async ({ page }) => {
+  await page.goto(`/webs/${webId}/seo/problemas?tipo=contenido`);
+  await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Falta el título" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Cadena de redirecciones" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Filtrar por tipo" })).toHaveText(/Contenido/);
+
+  // Cambiar el selector actualiza la URL sin recargar y deja solo los técnicos.
+  await page.getByRole("combobox", { name: "Filtrar por tipo" }).click();
+  await page.getByRole("option", { name: "Técnico", exact: true }).click();
+  await expect(page).toHaveURL(/\?tipo=tecnico$/);
+  await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Cadena de redirecciones" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Falta el título" })).toHaveCount(0);
+
+  // Volver al filtro de todos deja los dos.
+  await page.getByRole("combobox", { name: "Filtrar por tipo" }).click();
+  await page.getByRole("option", { name: "Contenido y técnico", exact: true }).click();
+  await expect(page).not.toHaveURL(/tipo=/);
+  await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Falta el título" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Cadena de redirecciones" })).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
+});

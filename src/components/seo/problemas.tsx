@@ -9,8 +9,8 @@ import { Select } from "@/components/ui/select";
 import { unwrap } from "@/lib/app-error";
 import { problemasGrupoQuery } from "@/lib/queries";
 import { cambiarEstadoGrupo, cambiarEstadoProblema, generarPlanAccion, type GrupoProblemasUi, type PlanAccionUi, type ProblemasAgrupadosUi, type ProblemaUi } from "@/server/ui/seo-functions";
-import { SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES } from "@/shared/seo";
-import { TODOS, esFiltroEstado, esFiltroGravedad, type FiltroEstado, type FiltroGravedad } from "@/shared/seo-ui";
+import { SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES, SEO_ISSUE_TIPOS } from "@/shared/seo";
+import { TODOS, esFiltroEstado, esFiltroGravedad, esFiltroTipo, type FiltroEstado, type FiltroGravedad, type FiltroTipo } from "@/shared/seo-ui";
 import { EstadoVacio } from "./dato";
 import { ETIQUETA_GRAVEDAD, formatearEntero } from "./formato";
 
@@ -18,6 +18,8 @@ const ETIQUETA_ESTADO_PLURAL: Record<string, string> = { abierto: "Abiertos", re
 const ETIQUETA_ESTADO_UNO: Record<string, string> = { abierto: "Abierto", resuelto: "Resuelto", ignorado: "Ignorado" };
 const ESTADOS = [{ value: TODOS, label: "Todos los estados" }, ...SEO_ISSUE_STATUSES.map((e) => ({ value: e, label: ETIQUETA_ESTADO_PLURAL[e] ?? e }))];
 const GRAVEDADES = [{ value: TODOS, label: "Todas las gravedades" }, ...SEO_ISSUE_SEVERITIES.map((g) => ({ value: g, label: ETIQUETA_GRAVEDAD[g] ?? g }))];
+const ETIQUETA_TIPO: Record<string, string> = { contenido: "Contenido", tecnico: "Técnico" };
+const TIPOS = [{ value: TODOS, label: "Contenido y técnico" }, ...SEO_ISSUE_TIPOS.map((t) => ({ value: t, label: ETIQUETA_TIPO[t] ?? t }))];
 
 /** Clases estáticas por gravedad (Tailwind no genera clases dinámicas); icono + texto + color, nunca solo color. */
 const ESTILO_DESCONOCIDO = { clase: "border-gravedad-baja bg-gravedad-baja-fondo text-gravedad-baja", Icono: Info };
@@ -39,17 +41,28 @@ export function InsigniaGravedad({ severity }: { severity: string }) {
   );
 }
 
+/** Tipo de problema: contenido (lo arregla quien escribe) o técnico (lo arregla el código). Texto, no solo color. */
+export function InsigniaTipo({ tipo }: { tipo: string }) {
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-sm border border-linea-fuerte px-2 py-0.5 text-xs font-medium text-tenue">
+      {ETIQUETA_TIPO[tipo] ?? tipo}
+    </span>
+  );
+}
+
 interface Propiedades {
   webId: string;
   datos: ProblemasAgrupadosUi;
   estado: FiltroEstado;
   gravedad: FiltroGravedad;
-  onFiltro: (cambio: { estado?: FiltroEstado; gravedad?: FiltroGravedad }) => void;
+  tipo: FiltroTipo;
+  onFiltro: (cambio: { estado?: FiltroEstado; gravedad?: FiltroGravedad; tipo?: FiltroTipo }) => void;
 }
 
 /** Problemas de SEO agrupados por comprobación, con recuento y despliegue. Los filtros van en la URL. */
-export function ProblemasSeo({ webId, datos, estado, gravedad, onFiltro }: Propiedades) {
-  const grupos = datos.grupos.filter((g) => conteoGrupo(g, estado) > 0);
+export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }: Propiedades) {
+  // El tipo es de la comprobación, no de cada fila: filtra los grupos (y con ellos sus problemas).
+  const grupos = datos.grupos.filter((g) => conteoGrupo(g, estado) > 0 && (tipo === TODOS || g.tipo === tipo));
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-3">
@@ -58,6 +71,9 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, onFiltro }: Propi
         </div>
         <div className="w-60">
           <Select aria-label="Filtrar por gravedad" value={gravedad} onValueChange={(v) => { if (esFiltroGravedad(v)) onFiltro({ gravedad: v }); }} options={GRAVEDADES} />
+        </div>
+        <div className="w-60">
+          <Select aria-label="Filtrar por tipo" value={tipo} onValueChange={(v) => { if (esFiltroTipo(v)) onFiltro({ tipo: v }); }} options={TIPOS} />
         </div>
         <div className="self-center">
           <BotonPlanAccion webId={webId} />
@@ -101,6 +117,7 @@ function GrupoProblemas({ webId, grupo, estado, puedeGestionar }: { webId: strin
         >
           <span aria-hidden="true" className="text-tenue">{abierto ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}</span>
           <InsigniaGravedad severity={grupo.severity} />
+          <InsigniaTipo tipo={grupo.tipo} />
           <span className="flex-1 font-medium">{grupo.titulo}</span>
           <span className="shrink-0 text-tenue tabular-nums">
             {formatearEntero(conteo)} {conteo === 1 ? "problema" : "problemas"}

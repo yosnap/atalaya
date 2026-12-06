@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SEO_AUDIT_MODES, seoBudgetSchema, SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES } from "./seo";
+import { SEO_AUDIT_MODES, seoBudgetSchema, SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES, SEO_ISSUE_TIPOS } from "./seo";
 import type { SeccionUi } from "./alertas-ui";
 
 /** Estado de vista de las pantallas SEO: va en la URL con textos en español. */
@@ -7,14 +7,18 @@ export const TODOS = "todos" as const;
 export const busquedaProblemasSchema = z.object({
   estado: z.enum([...SEO_ISSUE_STATUSES, TODOS]).optional().catch(undefined),
   gravedad: z.enum([...SEO_ISSUE_SEVERITIES, TODOS]).optional().catch(undefined),
+  tipo: z.enum([...SEO_ISSUE_TIPOS, TODOS]).optional().catch(undefined),
 });
 export type BusquedaProblemas = z.infer<typeof busquedaProblemasSchema>;
 export type FiltroEstado = NonNullable<BusquedaProblemas["estado"]>;
 export type FiltroGravedad = NonNullable<BusquedaProblemas["gravedad"]>;
+export type FiltroTipo = NonNullable<BusquedaProblemas["tipo"]>;
 
 const estadoSchema = z.enum([...SEO_ISSUE_STATUSES, TODOS]);
 const gravedadSchema = z.enum([...SEO_ISSUE_SEVERITIES, TODOS]);
+const tipoSchema = z.enum([...SEO_ISSUE_TIPOS, TODOS]);
 /** Guardas de tipo para los valores de los selectores de filtro: sin conversiones forzadas. */
+export const esFiltroTipo = (valor: unknown): valor is FiltroTipo => tipoSchema.safeParse(valor).success;
 export const esFiltroEstado = (valor: unknown): valor is FiltroEstado => estadoSchema.safeParse(valor).success;
 export const esFiltroGravedad = (valor: unknown): valor is FiltroGravedad => gravedadSchema.safeParse(valor).success;
 

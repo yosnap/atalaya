@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.13.0** |
 | Rama | `feat/0.13.0-problemas-ii` (creada desde `develop` el 06/12/2026) |
-| Estado | 🟡 **Decisiones cerradas, tramo 1 en curso**: plan red-teameado el 06/12/2026 (2 Altos, 5 Medios, 4 Bajos; correcciones R1–R11 aplicadas) y **D1–D5 confirmadas por Paulo el 06/12/2026** |
+| Estado | 🟡 **Tramo 1 cerrado**: clasificación contenido/técnico en el catálogo, insignias, filtro `?tipo=` en la URL y `tipo` aditivo en REST y MCP. Siguiente: tramo 2 (medidor de gravedades en la cabecera) |
 | Inicio | 06/12/2026 |
 | Fin | — |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261206-1930-red-team-plan-fase-12.md) (06/12/2026: Alto 2, Medio 5, Bajo 4; correcciones aplicadas) |
 | Revisión de código | — |
-| Pendiente | Tramos 1–6 |
+| Pendiente | Tramos 2–6 |
 
 ## Contexto
 
