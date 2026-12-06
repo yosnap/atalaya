@@ -14,6 +14,7 @@ import { getAnaliticasWeb } from "@/server/ui/analiticas-functions";
 import { getConexionesWeb, getFichaWeb } from "@/server/ui/ficha-functions";
 import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
 import { getCrmdevEstado, getProyectosVinculadosCrmdev, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
+import { getModulosWeb } from "@/server/ui/modulos-functions";
 import { getEspacio, listClaves, listWebs } from "@/server/ui/ui-functions";
 import { getAuditoriaDetalle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
 
@@ -93,6 +94,10 @@ export const crmdevProyectosVinculadosQuery = () =>
     queryKey: ["crmdev", "proyectos-vinculados"],
     queryFn: async () => unwrap(await getProyectosVinculadosCrmdev()),
   });
+
+/** Módulos de una web. La barra usa `activo` para ocultar las pestañas de un módulo apagado; misma clave que la página de Módulos. */
+export const modulosWebQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["modulos", siteId], queryFn: async () => unwrap(await getModulosWeb({ data: { siteId } })) });
 
 /** Pantallas SEO de una web: todas cuelgan de `["seo", siteId]` para invalidarlas juntas tras escribir. */
 export const seoResumenQuery = (siteId: string) =>
