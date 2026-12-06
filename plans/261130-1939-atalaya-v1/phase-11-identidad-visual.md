@@ -6,62 +6,104 @@
 |---|---|
 | Versión | **0.12.0** |
 | Rama | `feat/0.12.0-identidad-visual` (se crea desde `develop` al empezar) |
-| Estado | 🟡 Plan escrito; pendiente de red team y de la aceptación de Paulo |
+| Estado | 🟡 Plan escrito y red-teameado (06/12/2026: Alto 1, Medio 4, Bajo 4; correcciones R1–R8 aplicadas); pendiente de la aceptación de Paulo |
 | Inicio | 06/12/2026 |
 | Fin | — |
 | Commits | — |
-| Informes | — (red team pendiente) |
+| Informes | [Red team del plan](../reports/261206-1504-red-team-plan-fase-11.md) (06/12/2026: Alto 1, Medio 4, Bajo 4; correcciones R1–R8 aplicadas; R9 se pregunta con D1) |
 | Revisión de código | — |
-| Pendiente | Red team del plan; decisión D1 (dirección del logo) en el tramo 0 |
+| Pendiente | Aceptación de Paulo; D1 (dirección del logo) y R9 (color propio del logo) en el tramo 0 |
+| Push | **El cierre NO incluye push** (decisión del 06/12/2026): merge local a `develop` y `main` + tag; `git push` solo a petición expresa de Paulo |
 
 ## Contexto
 
 Paulo lo pidió el 06/12/2026, tras cerrar la 0.10.0: «falta un favicon de la aplicación, falta
 ponerle también un logo a la aplicación». Hoy la marca es solo el nombre (decisión del 01/12/2026:
-«De marca solo existe el nombre») y no hay favicon propio. Además, `DESIGN.md` está
-desactualizado: conserva la paleta anterior al rediseño «nueva paleta» (`95d39c7`) y no recoge los
-tokens de gravedad que añadieron la 0.10.0 y el rediseño; este pendiente ya figure en la fase 10.
+«De marca solo existe el nombre») y no hay favicon ninguno: no existe `public/`, la ruta raíz no
+enlaza ningún icono (`src/routes/__root.tsx` enlaza solo la hoja de estilos) y la petición
+por defecto del navegador a `/favicon.ico` da 404.
+
+`DESIGN.md` está desactualizado, pero no en lo que primero parece (verificado en el red team):
+los tokens de gravedad de la 0.10.0 y los estados de los controles **sí están** bien documentados.
+Lo que de verdad está roto: la **paleta entera** difiere de `app.css` (fondo `#f2f2ee` frente a
+`#f7f7f4`, ámbar `#f2b705` frente a `#e8b96a`…), hay **~15 tokens vigentes del rediseño sin
+documentar** (`--barra`/`--barra-texto`/`--barra-hover`, `--foco`, `--activo`/`--activo-texto`,
+seis `--serie-*`, `--ambar-fondo`, `--positivo`, `--seleccion`/`--seleccion-texto`), el **Layout**
+describe una «barra superior sin barra lateral» cuando desde `95d39c7` hay barra lateral de 224 px,
+los **radios** documentados (4 px) no son los reales (6/8 px) y la sección **«Pendiente»**
+contradice el código (`Select` y `Combobox` existen, y también `/ajustes/marca`,
+`/ajustes/resumenes-ia` e `/integraciones/crmdev`).
 
 Esta fase crea la identidad mínima de la aplicación, la aplica donde corresponde y reconcilia
-`DESIGN.md` con `src/styles/app.css` para que vuelva a ser el contrato visual del proyecto.
+`DESIGN.md` con `src/styles/app.css` **de forma exhaustiva** para que vuelva a ser el contrato
+visual — el contrato sobre el que trabajarán `impeccable` y el antislop.
 
 ## Alcance
 
 1. **Logo de la aplicación.** En el tramo 0 se proponen 2–3 direcciones dibujadas en SVG
-   (por ejemplo, marca de texto «atalaya» y una con isotipo + texto), siguiendo la skill
-   `impeccable`; Paulo elige una (D1). Se implementa como componente SVG propio, sin dependencias
-   raster, con variante para tema claro y oscuro.
-2. **Favicon y iconos.** `favicon.svg` con `.png` de respaldo, `apple-touch-icon` y `theme-color`
-   por tema, servidos como estáticos y enlazados desde la ruta raíz.
-3. **Aplicación del logo.** Cabecera/barra lateral del panel y pantalla de acceso. Los informes
-   públicos **no** llevan el logo de Atalaya: siguen en marca blanca del cliente (D5); el
-   branding de los informes es de la fase 13.
-4. **`DESIGN.md` reconciliado con `app.css`.** Paleta vigente («nueva paleta», `95d39c7`), tokens
-   de gravedad de la 0.10.0, estados (hover, focus, active, disabled), tipografía y reglas de uso
-   del logo (área de respeto, tamaños mínimo, variantes por tema).
+   (por ejemplo, marca de texto «atalaya» e isotipo + texto), siguiendo la skill `impeccable`,
+   mostradas como previews renderizables en **los tres contextos y los dos temas** (R2):
+   barra lateral (fondo `--barra`, azul noche **en los dos temas** → variante clara fija),
+   cabecera móvil y pantalla de acceso (fondo `--panel`, variantes por tema). Paulo elige una
+   (D1) y, si la dirección trae color propio, se decide entonces (R9). Implementación: **un único
+   SVG maestro** en el repo del que derivan el componente y el favicon (fuente única, R8), con
+   componente React llamado `LogoAtalaya` — sin colisión con el `LogoWeb` del cliente ni con la
+   «marca» de informes (R6).
+2. **Favicon y iconos.** Se crea `public/` en la raíz (Vite lo sirve en desarrollo y nitro lo
+   emite al build): `favicon.svg`, `favicon-32x32.png`, `apple-touch-icon.png` de 180×180 (iOS no
+   admite SVG ahí) y, opcional, `favicon.ico`. Enlaces en el `head` de la ruta raíz
+   (`src/routes/__root.tsx`): `rel="icon"` (svg + png), `rel="apple-touch-icon"` y **dos**
+   `<meta name="theme-color">` con `media` (`prefers-color-scheme`), **sin JS** — el tema solo
+   sigue a la preferencia del sistema; el valor (`--barra` o `--fondo` por tema) lo decide D1 (R4).
+3. **Aplicación del logo.** En los tres sitios donde vive hoy la marca (R6): el enlace de
+   `BarraLateral` (que se renderiza dos veces: columna fija de escritorio y menú móvil), la
+   cabecera móvil (hoy texto suelto, `src/routes/_panel.tsx`) y la pantalla de acceso
+   (`src/routes/acceder.tsx`). Los títulos de pestaña siguen siendo texto. Los informes públicos
+   **no** llevan el logo de Atalaya: siguen en marca blanca del cliente (D5); las pruebas e2e que
+   comprueban que «Atalaya» no aparece en `/informe/*` se mantienen verdes (si el SVG lleva
+   `<title>`, comprobar que no se cuele en el texto).
+4. **`DESIGN.md` reconciliado de forma exhaustiva con `app.css` (R1).** Todos los tokens vigentes
+   (incluidos `--barra*`, `--foco`, `--activo*`, los seis `--serie-*`, `--ambar-fondo`,
+   `--positivo` y `--seleccion*`), Layout (barra lateral de 224 px + cabecera móvil de 60 px),
+   Shapes (6/8 px), navegación actual (Webs, Integraciones, Marca de los informes, Resúmenes por
+   IA, Claves de API) y purga de la sección «Pendiente» de lo que ya existe. La sección de logo
+   define la regla del color propio si lo introduce: uso restringido al logo y al favicon, y su
+   relación con la One Voice Rule (el ámbar solo dice «ha cambiado») y con la Text-On-Ground
+   Action Rule (R9).
 
 ## Fuera de alcance
 
 - Branding de los informes para cliente y el informe interno de acciones (fase 13, «Informes II»).
-- Marketing (landing, imágenes OG para redes): decisión aparte.
+- Marketing (landing, imágenes OG para redes): la única superficie pública es `/informe/*`
+  (`noindex`, marca blanca), no hay nada que optimizar aquí.
 
 ## Tramos
 
 | Tramo | Contenido | Cierre |
 |---|---|---|
-| 0 | Logo: proponer 2–3 direcciones en SVG (con `impeccable`) y que Paulo elija (D1) | Dirección elegida y registrada |
-| 1 | `DESIGN.md` reconciliado con `app.css` token a token + sección de logo y su uso | Docs commiteados |
-| 2 | Implementación: componente SVG, favicon/iconos y aplicación en panel y acceso | Código + pruebas |
-| 3 | Verificación: contraste medido en ambos temas, axe en las pantallas con logo, e2e visual, auditoría antislop (modo `after`) y regresión completa | Fase cerrada |
+| 0 | Logo: proponer 2–3 direcciones como previews renderizables (dos temas, tres contextos de R2) y comprobar la legibilidad a 16×16 px (parte de la evaluación de D1, R8); Paulo elige D1 (+ R9 si hay color propio). D1 registrada en el registro de decisiones de `AGENTS.md` (R7) | Dirección elegida y registrada |
+| 1 | `DESIGN.md` reconciliado **de forma exhaustiva** (lista de R1), con comprobación mecánica: cotejar la lista de tokens de `app.css` contra `DESIGN.md` uno a uno; sección de logo y uso con la regla de color de R9 | Docs commiteados y lista de cotejo pasada |
+| 2 | Implementación: SVG maestro + componente `LogoAtalaya`, `public/` con los iconos, enlaces en `__root.tsx` (incluidos los dos `theme-color` con `media`) y aplicación en los tres sitios | Código + pruebas |
+| 3 | Verificación: contraste medido por contexto y tema (criterio 1), axe en las pantallas con logo, e2e visual, auditoría antislop (modo `after`), regresión completa y **build local + `bun run preview`** sirviendo los iconos con 200 (R3: el Docker copia solo `.output`) | Fase cerrada (**sin push**, decisión del 06/12) |
 
 ## Criterios de aceptación
 
-1. El logo se ve en el panel y en el acceso con buen contraste (≥ 3:1 medido) en tema claro y oscuro.
-2. El favicon se muestra en la pestaña del navegador (svg + png de respaldo) y no hay 404 en consola.
-3. `DESIGN.md` coincide con `app.css` (paleta, gravedad, estados) y documenta el logo y sus reglas de uso.
-4. axe sin errores en las pantallas con el logo; teclado intacto; objetivos táctiles ≥ 44 px donde aplique.
+1. El logo se ve en las tres superficies (barra lateral, cabecera móvil y acceso) con contraste
+   ≥ 3:1 **medido en cada contexto y en cada tema**, incluida la variante fija sobre `--barra`.
+2. El favicon y los iconos se muestran en la pestaña (svg + png + apple-touch 180×180), sin 404 en
+   consola **en desarrollo y en build + preview** (R3); el isotipo es legible a 16×16 px
+   (comprobado en el tramo 0, parte de D1).
+3. `DESIGN.md` coincide con `app.css`: la comprobación mecánica pasa (cada token, Layout, Shapes y
+   navegación), la sección «Pendiente» queda purgada y la sección de logo incluye la regla del
+   color propio (R9).
+4. axe sin errores en las pantallas con logo; teclado intacto; las pruebas e2e de marca blanca de
+   los informes siguen verdes («Atalaya» no aparece en `/informe/*`).
 5. Reglas de interfaz de siempre: sin emoticonos, sin diálogos nativos, cursor `pointer`, foco visible.
 
 ## Decisiones pendientes
 
-- **D1. Dirección del logo**: se presentan las opciones en el tramo 0 y decide Paulo.
+- **D1. Dirección del logo**: se presentan las opciones en el tramo 0 (previews en tres contextos,
+  dos temas y legibilidad a 16 px) junto con el valor del `theme-color`. Decide Paulo.
+- **R9 (se pregunta con D1). Color propio del logo**: si la dirección elegida trae un color fuera
+  de la paleta, ¿existe solo dentro del logo y el favicon (recomendación) o entra en la paleta?
+  Afecta a la One Voice Rule y a las fases 12 y 13.
