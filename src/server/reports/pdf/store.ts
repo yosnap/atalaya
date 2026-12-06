@@ -77,7 +77,8 @@ export async function finishPdf(db: Database, fila: Pick<PendingPdf, "id" | "wor
   await db
     .update(reportPdf)
     .set({ status: "listo", pdf, errorCode: null, expiresAt: new Date(ahora.getTime() + PDF_READY_TTL_MS) })
-    .where(and(eq(reportPdf.workspaceId, fila.workspaceId), eq(reportPdf.id, fila.id)));
+    // Si el informe se editó mientras se generaba, la fila quedó caducada: el PDF no se resucita.
+    .where(and(eq(reportPdf.workspaceId, fila.workspaceId), eq(reportPdf.id, fila.id), gt(reportPdf.expiresAt, ahora)));
 }
 
 export async function failPdf(db: Database, fila: Pick<PendingPdf, "id" | "workspaceId">, errorCode: string, ahora: Date = new Date()): Promise<void> {

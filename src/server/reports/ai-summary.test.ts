@@ -171,3 +171,13 @@ describe("resumen por IA", () => {
     expect(opciones.env).not.toHaveProperty("DATABASE_URL");
   });
 });
+
+describe("huella del resumen", () => {
+  it("no cambia al reordenar las secciones: reordenar no tira un resumen ya pagado", () => {
+    const seo = { seccion: "seo", problemasAbiertos: 0, posicionMedia: null, palabrasConPosicion: 0, searchConsole: null, anterior: null, frescura: { estado: "al_dia", ultimoDia: null } };
+    const analiticas = { seccion: "analiticas", fuentes: [] };
+    const uno = JSON.stringify(buildSummaryInput(vista({ secciones: [analiticas, seo] as never })));
+    const otro = JSON.stringify(buildSummaryInput(vista({ secciones: [seo, analiticas] as never })));
+    expect(uno).toBe(otro);
+  });
+});

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -72,6 +73,9 @@ function programacion(v: Valores): unknown {
   }
 }
 
+/** Etiqueta legible de una sección; si el valor guardado no está en el catálogo, se muestra tal cual. */
+const etiquetaSeccion = (seccion: string): string => REPORT_SECTION_LABELS[seccion as keyof typeof REPORT_SECTION_LABELS] ?? seccion;
+
 const OPCIONES_TIPO = [
   { value: "ninguna", label: "Sin envío programado" },
   { value: "semanal", label: "Cada semana" },
@@ -128,7 +132,19 @@ export function FormularioInforme({ siteId, informe, soloLectura = false }: Prop
   };
 
   const deshabilitado = soloLectura || mutacion.isPending;
+  const [anuncio, setAnuncio] = useState("");
   const alternar = (seccion: string, marcada: boolean) => cambiar({ sections: marcada ? [...v.sections, seccion] : v.sections.filter((s) => s !== seccion) });
+  // Una sola lista: las incluidas en su orden y, detrás, las que no están (en el orden del catálogo).
+  const ordenadas = [...v.sections.filter((s) => (REPORT_SECTIONS as readonly string[]).includes(s)), ...REPORT_SECTIONS.filter((s) => !v.sections.includes(s))];
+  const mover = (seccion: string, salto: -1 | 1) => {
+    const posicion = v.sections.indexOf(seccion);
+    const destino = posicion + salto;
+    if (posicion < 0 || destino < 0 || destino >= v.sections.length) return;
+    const siguiente = [...v.sections];
+    [siguiente[posicion], siguiente[destino]] = [siguiente[destino]!, siguiente[posicion]!];
+    cambiar({ sections: siguiente });
+    setAnuncio(`${etiquetaSeccion(seccion)}, posición ${destino + 1} de ${siguiente.length}`);
+  };
   const hasta = new Date();
   hasta.setFullYear(hasta.getFullYear() + 1);
 
@@ -141,12 +157,45 @@ export function FormularioInforme({ siteId, informe, soloLectura = false }: Prop
 
       <fieldset className="flex flex-col gap-1" aria-describedby={campos.sections ? "informe-secciones-error" : undefined} disabled={deshabilitado}>
         <legend className="font-medium">Secciones</legend>
-        {REPORT_SECTIONS.map((s) => (
-          <label key={s} className="flex min-h-11 cursor-pointer items-center gap-2.5 has-[[data-disabled]]:cursor-not-allowed">
-            <Checkbox checked={v.sections.includes(s)} disabled={deshabilitado} onCheckedChange={(c) => alternar(s, c === true)} />
-            {REPORT_SECTION_LABELS[s]}
-          </label>
-        ))}
+        <p className="mb-1 text-sm text-tenue">El orden de esta lista es el del informe. Muévelas con los botones.</p>
+        <ul className="flex flex-col gap-1">
+          {ordenadas.map((s) => {
+            const incluida = v.sections.includes(s);
+            const posicion = v.sections.indexOf(s);
+            return (
+              <li key={s} className="flex min-h-11 items-center gap-2">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2.5 has-[[data-disabled]]:cursor-not-allowed">
+                  <Checkbox checked={incluida} disabled={deshabilitado} onCheckedChange={(c) => alternar(s, c === true)} />
+                  {etiquetaSeccion(s)}
+                </label>
+                {incluida ? <span className="text-xs text-tenue">posición {posicion + 1} de {v.sections.length}</span> : null}
+                <span className="ml-auto flex gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Subir ${etiquetaSeccion(s)}`}
+                    disabled={deshabilitado || !incluida || posicion <= 0}
+                    onClick={() => mover(s, -1)}
+                  >
+                    <ArrowUp className="size-4" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Bajar ${etiquetaSeccion(s)}`}
+                    disabled={deshabilitado || !incluida || posicion < 0 || posicion >= v.sections.length - 1}
+                    onClick={() => mover(s, 1)}
+                  >
+                    <ArrowDown className="size-4" aria-hidden="true" />
+                  </Button>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <p aria-live="polite" className="sr-only">{anuncio}</p>
         {campos.sections ? <p id="informe-secciones-error" role="alert" className="font-medium text-error">{campos.sections.join(" ")}</p> : null}
       </fieldset>
 

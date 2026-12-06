@@ -1,7 +1,8 @@
 import { Keyring } from "../crypto/keyring";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { reportInputSchema, reportUpdateSchema } from "../../shared/report-schema";
+import { reportInputSchema, reportPeriodSchema, reportSectionSchema, reportUpdateSchema } from "../../shared/report-schema";
+import type { ReportView } from "../../shared/report-view-schema";
 import type { EnlaceEmitidoUi, EnlaceInformeUi, EnvioUi, PdfEstadoUi, InformeDetalleUi, InformesUi, InformeUi } from "../../shared/informes-ui";
 import { esGestorDeEspacio } from "../../shared/roles";
 import { getAuthDatabase, SiteNotFoundError } from "../db";
@@ -9,6 +10,10 @@ import { ReportNotFoundError } from "../db/errors";
 import type { Report } from "../db/repositories/reports";
 import { getEnv } from "../env";
 import { activeLinkInfo, issueLink, revokeLink } from "../reports/links";
+import { resolveBranding } from "../reports/branding";
+import { servedSummary } from "../reports/ai-summary";
+import { composeReport, periodRange } from "../reports/compose";
+import { planPorTipo } from "../reports/plan";
 import type { ReportPeriod } from "../../shared/report-schema";
 import { pdfRangeKey, readPdfBytes, requestPdf } from "../reports/pdf/store";
 import { createReport, updateReport } from "../reports/service";
@@ -73,6 +78,81 @@ export const getInformeWeb = createServerFn({ method: "GET" })
       const sesion = await requireSesionDePanel();
       const w = await web(sesion, siteId);
       return { web: w, puedeGestionar: esGestorDeEspacio(sesion.role), informe: aInforme(await informeDe(sesion, siteId, reportId)) };
+    }),
+  );
+
+export type VistaPreviaUi = InformeDetalleUi & { vista: ReportView };
+
+/**
+ * Vista previa del informe: compone la misma vista que verá el cliente, sin publicar enlace, sin enviar nada y
+ * sin generar resumen por IA (usa el que ya esté guardado, si lo hay). Solo lectura.
+ */
+export const vistaPreviaInforme = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<VistaPreviaUi>("informes.vista-previa", {}, async () => {
+      const { siteId, reportId } = entradaInforme.parse(bruto);
+      const sesion = await requireSesionDePanel();
+      const w = await web(sesion, siteId);
+      const informe = await informeDe(sesion, siteId, reportId);
+      const vista = await composeReport(
+        sesion.data,
+        {
+          marca: await resolveBranding(getAuthDatabase(), sesion.data, sesion.workspaceId),
+          nombre: informe.name,
+          periodo: reportPeriodSchema.parse(informe.period),
+          siteId: informe.siteId,
+          secciones: z.array(reportSectionSchema).parse(informe.sections),
+          // Sin generación: si el informe no tiene resumen guardado, la vista previa sale sin resumen.
+          resumen: informe.aiSummary ? servedSummary(sesion.data, informe.id) : undefined,
+        },
+        new Date(),
+      );
+      return { web: w, puedeGestionar: esGestorDeEspacio(sesion.role), informe: aInforme(informe), vista };
+    }),
+  );
+
+export type InformeInternoUi = InformeDetalleUi & {
+  /** Cifras del mismo periodo del informe (no «los últimos 30 días»): cliente e interno hablan del mismo tramo. */
+  kpis: { nombre: string; valor: number | null; anterior: number | null; unidad: string | null }[];
+  rango: { desde: string; hasta: string };
+  plan: { tecnico: string; contenido: string; incluidos: { tecnico: number; contenido: number } };
+  seoActivo: boolean;
+};
+
+/**
+ * Informe interno: las cifras del periodo y el plan de acciones en dos documentos. Es solo para el panel (lo ve
+ * quien gestiona) y nunca se sirve por el enlace público, que tiene sus propias acciones cerradas.
+ */
+export const informeInterno = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<InformeInternoUi>("informes.interno", {}, async () => {
+      const { siteId, reportId } = entradaInforme.parse(bruto);
+      const sesion = await gestor();
+      const w = await web(sesion, siteId);
+      const informe = await informeDe(sesion, siteId, reportId);
+      const rango = periodRange(reportPeriodSchema.parse(informe.period), new Date());
+      // Mismas cifras que el informe de cliente: se compone la vista y se aplanan sus KPI.
+      const vista = await composeReport(
+        sesion.data,
+        { marca: await resolveBranding(getAuthDatabase(), sesion.data, sesion.workspaceId), nombre: informe.name, periodo: reportPeriodSchema.parse(informe.period), siteId, secciones: z.array(reportSectionSchema).parse(informe.sections) },
+        new Date(),
+      );
+      const kpis = vista.secciones
+        .filter((s) => s.seccion === "analiticas")
+        .flatMap((s) => (s.seccion === "analiticas" ? s.fuentes.flatMap((f) => f.metricas.map((m) => ({ nombre: `${m.nombre} (${f.fuente})`, valor: m.valor, anterior: m.anterior ?? null, unidad: m.unidad }))) : []));
+      const seoActivo = await sesion.data.modules.isActive("seo", siteId);
+      const plan = seoActivo ? await planPorTipo(sesion.data, siteId, w.domain) : { tecnico: "", contenido: "", incluidos: { tecnico: 0, contenido: 0 }, fuera: { tecnico: 0, contenido: 0 } };
+      return {
+        web: w,
+        puedeGestionar: true,
+        informe: aInforme(informe),
+        kpis,
+        rango,
+        plan: { tecnico: plan.tecnico, contenido: plan.contenido, incluidos: plan.incluidos },
+        seoActivo,
+      };
     }),
   );
 

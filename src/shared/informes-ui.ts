@@ -27,9 +27,14 @@ export interface InformeDetalleUi {
   informe: InformeUi;
 }
 
-export const PESTANAS_INFORME = ["ajustes", "enlace", "envios"] as const;
+export const PESTANAS_INFORME = ["ajustes", "vista-previa", "interno", "enlace", "envios"] as const;
 export type PestanaInforme = (typeof PESTANAS_INFORME)[number];
 export const busquedaInformeSchema = z.object({ pestana: z.enum(PESTANAS_INFORME).optional().catch(undefined) });
+
+/** Título de la pestaña del informe; una desconocida cae en Ajustes, nunca en Envíos. */
+export function pestanaInforme(valor: string | undefined): (typeof PESTANAS_INFORME)[number] {
+  return valor === "vista-previa" || valor === "interno" || valor === "enlace" || valor === "envios" ? valor : "ajustes";
+}
 
 export const DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"] as const;
 

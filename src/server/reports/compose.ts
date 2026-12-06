@@ -51,7 +51,9 @@ export async function composeReport(data: WorkspaceData, input: ComposeInput, ah
   const contexto: SectionContext = { data, siteId: input.siteId, rango, ahora };
   const secciones: ReportSectionView[] = [];
   const omitidas: string[] = [];
-  for (const s of REPORT_SECTIONS.filter((x) => input.secciones.includes(x))) {
+  // El orden del informe manda: es el que se eligió al configurarlo. Solo se descartan las secciones que no existen.
+  const elegidas = input.secciones.filter((s): s is ReportSection => (REPORT_SECTIONS as readonly string[]).includes(s));
+  for (const s of [...new Set(elegidas)]) {
     const vista = await COMPONEDORES[s](contexto);
     if (vista) secciones.push(vista);
     else omitidas.push(s);

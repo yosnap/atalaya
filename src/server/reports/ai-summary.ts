@@ -1,3 +1,4 @@
+import { REPORT_SECTIONS } from "../../shared/report-schema";
 import { createHash } from "node:crypto";
 import type { Logger } from "pino";
 import { z } from "zod";
@@ -31,9 +32,14 @@ function etiqueta(texto: string): string {
 /** Solo cifras agregadas y etiquetas de sección: sin ids, correos ni tokens (la vista pública ya no los lleva).
  *  Las anotaciones no entran: son texto libre escrito por personas y no aportan cifras al resumen. */
 export function buildSummaryInput(vista: ReportView): unknown {
+  // Las secciones se ordenan en el orden del catálogo antes de hashear: reordenar el informe no invalida un resumen
+  // ya pagado (el resumen no habla del orden, solo de las cifras).
+  const enOrdenCanonico = [...vista.secciones].sort(
+    (a, b) => REPORT_SECTIONS.indexOf(a.seccion as never) - REPORT_SECTIONS.indexOf(b.seccion as never),
+  );
   return {
     periodo: vista.rango,
-    secciones: vista.secciones.flatMap((s): unknown[] => {
+    secciones: enOrdenCanonico.flatMap((s): unknown[] => {
       switch (s.seccion) {
         case "analiticas":
           return [{ seccion: s.seccion, fuentes: s.fuentes.map((f) => ({ fuente: etiqueta(f.fuente), metricas: f.metricas.map((m) => ({ nombre: etiqueta(m.nombre), unidad: m.unidad, valor: m.valor, anterior: m.anterior })) })) }];
