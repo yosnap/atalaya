@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!-- SVG maestro de la marca (dirección A · Torre, D1 de la fase 11).
+       De este fichero derivan el componente LogoAtalaya y los iconos de public/.
+       El trazo usa el color del texto del contexto; el faro, solo aquí, el acento #6d3fc0
+       (en superficies claras). Sobre fondos oscuros y en el tema oscuro el faro va en #a78bfa. -->
+  <g fill="none" stroke="#0f1f3a" stroke-width="2.5" stroke-linecap="round">
+    <path d="M 6.8 26 L 14.4 11.2 M 25.2 26 L 17.6 11.2"/>
+    <path d="M 14.4 11.2 Q 16 12.6 17.6 11.2"/>
+    <path d="M 10.65 18.5 L 21.35 18.5"/>
+  </g>
+  <circle cx="16" cy="7.2" r="2.2" fill="#6d3fc0"/>
+</svg>

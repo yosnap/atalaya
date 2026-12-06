@@ -3,6 +3,7 @@ import { Outlet, createFileRoute, redirect, useNavigate } from "@tanstack/react-
 import { Menu } from "lucide-react";
 import { useState } from "react";
 import { BarraLateral } from "@/components/panel/barra-lateral";
+import { LogoAtalaya } from "@/components/logo-atalaya";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { esSesionCaducada } from "@/lib/app-error";
 import { authClient } from "@/lib/auth-client";
@@ -63,7 +64,7 @@ function Panel() {
               {barra(() => setMenuAbierto(false))}
             </SheetContent>
           </Sheet>
-          <span className="text-lg font-semibold">Atalaya</span>
+          <LogoAtalaya className="text-lg font-semibold" />
         </header>
         <main id="contenido" tabIndex={-1} className="px-4 py-6 md:px-6">
           <Outlet />

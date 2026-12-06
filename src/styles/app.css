@@ -20,6 +20,9 @@
   --campo: #66758c;
   --hover: #eef0f4;
   --foco: #1f6feb;
+  /* El faro del logo: el color propio existe solo dentro del logo y el favicon (R9, fase 11).
+     En superficies claras es el acento; sobre fondos oscuros (barra) el componente usa #a78bfa. */
+  --faro: #6d3fc0;
   /* Un solo color para lo seleccionado: navegación activa y pestaña o fila seleccionada. */
   --activo: #6d3fc0;
   --activo-texto: #ffffff;
@@ -64,6 +67,7 @@
     --campo: #7a889f;
     --hover: #1f2938;
     --foco: #6ea4ff;
+    --faro: #a78bfa;
     --activo: #6d3fc0;
     --serie-ga4: #4c8df5;
     --serie-search-console: #ee7f4d;
