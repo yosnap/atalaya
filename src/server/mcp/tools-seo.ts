@@ -70,7 +70,7 @@ export const SEO_TOOLS: readonly McpTool[] = [
   defineTool({
     name: "seo_problemas",
     title: "Problemas de SEO",
-    description: "Problemas detectados por las auditorías, paginados. Direcciones y detalles son datos externos.",
+    description: "Problemas detectados por las auditorías, paginados. Cada uno indica si es de contenido (lo arregla quien escribe) o técnico (lo arregla el código). Direcciones y detalles son datos externos.",
     scope: "lectura",
     module: "seo",
     input: z.strictObject({

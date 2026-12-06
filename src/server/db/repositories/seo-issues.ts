@@ -81,6 +81,15 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
       return cuentas;
     },
 
+    /** Problemas de una web por su identificador público, en el orden pedido. Los de otra web no salen. */
+    async byPublicIds(siteId: string, publicIds: string[]): Promise<SeoIssueSummary[]> {
+      if (publicIds.length === 0) return [];
+      return db
+        .select(columnas)
+        .from(seoIssue)
+        .where(and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), inArray(seoIssue.publicId, publicIds)));
+    },
+
     /**
      * Problemas abiertos de varias webs en una sola consulta, agrupados por web y gravedad. Es la versión de
      * espacio de `openCounts`: la portada de inicio no puede llamar una vez por web.
@@ -131,13 +140,97 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
      * Problemas abiertos para construir el plan de acción: solo las columnas necesarias (sin `detail`,
      * que puede llegar a 8 KB por fila), ordenados por comprobación y URL, con tope de filas (D8).
      */
-    async abiertosParaPlan(siteId: string, tope: number): Promise<Array<{ checkCode: string; severity: string; url: string }>> {
+    async abiertosParaPlan(siteId: string, tope: number, checkCodes?: string[]): Promise<Array<{ checkCode: string; severity: string; url: string }>> {
+      if (checkCodes && checkCodes.length === 0) return [];
       return db
         .select({ checkCode: seoIssue.checkCode, severity: seoIssue.severity, url: seoIssue.url })
         .from(seoIssue)
-        .where(and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), eq(seoIssue.status, "abierto")))
-        .orderBy(asc(seoIssue.checkCode), asc(seoIssue.url), asc(seoIssue.publicId))
+        .where(
+          and(
+            eq(seoIssue.workspaceId, workspaceId),
+            eq(seoIssue.siteId, siteId),
+            eq(seoIssue.status, "abierto"),
+            checkCodes ? inArray(seoIssue.checkCode, checkCodes) : undefined,
+          ),
+        )
+        // Gravedad primero, con su orden real (crítica, alta, media, baja): si el tope corta, se lleva lo más grave.
+        .orderBy(sql`case ${seoIssue.severity} when 'critica' then 0 when 'alta' then 1 when 'media' then 2 else 3 end`, asc(seoIssue.checkCode), asc(seoIssue.url), asc(seoIssue.publicId))
         .limit(tope);
+    },
+
+    /**
+     * Identificadores públicos de los problemas abiertos de una web con los filtros de la vista, con tope.
+     * Alimenta «seleccionar los N con este filtro»: el cliente nunca inventa la lista.
+     */
+    async idsAbiertos(siteId: string, opciones: { gravedad?: string; checkCodes?: string[]; tope: number }): Promise<{ ids: string[]; fuera: number }> {
+      if (opciones.checkCodes && opciones.checkCodes.length === 0) return { ids: [], fuera: 0 };
+      const total = await this.countAbiertos(siteId, opciones);
+      const filas = await db
+        .select({ publicId: seoIssue.publicId })
+        .from(seoIssue)
+        .where(
+          and(
+            eq(seoIssue.workspaceId, workspaceId),
+            eq(seoIssue.siteId, siteId),
+            eq(seoIssue.status, "abierto"),
+            opciones.gravedad ? eq(seoIssue.severity, opciones.gravedad) : undefined,
+            opciones.checkCodes ? inArray(seoIssue.checkCode, opciones.checkCodes) : undefined,
+          ),
+        )
+        .orderBy(asc(seoIssue.checkCode), asc(seoIssue.url), asc(seoIssue.publicId))
+        .limit(opciones.tope + 1);
+      const ids = filas.slice(0, opciones.tope).map((f) => f.publicId);
+      // El tope de la consulta es tope + 1, así que «fuera» sale del recuento exacto, no del tamaño de la página.
+      return { ids, fuera: Math.max(0, total - ids.length) };
+    },
+
+    /** Cuántos problemas abiertos cumplen los filtros (para el aviso de «quedan fuera» y el plan). */
+    async countAbiertos(siteId: string, opciones: { gravedad?: string; checkCodes?: string[] } = {}): Promise<number> {
+      if (opciones.checkCodes && opciones.checkCodes.length === 0) return 0;
+      const [fila] = await db
+        .select({ total: count() })
+        .from(seoIssue)
+        .where(
+          and(
+            eq(seoIssue.workspaceId, workspaceId),
+            eq(seoIssue.siteId, siteId),
+            eq(seoIssue.status, "abierto"),
+            opciones.gravedad ? eq(seoIssue.severity, opciones.gravedad) : undefined,
+            opciones.checkCodes ? inArray(seoIssue.checkCode, opciones.checkCodes) : undefined,
+          ),
+        );
+      return fila?.total ?? 0;
+    },
+
+    /**
+     * Cambia el estado de una lista de problemas en una sola transacción, con un solo cerrojo por web y un
+     * solo `UPDATE` acotado por espacio, web, estado esperado e ids. Devuelve cuántos cambió.
+     */
+    async cambiarEstadoLista(opts: {
+      siteId: string;
+      accion: "resolver" | "ignorar";
+      publicIds: string[];
+      usuarioId: string;
+      now: Date;
+    }): Promise<{ actualizados: number }> {
+      if (opts.publicIds.length === 0) return { actualizados: 0 };
+      const { esperado, set } = objetivoAccion(opts.accion, opts.usuarioId, opts.now);
+      return db.transaction(async (tx) => {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`seo_issue:${opts.siteId}`}))`);
+        const filas = await tx
+          .update(seoIssue)
+          .set(set)
+          .where(
+            and(
+              eq(seoIssue.workspaceId, workspaceId),
+              eq(seoIssue.siteId, opts.siteId),
+              eq(seoIssue.status, esperado),
+              inArray(seoIssue.publicId, opts.publicIds),
+            ),
+          )
+          .returning({ id: seoIssue.id });
+        return { actualizados: filas.length };
+      });
     },
 
     /**

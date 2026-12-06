@@ -17,6 +17,7 @@ function Pantalla() {
   const navegar = useNavigate({ from: Route.fullPath });
   const estado = busqueda.estado ?? "abierto";
   const gravedad = busqueda.gravedad ?? TODOS;
+  const tipo = busqueda.tipo ?? TODOS;
   const consulta = useQuery(seoProblemasQuery(webId, gravedad));
   return (
     <SeccionSeo
@@ -29,11 +30,13 @@ function Pantalla() {
           datos={datos}
           estado={estado}
           gravedad={gravedad}
+          tipo={tipo}
           onFiltro={(cambio) =>
             void navegar({
               search: {
                 estado: (cambio.estado ?? estado) === "abierto" ? undefined : (cambio.estado ?? estado),
                 gravedad: (cambio.gravedad ?? gravedad) === TODOS ? undefined : (cambio.gravedad ?? gravedad),
+                tipo: (cambio.tipo ?? tipo) === TODOS ? undefined : (cambio.tipo ?? tipo),
               },
             })
           }

@@ -1,23 +1,27 @@
 import { useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, CircleAlert, Copy, Download, Info, OctagonX, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleAlert, Copy, Download, Info, OctagonX, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Confirmar } from "@/components/alertas/confirmar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
+import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { unwrap } from "@/lib/app-error";
 import { problemasGrupoQuery } from "@/lib/queries";
-import { cambiarEstadoGrupo, cambiarEstadoProblema, generarPlanAccion, type GrupoProblemasUi, type PlanAccionUi, type ProblemasAgrupadosUi, type ProblemaUi } from "@/server/ui/seo-functions";
-import { SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES } from "@/shared/seo";
-import { TODOS, esFiltroEstado, esFiltroGravedad, type FiltroEstado, type FiltroGravedad } from "@/shared/seo-ui";
+import { cambiarEstadoGrupo, cambiarEstadoProblema, cambiarEstadoSeleccion, contextoSeleccion, generarPlanAccion, idsProblemasPorFiltro, type GrupoProblemasUi, type PlanAccionUi, type ProblemasAgrupadosUi, type ProblemaUi } from "@/server/ui/seo-functions";
+import { SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES, SEO_ISSUE_TIPOS } from "@/shared/seo";
+import { TODOS, esFiltroEstado, esFiltroGravedad, esFiltroTipo, type FiltroEstado, type FiltroGravedad, type FiltroTipo } from "@/shared/seo-ui";
 import { EstadoVacio } from "./dato";
+import { formatearFechaHora } from "@/lib/format";
 import { ETIQUETA_GRAVEDAD, formatearEntero } from "./formato";
 
 const ETIQUETA_ESTADO_PLURAL: Record<string, string> = { abierto: "Abiertos", resuelto: "Resueltos", ignorado: "Ignorados" };
 const ETIQUETA_ESTADO_UNO: Record<string, string> = { abierto: "Abierto", resuelto: "Resuelto", ignorado: "Ignorado" };
 const ESTADOS = [{ value: TODOS, label: "Todos los estados" }, ...SEO_ISSUE_STATUSES.map((e) => ({ value: e, label: ETIQUETA_ESTADO_PLURAL[e] ?? e }))];
 const GRAVEDADES = [{ value: TODOS, label: "Todas las gravedades" }, ...SEO_ISSUE_SEVERITIES.map((g) => ({ value: g, label: ETIQUETA_GRAVEDAD[g] ?? g }))];
+const ETIQUETA_TIPO: Record<string, string> = { contenido: "Contenido", tecnico: "Técnico" };
+const TIPOS = [{ value: TODOS, label: "Contenido y técnico" }, ...SEO_ISSUE_TIPOS.map((t) => ({ value: t, label: ETIQUETA_TIPO[t] ?? t }))];
 
 /** Clases estáticas por gravedad (Tailwind no genera clases dinámicas); icono + texto + color, nunca solo color. */
 const ESTILO_DESCONOCIDO = { clase: "border-gravedad-baja bg-gravedad-baja-fondo text-gravedad-baja", Icono: Info };
@@ -39,25 +43,55 @@ export function InsigniaGravedad({ severity }: { severity: string }) {
   );
 }
 
+/** Tipo de problema: contenido (lo arregla quien escribe) o técnico (lo arregla el código). Texto, no solo color. */
+export function InsigniaTipo({ tipo }: { tipo: string }) {
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-sm border border-linea-fuerte px-2 py-0.5 text-xs font-medium text-tenue">
+      {ETIQUETA_TIPO[tipo] ?? tipo}
+    </span>
+  );
+}
+
 interface Propiedades {
   webId: string;
   datos: ProblemasAgrupadosUi;
   estado: FiltroEstado;
   gravedad: FiltroGravedad;
-  onFiltro: (cambio: { estado?: FiltroEstado; gravedad?: FiltroGravedad }) => void;
+  tipo: FiltroTipo;
+  onFiltro: (cambio: { estado?: FiltroEstado; gravedad?: FiltroGravedad; tipo?: FiltroTipo }) => void;
 }
 
 /** Problemas de SEO agrupados por comprobación, con recuento y despliegue. Los filtros van en la URL. */
-export function ProblemasSeo({ webId, datos, estado, gravedad, onFiltro }: Propiedades) {
-  const grupos = datos.grupos.filter((g) => conteoGrupo(g, estado) > 0);
+export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }: Propiedades) {
+  // El tipo es de la comprobación, no de cada fila: filtra los grupos (y con ellos sus problemas).
+  const grupos = datos.grupos.filter((g) => conteoGrupo(g, estado) > 0 && (tipo === TODOS || g.tipo === tipo));
+  const [detalle, setDetalle] = useState<{ problema: ProblemaUi; grupo: GrupoProblemasUi } | null>(null);
+  // Selección de trabajo: en memoria a propósito (no es una vista navegable) y se limpia al cambiar de filtro.
+  const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
+  // Cambiar de filtro vacía la selección: una acción masiva no puede tocar filas que ya no se ven.
+  const cambiarFiltro = (cambio: { estado?: FiltroEstado; gravedad?: FiltroGravedad; tipo?: FiltroTipo }) => {
+    setSeleccion(new Set());
+    onFiltro(cambio);
+  };
+  const alternar = (id: string) =>
+    setSeleccion((actual) => {
+      const siguiente = new Set(actual);
+      if (siguiente.has(id)) siguiente.delete(id);
+      else siguiente.add(id);
+      return siguiente;
+    });
   return (
     <div className="flex flex-col gap-4">
+      <MedidorGravedades abiertos={datos.abiertos} />
       <div className="flex flex-wrap gap-3">
         <div className="w-60">
-          <Select aria-label="Filtrar por estado" value={estado} onValueChange={(v) => { if (esFiltroEstado(v)) onFiltro({ estado: v }); }} options={ESTADOS} />
+          <Select aria-label="Filtrar por estado" value={estado} onValueChange={(v) => { if (esFiltroEstado(v)) cambiarFiltro({ estado: v }); }} options={ESTADOS} />
         </div>
         <div className="w-60">
-          <Select aria-label="Filtrar por gravedad" value={gravedad} onValueChange={(v) => { if (esFiltroGravedad(v)) onFiltro({ gravedad: v }); }} options={GRAVEDADES} />
+          <Select aria-label="Filtrar por gravedad" value={gravedad} onValueChange={(v) => { if (esFiltroGravedad(v)) cambiarFiltro({ gravedad: v }); }} options={GRAVEDADES} />
+        </div>
+        <div className="w-60">
+          <Select aria-label="Filtrar por tipo" value={tipo} onValueChange={(v) => { if (esFiltroTipo(v)) cambiarFiltro({ tipo: v }); }} options={TIPOS} />
         </div>
         <div className="self-center">
           <BotonPlanAccion webId={webId} />
@@ -67,11 +101,184 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, onFiltro }: Propi
         <EstadoVacio titulo="No hay problemas con estos filtros">Si aún no has hecho ninguna auditoría, los problemas aparecerán al terminar la primera.</EstadoVacio>
       ) : (
         <div className="flex flex-col gap-2">
-          {grupos.map((grupo) => <GrupoProblemas key={grupo.checkCode} webId={webId} grupo={grupo} estado={estado} puedeGestionar={datos.puedeGestionar} />)}
+          {grupos.map((grupo) => (
+            <GrupoProblemas
+              key={grupo.checkCode}
+              webId={webId}
+              grupo={grupo}
+              estado={estado}
+              puedeGestionar={datos.puedeGestionar}
+              onDetalle={(problema) => setDetalle({ problema, grupo })}
+              seleccion={seleccion}
+              onAlternar={alternar}
+            />
+          ))}
         </div>
       )}
-      <p className="text-tenue">Abiertos ahora: {SEO_ISSUE_SEVERITIES.map((g) => `${ETIQUETA_GRAVEDAD[g]} ${formatearEntero(datos.abiertos[g] ?? 0)}`).join(" · ")}</p>
+      {datos.puedeGestionar ? (
+        <BarraSeleccion
+          webId={webId}
+          seleccion={seleccion}
+          gravedad={gravedad}
+          tipo={tipo}
+          onSeleccionar={setSeleccion}
+        />
+      ) : null}
+      <PanelDetalle webId={webId} detalle={detalle} onCerrar={() => setDetalle(null)} puedeGestionar={datos.puedeGestionar} />
     </div>
+  );
+}
+
+
+/**
+ * Barra de selección: se queda fija bajo la cabecera mientras se recorren los grupos. Permite seleccionar los
+ * abiertos del filtro (ids que decide el servidor, con tope) y actuar sobre ellos o copiar su contexto.
+ */
+function BarraSeleccion({
+  webId,
+  seleccion,
+  gravedad,
+  tipo,
+  onSeleccionar,
+}: {
+  webId: string;
+  seleccion: Set<string>;
+  gravedad: FiltroGravedad;
+  tipo: FiltroTipo;
+  onSeleccionar: (ids: Set<string>) => void;
+}) {
+  const cliente = useQueryClient();
+  const [aviso, setAviso] = useState<string | null>(null);
+  const cuantos = seleccion.size;
+
+  const porFiltro = useMutation({
+    mutationFn: async () => unwrap(await idsProblemasPorFiltro({ data: { siteId: webId, gravedad, tipo } })),
+    onSuccess: (r) => {
+      onSeleccionar(new Set(r.ids));
+      setAviso(r.fuera > 0 ? `Seleccionados ${r.ids.length}; quedan ${r.fuera} fuera del tope de 200.` : null);
+    },
+    onError: () => toast.error("No se han podido seleccionar los problemas. Inténtalo de nuevo."),
+  });
+
+  const accion = useMutation({
+    mutationFn: async (que: "resolver" | "ignorar") =>
+      unwrap(await cambiarEstadoSeleccion({ data: { siteId: webId, accion: que, ids: [...seleccion] } })),
+    onSuccess: (r, que) => {
+      const cuantosTexto = r.actualizados === 1 ? "1 problema" : `${r.actualizados} problemas`;
+      toast.success(`${cuantosTexto} ${que === "resolver" ? (r.actualizados === 1 ? "resuelto" : "resueltos") : r.actualizados === 1 ? "ignorado" : "ignorados"}.`);
+      if (r.actualizados < cuantos) toast.info("Alguno había cambiado de estado mientras revisabas la lista; vuelve a cargarla.");
+      onSeleccionar(new Set());
+      void cliente.invalidateQueries({ queryKey: ["seo", webId, "problemas"] });
+    },
+    onError: () => toast.error("No se ha podido cambiar el estado de la selección. Inténtalo de nuevo."),
+  });
+
+  const copiar = useMutation({
+    mutationFn: async () => unwrap(await contextoSeleccion({ data: { siteId: webId, ids: [...seleccion] } })),
+    onSuccess: async (r) => {
+      try {
+        await navigator.clipboard.writeText(r.markdown);
+        toast.success(`Contexto de ${r.incluidos === 1 ? "1 problema" : `${r.incluidos} problemas`} copiado.`);
+        if (r.descartados > 0) toast.info(`${r.descartados} de los seleccionados ya no existen en esta web.`);
+      } catch (error) {
+        console.error("No se pudo copiar el contexto de la selección", error);
+        toast.error("No se ha podido copiar porque el navegador bloqueó el portapapeles. Inténtalo de nuevo desde el detalle.");
+      }
+    },
+    onError: () => toast.error("No se ha podido preparar el contexto. Inténtalo de nuevo."),
+  });
+
+  return (
+    <section aria-label="Selección de problemas" className="sticky top-0 z-10 rounded-md border border-linea bg-panel p-3 shadow-none">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="min-w-40 flex-1 text-sm text-tenue" role="status">
+          {cuantos === 0 ? "Ningún problema seleccionado." : `${cuantos} ${cuantos === 1 ? "problema seleccionado" : "problemas seleccionados"}.`}
+          {aviso ? ` ${aviso}` : ""}
+        </p>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => porFiltro.mutate()}
+          disabled={porFiltro.isPending}
+        >
+          {porFiltro.isPending ? "Seleccionando…" : "Seleccionar los abiertos del filtro"}
+        </Button>
+        {cuantos > 0 ? (
+          <>
+            <Button size="sm" variant="secondary" onClick={() => copiar.mutate()} disabled={copiar.isPending}>
+              <Copy className="size-4" aria-hidden="true" />
+              {copiar.isPending ? "Preparando…" : "Copiar contexto"}
+            </Button>
+            <Confirmar
+              etiqueta={`Resolver los ${cuantos}`}
+              titulo={`¿Resolver los ${cuantos} problemas seleccionados?`}
+              descripcion="Desaparecerán de la lista de abiertos. Si una auditoría futura vuelve a detectar alguno, se reabrirá."
+              accion="Resolver"
+              pendiente={accion.isPending}
+              onConfirmar={() => accion.mutate("resolver")}
+            />
+            <Confirmar
+              etiqueta={`Ignorar los ${cuantos}`}
+              titulo={`¿Ignorar los ${cuantos} problemas seleccionados?`}
+              descripcion="Se marcarán como ignorados y no volverán a aparecer aunque las auditorías los sigan detectando."
+              accion="Ignorar"
+              pendiente={accion.isPending}
+              onConfirmar={() => accion.mutate("ignorar")}
+            />
+            <Button size="sm" variant="ghost" onClick={() => onSeleccionar(new Set())}>
+              Quitar la selección
+            </Button>
+          </>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Medidor de la cabecera: cuántos problemas abiertos hay de cada gravedad. Cuenta siempre los abiertos, con
+ * filtro o sin él (el filtro es de la vista), y el color solo refuerza: los recuentos van en texto.
+ */
+function MedidorGravedades({ abiertos }: { abiertos: Record<string, number> }) {
+  const total = SEO_ISSUE_SEVERITIES.reduce((n, g) => n + (abiertos[g] ?? 0), 0);
+  return (
+    <section aria-labelledby="medidor-gravedad" className="rounded-md border border-linea bg-panel p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id="medidor-gravedad" className="text-sm font-semibold">
+          Abiertos ahora
+        </h2>
+        <p className="text-sm text-tenue tabular-nums">
+          {formatearEntero(total)} {total === 1 ? "problema" : "problemas"}
+        </p>
+      </div>
+      {total === 0 ? (
+        <p className="mt-2 text-sm text-tenue">Ningún problema abierto.</p>
+      ) : (
+        <>
+          <div className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+            {SEO_ISSUE_SEVERITIES.map((g) => (
+              <span
+                key={g}
+                style={{ flexGrow: ((abiertos[g] ?? 0) / total) * 100 }}
+                className={g === "critica" ? "bg-gravedad-critica" : g === "alta" ? "bg-gravedad-alta" : g === "media" ? "bg-gravedad-media" : "bg-gravedad-baja"}
+              />
+            ))}
+          </div>
+          <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-tenue">
+            {SEO_ISSUE_SEVERITIES.map((g) => (
+              <div key={g} className="flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className={`size-2.5 rounded-sm border ${ESTILO_GRAVEDAD[g]?.clase ?? ESTILO_DESCONOCIDO.clase}`}
+                />
+                <dt>{ETIQUETA_GRAVEDAD[g]}</dt>
+                <dd className="font-semibold text-texto tabular-nums">{formatearEntero(abiertos[g] ?? 0)}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -84,7 +291,23 @@ function conteoGrupo(grupo: GrupoProblemasUi, estado: FiltroEstado): number {
 }
 
 /** Una comprobación del catálogo: cabecera con insignia, nombre y recuento; al desplegar, sus problemas. */
-function GrupoProblemas({ webId, grupo, estado, puedeGestionar }: { webId: string; grupo: GrupoProblemasUi; estado: FiltroEstado; puedeGestionar: boolean }) {
+function GrupoProblemas({
+  webId,
+  grupo,
+  estado,
+  puedeGestionar,
+  onDetalle,
+  seleccion,
+  onAlternar,
+}: {
+  webId: string;
+  grupo: GrupoProblemasUi;
+  estado: FiltroEstado;
+  puedeGestionar: boolean;
+  onDetalle: (problema: ProblemaUi) => void;
+  seleccion: Set<string>;
+  onAlternar: (id: string) => void;
+}) {
   const [abierto, setAbierto] = useState(false);
   const consulta = useInfiniteQuery({ ...problemasGrupoQuery(webId, grupo.checkCode, estado), enabled: abierto });
   const problemas = consulta.data?.pages.flatMap((p) => p.items) ?? [];
@@ -101,6 +324,7 @@ function GrupoProblemas({ webId, grupo, estado, puedeGestionar }: { webId: strin
         >
           <span aria-hidden="true" className="text-tenue">{abierto ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}</span>
           <InsigniaGravedad severity={grupo.severity} />
+          <InsigniaTipo tipo={grupo.tipo} />
           <span className="flex-1 font-medium">{grupo.titulo}</span>
           <span className="shrink-0 text-tenue tabular-nums">
             {formatearEntero(conteo)} {conteo === 1 ? "problema" : "problemas"}
@@ -112,7 +336,7 @@ function GrupoProblemas({ webId, grupo, estado, puedeGestionar }: { webId: strin
         <div className="border-t border-linea px-4 py-3">
           {grupo.advice ? <p className="mb-3 text-tenue">{grupo.advice}</p> : null}
           <AccionesGrupo webId={webId} checkCode={grupo.checkCode} abiertos={grupo.abierto} puedeGestionar={puedeGestionar} />
-          <ListaProblemas grupo={grupo} estado={estado} consulta={consulta} problemas={problemas} webId={webId} puedeGestionar={puedeGestionar} />
+          <ListaProblemas grupo={grupo} estado={estado} consulta={consulta} problemas={problemas} webId={webId} puedeGestionar={puedeGestionar} onDetalle={onDetalle} seleccion={seleccion} onAlternar={onAlternar} />
         </div>
       ) : null}
     </div>
@@ -126,6 +350,9 @@ function ListaProblemas({
   problemas,
   webId,
   puedeGestionar,
+  onDetalle,
+  seleccion,
+  onAlternar,
 }: {
   grupo: GrupoProblemasUi;
   estado: FiltroEstado;
@@ -133,6 +360,9 @@ function ListaProblemas({
   problemas: ProblemaUi[];
   webId: string;
   puedeGestionar: boolean;
+  onDetalle: (problema: ProblemaUi) => void;
+  seleccion: Set<string>;
+  onAlternar: (id: string) => void;
 }) {
   if (consulta.isPending) return <p className="text-tenue" role="status">Cargando los problemas de «{grupo.titulo}»…</p>;
   if (consulta.isError) return <p className="text-tenue">No se han podido cargar los problemas de esta comprobación.</p>;
@@ -142,7 +372,18 @@ function ListaProblemas({
   return (
     <div className="flex flex-col gap-3">
       <ul className="flex flex-col gap-3">
-        {problemas.map((p) => <FilaProblema key={p.id} problema={p} webId={webId} puedeGestionar={puedeGestionar} />)}
+        {problemas.map((p) => (
+          <FilaProblema
+            key={p.id}
+            problema={p}
+            grupo={grupo}
+            webId={webId}
+            puedeGestionar={puedeGestionar}
+            onDetalle={() => onDetalle(p)}
+            seleccionado={seleccion.has(p.id)}
+            onSeleccionar={() => onAlternar(p.id)}
+          />
+        ))}
       </ul>
       {consulta.hasNextPage ? (
         <button type="button" onClick={() => void consulta.fetchNextPage()} className={buttonVariants({ variant: "secondary", size: "sm" }) + " self-start"} disabled={consulta.isFetchingNextPage}>
@@ -190,7 +431,9 @@ function AccionesGrupo({ webId, checkCode, abiertos, puedeGestionar }: { webId: 
   const mutacion = useMutation({
     mutationFn: async (accion: "resolver" | "ignorar") => unwrap(await cambiarEstadoGrupo({ data: { siteId: webId, accion, checkCode } })),
     onSuccess: (r, accion) => {
-      toast.success(`${r.actualizados === 1 ? "1 problema" : `${r.actualizados} problemas`} ${accion === "resolver" ? "resueltos" : "ignorados"}.`);
+      const cuantos = r.actualizados === 1 ? "1 problema" : `${r.actualizados} problemas`;
+      const verbo = accion === "resolver" ? (r.actualizados === 1 ? "resuelto" : "resueltos") : r.actualizados === 1 ? "ignorado" : "ignorados";
+      toast.success(`${cuantos} ${verbo}.`);
       if (r.hayMas) toast.info("Quedan más problemas abiertos en este grupo; el lote tiene un límite de filas.");
       void cliente.invalidateQueries({ queryKey: ["seo", webId, "problemas"] });
     },
@@ -210,6 +453,8 @@ function AccionesGrupo({ webId, checkCode, abiertos, puedeGestionar }: { webId: 
 function BotonPlanAccion({ webId }: { webId: string }) {
   const [abierto, setAbierto] = useState(false);
   const [plan, setPlan] = useState<PlanAccionUi | null>(null);
+  // La pestaña del diálogo no cambia la URL: son dos caras del mismo documento (excepción de 2.14).
+  const [pestana, setPestana] = useState<"tecnico" | "contenido">("tecnico");
   const mutacion = useMutation({
     mutationFn: async () => unwrap(await generarPlanAccion({ data: { siteId: webId } })),
     onSuccess: (r) => {
@@ -219,24 +464,26 @@ function BotonPlanAccion({ webId }: { webId: string }) {
     onError: () => toast.error("No se ha podido generar el plan de acción. Inténtalo de nuevo."),
   });
 
-  async function copiar() {
-    if (!plan) return;
+  const documento = plan ? (pestana === "tecnico" ? plan.tecnico : plan.contenido) : "";
+  const incluidos = plan ? plan.incluidos[pestana] : 0;
+  const fuera = plan ? plan.fuera[pestana] : 0;
+
+  async function copiar(texto: string, que: string) {
     try {
-      await navigator.clipboard.writeText(plan.markdown);
-      toast.success("Plan de acción copiado al portapapeles.");
+      await navigator.clipboard.writeText(texto);
+      toast.success(`Plan ${que} copiado al portapapeles.`);
     } catch (error) {
       console.error("No se pudo copiar el plan de acción al portapapeles", error);
       toast.error("No se ha podido copiar porque el navegador bloqueó el portapapeles; descárgalo en .md.");
     }
   }
 
-  function descargar() {
-    if (!plan) return;
-    const blob = new Blob([plan.markdown], { type: "text/markdown;charset=utf-8" });
+  function descargar(texto: string, que: string) {
+    const blob = new Blob([texto], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const ancla = document.createElement("a");
     ancla.href = url;
-    ancla.download = "plan-accion-seo.md";
+    ancla.download = `plan-accion-${que}.md`;
     ancla.click();
     URL.revokeObjectURL(url);
   }
@@ -249,15 +496,45 @@ function BotonPlanAccion({ webId }: { webId: string }) {
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="max-w-3xl">
           <DialogTitle>Plan de acción</DialogTitle>
-          <DialogDescription>Markdown agrupado por comprobación, listo para llevar a un agente. Las URL son datos y van truncadas.</DialogDescription>
-          {plan ? <pre className="mt-4 max-h-[50vh] overflow-auto rounded-sm bg-hover p-3 text-xs">{plan.markdown}</pre> : null}
+          <DialogDescription>
+            Dos documentos en Markdown: uno técnico, para quien toca el código y el servidor, y otro de contenido, para quien escribe. Las URL son datos y van truncadas.
+          </DialogDescription>
+
+          <div role="tablist" aria-label="Tipo de plan" className="mt-4 flex gap-1 border-b border-linea">
+            {(["tecnico", "contenido"] as const).map((cual) => (
+              <button
+                key={cual}
+                type="button"
+                role="tab"
+                id={`pestana-plan-${cual}`}
+                aria-selected={pestana === cual}
+                aria-controls="panel-plan"
+                onClick={() => setPestana(cual)}
+                className={
+                  "min-h-11 cursor-pointer rounded-t-sm px-3 text-sm font-medium " +
+                  (pestana === cual ? "border-b-2 border-texto text-texto" : "text-tenue hover:bg-hover")
+                }
+              >
+                {cual === "tecnico" ? "Técnico" : "Contenido"} ({plan ? plan.incluidos[cual] : 0})
+              </button>
+            ))}
+          </div>
+
+          {fuera > 0 ? (
+            <p className="mt-2 text-sm text-tenue">
+              {incluidos} problemas incluidos; {fuera} quedan fuera del tope y siguen en el panel.
+            </p>
+          ) : null}
+
+          <pre role="tabpanel" id="panel-plan" aria-labelledby={`pestana-plan-${pestana}`} className="mt-2 max-h-[50vh] overflow-auto rounded-sm bg-hover p-3 text-xs">{documento}</pre>
+
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <DialogClose render={<Button variant="secondary" size="sm" />}>Cerrar</DialogClose>
-            <Button size="sm" variant="secondary" onClick={descargar}>
+            <Button size="sm" variant="secondary" onClick={() => descargar(documento, pestana)}>
               <Download className="size-4" aria-hidden="true" />
               Descargar .md
             </Button>
-            <Button size="sm" onClick={() => void copiar()}>
+            <Button size="sm" onClick={() => void copiar(documento, pestana)}>
               <Copy className="size-4" aria-hidden="true" />
               Copiar
             </Button>
@@ -268,13 +545,157 @@ function BotonPlanAccion({ webId }: { webId: string }) {
   );
 }
 
+
+/**
+ * Detalle de un problema en panel lateral: la URL completa, la comprobación, gravedad y tipo, estado, fecha de
+ * última detección, el consejo y el detalle externo plegado. El contexto se copia desde el servidor, que es
+ * el único sitio donde viven las reglas de saneado (una sola implementación).
+ */
+function PanelDetalle({
+  webId,
+  detalle,
+  onCerrar,
+  puedeGestionar,
+}: {
+  webId: string;
+  detalle: { problema: ProblemaUi; grupo: GrupoProblemasUi } | null;
+  onCerrar: () => void;
+  puedeGestionar: boolean;
+}) {
+  const copiar = useMutation({
+    mutationFn: async () =>
+      unwrap(await contextoSeleccion({ data: { siteId: webId, ids: detalle ? [detalle.problema.id] : [] } })),
+    onSuccess: async (r) => {
+      try {
+        await navigator.clipboard.writeText(r.markdown);
+        toast.success("Contexto del problema copiado.");
+      } catch (error) {
+        console.error("No se pudo copiar el contexto del problema", error);
+        toast.error("No se ha podido copiar porque el navegador bloqueó el portapapeles. Inténtalo desde el plan de acción, que también se descarga.");
+      }
+    },
+    onError: () => toast.error("No se ha podido preparar el contexto del problema. Inténtalo de nuevo."),
+  });
+
+  const problema = detalle?.problema;
+  const grupo = detalle?.grupo;
+  return (
+    <Sheet open={detalle !== null} onOpenChange={(abierto) => { if (!abierto) onCerrar(); }}>
+      <SheetContent
+        lado="derecha"
+        className="w-full max-w-md gap-0 overflow-y-auto border-l border-linea-fuerte bg-panel text-texto sm:w-[26rem]"
+      >
+        {problema && grupo ? (
+          <div className="flex flex-col gap-4 p-5">
+            <div className="flex items-start justify-between gap-3">
+              <SheetTitle className="m-0 text-lg leading-tight font-semibold">{grupo.titulo}</SheetTitle>
+              <SheetClose
+                render={
+                  <button
+                    type="button"
+                    aria-label="Cerrar el detalle"
+                    className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-tenue hover:bg-hover hover:text-texto"
+                  />
+                }
+              >
+                <X className="size-4" aria-hidden="true" />
+              </SheetClose>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <InsigniaGravedad severity={grupo.severity} />
+              <InsigniaTipo tipo={grupo.tipo} />
+              <span className="inline-flex items-center rounded-sm border border-linea-fuerte px-2 py-0.5 text-xs font-medium text-tenue">
+                {ETIQUETA_ESTADO_UNO[problema.status] ?? problema.status}
+              </span>
+            </div>
+
+            <div>
+              <p className="text-xs font-medium tracking-wide text-tenue uppercase">Página</p>
+              <p className="mt-1 font-mono text-[0.8125rem] break-all">{problema.datosExternos.url}</p>
+            </div>
+
+            <div>
+              <p className="text-xs font-medium tracking-wide text-tenue uppercase">Última detección</p>
+              <p className="mt-1 text-sm">{formatearFechaHora(problema.lastSeenAt)}</p>
+            </div>
+
+            {grupo.advice ? (
+              <div>
+                <p className="text-xs font-medium tracking-wide text-tenue uppercase">Qué hacer</p>
+                <p className="mt-1 text-sm">{grupo.advice}</p>
+              </div>
+            ) : null}
+
+            {problema.datosExternos.detail && problema.datosExternos.detail !== "{}" ? (
+              <details>
+                <summary className="cursor-pointer text-sm text-tenue">Ver el detalle de la auditoría</summary>
+                <code className="mt-2 block overflow-x-auto rounded-sm bg-hover p-2 text-xs break-all whitespace-pre-wrap">{problema.datosExternos.detail}</code>
+              </details>
+            ) : null}
+
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onClick={() => copiar.mutate()} disabled={copiar.isPending}>
+                <Copy className="size-4" aria-hidden="true" />
+                {copiar.isPending ? "Preparando…" : "Copiar contexto"}
+              </Button>
+            </div>
+
+            {puedeGestionar ? (
+              <div className="border-t border-linea pt-3">
+                <AccionesProblema webId={webId} publicId={problema.id} estado={problema.status} puedeGestionar={puedeGestionar} />
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 /** Un problema concreto: la URL y el detalle externo se muestran como dato (texto), nunca como instrucciones. */
-function FilaProblema({ problema, webId, puedeGestionar }: { problema: ProblemaUi; webId: string; puedeGestionar: boolean }) {
+function FilaProblema({
+  problema,
+  grupo,
+  webId,
+  puedeGestionar,
+  onDetalle,
+  seleccionado,
+  onSeleccionar,
+}: {
+  problema: ProblemaUi;
+  grupo: GrupoProblemasUi;
+  webId: string;
+  puedeGestionar: boolean;
+  onDetalle: () => void;
+  seleccionado: boolean;
+  onSeleccionar: () => void;
+}) {
   return (
     <li className="rounded-sm border border-linea px-3 py-2">
       <div className="flex flex-wrap items-center gap-2">
-        <code className="min-w-0 flex-1 truncate text-[0.8125rem]" title={problema.datosExternos.url}>{problema.datosExternos.url}</code>
+        {puedeGestionar ? (
+          <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+            <span className="sr-only">Seleccionar el problema en {problema.datosExternos.url}</span>
+            <input
+              type="checkbox"
+              checked={seleccionado}
+              onChange={onSeleccionar}
+              className="size-5 cursor-pointer accent-activo"
+            />
+          </label>
+        ) : null}
+        <button
+          type="button"
+          onClick={onDetalle}
+          className="min-w-0 flex-1 cursor-pointer truncate text-left font-mono text-[0.8125rem] underline-offset-4 hover:underline"
+          title={problema.datosExternos.url}
+          aria-label={`Ver el detalle del problema en ${problema.datosExternos.url}`}
+        >
+          {problema.datosExternos.url}
+        </button>
         <span className="shrink-0 text-xs text-tenue">{ETIQUETA_ESTADO_UNO[problema.status] ?? problema.status}</span>
+        <span className="sr-only">{grupo.titulo}</span>
       </div>
       {problema.datosExternos.detail && problema.datosExternos.detail !== "{}" ? (
         <details className="mt-1">
