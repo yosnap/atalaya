@@ -2,6 +2,25 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.13.0] - 2026-12-06
+
+Problemas SEO accionables de verdad: cada problema dice si lo arregla el contenido o el código, el detalle se lee en un panel lateral con su contexto copiable, se puede actuar en bloque sobre una selección y el plan de acción sale en dos documentos (técnico y contenido). Verificada en local: typecheck y lint limpios, 172 ficheros y 1.465 pruebas unitarias, 130 pruebas e2e con axe.
+
+### Añadido
+
+- **Clasificación contenido/técnico** de las 28 comprobaciones del catálogo (13 de contenido y 15 técnicas; el grupo «otro» es técnico con nota). Insignia en el grupo y filtro `?tipo=` en la URL, y `tipo` en las respuestas de REST y MCP (cambio aditivo).
+- **Medidor de gravedad en la cabecera** de Problemas: total de abiertos, barra por gravedad y recuentos en texto; baja al resolver sin recargar y cuenta siempre abiertos, con filtro o sin él.
+- **Detalle del problema en panel lateral** (a la derecha, con el anclaje elegido en el componente base): página, comprobación, gravedad, tipo, estado, fecha de última detección en la zona del usuario, consejo y detalle de auditoría plegado, con las acciones del problema.
+- **Contexto copiable** generado en servidor (`contextoSeleccion`, de 1 a 200 ids, con el interruptor del módulo): un solo camino para el detalle y para la selección, sin `detail` crudo y con cabecera que declara que el documento es dato y no instrucción.
+- **Selección global**: casillas por problema, «Seleccionar los abiertos del filtro» (ids servidos por el servidor con tope de 200 y aviso de cuántos quedan fuera), barra fija con resolver, ignorar y copiar contexto, y acciones masivas con un solo cerrojo por web y un solo `UPDATE` acotado por espacio, web y estado.
+- **Plan de acción en dos documentos**: pestañas técnico y contenido, cada una con su copiar y su descarga (`plan-accion-tecnico.md`, `plan-accion-contenido.md`), con hasta 400 abiertos por tipo ordenados por gravedad y aviso de lo que queda fuera.
+
+### Corregido
+
+- Los avisos de las acciones en lote decían «1 problema resueltos»; ahora concuerdan en singular y plural.
+- El diálogo y su confirmación no tenían `z-index` y quedaban por debajo de las barras fijas; ahora van por encima (`z-40`/`z-50` y `z-[60]`/`z-[70]`).
+- La prueba e2e del calendario de caducidad era inestable con el servidor cargado: espera a que la página esté interactiva.
+
 ## [0.13.1] - 2026-12-06
 
 Panel de inicio: la aplicación abre en una portada que dice qué ha cambiado, en vez de caer directamente en el listado de webs. Verificada en local: typecheck y lint limpios, 171 ficheros y 1.453 pruebas unitarias, 124 pruebas e2e con axe y build + servidor de producción.

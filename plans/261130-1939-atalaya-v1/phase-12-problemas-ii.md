@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.13.0** |
 | Rama | `feat/0.13.0-problemas-ii` (creada desde `develop` el 06/12/2026) |
-| Estado | 🟡 **Tramos 1–5 cerrados**: clasificación con filtro `?tipo=`, medidor que baja al resolver, detalle en panel lateral con contexto copiable, selección global con acción masiva acotada y plan dividido en técnico y contenido. Siguiente: tramo 6 (cierre) |
+| Estado | ✅ **Terminada e integrada**: los seis tramos cerrados, revisión de código con 4 Altos y 5 Medios corregidos, antislop sin hallazgos altos, 1.465 unitarias y 130 e2e con axe |
 | Inicio | 06/12/2026 |
-| Fin | — |
+| Fin | 06/12/2026 |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261206-1930-red-team-plan-fase-12.md) (06/12/2026: Alto 2, Medio 5, Bajo 4; correcciones aplicadas) |
-| Revisión de código | — |
-| Pendiente | Tramo 6 (regresión completa, antislop, revisión de código y cierre) |
+| Revisión de código | ✅ 06/12/2026: veredicto inicial «no integrar aún» por 4 Altos (fuera del plan siempre 0, orden por texto de gravedad, selección no limpia al filtrar, `AlertDialog` bajo el panel) y 5 Medios. **Todos corregidos** con pruebas nuevas |
+| Pendiente | Push a origin (lo decide Paulo). Numeración: esta fase no añade migraciones; la fase 7 (0.9.0) sigue pendiente de renumerar a 0025/0026 por la 0024 de la 0.13.1 |
 
 ## Contexto
 
