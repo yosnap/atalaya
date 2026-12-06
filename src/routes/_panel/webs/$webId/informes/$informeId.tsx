@@ -12,23 +12,16 @@ import { InlineNotice } from "@/components/inline-notice";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { informeQuery } from "@/lib/queries";
-import { busquedaInformeSchema, pestanaInforme, type PestanaInforme } from "@/shared/informes-ui";
+import { busquedaInformeSchema, pestanaInforme } from "@/shared/informes-ui";
 import { InformeInterno } from "@/components/informes/informe-interno";
 import { VistaPrevia } from "@/components/informes/vista-previa";
 
 export const Route = createFileRoute("/_panel/webs/$webId/informes/$informeId")({
   validateSearch: (entrada: Record<string, unknown>) => busquedaInformeSchema.parse(entrada),
+  head: () => ({ meta: [{ title: "Informe · Atalaya" }] }),
   component: Informe,
 });
 
-/** Título de la pestaña: cada vista del informe tiene el suyo. */
-const TITULOS: Record<PestanaInforme, string> = {
-  ajustes: "Ajustes del informe · Atalaya",
-  "vista-previa": "Vista previa del informe · Atalaya",
-  interno: "Informe interno · Atalaya",
-  enlace: "Enlace del informe · Atalaya",
-  envios: "Envíos del informe · Atalaya",
-};
 
 function Informe() {
   const { webId, informeId } = Route.useParams();
@@ -73,7 +66,6 @@ function Informe() {
             <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: "enlace" }} aria-current={pestana === "enlace" ? "page" : undefined} className={enlace}>Enlace</Link>
             <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: "envios" }} aria-current={pestana === "envios" ? "page" : undefined} className={enlace}>Envíos</Link>
           </nav>
-          <title>{TITULOS[pestana]}</title>
           {pestana === "ajustes" ? (
             <>
               {consulta.data.puedeGestionar ? null : <InlineNotice nivel="info">Tu rol permite ver este informe, pero solo el propietario y los administradores pueden cambiarlo.</InlineNotice>}

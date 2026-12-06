@@ -88,17 +88,20 @@ export function createReportsRepository(db: Database, workspaceId: string) {
     },
 
     async update(reportId: string, valores: Partial<ReportValues>): Promise<Report> {
-      return db.transaction(async (tx) => {
-        const [fila] = await tx.update(report).set(valores).where(and(eq(report.workspaceId, workspaceId), eq(report.id, reportId))).returning(COLUMNAS);
-        if (!fila) throw new ReportNotFoundError();
-        // El PDF guardado es una foto del informe anterior: se da por caducado y no se sirve. Se marca, no se borra:
-        // el rol web no tiene DELETE sobre esta tabla y el registro caducado se reaprovecha al pedir el siguiente.
-        await tx
-          .update(reportPdf)
-          .set({ expiresAt: new Date() })
-          .where(and(eq(reportPdf.workspaceId, workspaceId), eq(reportPdf.reportId, reportId)));
-        return fila;
-      });
+      const [fila] = await db.update(report).set(valores).where(and(eq(report.workspaceId, workspaceId), eq(report.id, reportId))).returning(COLUMNAS);
+      if (!fila) throw new ReportNotFoundError();
+      return fila;
+    },
+
+    /**
+     * Da por caducado el PDF guardado del informe: es una foto del informe anterior y no se sirve. Se marca, no se
+     * borra: el rol web no tiene DELETE sobre la tabla y la fila caducada se reaprovecha al pedir el siguiente.
+     */
+    async expirePdfs(reportId: string): Promise<void> {
+      await db
+        .update(reportPdf)
+        .set({ expiresAt: new Date() })
+        .where(and(eq(reportPdf.workspaceId, workspaceId), eq(reportPdf.reportId, reportId)));
     },
   };
 }

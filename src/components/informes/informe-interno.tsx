@@ -1,6 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Copy, Download } from "lucide-react";
-import { useState } from "react";
 import { toast } from "sonner";
 import { ErrorPanel } from "@/components/error-panel";
 import { InlineNotice } from "@/components/inline-notice";
@@ -17,7 +16,6 @@ const dia = (d: string) => d.split("-").reverse().join("/");
  */
 export function InformeInterno({ siteId, reportId }: { siteId: string; reportId: string }) {
   const consulta = useQuery(informeInternoQuery(siteId, reportId));
-  const [pestana, setPestana] = useState<"tecnico" | "contenido">("tecnico");
   const copiar = useMutation({
     mutationFn: async (texto: string) => {
       await navigator.clipboard.writeText(texto);
@@ -42,7 +40,6 @@ export function InformeInterno({ siteId, reportId }: { siteId: string; reportId:
   }
 
   const { kpis, rango, plan, seoActivo, informe, web } = consulta.data;
-  const documento = pestana === "tecnico" ? plan.tecnico : plan.contenido;
 
   function descargar(texto: string, cual: "tecnico" | "contenido") {
     const blob = new Blob([texto], { type: "text/markdown;charset=utf-8" });
@@ -92,38 +89,26 @@ export function InformeInterno({ siteId, reportId }: { siteId: string; reportId:
         </div>
         {seoActivo ? (
           <>
-            <div role="tablist" aria-label="Tipo de plan" className="flex gap-1 border-b border-linea">
-              {(["tecnico", "contenido"] as const).map((cual) => (
-                <button
-                  key={cual}
-                  type="button"
-                  role="tab"
-                  id={`interno-tab-${cual}`}
-                  aria-selected={pestana === cual}
-                  aria-controls="interno-tabpanel"
-                  onClick={() => setPestana(cual)}
-                  className={
-                    "min-h-11 cursor-pointer rounded-t-sm px-3 text-sm font-medium " +
-                    (pestana === cual ? "border-b-2 border-texto text-texto" : "text-tenue hover:bg-hover")
-                  }
-                >
+            {(["tecnico", "contenido"] as const).map((cual) => (
+              <div key={cual} className="flex flex-col gap-2">
+                <h5 className="text-sm font-semibold">
                   {cual === "tecnico" ? "Técnico" : "Contenido"} ({plan.incluidos[cual]})
-                </button>
-              ))}
-            </div>
-            <pre role="tabpanel" id="interno-tabpanel" aria-labelledby={`interno-tab-${pestana}`} tabIndex={0} className="max-h-[45vh] overflow-auto rounded-sm bg-hover p-3 text-xs">
-              {documento}
-            </pre>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="secondary" onClick={() => descargar(documento, pestana)}>
-                <Download className="size-4" aria-hidden="true" />
-                Descargar .md
-              </Button>
-              <Button size="sm" onClick={() => copiar.mutate(documento)} disabled={copiar.isPending}>
-                <Copy className="size-4" aria-hidden="true" />
-                Copiar
-              </Button>
-            </div>
+                </h5>
+                <pre tabIndex={0} className="max-h-[40vh] overflow-auto rounded-sm bg-hover p-3 text-xs">
+                  {cual === "tecnico" ? plan.tecnico : plan.contenido}
+                </pre>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => descargar(cual === "tecnico" ? plan.tecnico : plan.contenido, cual)}>
+                    <Download className="size-4" aria-hidden="true" />
+                    Descargar .md
+                  </Button>
+                  <Button size="sm" onClick={() => copiar.mutate(cual === "tecnico" ? plan.tecnico : plan.contenido)} disabled={copiar.isPending}>
+                    <Copy className="size-4" aria-hidden="true" />
+                    Copiar
+                  </Button>
+                </div>
+              </div>
+            ))}
           </>
         ) : (
           <InlineNotice nivel="info" title="El módulo de SEO está apagado">

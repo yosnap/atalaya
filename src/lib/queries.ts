@@ -164,13 +164,13 @@ export const informeQuery = (siteId: string, reportId: string) =>
   queryOptions({ queryKey: ["informe", siteId, reportId], queryFn: async () => unwrap(await getInformeWeb({ data: { siteId, reportId } })) });
 export const vistaPreviaInformeQuery = (siteId: string, reportId: string) =>
   queryOptions({
-    queryKey: ["informe-vista-previa", siteId, reportId],
+    queryKey: ["informe", siteId, reportId, "vista-previa"],
     queryFn: async () => unwrap(await vistaPreviaInforme({ data: { siteId, reportId } })),
   });
 
 export const informeInternoQuery = (siteId: string, reportId: string) =>
   queryOptions({
-    queryKey: ["informe-interno", siteId, reportId],
+    queryKey: ["informe", siteId, reportId, "interno"],
     queryFn: async () => unwrap(await informeInterno({ data: { siteId, reportId } })),
   });
 

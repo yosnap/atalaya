@@ -167,8 +167,8 @@ export function FormularioInforme({ siteId, informe, soloLectura = false }: Prop
                 <label className="flex min-h-11 cursor-pointer items-center gap-2.5 has-[[data-disabled]]:cursor-not-allowed">
                   <Checkbox checked={incluida} disabled={deshabilitado} onCheckedChange={(c) => alternar(s, c === true)} />
                   {etiquetaSeccion(s)}
-                  {incluida ? <span className="text-xs text-tenue">posición {posicion + 1} de {v.sections.length}</span> : null}
                 </label>
+                {incluida ? <span className="text-xs text-tenue">posición {posicion + 1} de {v.sections.length}</span> : null}
                 <span className="ml-auto flex gap-1">
                   <Button
                     type="button"

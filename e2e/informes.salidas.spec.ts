@@ -64,14 +64,15 @@ test.describe("salidas del informe", () => {
     await expect(page.getByRole("heading", { name: /Informe interno/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Cifras del periodo" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Plan de acciones" })).toBeVisible();
-    // El módulo de SEO está apagado en esta web: se dice, no se inventa un plan.
-    // SEO encendido pero sin problemas: el plan sale vacío, no se inventa.
-    await expect(page.getByRole("tab", { name: /Técnico/ })).toBeVisible();
+    // Los dos documentos del plan están a la vista, sin pestañas ni estado local.
+    await expect(page.getByRole("heading", { name: /^Técnico \(/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Contenido \(/ })).toBeVisible();
     await sinErroresDeAccesibilidad(page);
 
-    // Una pestaña desconocida no cae en otra vista: vuelve a Ajustes.
-    await page.goto(`/webs/${webId}/informes?pestana=inventada`);
-    await expect(page.getByRole("heading", { name: "Salidas e2e" })).toBeVisible();
+    // Una pestaña desconocida en un informe no cae en otra vista: se queda en Ajustes, con su formulario.
+    await page.goto(`/webs/${webId}/informes/${page.url().split("/informes/")[1]!.split("?")[0]}?pestana=inventada`);
+    await expect(page.getByRole("button", { name: "Guardar cambios" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Informe interno/ })).toHaveCount(0);
   });
 });
 test("el enlace público no sirve el informe interno", async ({ page, browser }) => {
@@ -92,9 +93,10 @@ test("el enlace público no sirve el informe interno", async ({ page, browser })
   const respuesta = await page.request.get(`/informe/${token}/interno`);
   expect(respuesta.status()).toBe(404);
 
-  // Y el informe público no trae ni el plan ni la marca interna.
+  // Al abrirlo sin sesión, el enlace pide el código de un solo uso: no enseña nada del informe hasta validarlo.
   const publico = await (await browser.newContext()).newPage();
   await publico.goto(`/informe/${token}`);
+  await expect(publico.getByLabel(/código/i).first()).toBeVisible();
   await expect(publico.getByText("Plan de acciones")).toHaveCount(0);
   await expect(publico.getByText("Informe interno")).toHaveCount(0);
 });
