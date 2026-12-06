@@ -53,8 +53,8 @@
   /* Presentación grande */
   .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .hero-celda { border-radius: 8px; padding: 30px 24px; display: flex; align-items: center; justify-content: center; min-height: 120px; }
-  .hero-celda.claro-fondo { background: var(--claro-panel); border: 1px solid var(--claro-linea); }
-  .hero-celda.barra { background: var(--claro-barra); }
+  .hero-celda.claro-fondo { background: var(--claro-panel); border: 1px solid var(--claro-linea); --faro: #6d3fc0; }
+  .hero-celda.barra { background: var(--claro-barra); --faro: #a78bfa; }
 
   /* Lockup */
   .lockup { display: inline-flex; align-items: center; gap: 10px; }
@@ -68,7 +68,7 @@
   .marco { border: 1px solid var(--pag-linea); border-radius: 8px; overflow: hidden; }
 
   /* Barra lateral (224 px, como en la app) */
-  .sb { width: 100%; max-width: 224px; padding: 20px 12px; display: flex; flex-direction: column; min-height: 300px; }
+  .sb { width: 100%; max-width: 224px; padding: 20px 12px; display: flex; flex-direction: column; min-height: 300px; --faro: #a78bfa; }
   .sb.claro { background: var(--claro-barra); }
   .sb.oscuro { background: var(--osc-barra); }
   .sb-marca { margin: 0 12px 20px; color: #ffffff; }
@@ -90,13 +90,13 @@
 
   /* Cabecera móvil (60 px) */
   .hm { height: 60px; display: flex; align-items: center; gap: 10px; padding: 0 16px; }
-  .hm.claro { background: var(--claro-panel); border-bottom: 1px solid var(--claro-linea); color: var(--claro-texto); }
-  .hm.oscuro { background: var(--osc-panel); border-bottom: 1px solid var(--osc-linea); color: var(--osc-texto); }
+  .hm.claro { background: var(--claro-panel); border-bottom: 1px solid var(--claro-linea); color: var(--claro-texto); --faro: #6d3fc0; }
+  .hm.oscuro { background: var(--osc-panel); border-bottom: 1px solid var(--osc-linea); color: var(--osc-texto); --faro: #a78bfa; }
 
   /* Pantalla de acceso */
   .acceso { padding: 30px 16px; display: flex; justify-content: center; }
-  .acceso.claro { background: var(--claro-fondo); }
-  .acceso.oscuro { background: var(--osc-fondo); }
+  .acceso.claro { background: var(--claro-fondo); --faro: #6d3fc0; }
+  .acceso.oscuro { background: var(--osc-fondo); --faro: #a78bfa; }
   .acceso-tarjeta { width: 300px; border-radius: 8px; padding: 24px; }
   .acceso.claro .acceso-tarjeta { background: var(--claro-panel); border: 1px solid var(--claro-linea); }
   .acceso.oscuro .acceso-tarjeta { background: var(--osc-panel); border: 1px solid var(--osc-linea); }
@@ -153,7 +153,7 @@
       <path d="M 6.8 26 L 14.4 11.2 M 25.2 26 L 17.6 11.2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
       <path d="M 14.4 11.2 Q 16 12.6 17.6 11.2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
       <path d="M 10.65 18.5 L 21.35 18.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-      <circle cx="16" cy="7.9" r="1.8" fill="#6d3fc0"/>
+      <circle cx="16" cy="7.2" r="2.2" style="fill:var(--faro, #6d3fc0)"/>
     </symbol>
     <!-- B · Cumbre: arco ancho (horizonte/lomo) con un punto por encima (la vigía, la cima). -->
     <symbol id="m-cumbre" viewBox="0 0 32 32">
@@ -262,7 +262,7 @@
   <section class="seccion">
     <h2>Qué hay que decidir</h2>
     <ol class="decisiones">
-      <li><strong>D1 — Dirección:</strong> <strong>A · Torre</strong> confirmada el 06/12/2026 (cazoleta curva). El faro queda <strong>más grande, con separación visible del vértice y con el color de acento #6d3fc0</strong> — esto responde a <strong>R9</strong>: el logo lleva un color (el acento), usado solo en el faro. <em>Pendiente: favicon (trazo suelto o cuadrado azul noche) y theme-color.</em></li>
+      <li><strong>D1 — Dirección:</strong> <strong>A · Torre</strong> confirmada el 06/12/2026 (cazoleta curva). El faro queda <strong>grande, con separación visible del vértice y cromado</strong>: acento <code>#6d3fc0</code> en superficies claras y un tono aclarado <code>#a78bfa</code> en las oscuras (barra, cabecera y acceso en oscuro), para que la luz se vea en los dos temas. Esto responde a <strong>R9</strong>. <em>Pendiente: favicon (trazo suelto o cuadrado azul noche) y theme-color.</em></li>
       <li><strong>R9 — Color propio:</strong> ¿la marca elegida lleva un color fuera de la paleta (solo dentro del logo y el favicon, o entrando en ella)? Las propuestas son monocromas; si quieres un color (por ejemplo, el faro en un tono propio), dime cuál y se evalúa con contraste AA y la One Voice Rule.</li>
       <li><strong>theme-color:</strong> ¿el meta color de la pestaña sigue a la barra lateral (<code>#0f1f3a</code> / <code>#0a1428</code>) o al fondo (<code>#f7f7f4</code> / <code>#10161f</code>)? Con la barra lateral presente, mi recomendación es seguir el de la barra.</li>
     </ol>
@@ -276,9 +276,9 @@
     {
       id: "m-torre", favicon: "f-torre", letra: "A", nombre: "Torre",
       eslogan: "«La vigía de la atalaya» — el nombre hecho forma.",
-      concepto: "Dos piernas que se abren hacia abajo forman la «A» (Atalaya) y la silueta de una torre de vigía; el travesaño es el mirador. Arriba, las piernas se juntan y un arco cóncavo forma una pequeña cazoleta; el faro —más grande y con el color de acento de la marca— flota justo encima, con separación visible, como la luz que vigila desde la torre.",
-      fortalezas: ["Nombre y forma coinciden: atalaya es una torre de vigía.", "Propia y distinguible; no se parece a un logo de analytics genérico.", "El faro con el acento (#6d3fc0) es el único elemento cromado: destaca en claro y brilla contenido en la barra oscura.", "Comparte el lenguaje de trazo redondeado de los iconos de la interfaz."],
-      riesgos: ["El faro de acento sobre la barra oscura tiene contrastes bajos (~2,5:1); como logotipo está exento, pero si se quisiera más presencia en oscuro se aclararía el tono."],
+      concepto: "Dos piernas que se abren hacia abajo forman la «A» (Atalaya) y la silueta de una torre de vigía; el travesaño es el mirador. Arriba, las piernas se juntan y un arco cóncavo forma una pequeña cazoleta; el faro —grande y con el color de acento de la marca— flota justo encima, con separación visible, como la luz que vigila desde la torre.",
+      fortalezas: ["Nombre y forma coinciden: atalaya es una torre de vigía.", "Propia y distinguible; no se parece a un logo de analytics genérico.", "El faro es el único elemento cromado: acento #6d3fc0 en claro y un tono aclarado #a78bfa en oscuro, para que la luz se vea en los dos temas.", "Comparte el lenguaje de trazo redondeado de los iconos de la interfaz."],
+      riesgos: ["El faro usa dos tonos (acento en claro, aclarado en oscuro) para mantenerse visible; son la misma familia de violeta, pero conviene fijarlo en DESIGN.md."],
       lockup: "marca",
     },
     {

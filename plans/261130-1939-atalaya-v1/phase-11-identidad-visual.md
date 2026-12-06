@@ -6,7 +6,7 @@
 |---|---|
 | Versión | **0.12.0** |
 | Rama | `feat/0.12.0-identidad-visual` (se crea desde `develop` al empezar) |
-| Estado | 🟡 **Tramo 0 en curso**: Paulo confirmó la dirección **A · Torre** con cazoleta curva (06/12/2026). El faro quedó más grande, con separación visible del vértice y con el color de acento #6d3fc0 (resuelve R9: el logo lleva el acento, solo en el faro). A la espera de favicon y theme-color para cerrar D1 |
+| Estado | 🟡 **Tramo 0 en curso**: Paulo confirmó la dirección **A · Torre** con cazoleta curva (06/12/2026). El faro quedó grande, con separación visible y cromado en dos tonos: acento #6d3fc0 en claro y #a78bfa aclarado en oscuro (resuelve R9 y la visibilidad en el tema oscuro). A la espera de favicon y theme-color para cerrar D1 |
 | Inicio | 06/12/2026 |
 | Fin | — |
 | Commits | — |
