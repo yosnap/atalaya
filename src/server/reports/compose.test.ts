@@ -50,6 +50,21 @@ describe("composición del informe", () => {
     expect(reportViewSchema.safeParse(vista).success).toBe(true);
   });
 
+  it("respeta el orden guardado y no el del catálogo", async () => {
+    const s = await montar(["analiticas", "seo", "campanas"]);
+    const elegidas = ["campanas", "analiticas", "seo"] as const;
+    const vista = await composeReport(s.data, { marca: { nombre: "Marca", logo: null }, nombre: "Informe", periodo: "mes_anterior", siteId: s.site.id, secciones: elegidas }, AHORA);
+    expect(vista.secciones.map((x) => x.seccion)).toEqual([...elegidas]);
+  });
+
+  it("una sección omitida por módulo apagado no rompe el orden de las demás", async () => {
+    // SEO apagado: el orden pedido es campañas, seo, analíticas y debe salir campañas, analíticas.
+    const s = await montar(["analiticas", "campanas"]);
+    const vista = await composeReport(s.data, { marca: { nombre: "Marca", logo: null }, nombre: "Informe", periodo: "mes_anterior", siteId: s.site.id, secciones: ["campanas", "seo", "analiticas"] }, AHORA);
+    expect(vista.secciones.map((x) => x.seccion)).toEqual(["campanas", "analiticas"]);
+    expect(vista.omitidas).toEqual(["seo"]);
+  });
+
   it("solo compone las secciones pedidas", async () => {
     const s = await montar(["seo", "campanas"]);
     const vista = await composeReport(s.data, { marca: { nombre: "Marca", logo: null }, nombre: "Informe", periodo: "semana_anterior", siteId: s.site.id, secciones: ["seo"] }, AHORA);

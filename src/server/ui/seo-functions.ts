@@ -27,8 +27,9 @@ import { SiteNotFoundError, type WorkspaceData } from "../db";
 import { seoSiteSettingSchema } from "../db/repositories/seo";
 import { getGoogleDeps } from "../oauth/runtime";
 import { createSeoBudget } from "../seo/budget";
-import { checkDefinition, OTHER_CHECK_CODE, SEO_CHECKS } from "../seo/checks";
-import { construirContextoProblemas, construirPlanAccion, PLAN_TOPE_PROBLEMAS, type GrupoPlan, type ProblemaContexto } from "../seo/plan-accion";
+import { checkDefinition } from "../seo/checks";
+import { codesPorTipo, planPorTipo } from "../reports/plan";
+import { construirContextoProblemas, type ProblemaContexto } from "../seo/plan-accion";
 import { cwvFreshness, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, type SeoSummary } from "../seo/read-model";
 import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
 import { requestSeoBackfill } from "../sources/search-console/backfill";
@@ -285,10 +286,7 @@ export const cambiarEstadoGrupo = createServerFn({ method: "POST" })
 /** Tope de la selección global: el mismo que el lote por grupo. */
 const TOPE_SELECCION = 200;
 
-const CODES_POR_TIPO = (tipo: string): string[] | undefined => {
-  if (tipo !== "contenido" && tipo !== "tecnico") return undefined;
-  return [...SEO_CHECKS.keys(), OTHER_CHECK_CODE].filter((code) => (checkDefinition(code)?.tipo ?? "tecnico") === tipo);
-};
+const CODES_POR_TIPO = (tipo: string): string[] | undefined => (tipo === "contenido" || tipo === "tecnico" ? codesPorTipo(tipo) : undefined);
 
 export type IdsProblemasUi = SeccionUi & { ids: string[]; fuera: number };
 
@@ -369,32 +367,7 @@ export const generarPlanAccion = createServerFn({ method: "GET" })
     runUi<PlanAccionUi>("seo.plan-accion", {}, async () => {
       const q = entradaPlanAccion.parse(bruto);
       const vacio = { tecnico: "", contenido: "", incluidos: { tecnico: 0, contenido: 0 }, fuera: { tecnico: 0, contenido: 0 } };
-      return lectura<Omit<PlanAccionUi, keyof SeccionUi>>(q.siteId, vacio, async (s) => {
-        const documentos = {} as Omit<PlanAccionUi, keyof SeccionUi>;
-        for (const tipo of ["tecnico", "contenido"] as const) {
-          const codes = CODES_POR_TIPO(tipo) ?? [];
-          // Un tope por tipo: un lote enorme de técnicos no deja el documento de contenido vacío.
-          const abiertos = await s.data.seoIssues.abiertosParaPlan(q.siteId, PLAN_TOPE_PROBLEMAS, codes);
-          const porCheck = new Map<string, GrupoPlan>();
-          for (const i of abiertos) {
-            let g = porCheck.get(i.checkCode);
-            if (!g) {
-              const def = checkDefinition(i.checkCode);
-              g = { checkCode: i.checkCode, titulo: def?.title ?? i.checkCode, gravedad: def?.severity ?? i.severity, advice: def?.advice ?? "", tipo: def?.tipo ?? "tecnico", urls: [] };
-              porCheck.set(i.checkCode, g);
-            }
-            g.urls.push(i.url);
-          }
-          const grupos = [...porCheck.values()].sort((a, b) => (ORDEN_GRAVEDAD[a.gravedad] ?? 9) - (ORDEN_GRAVEDAD[b.gravedad] ?? 9) || a.titulo.localeCompare(b.titulo));
-          // «Fuera» es lo que queda del tipo después del tope, contado en la base (no el tamaño de la página).
-          const totalTipo = await s.data.seoIssues.countAbiertos(q.siteId, { checkCodes: codes });
-          const fueraTipo = Math.max(0, totalTipo - abiertos.length);
-          documentos[tipo] = construirPlanAccion(grupos, { dominio: s.comun.web.domain, fuera: fueraTipo, generadoEn: new Date(), tipo });
-          documentos.incluidos = { ...documentos.incluidos, [tipo]: abiertos.length };
-          documentos.fuera = { ...documentos.fuera, [tipo]: fueraTipo };
-        }
-        return { ...documentos, incluidos: documentos.incluidos ?? { tecnico: 0, contenido: 0 }, fuera: documentos.fuera ?? { tecnico: 0, contenido: 0 } };
-      });
+      return lectura<Omit<PlanAccionUi, keyof SeccionUi>>(q.siteId, vacio, async (s) => planPorTipo(s.data, q.siteId, s.comun.web.domain));
     }),
   );
 

@@ -33,7 +33,12 @@ export async function updateReport(deps: ReportsDeps, input: { workspaceId: stri
   const valores: Parameters<typeof repo.update>[1] = { ...cambios };
   if (!activo) valores.nextSendAt = null;
   else if (recalcular) valores.nextSendAt = computeNextSendAt(programacion, ahora(deps));
-  return repo.update(input.reportId, valores);
+  const actualizado = await repo.update(input.reportId, valores);
+  // El PDF guardado solo se invalida si cambió lo que se compone (nombre, secciones, periodo o resumen):
+  // activar, desactivar o reprogramar el envío no cambia el documento.
+  const compone = ["name", "sections", "period", "aiSummary"].some((campo) => campo in cambios);
+  if (compone) await repo.expirePdfs(input.reportId);
+  return actualizado;
 }
 
 export const setReportActive = (deps: ReportsDeps, input: { workspaceId: string; reportId: string; active: boolean }) =>
