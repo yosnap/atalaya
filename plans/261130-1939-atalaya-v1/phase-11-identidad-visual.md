@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.12.0** |
 | Rama | `feat/0.12.0-identidad-visual` (se crea desde `develop` al empezar) |
-| Estado | 🟡 **Tramo 0 en curso**: Paulo eligió la dirección **A · Torre** (06/12/2026). El vértice se iteró varias veces; la versión actual cierra el vértice con una **cazoleta curva** donde el faro (más grande) se apoya. A la espera de su confirmación visual (o de la opción de vértice que prefiera de las tres) |
+| Estado | 🟡 **Tramo 0 en curso**: Paulo confirmó la dirección **A · Torre** con cazoleta curva (06/12/2026). El faro quedó más grande, con separación visible del vértice y con el color de acento #6d3fc0 (resuelve R9: el logo lleva el acento, solo en el faro). A la espera de favicon y theme-color para cerrar D1 |
 | Inicio | 06/12/2026 |
 | Fin | — |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261206-1504-red-team-plan-fase-11.md) (06/12/2026: Alto 1, Medio 4, Bajo 4; correcciones R1–R8 aplicadas; R9 se pregunta con D1) |
 | Revisión de código | — |
-| Pendiente | Confirmación del vértice por Paulo (versión actual o una de las tres opciones); favicon (trazo suelto o cuadrado); R9 (color propio); tramos 1–3. Propuestas en `.impeccable/propuesta-logo-0.12.0.html` |
+| Pendiente | Cierre de D1: favicon (trazo suelto o cuadrado) y theme-color. R9 resuelta (faro con el acento #6d3fc0). Tramos 1–3. Propuestas en `.impeccable/propuesta-logo-0.12.0.html` |
 | Push | **El cierre NO incluye push** (decisión del 06/12/2026): merge local a `develop` y `main` + tag; `git push` solo a petición expresa de Paulo |
 
 ## Contexto

@@ -148,12 +148,12 @@
 <!-- Sprite SVG: las marcas, una sola vez. currentColor permite teñirlas por contexto. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <!-- A · Torre: el vértice se cierra con una cazoleta curva (arco cóncavo entre las cimas) donde el faro, más grande, se apoya. -->
+    <!-- A · Torre: vértice cerrado con cazoleta curva; el faro, más grande y con el color de acento, flota con separación visible. -->
     <symbol id="m-torre" viewBox="0 0 32 32">
       <path d="M 6.8 26 L 14.4 11.2 M 25.2 26 L 17.6 11.2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
       <path d="M 14.4 11.2 Q 16 12.6 17.6 11.2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
       <path d="M 10.65 18.5 L 21.35 18.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-      <circle cx="16" cy="9.2" r="1.4" fill="currentColor"/>
+      <circle cx="16" cy="7.9" r="1.6" fill="#6d3fc0"/>
     </symbol>
     <!-- B · Cumbre: arco ancho (horizonte/lomo) con un punto por encima (la vigía, la cima). -->
     <symbol id="m-cumbre" viewBox="0 0 32 32">
@@ -262,7 +262,7 @@
   <section class="seccion">
     <h2>Qué hay que decidir</h2>
     <ol class="decisiones">
-      <li><strong>D1 — Dirección:</strong> <strong>A · Torre</strong> elegida el 06/12/2026. El vértice, tras iterar, queda <strong>junto con una cazoleta curva</strong> donde el faro (más grande) se apoya — versión actual. También hay <strong>tres opciones de vértice</strong> para comparar en la sección «El vértice, en tres opciones». <em>Pendiente: tu visto bueno (o cuál de las tres opciones) y el favicon (trazo suelto o cuadrado azul noche).</em></li>
+      <li><strong>D1 — Dirección:</strong> <strong>A · Torre</strong> confirmada el 06/12/2026 (cazoleta curva). El faro queda <strong>más grande, con separación visible del vértice y con el color de acento #6d3fc0</strong> — esto responde a <strong>R9</strong>: el logo lleva un color (el acento), usado solo en el faro. <em>Pendiente: favicon (trazo suelto o cuadrado azul noche) y theme-color.</em></li>
       <li><strong>R9 — Color propio:</strong> ¿la marca elegida lleva un color fuera de la paleta (solo dentro del logo y el favicon, o entrando en ella)? Las propuestas son monocromas; si quieres un color (por ejemplo, el faro en un tono propio), dime cuál y se evalúa con contraste AA y la One Voice Rule.</li>
       <li><strong>theme-color:</strong> ¿el meta color de la pestaña sigue a la barra lateral (<code>#0f1f3a</code> / <code>#0a1428</code>) o al fondo (<code>#f7f7f4</code> / <code>#10161f</code>)? Con la barra lateral presente, mi recomendación es seguir el de la barra.</li>
     </ol>
@@ -276,9 +276,9 @@
     {
       id: "m-torre", favicon: "f-torre", letra: "A", nombre: "Torre",
       eslogan: "«La vigía de la atalaya» — el nombre hecho forma.",
-      concepto: "Dos piernas que se abren hacia abajo forman la «A» (Atalaya) y la silueta de una torre de vigía; el travesaño es el mirador. Arriba, las piernas se juntan y un arco cóncavo forma una pequeña cazoleta —el huequito en curva— donde el faro, más grande, se apoya.",
-      fortalezas: ["Nombre y forma coinciden: atalaya es una torre de vigía.", "Propia y distinguible; no se parece a un logo de analytics genérico.", "Comparte el lenguaje de trazo redondeado de los iconos de la interfaz.", "El faro (más grande) se apoya en la cazoleta curva del vértice cerrado: se lee «posado en su sitio»."],
-      riesgos: ["La cazoleta y el faro son detalles finos; a 16 px se funden, pero el punto apoyado en el vértice sigue leyendo."],
+      concepto: "Dos piernas que se abren hacia abajo forman la «A» (Atalaya) y la silueta de una torre de vigía; el travesaño es el mirador. Arriba, las piernas se juntan y un arco cóncavo forma una pequeña cazoleta; el faro —más grande y con el color de acento de la marca— flota justo encima, con separación visible, como la luz que vigila desde la torre.",
+      fortalezas: ["Nombre y forma coinciden: atalaya es una torre de vigía.", "Propia y distinguible; no se parece a un logo de analytics genérico.", "El faro con el acento (#6d3fc0) es el único elemento cromado: destaca en claro y brilla contenido en la barra oscura.", "Comparte el lenguaje de trazo redondeado de los iconos de la interfaz."],
+      riesgos: ["El faro de acento sobre la barra oscura tiene contrastes bajos (~2,5:1); como logotipo está exento, pero si se quisiera más presencia en oscuro se aclararía el tono."],
       lockup: "marca",
     },
     {
