@@ -4,6 +4,7 @@ import type { InicioUi } from "@/shared/ui-contract";
 import { esGestorDeEspacio } from "@/shared/roles";
 import { leerInicio } from "./inicio-agregado";
 import { runUi } from "./run-ui";
+import { AnaliticasPermissionError } from "./ui-errors";
 import { requireSesionDePanel } from "./session";
 
 /** Portada de inicio: una sola llamada con todo lo que la pantalla necesita. */
@@ -20,7 +21,7 @@ export const marcarAlertasVistas = createServerFn({ method: "POST" })
   .handler(({ data: entrada }) =>
     runUi<{ actualizadas: number }>("inicio.marcar_alertas_vistas", {}, async () => {
       const sesion = await requireSesionDePanel();
-      if (!esGestorDeEspacio(sesion.role)) throw new Error("Solo quien gestiona el espacio puede marcar alertas como vistas.");
+      if (!esGestorDeEspacio(sesion.role)) throw new AnaliticasPermissionError();
       const actualizadas = await sesion.data.alerts.events.markSeenByWorkspace(entrada.ids);
       return { actualizadas };
     }),

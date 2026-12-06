@@ -66,11 +66,11 @@ function UltimaLectura({ web }: { web: FilaWeb }) {
   );
 }
 
-function NombreWeb({ web }: { web: FilaWeb }) {
+function NombreWeb({ web, className }: { web: FilaWeb; className?: string }) {
   return (
     <div className="flex items-center gap-2">
       {web.crmdev ? <LogoWeb logo={web.crmdev.logo} nombre={nombreLogo(web)} /> : null}
-      <div className="min-w-0">
+      <div className={className ? `min-w-0 ${className}` : "min-w-0"}>
         <Link
           to="/webs/$webId"
           params={{ webId: web.id }}
@@ -99,7 +99,7 @@ export function TablaWebs({ webs, compacta = false }: { webs: FilaWeb[]; compact
     <>
       <div className="hidden overflow-x-auto rounded-md border border-linea bg-panel md:block">
         <table className="w-full border-collapse text-left">
-          <caption className="sr-only">{compacta ? "Webs con la lectura más reciente" : "Webs ordenadas por último cambio"}</caption>
+          <caption className="sr-only">{compacta ? "Webs con el último cambio más reciente" : "Webs ordenadas por último cambio"}</caption>
           <thead>
             <tr className="h-9 text-xs font-medium text-tenue">
               <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Web</th>
@@ -135,7 +135,7 @@ export function TablaWebs({ webs, compacta = false }: { webs: FilaWeb[]; compact
       <ul className="flex flex-col gap-3 md:hidden">
         {webs.map((web) => (
           <li key={web.id} className="bloque-web p-4">
-            <NombreWeb web={web} />
+            <NombreWeb web={web} className="text-lg font-semibold" />
             <p className="mt-1 font-mono text-sm">{web.domain}</p>
             <dl className="mt-3 grid gap-2">
               {compacta ? null : (

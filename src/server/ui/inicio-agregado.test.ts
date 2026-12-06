@@ -57,22 +57,77 @@ describe("construirInicio", () => {
     expect(sinSeo.fuentes.map((f) => f.plataforma)).toEqual(["ga4"]);
   });
 
-  it("un módulo apagado en la web no cuenta para su estado", () => {
+  it("un módulo apagado en la web saca sus fuentes del estado y de la lista", () => {
     const inicio = construirInicio({
       rol: "owner",
       webs: [web("a")],
+      // SEO apagado en la web: aunque el espacio lo tenga encendido, su fuente no cuenta.
       modulosPorWeb: new Map([["a", ["analiticas"]]]),
       modulosEspacio: new Set(["seo", "analiticas"]),
       sinVerPorWeb: new Map(),
-      frescura: new Map([["a", { ga4: frescura("al_dia"), clarity: frescura("al_dia"), gtm: frescura("error") }]]),
+      frescura: new Map([["a", { ga4: frescura("al_dia"), search_console: frescura("error") }]]),
       seo: new Map(),
       cambios: [],
       informes: [],
       lecturas: new Map(),
     });
 
-    // GTM no escribe métricas: su error no ensucia el estado de la web.
     expect(inicio.websRecientes[0]?.estado).toBe("al_dia");
+    expect(inicio.fuentes.map((f) => f.plataforma)).toEqual(["ga4"]);
+  });
+
+  it("GTM no entra en el estado de las fuentes ni en el de la web", () => {
+    const inicio = construirInicio({
+      rol: "owner",
+      webs: [web("a")],
+      modulosPorWeb: new Map([["a", ["analiticas"]]]),
+      modulosEspacio: new Set(["analiticas"]),
+      sinVerPorWeb: new Map(),
+      frescura: new Map([["a", { ga4: frescura("al_dia"), gtm: frescura("sin_datos") }]]),
+      seo: new Map(),
+      cambios: [],
+      informes: [],
+      lecturas: new Map(),
+    });
+
+    expect(inicio.fuentes.map((f) => f.plataforma)).toEqual(["ga4"]);
+    expect(inicio.websRecientes[0]?.estado).toBe("al_dia");
+  });
+
+  it("una fuente que no está en el catálogo no se cuenta ni se muestra", () => {
+    const inicio = construirInicio({
+      rol: "owner",
+      webs: [web("a")],
+      modulosPorWeb: new Map([["a", ["analiticas"]]]),
+      modulosEspacio: new Set(["analiticas"]),
+      sinVerPorWeb: new Map(),
+      frescura: new Map([["a", { ga4: frescura("al_dia"), ads_heredada: frescura("error") }]]),
+      seo: new Map(),
+      cambios: [],
+      informes: [],
+      lecturas: new Map(),
+    });
+
+    expect(inicio.fuentes.map((f) => f.plataforma)).toEqual(["ga4"]);
+    expect(inicio.websRecientes[0]?.estado).toBe("al_dia");
+  });
+
+  it("una web sin módulos encendidos no aporta fuentes aunque tenga conexiones", () => {
+    const inicio = construirInicio({
+      rol: "owner",
+      webs: [web("a")],
+      modulosPorWeb: new Map([["a", []]]),
+      modulosEspacio: new Set(["analiticas"]),
+      sinVerPorWeb: new Map(),
+      frescura: new Map([["a", { ga4: frescura("desfasado") }]]),
+      seo: new Map(),
+      cambios: [],
+      informes: [],
+      lecturas: new Map(),
+    });
+
+    expect(inicio.fuentes).toEqual([]);
+    expect(inicio.webs).toEqual({ total: 1, conDatos: 0, sinFuentes: 1 });
   });
 
   it("los cambios resuelven el módulo en la interfaz: el contrato solo lleva source y code", () => {
@@ -179,7 +234,7 @@ describe("leerInicio", () => {
     expect(cinco.llamadas.sort()).toEqual(una.llamadas.sort());
     // Frescura: una consulta de conexiones y una de últimos días para todas las webs.
     expect(cinco.llamadas.filter((l) => l === "connections.list")).toHaveLength(1);
-    expect(cinco.llamadas).not.toContain("seo.openCounts");
+    expect(cinco.llamadas.filter((l) => l.startsWith("seo.openCounts"))).toHaveLength(1);
   });
 
   it("no consulta problemas de las webs con el módulo SEO apagado", async () => {

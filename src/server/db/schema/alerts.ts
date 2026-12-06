@@ -166,8 +166,9 @@ export const alertEvent = pgTable(
     unique("alert_event_rule_period_uq").on(tabla.ruleId, tabla.periodEvaluated),
     index("alert_event_site_idx").on(tabla.workspaceId, tabla.siteId, tabla.createdAt),
     index("alert_event_unseen_idx").on(tabla.workspaceId, tabla.siteId).where(sql`${tabla.seenAt} is null`),
-    // Sin ver de todo el espacio, de lo más reciente a lo más antiguo (portada de inicio).
-    index("alert_event_unseen_ws_idx").on(tabla.workspaceId, tabla.createdAt.desc()).where(sql`${tabla.seenAt} is null`),
+    // Sin ver de todo el espacio, de lo más reciente a lo más antiguo (portada de inicio). En ascendente a
+    // propósito: Postgres lo recorre al revés y así satisface `order by created_at desc` sin ordenar.
+    index("alert_event_unseen_ws_idx").on(tabla.workspaceId, tabla.createdAt).where(sql`${tabla.seenAt} is null`),
     check("alert_event_state_ck", enLista(tabla.state, ALERT_EVENT_STATES)),
     check("alert_event_code_ck", enLista(tabla.code, ALERT_CODES)),
     check("alert_event_values_ck", sql`jsonb_typeof(${tabla.values}) = 'object'`),

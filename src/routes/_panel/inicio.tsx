@@ -3,6 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { CalendarClock, CircleAlert, Info, Layers, OctagonX, Plus, TriangleAlert, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Confirmar } from "@/components/alertas/confirmar";
+import { FreshnessBadge } from "@/components/freshness-badge";
 import { ErrorPanel } from "@/components/error-panel";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,7 +12,7 @@ import { unwrap } from "@/lib/app-error";
 import { formatearFechaHora } from "@/lib/format";
 import { inicioQuery } from "@/lib/queries";
 import { marcarAlertasVistas } from "@/server/ui/inicio-functions";
-import { ETIQUETA_ALERTA, ETIQUETA_FUENTE, type EstadoFuenteUi, type InicioUi } from "@/shared/ui-contract";
+import { ETIQUETA_ALERTA, ETIQUETA_FUENTE, type InicioUi } from "@/shared/ui-contract";
 import { MODULES, moduleOfSource } from "@/shared/modules";
 
 export const Route = createFileRoute("/_panel/inicio")({
@@ -97,7 +98,7 @@ function Contenido({ datos }: { datos: InicioUi }) {
         />
         <Tarjeta
           rotulo="Fuentes con problemas"
-          cifra={datos.fuentes.filter((f) => f.estado !== "al_dia").length}
+          cifra={datos.fuentes.filter((f) => f.estado === "desfasado" || f.estado === "error" || f.estado === "desconectada").length}
           detalle={datos.fuentes.length === 0 ? "sin fuentes conectadas" : "de " + datos.fuentes.length + " plataformas"}
           enlace={{ to: "/webs", texto: "Ver qué falla" }}
         />
@@ -139,7 +140,7 @@ function Contenido({ datos }: { datos: InicioUi }) {
                     </Link>
                     <span className="block text-sm text-tenue">
                       {cambio.web}
-                      {moduleOfSource(cambio.source) ? ` · ${NOMBRE_MODULO[moduleOfSource(cambio.source)!]}` : ""}
+                      {cambio.source && moduleOfSource(cambio.source) ? ` · ${NOMBRE_MODULO[moduleOfSource(cambio.source)!]}` : ""}
                     </span>
                   </span>
                   <span className="font-mono text-xs whitespace-nowrap text-tenue">{formatearFechaHora(cambio.cuando)}</span>
@@ -157,12 +158,11 @@ function Contenido({ datos }: { datos: InicioUi }) {
           ) : (
             <ul className="mt-3 flex flex-col gap-2.5">
               {datos.fuentes.map((fuente) => (
-                <li key={fuente.plataforma} className="grid grid-cols-[0.6rem_minmax(0,1fr)_auto] items-center gap-2.5">
-                  <Punto estado={fuente.estado} />
+                <li key={fuente.plataforma} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <span className="min-w-0 truncate">{ETIQUETA_FUENTE[fuente.plataforma] ?? fuente.plataforma}</span>
-                  <span className="font-mono text-xs text-tenue">
-                    {TEXTO_FUENTE[fuente.estado]}
-                    {fuente.webs > 1 ? ` · ${fuente.webs} webs` : ""}
+                  <span className="inline-flex items-center gap-2">
+                    <FreshnessBadge estado={fuente.estado} />
+                    {fuente.webs > 1 ? <span className="font-mono text-xs text-tenue">{fuente.webs} webs</span> : null}
                   </span>
                 </li>
               ))}
@@ -264,20 +264,7 @@ function Contenido({ datos }: { datos: InicioUi }) {
   );
 }
 
-const TEXTO_FUENTE: Record<EstadoFuenteUi, string> = {
-  al_dia: "al día",
-  desfasado: "desfasado",
-  sin_datos: "sin datos",
-  error: "con error",
-  desconectada: "desconectada",
-};
-
 const ETIQUETA_GRAVEDAD_CORTA: Record<string, string> = { critica: "Crítica", alta: "Alta", media: "Media", baja: "Baja" };
-
-function Punto({ estado }: { estado: EstadoFuenteUi }) {
-  const clase = estado === "al_dia" ? "bg-positivo" : estado === "desfasado" ? "bg-ambar" : estado === "sin_datos" ? "bg-linea-fuerte" : "bg-error";
-  return <span className={`size-2.5 rounded-full ${clase}`} aria-hidden="true" />;
-}
 
 function Tarjeta({
   rotulo,

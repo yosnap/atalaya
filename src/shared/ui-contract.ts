@@ -94,7 +94,7 @@ export interface InicioUi {
   fuentes: { plataforma: ConnectionSource; estado: EstadoFuenteUi; webs: number }[];
   seo: { total: number; porGravedad: Record<SeoIssueSeverity, number>; websConProblemas: number };
   /** Últimas alertas abiertas sin ver. `source` y `code` se resuelven en la interfaz, no en el servidor. */
-  cambios: { id: string; siteId: string; web: string; source: ConnectionSource; code: string; cuando: string }[];
+  cambios: { id: string; siteId: string; web: string; source: ConnectionSource | null; code: string; cuando: string }[];
   websRecientes: WebInicioUi[];
   /** Cuántas webs tienen cada módulo encendido (contadas sobre todas, no solo sobre las de la tabla). */
   modulos: Record<ModuloWeb, number>;

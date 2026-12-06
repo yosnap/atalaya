@@ -4,33 +4,42 @@ import { esGestorDeEspacio } from "@/shared/roles";
 import { SEO_ISSUE_SEVERITIES, type SeoIssueSeverity } from "@/shared/seo";
 import type { EstadoFuenteUi, InicioUi, ModuloWeb, WebInicioUi } from "@/shared/ui-contract";
 import type { WorkspaceData } from "../db";
-import { getSitesFreshness, type Freshness } from "../sync/freshness";
+import { connectionSourceSchema } from "@/shared/connection-sources";
+import { getSitesFreshness, PESO_FRESCURA, type Freshness } from "../sync/freshness";
 import { estadoDeWeb } from "./ficha-functions";
 
 /** Cuántas filas enseña la portada: cambios recientes y webs en la tabla. */
 export const CAMBIOS_INICIO = 8;
 export const WEBS_INICIO = 5;
 
-const PESO_FRESCURA: Record<string, number> = { al_dia: 0, sin_datos: 1, desfasado: 2, error: 3, desconectada: 4 };
-
 /**
  * Frescura agregada por plataforma: con qué estado se queda cada una y en cuántas webs. Un módulo apagado
  * no lee ni muestra (capa 2 punto 5), así que sus fuentes no cuentan.
  */
-export function agregarFuentes(frescura: Map<string, Record<string, Freshness>>, vigentes: Set<string>): InicioUi["fuentes"] {
+export function agregarFuentes(
+  frescura: Map<string, Record<string, Freshness>>,
+  modulosPorWeb: Map<string, string[]>,
+  vigentes: Set<string>,
+): InicioUi["fuentes"] {
   const porFuente = new Map<string, Map<string, number>>();
-  for (const fuentes of frescura.values()) {
+  for (const [siteId, fuentes] of frescura) {
     for (const [source, dato] of Object.entries(fuentes)) {
-      const modulo = moduleOfSource(source as ConnectionSource);
-      if (modulo && !vigentes.has(modulo)) continue;
-      const estados = porFuente.get(source) ?? new Map<string, number>();
+      const fuente = connectionSourceSchema.safeParse(source);
+      // Fuente que no es del catálogo (dato viejo o ajeno): fuera, no se cuenta ni se muestra.
+      if (!fuente.success) continue;
+      const modulo = moduleOfSource(fuente.data);
+      // GTM no escribe métricas y no tiene módulo: no entra en el estado de las fuentes.
+      if (modulo === null) continue;
+      // El interruptor manda en los dos niveles: espacio y web.
+      if (!vigentes.has(modulo) || !(modulosPorWeb.get(siteId) ?? []).includes(modulo)) continue;
+      const estados = porFuente.get(fuente.data) ?? new Map<string, number>();
       estados.set(dato.estado, (estados.get(dato.estado) ?? 0) + 1);
-      porFuente.set(source, estados);
+      porFuente.set(fuente.data, estados);
     }
   }
   return [...porFuente.entries()]
     .map(([plataforma, estados]) => {
-      const orden = [...estados.entries()].sort((a, b) => (PESO_FRESCURA[b[0]] ?? 0) - (PESO_FRESCURA[a[0]] ?? 0));
+      const orden = [...estados.entries()].sort((a, b) => (PESO_FRESCURA[b[0] as Freshness["estado"]] ?? 0) - (PESO_FRESCURA[a[0] as Freshness["estado"]] ?? 0));
       const peor = orden[0];
       return {
         plataforma: plataforma as ConnectionSource,
@@ -39,6 +48,25 @@ export function agregarFuentes(frescura: Map<string, Record<string, Freshness>>,
       };
     })
     .sort((a, b) => (PESO_FRESCURA[b.estado] ?? 0) - (PESO_FRESCURA[a.estado] ?? 0) || a.plataforma.localeCompare(b.plataforma));
+}
+
+/** Fuentes que cuentan para el estado de una web: solo las de módulos activos en el par web + espacio. */
+export function fuentesDeModulosActivos(
+  fuentes: Record<string, Freshness> | undefined,
+  modulosDeLaWeb: readonly string[],
+  vigentes: Set<string>,
+): Freshness["estado"][] {
+  if (!fuentes) return [];
+  const estados: Freshness["estado"][] = [];
+  for (const [source, dato] of Object.entries(fuentes)) {
+    const fuente = connectionSourceSchema.safeParse(source);
+    if (!fuente.success) continue;
+    const modulo = moduleOfSource(fuente.data);
+    if (modulo === null) continue;
+    if (!vigentes.has(modulo) || !modulosDeLaWeb.includes(modulo)) continue;
+    estados.push(dato.estado);
+  }
+  return estados;
 }
 
 /** Cuántas webs tienen cada módulo encendido (el interruptor del espacio ya viene aplicado). */
@@ -87,17 +115,15 @@ export function construirInicio(entrada: EntradaInicio): InicioUi {
   }
 
   const filas: WebInicioUi[] = webs.map((web) => {
-    const fuentes = frescura.get(web.id) ?? {};
-    // GTM no escribe métricas y no cuenta para el estado de la web.
-    const estados = Object.entries(fuentes)
-      .filter(([source]) => source !== "gtm")
-      .map(([, dato]) => dato.estado);
+    const modulos = modulosPorWeb.get(web.id) ?? [];
+    // Solo las fuentes de módulos encendidos (web y espacio) dicen cómo está la web.
+    const estados = fuentesDeModulosActivos(frescura.get(web.id), modulos, modulosEspacio);
     return {
       id: web.id,
       name: web.name,
       domain: web.domain,
       estado: estadoDeWeb(estados),
-      modules: (modulosPorWeb.get(web.id) ?? []) as WebInicioUi["modules"],
+      modules: modulos as WebInicioUi["modules"],
       lastReadAt: (lecturas.get(web.id) ?? null)?.toISOString() ?? null,
       updatedAt: (web.updatedAt ?? new Date(0)).toISOString(),
       alertasSinVer: sinVerPorWeb.get(web.id) ?? 0,
@@ -116,7 +142,7 @@ export function construirInicio(entrada: EntradaInicio): InicioUi {
       sinFuentes: filas.filter((w) => w.estado === "sin_fuentes").length,
     },
     sinVer: [...sinVerPorWeb.values()].reduce((n, v) => n + v, 0),
-    fuentes: agregarFuentes(frescura, modulosEspacio),
+    fuentes: agregarFuentes(frescura, modulosPorWeb, modulosEspacio),
     seo: {
       total: porGravedad.critica + porGravedad.alta + porGravedad.media + porGravedad.baja,
       porGravedad,
@@ -126,7 +152,7 @@ export function construirInicio(entrada: EntradaInicio): InicioUi {
       id: c.id,
       siteId: c.siteId,
       web: c.siteName,
-      source: (c.source ?? "ga4") as ConnectionSource,
+      source: c.source as ConnectionSource | null,
       code: c.code,
       cuando: c.createdAt.toISOString(),
     })),

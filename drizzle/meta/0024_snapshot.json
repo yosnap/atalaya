@@ -1,5 +1,5 @@
 {
-  "id": "dcf80d45-bf2f-4814-a702-f03edb281b84",
+  "id": "2c6c82da-c324-4c6a-9826-aba5bf68aaec",
   "prevId": "f251173e-ee3c-4072-a012-796125ee1a3f",
   "version": "7",
   "dialect": "postgresql",
@@ -2770,7 +2770,7 @@
             {
               "expression": "created_at",
               "isExpression": false,
-              "asc": false,
+              "asc": true,
               "nulls": "last"
             }
           ],
@@ -4571,33 +4571,6 @@
             },
             {
               "expression": "site_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "severity",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "seo_issue_ws_status_idx": {
-          "name": "seo_issue_ws_status_idx",
-          "columns": [
-            {
-              "expression": "workspace_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
