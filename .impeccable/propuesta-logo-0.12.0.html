@@ -148,11 +148,11 @@
 <!-- Sprite SVG: las marcas, una sola vez. currentColor permite teñirlas por contexto. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <!-- A · Torre: dos piernas que convergen (A-frame / torre), travesaño (mirador) y faro encima. -->
+    <!-- A · Torre: las piernas de la «A» no se juntan arriba (vértice abierto = el hueco) y el faro encaja dentro sin tocarlas. -->
     <symbol id="m-torre" viewBox="0 0 32 32">
-      <path d="M 7 26.5 L 16 9 L 25 26.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M 11.1 18.5 L 20.9 18.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-      <circle cx="16" cy="3.4" r="2" fill="currentColor"/>
+      <path d="M 6.8 26 L 12 10.2 M 25.2 26 L 20 10.2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 9.4 18 L 22.6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="16" cy="8.6" r="2.1" fill="currentColor"/>
     </symbol>
     <!-- B · Cumbre: arco ancho (horizonte/lomo) con un punto por encima (la vigía, la cima). -->
     <symbol id="m-cumbre" viewBox="0 0 32 32">
@@ -162,11 +162,11 @@
     <!-- Favicon en cuadrado azul noche (funciona en cualquier pestaña). -->
     <symbol id="f-torre" viewBox="0 0 32 32">
       <rect width="32" height="32" rx="7" fill="#0f1f3a"/>
-      <g stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
-        <path d="M 10.5 24 L 16 12.5 L 21.5 24"/>
-        <path d="M 12.9 19 L 19.1 19"/>
+      <g stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M 9.4 23.2 L 13.1 11.8 M 22.6 23.2 L 18.9 11.8"/>
+        <path d="M 11.3 17.4 L 20.7 17.4"/>
       </g>
-      <circle cx="16" cy="8.6" r="1.5" fill="#ffffff"/>
+      <circle cx="16" cy="10.7" r="1.5" fill="#ffffff"/>
     </symbol>
     <symbol id="f-cumbre" viewBox="0 0 32 32">
       <rect width="32" height="32" rx="7" fill="#0f1f3a"/>
@@ -232,7 +232,7 @@
   <section class="seccion">
     <h2>Qué hay que decidir</h2>
     <ol class="decisiones">
-      <li><strong>D1 — Dirección:</strong> A, B o C (y, dentro de cada una, el favicon: trazo suelto o cuadrado azul noche).</li>
+      <li><strong>D1 — Dirección:</strong> <strong>A · Torre</strong> elegida el 06/12/2026, con el vértice abierto y el faro encajado dentro (ajuste aplicado en esta versión). <em>Pendiente de tu confirmación visual del ajuste.</em> Falta decidir el favicon: trazo suelto o cuadrado azul noche.</li>
       <li><strong>R9 — Color propio:</strong> ¿la marca elegida lleva un color fuera de la paleta (solo dentro del logo y el favicon, o entrando en ella)? Las propuestas son monocromas; si quieres un color (por ejemplo, el faro en un tono propio), dime cuál y se evalúa con contraste AA y la One Voice Rule.</li>
       <li><strong>theme-color:</strong> ¿el meta color de la pestaña sigue a la barra lateral (<code>#0f1f3a</code> / <code>#0a1428</code>) o al fondo (<code>#f7f7f4</code> / <code>#10161f</code>)? Con la barra lateral presente, mi recomendación es seguir el de la barra.</li>
     </ol>
@@ -246,9 +246,9 @@
     {
       id: "m-torre", favicon: "f-torre", letra: "A", nombre: "Torre",
       eslogan: "«La vigía de la atalaya» — el nombre hecho forma.",
-      concepto: "Dos piernas que convergen hacia arriba forman a la vez una «A» (Atalaya) y la silueta de una torre de vigía; el travesaño es el mirador y el punto de encima, el faro encendido. Es la dirección que más dice: el logo cuenta el nombre del producto.",
-      fortalezas: ["Nombre y forma coinciden: atalaya es una torre de vigía.", "Propia y distinguible; no se parece a un logo de analytics genérico.", "Comparte el lenguaje de trazo redondeado de los iconos de la interfaz.", "Aguanta 16 px: el hueco entre faro y vértice está calculado (2,35 unidades)."],
-      riesgos: ["Si el trazo se afina en el favicon, el punto podría acercarse al vértice; por eso el cuadrado usa un punto más pequeño y separado."],
+      concepto: "Dos piernas que se abren hacia abajo forman a la vez una «A» (Atalaya) y la silueta de una torre de vigía; el travesaño es el mirador. En la cima las piernas no se juntan: dejan el vértice abierto y el faro encaja dentro del hueco sin tocarlas — el punto reposa sobre la A, metido en ella, y se lee montado en la torre.",
+      fortalezas: ["Nombre y forma coinciden: atalaya es una torre de vigía.", "Propia y distinguible; no se parece a un logo de analytics genérico.", "Comparte el lenguaje de trazo redondeado de los iconos de la interfaz.", "El faro queda metido en el vértice (hueco calculado de ~1 unidad a 32 px), no flotando encima."],
+      riesgos: ["La separación faro–vértice es pequeña a propósito; a 16 px se funde apenas, pero la posición del punto (dentro de las piernas) sigue transmitiendo el reposo."],
       lockup: "marca",
     },
     {
