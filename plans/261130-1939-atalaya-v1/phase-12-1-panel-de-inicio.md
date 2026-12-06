@@ -225,3 +225,13 @@ guardó.
 - **D4. Vista de problemas entre webs** (nueva, R4): para que el indicador de problemas lleve a algo
   filtrado haría falta una pantalla `/problemas?gravedad=…` con su URL propia (2.14). ¿Se abre como tramo
   aparte en una fase posterior, o el indicador se queda enlazando a `/webs` sin filtro?
+
+### Confirmadas el 06/12/2026
+
+Paulo confirma las cuatro decisiones:
+
+- **D1.** Tres bloques: Gravedad de los problemas, Informes (próximo envío) y Resumen de módulos.
+- **D2.** Tabla de las 5 webs más recientes por último cambio, servida en la misma llamada.
+- **D3.** «Añadir web» como acción primaria de la portada.
+- **D4.** La vista de problemas entre webs (`/problemas?gravedad=…`) **no** entra en esta fase: se abre como
+  fase aparte más adelante. El indicador de problemas enlaza a `/webs` sin filtro mientras tanto.
