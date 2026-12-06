@@ -81,6 +81,15 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
       return cuentas;
     },
 
+    /** Problemas de una web por su identificador público, en el orden pedido. Los de otra web no salen. */
+    async byPublicIds(siteId: string, publicIds: string[]): Promise<SeoIssueSummary[]> {
+      if (publicIds.length === 0) return [];
+      return db
+        .select(columnas)
+        .from(seoIssue)
+        .where(and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), inArray(seoIssue.publicId, publicIds)));
+    },
+
     /**
      * Problemas abiertos de varias webs en una sola consulta, agrupados por web y gravedad. Es la versión de
      * espacio de `openCounts`: la portada de inicio no puede llamar una vez por web.

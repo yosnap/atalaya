@@ -82,6 +82,11 @@ export const entradaAccionGrupo = z.object({
   accion: z.enum(["resolver", "ignorar"]),
   checkCode: z.string().min(1).max(100),
 });
+/** Contexto copiable: de 1 a 200 problemas de la misma web (el detalle usa uno; la selección, varios). */
+export const entradaContextoSeleccion = z.object({
+  siteId: z.uuid(),
+  ids: z.array(z.string().regex(/^iss_[a-z2-7]{20}$/, "Identificador de problema no válido")).min(1).max(200),
+});
 /** El plan de acción se genera para una web entera (todos sus problemas abiertos), sin filtros de vista. */
 export const entradaPlanAccion = z.object({ siteId: z.uuid() });
 export const entradaPalabras = z.object({ siteId: z.uuid(), texto: z.string().min(1, "Escribe al menos una palabra clave").max(40_000, "El texto es demasiado largo") });

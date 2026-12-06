@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, CircleAlert, Copy, Download, Info, OctagonX, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleAlert, Copy, Download, Info, OctagonX, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Confirmar } from "@/components/alertas/confirmar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
+import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { unwrap } from "@/lib/app-error";
 import { problemasGrupoQuery } from "@/lib/queries";
-import { cambiarEstadoGrupo, cambiarEstadoProblema, generarPlanAccion, type GrupoProblemasUi, type PlanAccionUi, type ProblemasAgrupadosUi, type ProblemaUi } from "@/server/ui/seo-functions";
+import { cambiarEstadoGrupo, cambiarEstadoProblema, contextoSeleccion, generarPlanAccion, type GrupoProblemasUi, type PlanAccionUi, type ProblemasAgrupadosUi, type ProblemaUi } from "@/server/ui/seo-functions";
 import { SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES, SEO_ISSUE_TIPOS } from "@/shared/seo";
 import { TODOS, esFiltroEstado, esFiltroGravedad, esFiltroTipo, type FiltroEstado, type FiltroGravedad, type FiltroTipo } from "@/shared/seo-ui";
 import { EstadoVacio } from "./dato";
+import { formatearFechaHora } from "@/lib/format";
 import { ETIQUETA_GRAVEDAD, formatearEntero } from "./formato";
 
 const ETIQUETA_ESTADO_PLURAL: Record<string, string> = { abierto: "Abiertos", resuelto: "Resueltos", ignorado: "Ignorados" };
@@ -63,6 +65,7 @@ interface Propiedades {
 export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }: Propiedades) {
   // El tipo es de la comprobación, no de cada fila: filtra los grupos (y con ellos sus problemas).
   const grupos = datos.grupos.filter((g) => conteoGrupo(g, estado) > 0 && (tipo === TODOS || g.tipo === tipo));
+  const [detalle, setDetalle] = useState<{ problema: ProblemaUi; grupo: GrupoProblemasUi } | null>(null);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-3">
@@ -83,10 +86,20 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }:
         <EstadoVacio titulo="No hay problemas con estos filtros">Si aún no has hecho ninguna auditoría, los problemas aparecerán al terminar la primera.</EstadoVacio>
       ) : (
         <div className="flex flex-col gap-2">
-          {grupos.map((grupo) => <GrupoProblemas key={grupo.checkCode} webId={webId} grupo={grupo} estado={estado} puedeGestionar={datos.puedeGestionar} />)}
+          {grupos.map((grupo) => (
+            <GrupoProblemas
+              key={grupo.checkCode}
+              webId={webId}
+              grupo={grupo}
+              estado={estado}
+              puedeGestionar={datos.puedeGestionar}
+              onDetalle={(problema) => setDetalle({ problema, grupo })}
+            />
+          ))}
         </div>
       )}
       <MedidorGravedades abiertos={datos.abiertos} />
+      <PanelDetalle webId={webId} detalle={detalle} onCerrar={() => setDetalle(null)} puedeGestionar={datos.puedeGestionar} />
     </div>
   );
 }
@@ -147,7 +160,19 @@ function conteoGrupo(grupo: GrupoProblemasUi, estado: FiltroEstado): number {
 }
 
 /** Una comprobación del catálogo: cabecera con insignia, nombre y recuento; al desplegar, sus problemas. */
-function GrupoProblemas({ webId, grupo, estado, puedeGestionar }: { webId: string; grupo: GrupoProblemasUi; estado: FiltroEstado; puedeGestionar: boolean }) {
+function GrupoProblemas({
+  webId,
+  grupo,
+  estado,
+  puedeGestionar,
+  onDetalle,
+}: {
+  webId: string;
+  grupo: GrupoProblemasUi;
+  estado: FiltroEstado;
+  puedeGestionar: boolean;
+  onDetalle: (problema: ProblemaUi) => void;
+}) {
   const [abierto, setAbierto] = useState(false);
   const consulta = useInfiniteQuery({ ...problemasGrupoQuery(webId, grupo.checkCode, estado), enabled: abierto });
   const problemas = consulta.data?.pages.flatMap((p) => p.items) ?? [];
@@ -176,7 +201,7 @@ function GrupoProblemas({ webId, grupo, estado, puedeGestionar }: { webId: strin
         <div className="border-t border-linea px-4 py-3">
           {grupo.advice ? <p className="mb-3 text-tenue">{grupo.advice}</p> : null}
           <AccionesGrupo webId={webId} checkCode={grupo.checkCode} abiertos={grupo.abierto} puedeGestionar={puedeGestionar} />
-          <ListaProblemas grupo={grupo} estado={estado} consulta={consulta} problemas={problemas} webId={webId} puedeGestionar={puedeGestionar} />
+          <ListaProblemas grupo={grupo} estado={estado} consulta={consulta} problemas={problemas} webId={webId} puedeGestionar={puedeGestionar} onDetalle={onDetalle} />
         </div>
       ) : null}
     </div>
@@ -190,6 +215,7 @@ function ListaProblemas({
   problemas,
   webId,
   puedeGestionar,
+  onDetalle,
 }: {
   grupo: GrupoProblemasUi;
   estado: FiltroEstado;
@@ -197,6 +223,7 @@ function ListaProblemas({
   problemas: ProblemaUi[];
   webId: string;
   puedeGestionar: boolean;
+  onDetalle: (problema: ProblemaUi) => void;
 }) {
   if (consulta.isPending) return <p className="text-tenue" role="status">Cargando los problemas de «{grupo.titulo}»…</p>;
   if (consulta.isError) return <p className="text-tenue">No se han podido cargar los problemas de esta comprobación.</p>;
@@ -206,7 +233,9 @@ function ListaProblemas({
   return (
     <div className="flex flex-col gap-3">
       <ul className="flex flex-col gap-3">
-        {problemas.map((p) => <FilaProblema key={p.id} problema={p} webId={webId} puedeGestionar={puedeGestionar} />)}
+        {problemas.map((p) => (
+          <FilaProblema key={p.id} problema={p} grupo={grupo} webId={webId} puedeGestionar={puedeGestionar} onDetalle={() => onDetalle(p)} />
+        ))}
       </ul>
       {consulta.hasNextPage ? (
         <button type="button" onClick={() => void consulta.fetchNextPage()} className={buttonVariants({ variant: "secondary", size: "sm" }) + " self-start"} disabled={consulta.isFetchingNextPage}>
@@ -334,13 +363,142 @@ function BotonPlanAccion({ webId }: { webId: string }) {
   );
 }
 
+
+/**
+ * Detalle de un problema en panel lateral: la URL completa, la comprobación, gravedad y tipo, estado, fecha de
+ * última detección, el consejo y el detalle externo plegado. El contexto se copia desde el servidor, que es
+ * el único sitio donde viven las reglas de saneado (una sola implementación).
+ */
+function PanelDetalle({
+  webId,
+  detalle,
+  onCerrar,
+  puedeGestionar,
+}: {
+  webId: string;
+  detalle: { problema: ProblemaUi; grupo: GrupoProblemasUi } | null;
+  onCerrar: () => void;
+  puedeGestionar: boolean;
+}) {
+  const copiar = useMutation({
+    mutationFn: async () =>
+      unwrap(await contextoSeleccion({ data: { siteId: webId, ids: detalle ? [detalle.problema.id] : [] } })),
+    onSuccess: async (r) => {
+      try {
+        await navigator.clipboard.writeText(r.markdown);
+        toast.success("Contexto del problema copiado.");
+      } catch (error) {
+        console.error("No se pudo copiar el contexto del problema", error);
+        toast.error("No se ha podido copiar porque el navegador bloqueó el portapapeles. Inténtalo desde el plan de acción, que también se descarga.");
+      }
+    },
+    onError: () => toast.error("No se ha podido preparar el contexto del problema. Inténtalo de nuevo."),
+  });
+
+  const problema = detalle?.problema;
+  const grupo = detalle?.grupo;
+  return (
+    <Sheet open={detalle !== null} onOpenChange={(abierto) => { if (!abierto) onCerrar(); }}>
+      <SheetContent
+        lado="derecha"
+        className="w-full max-w-md gap-0 overflow-y-auto border-l border-linea-fuerte bg-panel text-texto sm:w-[26rem]"
+      >
+        {problema && grupo ? (
+          <div className="flex flex-col gap-4 p-5">
+            <div className="flex items-start justify-between gap-3">
+              <SheetTitle className="m-0 text-lg leading-tight font-semibold">{grupo.titulo}</SheetTitle>
+              <SheetClose
+                render={
+                  <button
+                    type="button"
+                    aria-label="Cerrar el detalle"
+                    className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-tenue hover:bg-hover hover:text-texto"
+                  />
+                }
+              >
+                <X className="size-4" aria-hidden="true" />
+              </SheetClose>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <InsigniaGravedad severity={grupo.severity} />
+              <InsigniaTipo tipo={grupo.tipo} />
+              <span className="inline-flex items-center rounded-sm border border-linea-fuerte px-2 py-0.5 text-xs font-medium text-tenue">
+                {ETIQUETA_ESTADO_UNO[problema.status] ?? problema.status}
+              </span>
+            </div>
+
+            <div>
+              <p className="text-xs font-medium tracking-wide text-tenue uppercase">Página</p>
+              <p className="mt-1 font-mono text-[0.8125rem] break-all">{problema.datosExternos.url}</p>
+            </div>
+
+            <div>
+              <p className="text-xs font-medium tracking-wide text-tenue uppercase">Última detección</p>
+              <p className="mt-1 text-sm">{formatearFechaHora(problema.lastSeenAt)}</p>
+            </div>
+
+            {grupo.advice ? (
+              <div>
+                <p className="text-xs font-medium tracking-wide text-tenue uppercase">Qué hacer</p>
+                <p className="mt-1 text-sm">{grupo.advice}</p>
+              </div>
+            ) : null}
+
+            {problema.datosExternos.detail && problema.datosExternos.detail !== "{}" ? (
+              <details>
+                <summary className="cursor-pointer text-sm text-tenue">Ver el detalle de la auditoría</summary>
+                <code className="mt-2 block overflow-x-auto rounded-sm bg-hover p-2 text-xs break-all whitespace-pre-wrap">{problema.datosExternos.detail}</code>
+              </details>
+            ) : null}
+
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onClick={() => copiar.mutate()} disabled={copiar.isPending}>
+                <Copy className="size-4" aria-hidden="true" />
+                {copiar.isPending ? "Preparando…" : "Copiar contexto"}
+              </Button>
+            </div>
+
+            {puedeGestionar ? (
+              <div className="border-t border-linea pt-3">
+                <AccionesProblema webId={webId} publicId={problema.id} estado={problema.status} puedeGestionar={puedeGestionar} />
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 /** Un problema concreto: la URL y el detalle externo se muestran como dato (texto), nunca como instrucciones. */
-function FilaProblema({ problema, webId, puedeGestionar }: { problema: ProblemaUi; webId: string; puedeGestionar: boolean }) {
+function FilaProblema({
+  problema,
+  grupo,
+  webId,
+  puedeGestionar,
+  onDetalle,
+}: {
+  problema: ProblemaUi;
+  grupo: GrupoProblemasUi;
+  webId: string;
+  puedeGestionar: boolean;
+  onDetalle: () => void;
+}) {
   return (
     <li className="rounded-sm border border-linea px-3 py-2">
       <div className="flex flex-wrap items-center gap-2">
-        <code className="min-w-0 flex-1 truncate text-[0.8125rem]" title={problema.datosExternos.url}>{problema.datosExternos.url}</code>
+        <button
+          type="button"
+          onClick={onDetalle}
+          className="min-w-0 flex-1 cursor-pointer truncate text-left font-mono text-[0.8125rem] underline-offset-4 hover:underline"
+          title={problema.datosExternos.url}
+          aria-label={`Ver el detalle del problema en ${problema.datosExternos.url}`}
+        >
+          {problema.datosExternos.url}
+        </button>
         <span className="shrink-0 text-xs text-tenue">{ETIQUETA_ESTADO_UNO[problema.status] ?? problema.status}</span>
+        <span className="sr-only">{grupo.titulo}</span>
       </div>
       {problema.datosExternos.detail && problema.datosExternos.detail !== "{}" ? (
         <details className="mt-1">

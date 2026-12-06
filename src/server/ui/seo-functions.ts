@@ -11,6 +11,7 @@ import {
   entradaAccionGrupo,
   entradaAccionProblema,
   entradaAjustesAuditoria,
+  entradaContextoSeleccion,
   entradaAuditoriaDetalle,
   entradaPalabras,
   entradaPlanAccion,
@@ -25,7 +26,7 @@ import { seoSiteSettingSchema } from "../db/repositories/seo";
 import { getGoogleDeps } from "../oauth/runtime";
 import { createSeoBudget } from "../seo/budget";
 import { checkDefinition } from "../seo/checks";
-import { construirPlanAccion, PLAN_TOPE_PROBLEMAS, type GrupoPlan } from "../seo/plan-accion";
+import { construirContextoProblemas, construirPlanAccion, PLAN_TOPE_PROBLEMAS, type GrupoPlan, type ProblemaContexto } from "../seo/plan-accion";
 import { cwvFreshness, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, type SeoSummary } from "../seo/read-model";
 import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
 import { requestSeoBackfill } from "../sources/search-console/backfill";
@@ -253,6 +254,8 @@ export const getProblemasGrupo = createServerFn({ method: "GET" })
     }),
   );
 
+const ETIQUETA_GRAVEDAD_SERVIDOR: Record<string, string> = { critica: "Crítica", alta: "Alta", media: "Media", baja: "Baja" };
+
 export type ResultadoAccionProblema = { actualizados: number; hayMas: boolean };
 
 /** Acción manual sobre un problema suelto (resolver, ignorar o deshacer). Solo gestores; el update es condicional al estado actual. */
@@ -274,6 +277,43 @@ export const cambiarEstadoGrupo = createServerFn({ method: "POST" })
       const q = entradaAccionGrupo.parse(bruto);
       const { data, userId } = await escritura(q.siteId);
       return data.seoIssues.cambiarEstado({ siteId: q.siteId, accion: q.accion, checkCode: q.checkCode, usuarioId: userId, now: new Date() });
+    }),
+  );
+
+export type ContextoProblemasUi = SeccionUi & { markdown: string; incluidos: number; descartados: number };
+
+/**
+ * Contexto copiable de uno o varios problemas, generado en servidor: un solo camino para el detalle de un
+ * problema y para la selección. Respeta el interruptor del módulo (`lectura`) y descarta los ids de otra web.
+ */
+export const contextoSeleccion = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<ContextoProblemasUi>("seo.contexto", {}, async () => {
+      const q = entradaContextoSeleccion.parse(bruto);
+      return lectura<Omit<ContextoProblemasUi, keyof SeccionUi>>(q.siteId, { markdown: "", incluidos: 0, descartados: 0 }, async ({ data, comun }) => {
+        const encontrados = await data.seoIssues.byPublicIds(q.siteId, q.ids);
+        const porId = new Map(encontrados.map((i) => [i.publicId, i]));
+        // Se respeta el orden pedido; lo que no esté (otra web, borrado) se descarta y se cuenta.
+        const problemas: ProblemaContexto[] = q.ids
+          .map((id) => porId.get(id))
+          .filter((i) => i !== undefined)
+          .map((i) => {
+            const def = checkDefinition(i.checkCode);
+            return {
+              titulo: def?.title ?? i.checkCode,
+              gravedad: ETIQUETA_GRAVEDAD_SERVIDOR[def?.severity ?? i.severity] ?? def?.severity ?? i.severity,
+              tipo: def?.tipo ?? "tecnico",
+              advice: def?.advice ?? "",
+              url: i.url,
+            };
+          });
+        return {
+          markdown: construirContextoProblemas(problemas, { dominio: comun.web.domain, generadoEn: new Date() }),
+          incluidos: problemas.length,
+          descartados: q.ids.length - problemas.length,
+        };
+      });
     }),
   );
 

@@ -275,6 +275,10 @@ Cuatro indicadores arriba (cifra grande, rótulo en versalitas y una línea de d
 
 Cada comprobación del catálogo sabe quién la arregla: **contenido** (lo cambia quien escribe) o **técnico** (lo cambia el código o el servidor). El grupo y su ficha llevan una insignia de texto con borde `--linea-fuerte` y texto tenue; nunca se distingue solo por color ni se usan tokens de gravedad para esto. El filtro por tipo va en la URL (`?tipo=contenido`), como el resto de filtros de la vista.
 
+### Panel lateral de detalle
+
+`Sheet` anclado a la derecha (el menú móvil usa la izquierda: el anclaje se elige en el componente base, no en cada uso). Fondo de panel y borde `--linea-fuerte`, sin sombra. Cabecera con el título del problema y un botón de cierre de 44 px; debajo las insignias de gravedad, tipo y estado, la página en mono, la fecha de última detección en la zona del usuario, el consejo y el detalle de la auditoría plegado. Atrapa el foco, se cierra con Escape y devuelve el foco al botón que lo abrió.
+
 ### Gráficas
 Gráficas de líneas con Recharts sobre tokens de serie (`--serie-*`, sección Colors). Cada fuente conserva su color en todas las gráficas y la tabla alternativa accesible acompaña a la gráfica, con la serie nombrada en texto.
 
