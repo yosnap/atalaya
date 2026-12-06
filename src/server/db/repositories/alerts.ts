@@ -12,6 +12,7 @@ import type { Database } from "../connection";
 import { SiteNotFoundError, findPgError } from "../errors";
 import { alertEvent, alertRule, annotation, goal } from "../schema/alerts";
 import { adAccount, adCampaign } from "../schema/campaigns";
+import { site } from "../schema/core";
 
 export type Goal = typeof goal.$inferSelect;
 export type AlertRule = typeof alertRule.$inferSelect;
@@ -188,6 +189,50 @@ export function createAlertsRepository(db: Database, workspaceId: string) {
           .update(alertEvent)
           .set({ seenAt: new Date() })
           .where(and(eq(alertEvent.workspaceId, workspaceId), eq(alertEvent.siteId, siteId), isNull(alertEvent.seenAt), ids ? inArray(alertEvent.id, ids) : undefined))
+          .returning({ id: alertEvent.id });
+        return filas.length;
+      },
+
+      /** Alertas abiertas sin ver de todo el espacio, con la web y la fuente de su regla (portada de inicio). */
+      async listRecentByWorkspace(limit = 8): Promise<Array<{ id: string; siteId: string; siteName: string; source: string | null; code: string; createdAt: Date }>> {
+        const filas = await db
+          .select({
+            id: alertEvent.id,
+            siteId: alertEvent.siteId,
+            siteName: site.name,
+            source: alertRule.source,
+            code: alertEvent.code,
+            createdAt: alertEvent.createdAt,
+          })
+          .from(alertEvent)
+          .innerJoin(site, and(eq(site.id, alertEvent.siteId), eq(site.workspaceId, alertEvent.workspaceId)))
+          .innerJoin(alertRule, and(eq(alertRule.id, alertEvent.ruleId), eq(alertRule.workspaceId, alertEvent.workspaceId)))
+          .where(and(eq(alertEvent.workspaceId, workspaceId), eq(alertEvent.state, "abierta"), isNull(alertEvent.seenAt)))
+          .orderBy(desc(alertEvent.createdAt), desc(alertEvent.id))
+          .limit(Math.min(limit, 50));
+        return filas;
+      },
+
+      /**
+       * Alertas abiertas sin ver contadas por web (una sola consulta). La suma es el total del espacio: así la
+       * portada no necesita dos consultas ni trae filas que no va a pintar.
+       */
+      async countUnseenBySite(): Promise<Map<string, number>> {
+        const filas = await db
+          .select({ siteId: alertEvent.siteId, total: sql<number>`count(*)::int` })
+          .from(alertEvent)
+          .where(and(eq(alertEvent.workspaceId, workspaceId), eq(alertEvent.state, "abierta"), isNull(alertEvent.seenAt)))
+          .groupBy(alertEvent.siteId);
+        return new Map(filas.map((f) => [f.siteId, f.total]));
+      },
+
+      /** Marca como vistas las alertas del espacio (todas las no vistas, o solo las indicadas). */
+      async markSeenByWorkspace(ids?: string[]): Promise<number> {
+        if (ids && ids.length === 0) return 0;
+        const filas = await db
+          .update(alertEvent)
+          .set({ seenAt: new Date() })
+          .where(and(eq(alertEvent.workspaceId, workspaceId), isNull(alertEvent.seenAt), ids ? inArray(alertEvent.id, ids) : undefined))
           .returning({ id: alertEvent.id });
         return filas.length;
       },

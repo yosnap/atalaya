@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atalaya · Propuesta de panel de inicio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Tokens reales de src/styles/app.css. */
+  :root {
+    color-scheme: light;
+    --barra: #0f1f3a; --barra-texto: #c9d3e6; --barra-hover: #1a2d4f;
+    --fondo: #f7f7f4; --panel: #ffffff; --texto: #0f1f3a; --tenue: #4b5a73;
+    --linea: #dcdfe4; --linea-fuerte: #8995a8; --campo: #66758c; --hover: #eef0f4;
+    --foco: #1f6feb; --activo: #6d3fc0; --activo-texto: #ffffff; --faro: #6d3fc0;
+    --ambar: #e8b96a; --ambar-fondo: #fff4e0; --ambar-texto: #7a4500;
+    --error: #b3261e; --positivo: #1d7a54;
+    --gravedad-critica: #b3261e; --gravedad-critica-fondo: #fbeae8;
+    --gravedad-alta: #c2410c; --gravedad-alta-fondo: #fdeee3;
+    --gravedad-media: #46566e; --gravedad-media-fondo: #edf0f4;
+    --gravedad-baja: #5a6880; --gravedad-baja-fondo: #f2f4f7;
+    --seleccion: #c9d3e6; --seleccion-texto: #0f1f3a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --barra: #0a1428; --barra-hover: #14223e;
+      --fondo: #10161f; --panel: #161e2a; --texto: #e6eaf2; --tenue: #9aa8bf;
+      --linea: #2a3445; --linea-fuerte: #5a6880; --campo: #7a889f; --hover: #1f2938;
+      --foco: #6ea4ff; --faro: #a78bfa;
+      --ambar: #7a5a24; --ambar-fondo: #2e2210; --ambar-texto: #f2c078;
+      --error: #ff9d92; --positivo: #4cc38a;
+      --gravedad-critica: #ff9d92; --gravedad-critica-fondo: #3d1a16;
+      --gravedad-alta: #ffab73; --gravedad-alta-fondo: #3a2110;
+      --gravedad-media: #aeb9cd; --gravedad-media-fondo: #242e3d;
+      --gravedad-baja: #8b99b0; --gravedad-baja-fondo: #1f2733;
+      --seleccion: #2f4a7a; --seleccion-texto: #ffffff;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--fondo); color: var(--texto); font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 100%; font-variant-numeric: tabular-nums; }
+  body { margin: 0; font-size: 0.875rem; line-height: 1.4; }
+  ::selection { background: var(--seleccion); color: var(--seleccion-texto); }
+  :focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+  a[href], button:not(:disabled), summary, label[for] { cursor: pointer; }
+  .app { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100vh; }
+  @media (max-width: 860px) { .app { grid-template-columns: 1fr; } .barra { display: none; } }
+
+  /* Barra lateral */
+  .barra { background: var(--barra); position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 20px 12px; }
+  .marca { display: flex; align-items: center; gap: 10px; padding: 0 12px; margin-bottom: 20px; color: #fff; font-size: 18px; font-weight: 600; text-decoration: none; }
+  .marca svg { flex: none; }
+  .marca span { letter-spacing: -0.015em; }
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px; color: var(--barra-texto); text-decoration: none; }
+  .nav a:hover { background: var(--barra-hover); color: #fff; }
+  .nav a[aria-current="page"] { background: var(--activo); color: var(--activo-texto); font-weight: 500; }
+  .nav-sec { margin-top: auto; }
+  .pie { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--barra-hover); display: flex; align-items: center; gap: 8px; color: var(--barra-texto); font-size: 13px; }
+  .pie .nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; }
+  .pie button { background: none; border: 0; color: var(--barra-texto); width: 44px; height: 44px; border-radius: 6px; display: grid; place-items: center; }
+  .pie button:hover { background: var(--barra-hover); color: #fff; }
+
+  /* Contenido */
+  .contenido { padding: 24px 24px 48px; min-width: 0; }
+  .cabecera { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; justify-content: space-between; margin-bottom: 20px; }
+  h1 { font-size: 1.875rem; font-weight: 600; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+  .nota { color: var(--tenue); margin: 2px 0 0; }
+  .acciones { display: flex; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 6px; border: 1px solid var(--linea-fuerte); background: var(--panel); color: var(--texto); font: inherit; font-weight: 600; text-decoration: none; }
+  .btn:hover { background: var(--hover); }
+  .btn.primario { background: var(--texto); border-color: var(--texto); color: var(--fondo); }
+  .btn.primario:hover { opacity: 0.9; }
+  .btn.chico { min-height: 36px; padding: 0 12px; font-weight: 500; }
+
+  .aviso-ejemplo { border: 1px solid var(--linea-fuerte); background: var(--panel); border-radius: 8px; padding: 12px 14px; margin: 0 0 20px; display: flex; gap: 10px; align-items: flex-start; color: var(--tenue); }
+
+  /* Rejilla */
+  .fila { display: grid; gap: 16px; margin-bottom: 16px; }
+  .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dos { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tres { grid-template-columns: 1fr; } }
+  @media (max-width: 860px) { .dos { grid-template-columns: 1fr; } }
+  @media (max-width: 520px) { .kpis { grid-template-columns: 1fr; } }
+
+  .panel { border: 1px solid var(--linea); background: var(--panel); border-radius: 8px; padding: 16px; }
+  .panel h2 { font-size: 1rem; font-weight: 600; margin: 0 0 2px; }
+  .panel .sub { color: var(--tenue); font-size: 13px; margin: 0 0 14px; }
+  .panel-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+
+  /* KPI */
+  .kpi { display: flex; flex-direction: column; gap: 6px; }
+  .kpi .rotulo { color: var(--tenue); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+  .kpi .cifra { font-size: 1.875rem; font-weight: 600; line-height: 1; }
+  .kpi .detalle { color: var(--tenue); font-size: 13px; }
+  .kpi.atencion { border-color: var(--ambar); background: var(--ambar-fondo); }
+  .kpi.atencion .cifra, .kpi.atencion .rotulo, .kpi.atencion .detalle { color: var(--ambar-texto); }
+  .enlace { color: var(--texto); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--linea-fuerte); }
+  .enlace:hover { text-decoration-color: var(--texto); }
+
+  /* Lista de cambios */
+  .cambios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .cambios li { border-top: 1px solid var(--linea); padding: 10px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: baseline; }
+  .cambios li:first-child { border-top: 0; }
+  .cambios .que { font-weight: 500; }
+  .cambios .de { color: var(--tenue); font-size: 13px; }
+  .cambios .cuando { color: var(--tenue); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; white-space: nowrap; }
+
+  /* Fuentes */
+  .fuentes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .fuentes li { display: grid; grid-template-columns: 10px minmax(0,1fr) auto; gap: 10px; align-items: center; }
+  .punto { width: 10px; height: 10px; border-radius: 999px; background: var(--positivo); }
+  .punto.tarde { background: var(--ambar); }
+  .punto.fallo { background: var(--error); }
+  .fuentes .estado { color: var(--tenue); font-size: 12px; font-family: "IBM Plex Mono", ui-monospace, monospace; }
+
+  /* Tabla */
+  table { width: 100%; border-collapse: collapse; }
+  caption { text-align: left; color: var(--tenue); font-size: 13px; padding-bottom: 10px; }
+  th { text-align: left; font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tenue); padding: 8px 10px; border-bottom: 1px solid var(--linea-fuerte); }
+  td { padding: 0 10px; height: 44px; border-top: 1px solid var(--linea); }
+  tbody tr:hover td { background: var(--hover); }
+  td.mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.8125rem; }
+  .sin-ver td { background: var(--ambar-fondo); }
+  .sin-ver td:first-child { border-left: 0; }
+  .insignia { display: inline-flex; align-items: center; gap: 6px; border: 1px solid; border-radius: 6px; padding: 1px 8px; font-size: 12px; font-weight: 500; }
+  .insignia.critica { color: var(--gravedad-critica); border-color: var(--gravedad-critica); background: var(--gravedad-critica-fondo); }
+  .insignia.alta { color: var(--gravedad-alta); border-color: var(--gravedad-alta); background: var(--gravedad-alta-fondo); }
+  .insignia.media { color: var(--gravedad-media); border-color: var(--gravedad-media); background: var(--gravedad-media-fondo); }
+  .insignia.baja { color: var(--gravedad-baja); border-color: var(--gravedad-baja); background: var(--gravedad-baja-fondo); }
+  .modulos { display: flex; gap: 6px; flex-wrap: wrap; }
+  .modulo { border-radius: 6px; padding: 1px 7px; font-size: 12px; border: 1px solid var(--linea-fuerte); color: var(--tenue); }
+  .modulo.on { background: var(--texto); border-color: var(--texto); color: var(--fondo); }
+
+  /* Medidor por tramos */
+  .medidor { display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; margin: 12px 0 10px; }
+  .medidor span { display: block; }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 10px 16px; color: var(--tenue); font-size: 12px; }
+  .leyenda b { color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* Barras de serie */
+  .barras { display: flex; align-items: flex-end; gap: 6px; height: 96px; margin: 6px 0 8px; }
+  .barras i { flex: 1; background: var(--linea-fuerte); border-radius: 2px 2px 0 0; display: block; }
+  .barras i.hoy { background: var(--texto); }
+  .eje { display: flex; gap: 6px; color: var(--tenue); font-size: 11px; font-family: "IBM Plex Mono", ui-monospace, monospace; }
+  .eje span { flex: 1; text-align: center; }
+
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+  .tenue { color: var(--tenue); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="barra">
+    <a class="marca" href="#">
+      <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true" style="color:#fff">
+        <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <path d="M 6.8 26 L 14.4 11.2 M 25.2 26 L 17.6 11.2"/>
+          <path d="M 14.4 11.2 Q 16 12.6 17.6 11.2"/>
+          <path d="M 10.65 18.5 L 21.35 18.5"/>
+        </g>
+        <circle cx="16" cy="7.2" r="2.2" fill="#a78bfa"/>
+      </svg>
+      <span>atalaya</span>
+    </a>
+    <nav class="nav" aria-label="Principal">
+      <a href="#" aria-current="page">Inicio</a>
+      <a href="#">Webs</a>
+      <a href="#">Integraciones</a>
+    </nav>
+    <nav class="nav nav-sec" aria-label="Administración">
+      <a href="#">Marca de los informes</a>
+      <a href="#">Resúmenes por IA</a>
+      <a href="#">Claves de API</a>
+    </nav>
+    <div class="pie">
+      <span class="nombre">Mi agencia</span>
+      <button type="button" aria-label="Cerrar sesión">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <main class="contenido">
+    <div class="cabecera">
+      <div>
+        <h1>Inicio</h1>
+        <p class="nota">12 webs vigiladas · última lectura hoy a las 04:02</p>
+      </div>
+      <div class="acciones">
+        <a class="btn" href="#">Todas las alertas</a>
+        <a class="btn primario" href="#">Añadir web</a>
+      </div>
+    </div>
+
+    <p class="aviso-ejemplo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <span><b>Propuesta de diseño.</b> Las cifras de esta página son de ejemplo para enseñar la composición; los nombres de las webs también. Ninguna cifra inventada entra en el producto: cada tarjeta leerá datos reales de la base.</span>
+    </p>
+
+    <div class="fila kpis">
+      <section class="panel kpi">
+        <span class="rotulo">Webs</span>
+        <span class="cifra">12</span>
+        <span class="detalle">10 con datos, 2 sin fuentes</span>
+      </section>
+      <section class="panel kpi atencion">
+        <span class="rotulo">Sin ver</span>
+        <span class="cifra">7</span>
+        <span class="detalle">cambios desde la última revisión</span>
+      </section>
+      <section class="panel kpi">
+        <span class="rotulo">Fuentes desfasadas</span>
+        <span class="cifra">2</span>
+        <span class="detalle"><a class="enlace" href="#">Ver qué falla</a></span>
+      </section>
+      <section class="panel kpi">
+        <span class="rotulo">Problemas SEO abiertos</span>
+        <span class="cifra">34</span>
+        <span class="detalle">en 5 webs</span>
+      </section>
+    </div>
+
+    <div class="fila dos">
+      <section class="panel">
+        <div class="panel-cabeza">
+          <div>
+            <h2>Qué ha cambiado</h2>
+            <p class="sub">Lo último de tus webs, de lo más reciente a lo más antiguo.</p>
+          </div>
+          <a class="btn chico" href="#">Marcar todas como vistas</a>
+        </div>
+        <ul class="cambios">
+          <li>
+            <span class="que">Caída de sesiones del 38 % esta semana</span>
+            <span class="cuando">06/12 · 04:02</span>
+            <span class="de">Tienda Brisa · analítica</span>
+          </li>
+          <li>
+            <span class="que">12 páginas responden con error 404</span>
+            <span class="cuando">06/12 · 04:01</span>
+            <span class="de">Clínica Aurora · SEO</span>
+          </li>
+          <li>
+            <span class="que">El gasto de campañas sube un 22 % sin más conversiones</span>
+            <span class="cuando">05/12 · 04:03</span>
+            <span class="de">Estudio Norte · campañas</span>
+          </li>
+          <li>
+            <span class="que">La lectura de Search Console no ha llegado</span>
+            <span class="cuando">05/12 · 04:00</span>
+            <span class="de">Tienda Brisa · fuente desfasada</span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <h2>Estado de las fuentes</h2>
+        <p class="sub">Cada fuente falla por separado.</p>
+        <ul class="fuentes">
+          <li><span class="punto" aria-hidden="true"></span><span>Analítica</span><span class="estado">al día</span></li>
+          <li><span class="punto" aria-hidden="true"></span><span>Search Console</span><span class="estado">al día</span></li>
+          <li><span class="punto tarde" aria-hidden="true"></span><span>Cloudflare</span><span class="estado">hace 3 días</span></li>
+          <li><span class="punto fallo" aria-hidden="true"></span><span>Campañas</span><span class="estado">error</span></li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="fila tres">
+      <section class="panel">
+        <h2>Gravedad de los problemas</h2>
+        <p class="sub">34 abiertos en 5 webs.</p>
+        <div class="medidor" aria-hidden="true">
+          <span style="flex:6;background:var(--gravedad-critica)"></span>
+          <span style="flex:11;background:var(--gravedad-alta)"></span>
+          <span style="flex:13;background:var(--gravedad-media)"></span>
+          <span style="flex:4;background:var(--gravedad-baja)"></span>
+        </div>
+        <p class="leyenda">
+          <span>Crítica <b>6</b></span>
+          <span>Alta <b>11</b></span>
+          <span>Media <b>13</b></span>
+          <span>Baja <b>4</b></span>
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>Sesiones de la semana</h2>
+        <p class="sub">Suma de las webs con analítica al día.</p>
+        <div class="barras" aria-hidden="true">
+          <i style="height:52%"></i><i style="height:64%"></i><i style="height:58%"></i>
+          <i style="height:71%"></i><i style="height:46%"></i><i style="height:39%"></i><i class="hoy" style="height:33%"></i>
+        </div>
+        <div class="eje" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+        <p class="tenue" style="margin:8px 0 0">Baja un 14 % respecto a la semana anterior.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Próximo informe</h2>
+        <p class="sub">Envío programado por correo.</p>
+        <p style="margin:6px 0 4px;font-weight:500">Tienda Brisa · mensual</p>
+        <p class="tenue mono" style="margin:0 0 12px">lunes 08/12 · 09:00</p>
+        <a class="btn chico" href="#">Ver el informe</a>
+      </section>
+    </div>
+
+    <section class="panel" style="padding:0;overflow:hidden">
+      <div style="padding:16px 16px 0">
+        <h2>Webs</h2>
+        <p class="sub">Ordenadas por último cambio.</p>
+      </div>
+      <table>
+        <caption class="sr">Webs con su estado, última lectura y módulos activos</caption>
+        <thead>
+          <tr><th>Web</th><th>Módulos</th><th>Última lectura</th><th>Problemas</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+          <tr class="sin-ver">
+            <td><b>Tienda Brisa</b><br><span class="tenue mono" style="font-size:12px">tiendabrisa.es</span></td>
+            <td><div class="modulos"><span class="modulo on">SEO</span><span class="modulo on">Analítica</span><span class="modulo on">Campañas</span></div></td>
+            <td class="mono">06/12 · 04:02</td>
+            <td><span class="insignia critica">Crítica 6</span></td>
+            <td class="tenue">sin ver</td>
+          </tr>
+          <tr>
+            <td><b>Clínica Aurora</b><br><span class="tenue mono" style="font-size:12px">clinicaaurora.es</span></td>
+            <td><div class="modulos"><span class="modulo on">SEO</span><span class="modulo on">Analítica</span><span class="modulo">Campañas</span></div></td>
+            <td class="mono">06/12 · 04:01</td>
+            <td><span class="insignia alta">Alta 11</span></td>
+            <td class="tenue">alta</td>
+          </tr>
+          <tr>
+            <td><b>Estudio Norte</b><br><span class="tenue mono" style="font-size:12px">estudionorte.com</span></td>
+            <td><div class="modulos"><span class="modulo on">SEO</span><span class="modulo on">Analítica</span><span class="modulo on">Campañas</span></div></td>
+            <td class="mono">05/12 · 04:03</td>
+            <td><span class="insignia media">Media 13</span></td>
+            <td class="tenue">cambio</td>
+          </tr>
+          <tr>
+            <td><b>Panadería Sancho</b><br><span class="tenue mono" style="font-size:12px">panaderiasancho.es</span></td>
+            <td><div class="modulos"><span class="modulo on">SEO</span><span class="modulo">Analítica</span><span class="modulo">Campañas</span></div></td>
+            <td class="mono">04/12 · 04:00</td>
+            <td><span class="insignia baja">Baja 4</span></td>
+            <td class="tenue">desfasada</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <p class="tenue" style="margin-top:24px;font-size:13px">Propuesta para decidir la composición del panel de inicio. Usa los tokens reales de <span class="mono">src/styles/app.css</span> en los dos temas: cambia el tema del sistema para ver el oscuro.</p>
+  </main>
+</div>
+</body>
+</html>

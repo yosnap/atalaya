@@ -1,16 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BellRing, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { useMemo } from "react";
 import { ErrorPanel } from "@/components/error-panel";
-import { ModuleChips } from "@/components/module-chips";
-import { LogoWeb } from "@/components/webs/logo-web";
+import { TablaWebs } from "@/components/webs/tabla-webs";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatearFechaHora } from "@/lib/format";
 import { espacioQuery, websQuery } from "@/lib/queries";
-import type { EstadoWebUi, WebUi } from "@/shared/ui-contract";
 
 export const Route = createFileRoute("/_panel/webs/")({
   validateSearch: (entrada: Record<string, unknown>): { buscar?: string } => ({
@@ -19,15 +16,6 @@ export const Route = createFileRoute("/_panel/webs/")({
   head: () => ({ meta: [{ title: "Webs · Atalaya" }] }),
   component: Webs,
 });
-
-function nombreLogo(web: WebUi): string {
-  return web.crmdev?.clientName ?? web.crmdev?.projectName ?? web.name;
-}
-
-function estadoDe(web: WebUi): { texto: string; fecha: string } {
-  const alta = web.createdAt === web.updatedAt;
-  return { texto: alta ? "Alta" : "Cambio", fecha: formatearFechaHora(web.updatedAt) };
-}
 
 function Webs() {
   const { buscar } = Route.useSearch();
@@ -109,134 +97,9 @@ function Webs() {
         ) : (
           <>
             <TablaWebs webs={filtradas} />
-            <BloquesWebs webs={filtradas} />
           </>
         )}
       </div>
     </div>
-  );
-}
-
-const TEXTO_ESTADO: Record<EstadoWebUi, string> = {
-  al_dia: "Al día",
-  desfasado: "Desfasado",
-  sin_datos: "Sin datos",
-  error: "Con error",
-  desconectada: "Desconectada",
-  sin_fuentes: "Sin fuentes",
-};
-
-function Lectura({ web }: { web: WebUi }) {
-  return (
-    <span className="inline-flex flex-wrap items-center gap-x-2">
-      <span className="font-medium">{TEXTO_ESTADO[web.estado]}</span>
-      {web.alertasSinVer > 0 ? (
-        <span className="inline-flex items-center gap-1 text-sm font-medium text-ambar-texto">
-          <BellRing className="size-4" aria-hidden="true" />
-          {web.alertasSinVer} {web.alertasSinVer === 1 ? "alerta sin ver" : "alertas sin ver"}
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
-function Estado({ web }: { web: WebUi }) {
-  const { texto, fecha } = estadoDe(web);
-  return (
-    <span className="inline-flex items-center gap-x-2">
-      <span className="font-medium">{texto}</span>
-      <span className="font-mono text-xs text-tenue">{fecha}</span>
-    </span>
-  );
-}
-
-function TablaWebs({ webs }: { webs: WebUi[] }) {
-  return (
-    <div className="hidden overflow-x-auto rounded-md border border-linea bg-panel md:block">
-    <table className="w-full border-collapse text-left">
-      <caption className="sr-only">Webs ordenadas por último cambio</caption>
-      <thead>
-        <tr className="h-9 text-xs font-medium text-tenue">
-          <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Web</th>
-          <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Dominio</th>
-          <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Módulos</th>
-          <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Última lectura</th>
-          <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Lectura</th>
-          <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Cambio</th>
-        </tr>
-      </thead>
-      <tbody>
-        {webs.map((web) => {
-          return (
-            <tr key={web.id} className="fila-web h-11">
-              <th scope="row" className="px-3 font-semibold whitespace-nowrap">
-                <div className="flex items-center gap-2">
-                  {web.crmdev ? <LogoWeb logo={web.crmdev.logo} nombre={nombreLogo(web)} /> : null}
-                  <div className="min-w-0">
-                    <Link to="/webs/$webId" params={{ webId: web.id }} search={{ fuente: undefined }} className="block max-w-32 truncate underline-offset-4 hover:underline xl:max-w-48" title={web.name}>{web.name}</Link>
-                    {web.crmdev?.clientName ? (
-                      <span className="block max-w-32 truncate text-xs font-normal text-tenue xl:max-w-48" title={web.crmdev.clientName}>{web.crmdev.clientName}</span>
-                    ) : null}
-                  </div>
-                </div>
-              </th>
-              <td className="px-3 font-mono text-sm whitespace-nowrap">
-                <span className="block max-w-36 truncate xl:max-w-60" title={web.domain}>{web.domain}</span>
-              </td>
-              <td className="px-3"><ModuleChips modules={web.modules} enUnaLinea /></td>
-              <td className="px-3 font-mono text-sm whitespace-nowrap">
-                {web.lastReadAt ? formatearFechaHora(web.lastReadAt) : <span className="font-sans text-tenue">Sin lecturas</span>}
-              </td>
-              <td className="px-3 whitespace-nowrap"><Lectura web={web} /></td>
-              <td className="px-3 whitespace-nowrap"><Estado web={web} /></td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-    </div>
-  );
-}
-
-function BloquesWebs({ webs }: { webs: WebUi[] }) {
-  return (
-    <ul className="flex flex-col gap-3 md:hidden">
-      {webs.map((web) => {
-        return (
-          <li key={web.id} className="bloque-web p-4">
-            <div className="flex items-center gap-2">
-              {web.crmdev ? <LogoWeb logo={web.crmdev.logo} nombre={nombreLogo(web)} /> : null}
-              <div className="min-w-0">
-                <p className="text-lg font-semibold"><Link to="/webs/$webId" params={{ webId: web.id }} search={{ fuente: undefined }} className="underline-offset-4 hover:underline">{web.name}</Link></p>
-                {web.crmdev?.clientName ? (
-                  <p className="truncate text-sm text-tenue" title={web.crmdev.clientName}>{web.crmdev.clientName}</p>
-                ) : null}
-              </div>
-            </div>
-            <p className="font-mono text-sm">{web.domain}</p>
-            <dl className="mt-3 grid gap-2">
-              <div>
-                <dt className="text-xs font-medium text-tenue">Módulos</dt>
-                <dd className="mt-1"><ModuleChips modules={web.modules} /></dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-tenue">Última lectura</dt>
-                <dd className="font-mono text-sm">
-                  {web.lastReadAt ? formatearFechaHora(web.lastReadAt) : <span className="font-sans text-tenue">Sin lecturas</span>}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-tenue">Lectura</dt>
-                <dd><Lectura web={web} /></dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-tenue">Cambio</dt>
-                <dd><Estado web={web} /></dd>
-              </div>
-            </dl>
-          </li>
-        );
-      })}
-    </ul>
   );
 }

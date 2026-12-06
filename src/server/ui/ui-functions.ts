@@ -7,7 +7,7 @@ import { siteInputSchema } from "../../shared/site-schema";
 import { finDeDia } from "../../shared/caducidad";
 import { scopeListSchema } from "../../shared/scopes";
 import type { ClaveEmitidaUi, ClaveUi, EspacioUi, WebUi } from "../../shared/ui-contract";
-import { getSiteFreshness } from "../sync/freshness";
+import { getSitesFreshness } from "../sync/freshness";
 import { vinculoDe } from "../connectors/crmdev/link";
 import { estadoDeWeb } from "./ficha-functions";
 import { runUi } from "./run-ui";
@@ -40,41 +40,36 @@ export const getEspacio = createServerFn({ method: "GET" }).handler(() =>
 export const listWebs = createServerFn({ method: "GET" }).handler(() =>
   runUi<WebUi[]>("webs.listar", {}, async () => {
     const { data } = await requireSesionDePanel();
-    const [webs, modulos, lecturas] = await Promise.all([
-      data.sites.list(),
-      data.modules.listActiveBySite(),
-      data.metrics.lastLoadedBySite(),
-    ]);
     const ahora = new Date();
-    const detalle = new Map(
-      await Promise.all(
-        webs.map(async (web) => {
-          const [frescura, alertas, conexiones] = await Promise.all([
-            getSiteFreshness(data, web.id, ahora),
-            data.alerts.events.list(web.id, { state: "abierta", unseenOnly: true, limit: 100 }),
-            data.connections.list(web.id),
-          ]);
-          const metricas = conexiones.filter((c) => c.source !== "gtm").map((c) => frescura[c.source]?.estado ?? "sin_datos");
-          return [web.id, { estado: estadoDeWeb(metricas), alertasSinVer: alertas.length }] as const;
-        }),
-      ),
-    );
+    const [webs, modulos, lecturas] = await Promise.all([data.sites.list(), data.modules.listActiveBySite(), data.metrics.lastLoadedBySite()]);
+    // La frescura de todas las webs va en dos consultas, no en dos por web: crece sin coste con el número de webs.
+    const [frescura, sinVerPorWeb] = await Promise.all([
+      getSitesFreshness(data, webs.map((w) => w.id), ahora),
+      data.alerts.events.countUnseenBySite(),
+    ]);
     return webs
-      .map((web) => ({
-        estado: detalle.get(web.id)?.estado ?? ("sin_fuentes" as const),
-        alertasSinVer: detalle.get(web.id)?.alertasSinVer ?? 0,
-        id: web.id,
-        name: web.name,
-        domain: web.domain,
-        createdAt: web.createdAt.toISOString(),
-        updatedAt: web.updatedAt.toISOString(),
-        lastReadAt: aIso(lecturas.get(web.id) ?? null),
-        modules: modulos.get(web.id) ?? [],
-        crmdev: (() => {
-          const vinculo = vinculoDe(web.externalRefs);
-          return vinculo ? { logo: vinculo.logo, clientName: vinculo.clientName, projectName: vinculo.projectName } : null;
-        })(),
-      }))
+      .map((web) => {
+        const fuentes = frescura.get(web.id) ?? {};
+        // GTM no escribe métricas y no cuenta para el estado de la web.
+        const estados = Object.entries(fuentes)
+          .filter(([source]) => source !== "gtm")
+          .map(([, dato]) => dato.estado);
+        return {
+          estado: estadoDeWeb(estados),
+          alertasSinVer: sinVerPorWeb.get(web.id) ?? 0,
+          id: web.id,
+          name: web.name,
+          domain: web.domain,
+          createdAt: web.createdAt.toISOString(),
+          updatedAt: web.updatedAt.toISOString(),
+          lastReadAt: aIso(lecturas.get(web.id) ?? null),
+          modules: modulos.get(web.id) ?? [],
+          crmdev: (() => {
+            const vinculo = vinculoDe(web.externalRefs);
+            return vinculo ? { logo: vinculo.logo, clientName: vinculo.clientName, projectName: vinculo.projectName } : null;
+          })(),
+        };
+      })
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }),
 );

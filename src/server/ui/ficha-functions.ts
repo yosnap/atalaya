@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { WorkspaceData } from "../db";
 import { getGoogleDeps } from "../oauth/runtime";
-import { getSiteFreshness, type FreshnessState } from "../sync/freshness";
+import { getSiteFreshness, PESO_FRESCURA, type FreshnessState } from "../sync/freshness";
 import { addDays, dayInZone } from "../../shared/sync-schema";
 import { connectionSourceSchema } from "../../shared/connection-sources";
 import { esGestorDeEspacio } from "../../shared/roles";
@@ -26,12 +26,10 @@ const KPIS = [
   { source: "clarity", metric: "sesiones", nombre: "Sesiones grabadas" },
 ] as const;
 
-const PESO: Record<FreshnessState, number> = { al_dia: 0, sin_datos: 1, desfasado: 2, error: 3, desconectada: 4 };
-
 /** Peor estado entre las fuentes de métricas de una web; GTM no escribe métricas y no cuenta. */
 export function estadoDeWeb(estados: FreshnessState[]): EstadoWebUi {
   if (estados.length === 0) return "sin_fuentes";
-  return estados.reduce((peor, e) => (PESO[e] > PESO[peor] ? e : peor));
+  return estados.reduce((peor, e) => (PESO_FRESCURA[e] > PESO_FRESCURA[peor] ? e : peor));
 }
 
 async function webDelEspacio(data: WorkspaceData, siteId: string) {

@@ -4,6 +4,9 @@ import { SOURCE_LAG_DAYS, addDays, dayInZone, isLaggedSource } from "../../share
 export const FRESHNESS_STATES = ["al_dia", "desfasado", "sin_datos", "error", "desconectada"] as const;
 export type FreshnessState = (typeof FRESHNESS_STATES)[number];
 
+/** Gravedad de cada estado de frescura: la única escala, para que listado, ficha y portada no se separen. */
+export const PESO_FRESCURA: Record<FreshnessState, number> = { al_dia: 0, sin_datos: 1, desfasado: 2, error: 3, desconectada: 4 };
+
 export interface Freshness {
   /** Último día con datos (`AAAA-MM-DD`), o `null` si la fuente no tiene filas. */
   ultimoDia: string | null;
