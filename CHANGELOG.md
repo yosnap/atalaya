@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
-## [0.10.0] - 2026-12-05
+## [0.10.0] - 2026-12-06
 
 Panel SEO accionable: los problemas se leen con nombre propio y se actúan (resolver, ignorar, plan de acción) sin ver JSON. Verificada en local: typecheck y lint limpios, 167 ficheros y 1.434 pruebas unitarias, y 116 pruebas e2e con axe.
 
