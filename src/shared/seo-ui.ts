@@ -82,6 +82,18 @@ export const entradaAccionGrupo = z.object({
   accion: z.enum(["resolver", "ignorar"]),
   checkCode: z.string().min(1).max(100),
 });
+/** Selección global: los abiertos que cumplen los filtros de la vista, con tope de 200. */
+export const entradaIdsProblemas = z.object({
+  siteId: z.uuid(),
+  gravedad: z.enum([...SEO_ISSUE_SEVERITIES, TODOS]).default(TODOS),
+  tipo: z.enum([...SEO_ISSUE_TIPOS, TODOS]).default(TODOS),
+});
+/** Acción masiva sobre los problemas seleccionados: mismos identificadores válidos y tope que el contexto. */
+export const entradaAccionSeleccion = z.object({
+  siteId: z.uuid(),
+  accion: z.enum(["resolver", "ignorar"]),
+  ids: z.array(z.string().regex(/^iss_[a-z2-7]{20}$/, "Identificador de problema no válido")).min(1).max(200),
+});
 /** Contexto copiable: de 1 a 200 problemas de la misma web (el detalle usa uno; la selección, varios). */
 export const entradaContextoSeleccion = z.object({
   siteId: z.uuid(),

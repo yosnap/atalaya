@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.13.0** |
 | Rama | `feat/0.13.0-problemas-ii` (creada desde `develop` el 06/12/2026) |
-| Estado | 🟡 **Tramos 1–3 cerrados**: clasificación con filtro `?tipo=`, medidor de gravedades que baja al resolver y detalle en panel lateral con contexto copiable (`contextoSeleccion`, 1 id). Siguiente: tramo 4 (selección global) |
+| Estado | 🟡 **Tramos 1–5 cerrados**: clasificación con filtro `?tipo=`, medidor que baja al resolver, detalle en panel lateral con contexto copiable, selección global con acción masiva acotada y plan dividido en técnico y contenido. Siguiente: tramo 6 (cierre) |
 | Inicio | 06/12/2026 |
 | Fin | — |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261206-1930-red-team-plan-fase-12.md) (06/12/2026: Alto 2, Medio 5, Bajo 4; correcciones aplicadas) |
 | Revisión de código | — |
-| Pendiente | Tramos 4–6 |
+| Pendiente | Tramo 6 (regresión completa, antislop, revisión de código y cierre) |
 
 ## Contexto
 

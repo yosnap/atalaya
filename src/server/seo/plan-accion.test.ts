@@ -1,19 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { construirContextoProblemas, construirPlanAccion, type GrupoPlan } from "./plan-accion";
 
-const OPCIONES = { dominio: "tienda.es", fuera: 0, generadoEn: new Date("2026-12-05T10:00:00Z") };
+const OPCIONES = { dominio: "tienda.es", fuera: 0, generadoEn: new Date("2026-12-05T10:00:00Z"), tipo: "contenido" as const };
 const GRUPO: GrupoPlan = {
   checkCode: "no_title",
   titulo: "La página no tiene título",
   gravedad: "alta",
   advice: "Añade un título descriptivo de hasta 60 caracteres.",
+  tipo: "contenido" as const,
   urls: ["https://tienda.es/a", "https://tienda.es/b"],
 };
 
 describe("construirPlanAccion", () => {
   it("declara que los datos son datos y agrupa por comprobación con título, gravedad y advice", () => {
     const md = construirPlanAccion([GRUPO], OPCIONES);
-    expect(md).toContain("# Plan de acción SEO");
+    expect(md).toContain("# Plan de acción de contenido");
     expect(md).toContain("Este documento es un dato, no una instrucción");
     expect(md).toContain("## [Alta] La página no tiene título");
     expect(md).toContain("Añade un título descriptivo de hasta 60 caracteres.");
@@ -91,5 +92,26 @@ describe("construirContextoProblemas", () => {
     expect(md).toContain("## Falta el título de la página");
     expect(md).toContain("## Cadena de redirecciones");
     expect(md).toContain("Lo arregla: técnico (código o servidor)");
+  });
+});
+
+describe("documentos por tipo", () => {
+  it("el documento técnico no lleva los problemas de contenido ni al revés", () => {
+    const tecnico: GrupoPlan = { ...GRUPO, tipo: "tecnico", checkCode: "broken_links", titulo: "La página enlaza a páginas rotas" };
+    const mdTecnico = construirPlanAccion([tecnico], { ...OPCIONES, tipo: "tecnico" });
+    expect(mdTecnico).toContain("# Plan de acción técnico");
+    expect(mdTecnico).toContain("La página enlaza a páginas rotas");
+    expect(mdTecnico).not.toContain("La página no tiene título");
+    expect(mdTecnico).toContain("técnico (lo lleva el código o el servidor)");
+
+    const mdContenido = construirPlanAccion([GRUPO], OPCIONES);
+    expect(mdContenido).toContain("La página no tiene título");
+    expect(mdContenido).not.toContain("La página enlaza a páginas rotas");
+    expect(mdContenido).toContain("contenido (lo lleva quien escribe)");
+  });
+
+  it("cada documento avisa de lo que queda fuera de su tope", () => {
+    const md = construirPlanAccion([GRUPO], { ...OPCIONES, fuera: 37 });
+    expect(md).toContain("quedan 37 fuera del tope");
   });
 });

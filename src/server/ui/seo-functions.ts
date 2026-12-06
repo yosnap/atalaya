@@ -9,9 +9,11 @@ import type { SeoLineResult } from "../../shared/seo-schema";
 import {
   TODOS,
   entradaAccionGrupo,
+  entradaAccionSeleccion,
   entradaAccionProblema,
   entradaAjustesAuditoria,
   entradaContextoSeleccion,
+  entradaIdsProblemas,
   entradaAuditoriaDetalle,
   entradaPalabras,
   entradaPlanAccion,
@@ -25,7 +27,7 @@ import { SiteNotFoundError, type WorkspaceData } from "../db";
 import { seoSiteSettingSchema } from "../db/repositories/seo";
 import { getGoogleDeps } from "../oauth/runtime";
 import { createSeoBudget } from "../seo/budget";
-import { checkDefinition } from "../seo/checks";
+import { checkDefinition, OTHER_CHECK_CODE, SEO_CHECKS } from "../seo/checks";
 import { construirContextoProblemas, construirPlanAccion, PLAN_TOPE_PROBLEMAS, type GrupoPlan, type ProblemaContexto } from "../seo/plan-accion";
 import { cwvFreshness, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, type SeoSummary } from "../seo/read-model";
 import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
@@ -280,6 +282,44 @@ export const cambiarEstadoGrupo = createServerFn({ method: "POST" })
     }),
   );
 
+/** Tope de la selección global: el mismo que el lote por grupo. */
+const TOPE_SELECCION = 200;
+
+const CODES_POR_TIPO = (tipo: string): string[] | undefined => {
+  if (tipo !== "contenido" && tipo !== "tecnico") return undefined;
+  return [...SEO_CHECKS.keys(), OTHER_CHECK_CODE].filter((code) => (checkDefinition(code)?.tipo ?? "tecnico") === tipo);
+};
+
+export type IdsProblemasUi = SeccionUi & { ids: string[]; fuera: number };
+
+/** Ids de los problemas abiertos del filtro actual (para «seleccionar los N con este filtro»). Solo lectura. */
+export const idsProblemasPorFiltro = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<IdsProblemasUi>("seo.ids-problemas", {}, async () => {
+      const q = entradaIdsProblemas.parse(bruto);
+      return lectura<Omit<IdsProblemasUi, keyof SeccionUi>>(q.siteId, { ids: [], fuera: 0 }, async ({ data }) => {
+        const resultado = await data.seoIssues.idsAbiertos(q.siteId, {
+          gravedad: q.gravedad === TODOS ? undefined : q.gravedad,
+          checkCodes: CODES_POR_TIPO(q.tipo),
+          tope: TOPE_SELECCION,
+        });
+        return resultado;
+      });
+    }),
+  );
+
+/** Acción masiva sobre una lista de ids: un cerrojo, un `UPDATE` acotado por espacio y web. Solo gestores. */
+export const cambiarEstadoSeleccion = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<{ actualizados: number }>("seo.accion-seleccion", {}, async () => {
+      const q = entradaAccionSeleccion.parse(bruto);
+      const { data, userId } = await escritura(q.siteId);
+      return data.seoIssues.cambiarEstadoLista({ siteId: q.siteId, accion: q.accion, publicIds: q.ids, usuarioId: userId, now: new Date() });
+    }),
+  );
+
 export type ContextoProblemasUi = SeccionUi & { markdown: string; incluidos: number; descartados: number };
 
 /**
@@ -317,7 +357,7 @@ export const contextoSeleccion = createServerFn({ method: "GET" })
     }),
   );
 
-export type PlanAccionUi = SeccionUi & { markdown: string; incluidos: number; totalAbiertos: number; fuera: number };
+export type PlanAccionUi = SeccionUi & { tecnico: string; contenido: string; incluidos: { tecnico: number; contenido: number }; fuera: { tecnico: number; contenido: number } };
 
 /**
  * Plan de acción en Markdown, generado en el servidor (la lectura pagina de 50 en 50 y el documento
@@ -328,24 +368,32 @@ export const generarPlanAccion = createServerFn({ method: "GET" })
   .handler(({ data: bruto }) =>
     runUi<PlanAccionUi>("seo.plan-accion", {}, async () => {
       const q = entradaPlanAccion.parse(bruto);
-      return lectura<Omit<PlanAccionUi, keyof SeccionUi>>(q.siteId, { markdown: "", incluidos: 0, totalAbiertos: 0, fuera: 0 }, async (s) => {
-        const abiertos = await s.data.seoIssues.abiertosParaPlan(q.siteId, PLAN_TOPE_PROBLEMAS);
-        const conteos = await s.data.seoIssues.openCounts(q.siteId);
-        const totalAbiertos = Object.values(conteos).reduce((a, b) => a + b, 0);
-        const porCheck = new Map<string, GrupoPlan>();
-        for (const i of abiertos) {
-          let g = porCheck.get(i.checkCode);
-          if (!g) {
-            const def = checkDefinition(i.checkCode);
-            g = { checkCode: i.checkCode, titulo: def?.title ?? i.checkCode, gravedad: def?.severity ?? i.severity, advice: def?.advice ?? "", urls: [] };
-            porCheck.set(i.checkCode, g);
+      const vacio = { tecnico: "", contenido: "", incluidos: { tecnico: 0, contenido: 0 }, fuera: { tecnico: 0, contenido: 0 } };
+      return lectura<Omit<PlanAccionUi, keyof SeccionUi>>(q.siteId, vacio, async (s) => {
+        const documentos = {} as Omit<PlanAccionUi, keyof SeccionUi>;
+        for (const tipo of ["tecnico", "contenido"] as const) {
+          const codes = CODES_POR_TIPO(tipo) ?? [];
+          // Un tope por tipo: un lote enorme de técnicos no deja el documento de contenido vacío.
+          const abiertos = await s.data.seoIssues.abiertosParaPlan(q.siteId, PLAN_TOPE_PROBLEMAS, codes);
+          const porCheck = new Map<string, GrupoPlan>();
+          for (const i of abiertos) {
+            let g = porCheck.get(i.checkCode);
+            if (!g) {
+              const def = checkDefinition(i.checkCode);
+              g = { checkCode: i.checkCode, titulo: def?.title ?? i.checkCode, gravedad: def?.severity ?? i.severity, advice: def?.advice ?? "", tipo: def?.tipo ?? "tecnico", urls: [] };
+              porCheck.set(i.checkCode, g);
+            }
+            g.urls.push(i.url);
           }
-          g.urls.push(i.url);
+          const grupos = [...porCheck.values()].sort((a, b) => (ORDEN_GRAVEDAD[a.gravedad] ?? 9) - (ORDEN_GRAVEDAD[b.gravedad] ?? 9) || a.titulo.localeCompare(b.titulo));
+          // Cuántos problemas de este tipo quedan fuera del tope.
+          const totalTipo = grupos.reduce((n, g) => n + g.urls.length, 0);
+          const fueraTipo = Math.max(0, abiertos.length - totalTipo);
+          documentos[tipo] = construirPlanAccion(grupos, { dominio: s.comun.web.domain, fuera: fueraTipo, generadoEn: new Date(), tipo });
+          documentos.incluidos = { ...documentos.incluidos, [tipo]: abiertos.length };
+          documentos.fuera = { ...documentos.fuera, [tipo]: fueraTipo };
         }
-        const grupos = [...porCheck.values()].sort((a, b) => (ORDEN_GRAVEDAD[a.gravedad] ?? 9) - (ORDEN_GRAVEDAD[b.gravedad] ?? 9) || a.titulo.localeCompare(b.titulo));
-        const fuera = Math.max(0, totalAbiertos - abiertos.length);
-        const markdown = construirPlanAccion(grupos, { dominio: s.comun.web.domain, fuera, generadoEn: new Date() });
-        return { markdown, incluidos: abiertos.length, totalAbiertos, fuera };
+        return { ...documentos, incluidos: documentos.incluidos ?? { tecnico: 0, contenido: 0 }, fuera: documentos.fuera ?? { tecnico: 0, contenido: 0 } };
       });
     }),
   );

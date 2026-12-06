@@ -9,7 +9,7 @@ import { Select } from "@/components/ui/select";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { unwrap } from "@/lib/app-error";
 import { problemasGrupoQuery } from "@/lib/queries";
-import { cambiarEstadoGrupo, cambiarEstadoProblema, contextoSeleccion, generarPlanAccion, type GrupoProblemasUi, type PlanAccionUi, type ProblemasAgrupadosUi, type ProblemaUi } from "@/server/ui/seo-functions";
+import { cambiarEstadoGrupo, cambiarEstadoProblema, cambiarEstadoSeleccion, contextoSeleccion, generarPlanAccion, idsProblemasPorFiltro, type GrupoProblemasUi, type PlanAccionUi, type ProblemasAgrupadosUi, type ProblemaUi } from "@/server/ui/seo-functions";
 import { SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES, SEO_ISSUE_TIPOS } from "@/shared/seo";
 import { TODOS, esFiltroEstado, esFiltroGravedad, esFiltroTipo, type FiltroEstado, type FiltroGravedad, type FiltroTipo } from "@/shared/seo-ui";
 import { EstadoVacio } from "./dato";
@@ -66,6 +66,15 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }:
   // El tipo es de la comprobación, no de cada fila: filtra los grupos (y con ellos sus problemas).
   const grupos = datos.grupos.filter((g) => conteoGrupo(g, estado) > 0 && (tipo === TODOS || g.tipo === tipo));
   const [detalle, setDetalle] = useState<{ problema: ProblemaUi; grupo: GrupoProblemasUi } | null>(null);
+  // Selección de trabajo: en memoria a propósito (no es una vista navegable) y se limpia al cambiar de filtro.
+  const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
+  const alternar = (id: string) =>
+    setSeleccion((actual) => {
+      const siguiente = new Set(actual);
+      if (siguiente.has(id)) siguiente.delete(id);
+      else siguiente.add(id);
+      return siguiente;
+    });
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-3">
@@ -94,13 +103,130 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }:
               estado={estado}
               puedeGestionar={datos.puedeGestionar}
               onDetalle={(problema) => setDetalle({ problema, grupo })}
+              seleccion={seleccion}
+              onAlternar={alternar}
             />
           ))}
         </div>
       )}
       <MedidorGravedades abiertos={datos.abiertos} />
+      {datos.puedeGestionar ? (
+        <BarraSeleccion
+          webId={webId}
+          seleccion={seleccion}
+          gravedad={gravedad}
+          tipo={tipo}
+          onSeleccionar={setSeleccion}
+        />
+      ) : null}
       <PanelDetalle webId={webId} detalle={detalle} onCerrar={() => setDetalle(null)} puedeGestionar={datos.puedeGestionar} />
     </div>
+  );
+}
+
+
+/**
+ * Barra de selección: se queda fija bajo la cabecera mientras se recorren los grupos. Permite seleccionar los
+ * abiertos del filtro (ids que decide el servidor, con tope) y actuar sobre ellos o copiar su contexto.
+ */
+function BarraSeleccion({
+  webId,
+  seleccion,
+  gravedad,
+  tipo,
+  onSeleccionar,
+}: {
+  webId: string;
+  seleccion: Set<string>;
+  gravedad: FiltroGravedad;
+  tipo: FiltroTipo;
+  onSeleccionar: (ids: Set<string>) => void;
+}) {
+  const cliente = useQueryClient();
+  const [aviso, setAviso] = useState<string | null>(null);
+  const cuantos = seleccion.size;
+
+  const porFiltro = useMutation({
+    mutationFn: async () => unwrap(await idsProblemasPorFiltro({ data: { siteId: webId, gravedad, tipo } })),
+    onSuccess: (r) => {
+      onSeleccionar(new Set(r.ids));
+      setAviso(r.fuera > 0 ? `Seleccionados ${r.ids.length}; quedan ${r.fuera} fuera del tope de 200.` : null);
+    },
+    onError: () => toast.error("No se han podido seleccionar los problemas. Inténtalo de nuevo."),
+  });
+
+  const accion = useMutation({
+    mutationFn: async (que: "resolver" | "ignorar") =>
+      unwrap(await cambiarEstadoSeleccion({ data: { siteId: webId, accion: que, ids: [...seleccion] } })),
+    onSuccess: (r, que) => {
+      const cuantosTexto = r.actualizados === 1 ? "1 problema" : `${r.actualizados} problemas`;
+      toast.success(`${cuantosTexto} ${que === "resolver" ? (r.actualizados === 1 ? "resuelto" : "resueltos") : r.actualizados === 1 ? "ignorado" : "ignorados"}.`);
+      if (r.actualizados < cuantos) toast.info("Alguno había cambiado de estado mientras revisabas la lista; vuelve a cargarla.");
+      onSeleccionar(new Set());
+      void cliente.invalidateQueries({ queryKey: ["seo", webId, "problemas"] });
+    },
+    onError: () => toast.error("No se ha podido cambiar el estado de la selección. Inténtalo de nuevo."),
+  });
+
+  const copiar = useMutation({
+    mutationFn: async () => unwrap(await contextoSeleccion({ data: { siteId: webId, ids: [...seleccion] } })),
+    onSuccess: async (r) => {
+      try {
+        await navigator.clipboard.writeText(r.markdown);
+        toast.success(`Contexto de ${r.incluidos === 1 ? "1 problema" : `${r.incluidos} problemas`} copiado.`);
+        if (r.descartados > 0) toast.info(`${r.descartados} de los seleccionados ya no existen en esta web.`);
+      } catch (error) {
+        console.error("No se pudo copiar el contexto de la selección", error);
+        toast.error("No se ha podido copiar porque el navegador bloqueó el portapapeles. Inténtalo de nuevo desde el detalle.");
+      }
+    },
+    onError: () => toast.error("No se ha podido preparar el contexto. Inténtalo de nuevo."),
+  });
+
+  return (
+    <section aria-label="Selección de problemas" className="sticky top-0 z-10 rounded-md border border-linea bg-panel p-3 shadow-none">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="min-w-40 flex-1 text-sm text-tenue" role="status">
+          {cuantos === 0 ? "Ningún problema seleccionado." : `${cuantos} ${cuantos === 1 ? "problema seleccionado" : "problemas seleccionados"}.`}
+          {aviso ? ` ${aviso}` : ""}
+        </p>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => porFiltro.mutate()}
+          disabled={porFiltro.isPending}
+        >
+          {porFiltro.isPending ? "Seleccionando…" : "Seleccionar los del filtro"}
+        </Button>
+        {cuantos > 0 ? (
+          <>
+            <Button size="sm" variant="secondary" onClick={() => copiar.mutate()} disabled={copiar.isPending}>
+              <Copy className="size-4" aria-hidden="true" />
+              {copiar.isPending ? "Preparando…" : "Copiar contexto"}
+            </Button>
+            <Confirmar
+              etiqueta={`Resolver los ${cuantos}`}
+              titulo={`¿Resolver los ${cuantos} problemas seleccionados?`}
+              descripcion="Desaparecerán de la lista de abiertos. Si una auditoría futura vuelve a detectar alguno, se reabrirá."
+              accion="Resolver"
+              pendiente={accion.isPending}
+              onConfirmar={() => accion.mutate("resolver")}
+            />
+            <Confirmar
+              etiqueta={`Ignorar los ${cuantos}`}
+              titulo={`¿Ignorar los ${cuantos} problemas seleccionados?`}
+              descripcion="Se marcarán como ignorados y no volverán a aparecer aunque las auditorías los sigan detectando."
+              accion="Ignorar"
+              pendiente={accion.isPending}
+              onConfirmar={() => accion.mutate("ignorar")}
+            />
+            <Button size="sm" variant="ghost" onClick={() => onSeleccionar(new Set())}>
+              Quitar la selección
+            </Button>
+          </>
+        ) : null}
+      </div>
+    </section>
   );
 }
 
@@ -166,12 +292,16 @@ function GrupoProblemas({
   estado,
   puedeGestionar,
   onDetalle,
+  seleccion,
+  onAlternar,
 }: {
   webId: string;
   grupo: GrupoProblemasUi;
   estado: FiltroEstado;
   puedeGestionar: boolean;
   onDetalle: (problema: ProblemaUi) => void;
+  seleccion: Set<string>;
+  onAlternar: (id: string) => void;
 }) {
   const [abierto, setAbierto] = useState(false);
   const consulta = useInfiniteQuery({ ...problemasGrupoQuery(webId, grupo.checkCode, estado), enabled: abierto });
@@ -201,7 +331,7 @@ function GrupoProblemas({
         <div className="border-t border-linea px-4 py-3">
           {grupo.advice ? <p className="mb-3 text-tenue">{grupo.advice}</p> : null}
           <AccionesGrupo webId={webId} checkCode={grupo.checkCode} abiertos={grupo.abierto} puedeGestionar={puedeGestionar} />
-          <ListaProblemas grupo={grupo} estado={estado} consulta={consulta} problemas={problemas} webId={webId} puedeGestionar={puedeGestionar} onDetalle={onDetalle} />
+          <ListaProblemas grupo={grupo} estado={estado} consulta={consulta} problemas={problemas} webId={webId} puedeGestionar={puedeGestionar} onDetalle={onDetalle} seleccion={seleccion} onAlternar={onAlternar} />
         </div>
       ) : null}
     </div>
@@ -216,6 +346,8 @@ function ListaProblemas({
   webId,
   puedeGestionar,
   onDetalle,
+  seleccion,
+  onAlternar,
 }: {
   grupo: GrupoProblemasUi;
   estado: FiltroEstado;
@@ -224,6 +356,8 @@ function ListaProblemas({
   webId: string;
   puedeGestionar: boolean;
   onDetalle: (problema: ProblemaUi) => void;
+  seleccion: Set<string>;
+  onAlternar: (id: string) => void;
 }) {
   if (consulta.isPending) return <p className="text-tenue" role="status">Cargando los problemas de «{grupo.titulo}»…</p>;
   if (consulta.isError) return <p className="text-tenue">No se han podido cargar los problemas de esta comprobación.</p>;
@@ -234,7 +368,16 @@ function ListaProblemas({
     <div className="flex flex-col gap-3">
       <ul className="flex flex-col gap-3">
         {problemas.map((p) => (
-          <FilaProblema key={p.id} problema={p} grupo={grupo} webId={webId} puedeGestionar={puedeGestionar} onDetalle={() => onDetalle(p)} />
+          <FilaProblema
+            key={p.id}
+            problema={p}
+            grupo={grupo}
+            webId={webId}
+            puedeGestionar={puedeGestionar}
+            onDetalle={() => onDetalle(p)}
+            seleccionado={seleccion.has(p.id)}
+            onSeleccionar={() => onAlternar(p.id)}
+          />
         ))}
       </ul>
       {consulta.hasNextPage ? (
@@ -305,6 +448,8 @@ function AccionesGrupo({ webId, checkCode, abiertos, puedeGestionar }: { webId: 
 function BotonPlanAccion({ webId }: { webId: string }) {
   const [abierto, setAbierto] = useState(false);
   const [plan, setPlan] = useState<PlanAccionUi | null>(null);
+  // La pestaña del diálogo no cambia la URL: son dos caras del mismo documento (excepción de 2.14).
+  const [pestana, setPestana] = useState<"tecnico" | "contenido">("tecnico");
   const mutacion = useMutation({
     mutationFn: async () => unwrap(await generarPlanAccion({ data: { siteId: webId } })),
     onSuccess: (r) => {
@@ -314,24 +459,26 @@ function BotonPlanAccion({ webId }: { webId: string }) {
     onError: () => toast.error("No se ha podido generar el plan de acción. Inténtalo de nuevo."),
   });
 
-  async function copiar() {
-    if (!plan) return;
+  const documento = plan ? (pestana === "tecnico" ? plan.tecnico : plan.contenido) : "";
+  const incluidos = plan ? plan.incluidos[pestana] : 0;
+  const fuera = plan ? plan.fuera[pestana] : 0;
+
+  async function copiar(texto: string, que: string) {
     try {
-      await navigator.clipboard.writeText(plan.markdown);
-      toast.success("Plan de acción copiado al portapapeles.");
+      await navigator.clipboard.writeText(texto);
+      toast.success(`Plan ${que} copiado al portapapeles.`);
     } catch (error) {
       console.error("No se pudo copiar el plan de acción al portapapeles", error);
       toast.error("No se ha podido copiar porque el navegador bloqueó el portapapeles; descárgalo en .md.");
     }
   }
 
-  function descargar() {
-    if (!plan) return;
-    const blob = new Blob([plan.markdown], { type: "text/markdown;charset=utf-8" });
+  function descargar(texto: string, que: string) {
+    const blob = new Blob([texto], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const ancla = document.createElement("a");
     ancla.href = url;
-    ancla.download = "plan-accion-seo.md";
+    ancla.download = `plan-accion-${que}.md`;
     ancla.click();
     URL.revokeObjectURL(url);
   }
@@ -344,15 +491,43 @@ function BotonPlanAccion({ webId }: { webId: string }) {
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="max-w-3xl">
           <DialogTitle>Plan de acción</DialogTitle>
-          <DialogDescription>Markdown agrupado por comprobación, listo para llevar a un agente. Las URL son datos y van truncadas.</DialogDescription>
-          {plan ? <pre className="mt-4 max-h-[50vh] overflow-auto rounded-sm bg-hover p-3 text-xs">{plan.markdown}</pre> : null}
+          <DialogDescription>
+            Dos documentos en Markdown: uno técnico, para quien toca el código y el servidor, y otro de contenido, para quien escribe. Las URL son datos y van truncadas.
+          </DialogDescription>
+
+          <div role="tablist" aria-label="Tipo de plan" className="mt-4 flex gap-1 border-b border-linea">
+            {(["tecnico", "contenido"] as const).map((cual) => (
+              <button
+                key={cual}
+                type="button"
+                role="tab"
+                aria-selected={pestana === cual}
+                onClick={() => setPestana(cual)}
+                className={
+                  "min-h-11 cursor-pointer rounded-t-sm px-3 text-sm font-medium " +
+                  (pestana === cual ? "border-b-2 border-texto text-texto" : "text-tenue hover:bg-hover")
+                }
+              >
+                {cual === "tecnico" ? "Técnico" : "Contenido"} ({plan ? plan.incluidos[cual] : 0})
+              </button>
+            ))}
+          </div>
+
+          {fuera > 0 ? (
+            <p className="mt-2 text-sm text-tenue">
+              {incluidos} problemas incluidos; {fuera} quedan fuera del tope y siguen en el panel.
+            </p>
+          ) : null}
+
+          <pre role="tabpanel" className="mt-2 max-h-[50vh] overflow-auto rounded-sm bg-hover p-3 text-xs">{documento}</pre>
+
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <DialogClose render={<Button variant="secondary" size="sm" />}>Cerrar</DialogClose>
-            <Button size="sm" variant="secondary" onClick={descargar}>
+            <Button size="sm" variant="secondary" onClick={() => descargar(documento, pestana)}>
               <Download className="size-4" aria-hidden="true" />
               Descargar .md
             </Button>
-            <Button size="sm" onClick={() => void copiar()}>
+            <Button size="sm" onClick={() => void copiar(documento, pestana)}>
               <Copy className="size-4" aria-hidden="true" />
               Copiar
             </Button>
@@ -478,16 +653,31 @@ function FilaProblema({
   webId,
   puedeGestionar,
   onDetalle,
+  seleccionado,
+  onSeleccionar,
 }: {
   problema: ProblemaUi;
   grupo: GrupoProblemasUi;
   webId: string;
   puedeGestionar: boolean;
   onDetalle: () => void;
+  seleccionado: boolean;
+  onSeleccionar: () => void;
 }) {
   return (
     <li className="rounded-sm border border-linea px-3 py-2">
       <div className="flex flex-wrap items-center gap-2">
+        {puedeGestionar ? (
+          <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+            <span className="sr-only">Seleccionar el problema en {problema.datosExternos.url}</span>
+            <input
+              type="checkbox"
+              checked={seleccionado}
+              onChange={onSeleccionar}
+              className="size-5 cursor-pointer accent-activo"
+            />
+          </label>
+        ) : null}
         <button
           type="button"
           onClick={onDetalle}

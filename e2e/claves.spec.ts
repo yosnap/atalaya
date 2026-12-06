@@ -51,6 +51,8 @@ test("crea una clave, la muestra una sola vez y se puede revocar", async ({ page
 
 test("la caducidad se elige en un calendario en español, con teclado y sin días pasados", async ({ page }) => {
   await page.goto("/claves-de-api/nueva");
+  // Sin esto, con el servidor cargado el foco puede llegar antes de que React escuche el teclado (prueba inestable).
+  await page.waitForLoadState("networkidle");
   const campo = page.getByRole("button", { name: /Caducidad/ });
   await expect(campo).toContainText("dd/mm/aaaa");
 
