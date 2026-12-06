@@ -28,7 +28,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 12 | [Problemas II: detalle en panel, medidor de gravedades, selección global y plan técnico/contenido](phase-12-problemas-ii.md) | 0.14.0 | `feat/0.13.0-problemas-ii` | ✅ Integrada y tag `v0.14.0` (06/12/2026); push a origin pendiente. Renumerada desde 0.13.0 porque la 0.13.1 se publicó antes | 10 |
 | 12.1 | [Panel de inicio: la portada que dice qué ha cambiado](phase-12-1-panel-de-inicio.md) | 0.13.1 | `feat/0.13.1-panel-de-inicio` | ✅ Integrada y tag `v0.13.1` (06/12/2026); push a origin pendiente | 12 |
 | 13 | [Informes II: bloques elegibles, vista previa e informe interno de acciones](phase-13-informes-ii.md) | 0.15.0 | `feat/0.15.0-informes-ii` | ✅ Integrada y tag `v0.15.0` (06/12/2026); push a origin pendiente | 8, 12 |
-| 14 | [Colaboraciones: invitaciones y roles por web](phase-14-colaboraciones.md) | 0.16.0 | `feat/0.16.0-colaboraciones` | ⚪ Pendiente (plan por escribir; revisa la regla «solo Paulo» de D5) | 0, 2 |
+| 14 | [Colaboraciones: invitaciones y roles por web](phase-14-colaboraciones.md) | 0.16.0 | `feat/0.16.0-colaboraciones` | 🟡 Plan escrito (06/12) con la dirección de Paulo (asesor + informes + historial, invitación por correo y permisos al crear); pendiente de red team y D1–D5 | 0, 2, 15 |
 
 Correcciones como PATCH. La 1.0.0 se decide aparte.
 
