@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.12.0** |
 | Rama | `feat/0.12.0-identidad-visual` (se crea desde `develop` al empezar) |
-| Estado | 🟡 **Tramo 0 en curso**: Paulo eligió la dirección **A · Torre** (06/12/2026). El vértice se iteró dos veces: ahora cierra con un **anillo** (el huequito) y el faro va **insertado dentro**, reposando sin tocarlo. A la espera de su confirmación visual |
+| Estado | 🟡 **Tramo 0 en curso**: Paulo eligió la dirección **A · Torre** (06/12/2026). El vértice se iteró tres veces: ahora las piernas quedan **juntas con una ranura estrecha** y el faro, **más pequeño**, se posa sobre la ranura, a punto de caer en su sitio. A la espera de su confirmación visual |
 | Inicio | 06/12/2026 |
 | Fin | — |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261206-1504-red-team-plan-fase-11.md) (06/12/2026: Alto 1, Medio 4, Bajo 4; correcciones R1–R8 aplicadas; R9 se pregunta con D1) |
 | Revisión de código | — |
-| Pendiente | Confirmación del anillo/vértice por Paulo; favicon (trazo suelto o cuadrado); R9 (color propio); tramos 1–3. Propuestas en `.impeccable/propuesta-logo-0.12.0.html` |
+| Pendiente | Confirmación de la ranura/faro por Paulo; favicon (trazo suelto o cuadrado); R9 (color propio); tramos 1–3. Propuestas en `.impeccable/propuesta-logo-0.12.0.html` |
 | Push | **El cierre NO incluye push** (decisión del 06/12/2026): merge local a `develop` y `main` + tag; `git push` solo a petición expresa de Paulo |
 
 ## Contexto

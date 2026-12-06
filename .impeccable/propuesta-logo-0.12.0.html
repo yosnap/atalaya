@@ -148,12 +148,11 @@
 <!-- Sprite SVG: las marcas, una sola vez. currentColor permite teñirlas por contexto. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <!-- A · Torre: el vértice se cierra con un anillo pequeño (el «huequito») y el faro va insertado dentro, reposando en él. -->
+    <!-- A · Torre: el vértice queda junto con una ranura estrecha entre las cimas; el faro, más pequeño, se posa sobre la ranura. -->
     <symbol id="m-torre" viewBox="0 0 32 32">
-      <path d="M 6.8 26 L 14.52 12.41 M 25.2 26 L 17.48 12.41" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-      <path d="M 11.1 18.5 L 20.9 18.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-      <circle cx="16" cy="9.8" r="3" fill="none" stroke="currentColor" stroke-width="2.5"/>
-      <circle cx="16" cy="9.8" r="1.15" fill="currentColor"/>
+      <path d="M 6.8 26 L 14.25 10 M 25.2 26 L 17.75 10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M 10.3 18.5 L 21.7 18.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="16" cy="7.9" r="1" fill="currentColor"/>
     </symbol>
     <!-- B · Cumbre: arco ancho (horizonte/lomo) con un punto por encima (la vigía, la cima). -->
     <symbol id="m-cumbre" viewBox="0 0 32 32">
@@ -164,11 +163,10 @@
     <symbol id="f-torre" viewBox="0 0 32 32">
       <rect width="32" height="32" rx="7" fill="#0f1f3a"/>
       <g stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" fill="none">
-        <path d="M 9.4 23.2 L 14.9 13.4 M 22.6 23.2 L 17.1 13.4"/>
-        <path d="M 12.5 17.8 L 19.5 17.8"/>
-        <circle cx="16" cy="11.5" r="2.2"/>
+        <path d="M 9.4 23.2 L 14.7 11.7 M 22.6 23.2 L 17.3 11.7"/>
+        <path d="M 11.9 17.8 L 20.1 17.8"/>
       </g>
-      <circle cx="16" cy="11.5" r="0.85" fill="#ffffff"/>
+      <circle cx="16" cy="10.2" r="0.75" fill="#ffffff"/>
     </symbol>
     <symbol id="f-cumbre" viewBox="0 0 32 32">
       <rect width="32" height="32" rx="7" fill="#0f1f3a"/>
@@ -234,7 +232,7 @@
   <section class="seccion">
     <h2>Qué hay que decidir</h2>
     <ol class="decisiones">
-      <li><strong>D1 — Dirección:</strong> <strong>A · Torre</strong> elegida el 06/12/2026. El vértice se iteró dos veces: ahora cierra con un <strong>anillo</strong> (el huequito) y el faro va <strong>insertado dentro</strong>. <em>Pendiente de tu confirmación visual de esta versión.</em> Falta decidir el favicon: trazo suelto o cuadrado azul noche.</li>
+      <li><strong>D1 — Dirección:</strong> <strong>A · Torre</strong> elegida el 06/12/2026. El vértice se iteró tres veces: ahora las piernas quedan <strong>juntas con una ranura estrecha</strong> y el faro, <strong>más pequeño</strong>, se posa sobre la ranura, a punto de caer en su sitio. <em>Pendiente de tu confirmación visual de esta versión.</em> Falta decidir el favicon: trazo suelto o cuadrado azul noche.</li>
       <li><strong>R9 — Color propio:</strong> ¿la marca elegida lleva un color fuera de la paleta (solo dentro del logo y el favicon, o entrando en ella)? Las propuestas son monocromas; si quieres un color (por ejemplo, el faro en un tono propio), dime cuál y se evalúa con contraste AA y la One Voice Rule.</li>
       <li><strong>theme-color:</strong> ¿el meta color de la pestaña sigue a la barra lateral (<code>#0f1f3a</code> / <code>#0a1428</code>) o al fondo (<code>#f7f7f4</code> / <code>#10161f</code>)? Con la barra lateral presente, mi recomendación es seguir el de la barra.</li>
     </ol>
@@ -248,9 +246,9 @@
     {
       id: "m-torre", favicon: "f-torre", letra: "A", nombre: "Torre",
       eslogan: "«La vigía de la atalaya» — el nombre hecho forma.",
-      concepto: "Dos piernas que se abren hacia abajo forman la «A» (Atalaya) y la silueta de una torre de vigía; el travesaño es el mirador. En la cima las piernas no rematan en un pico sino en un anillo pequeño: el vértice queda cerrado y el anillo es el huequito, donde el faro va insertado, reposando dentro sin tocarlo.",
-      fortalezas: ["Nombre y forma coinciden: atalaya es una torre de vigía.", "Propia y distinguible; no se parece a un logo de analytics genérico.", "Comparte el lenguaje de trazo redondeado de los iconos de la interfaz.", "El faro queda insertado en el anillo del vértice cerrado (hueco calculado de ~0,6 unidades a 32 px), metido en la A y no flotando."],
-      riesgos: ["El anillo y el punto son detalles finos; a 16 px se funden apenas, pero el punto dentro del anillo sigue leyendo como «inserto» en el vértice."],
+      concepto: "Dos piernas que se abren hacia abajo forman la «A» (Atalaya) y la silueta de una torre de vigía; el travesaño es el mirador. Arriba, las piernas casi se juntan y dejan entre sí una ranura estrecha; el faro, más pequeño, se sitúa justo sobre esa ranura, como a punto de posarse en el vértice.",
+      fortalezas: ["Nombre y forma coinciden: atalaya es una torre de vigía.", "Propia y distinguible; no se parece a un logo de analytics genérico.", "Comparte el lenguaje de trazo redondeado de los iconos de la interfaz.", "El faro es pequeño y queda a punto de posarse en la ranura del vértice (separación calculada de ~0,5 unidades a 32 px): se lee «va a caer en su sitio»."],
+      riesgos: ["La ranura y el faro son detalles finos; a 16 px se funden, pero la posición del punto sobre el vértice sigue leyendo."],
       lockup: "marca",
     },
     {
