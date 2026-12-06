@@ -33,5 +33,5 @@ test("un destino externo en volver se ignora", async ({ page }) => {
   await page.getByLabel("Correo electrónico").fill(CORREO_ADMIN);
   await page.getByLabel("Contraseña").fill(CLAVE_ADMIN);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page).toHaveURL(/\/webs$/);
+  await expect(page).toHaveURL(/\/inicio$/);
 });

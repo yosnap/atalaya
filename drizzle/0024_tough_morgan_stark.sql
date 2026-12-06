@@ -1,0 +1,1 @@
+CREATE INDEX "alert_event_unseen_ws_idx" ON "alert_event" USING btree ("workspace_id","created_at") WHERE "alert_event"."seen_at" is null;

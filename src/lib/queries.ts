@@ -16,12 +16,20 @@ import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
 import { getCrmdevEstado, getProyectosVinculadosCrmdev, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
 import { getModulosWeb } from "@/server/ui/modulos-functions";
 import { getEspacio, listClaves, listWebs } from "@/server/ui/ui-functions";
+import { getInicio } from "@/server/ui/inicio-functions";
 import { getAuditoriaDetalle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
 
 export const espacioQuery = () =>
   queryOptions({
     queryKey: ["espacio"],
     queryFn: async () => unwrap(await getEspacio()),
+    staleTime: 20_000,
+  });
+
+export const inicioQuery = () =>
+  queryOptions({
+    queryKey: ["inicio"],
+    queryFn: async () => unwrap(await getInicio()),
     staleTime: 20_000,
   });
 

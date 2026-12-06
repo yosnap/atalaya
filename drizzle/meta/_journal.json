@@ -169,6 +169,13 @@
       "when": 1796486398109,
       "tag": "0023_flimsy_robbie_robertson",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796581141877,
+      "tag": "0024_tough_morgan_stark",
+      "breakpoints": true
     }
   ]
 }

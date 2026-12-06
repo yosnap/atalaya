@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.13.1** (PATCH por decisión de Paulo del 06/12/2026; la 0.14.0 sigue reservada a Informes II) |
 | Rama | `feat/0.13.1-panel-de-inicio` (sale de `develop` cuando la 0.13.0 esté integrada) |
-| Estado | 🟡 **Plan red-teameado y corregido**: red team del 06/12/2026 (4 Críticos, 5 Altos, 6 Medios; correcciones R1–R15 aplicadas); decisiones D1–D4 pendientes de Paulo |
-| Inicio | — |
-| Fin | — |
-| Commits | — |
+| Estado | ✅ **Terminada e integrada**: plan red-teameado y corregido, D1–D4 confirmadas, tramos 1–4 hechos y verificados (1.446 unitarias, 124 e2e con axe, build + servidor) |
+| Inicio | 06/12/2026 |
+| Fin | 06/12/2026 |
+| Commits | Rama `feat/0.13.1-panel-de-inicio`; merge `--no-ff` en `develop` y de `develop` en `main`; tag anotado `v0.13.1` |
 | Informes | [Referencia visual CRMS](../reports/261206-2000-referencia-diseno-crms.md) · [Red team del plan](../reports/261206-2040-red-team-plan-fase-12-1.md) · propuesta en `.impeccable/propuesta-panel-inicio.html` |
-| Revisión de código | — |
-| Pendiente | Decisiones D1–D4; tramos 1–4 |
+| Revisión de código | ✅ 06/12/2026: 4 Críticos, 2 Altos, 5 Medios y 5 Bajos, **todos corregidos** en la misma rama (filtro de módulo por web, índice ascendente verificado con `EXPLAIN`, GTM fuera, `safeParse` de fuentes, permisos, `FreshnessBadge`, pruebas de los dos niveles y de dos espacios) |
+| Pendiente | Push a origin (lo decide Paulo). Renumerar las migraciones de la fase 7 (0.9.0) a 0025/0026: esta fase ocupa la 0024. Observación: dos ejecuciones aisladas de la suite mostraron **una** prueba inestable que no se reprodujo en tres pasadas seguidas (1.453 verdes); queda anotado |
 
 ## Contexto
 
@@ -225,3 +225,13 @@ guardó.
 - **D4. Vista de problemas entre webs** (nueva, R4): para que el indicador de problemas lleve a algo
   filtrado haría falta una pantalla `/problemas?gravedad=…` con su URL propia (2.14). ¿Se abre como tramo
   aparte en una fase posterior, o el indicador se queda enlazando a `/webs` sin filtro?
+
+### Confirmadas el 06/12/2026
+
+Paulo confirma las cuatro decisiones:
+
+- **D1.** Tres bloques: Gravedad de los problemas, Informes (próximo envío) y Resumen de módulos.
+- **D2.** Tabla de las 5 webs más recientes por último cambio, servida en la misma llamada.
+- **D3.** «Añadir web» como acción primaria de la portada.
+- **D4.** La vista de problemas entre webs (`/problemas?gravedad=…`) **no** entra en esta fase: se abre como
+  fase aparte más adelante. El indicador de problemas enlaza a `/webs` sin filtro mientras tanto.
