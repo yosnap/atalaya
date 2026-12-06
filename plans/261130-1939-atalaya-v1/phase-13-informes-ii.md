@@ -6,11 +6,11 @@
 |---|---|
 | Versión | **0.15.0** |
 | Rama | `feat/0.15.0-informes-ii` (sale de `develop` al empezar) |
-| Estado | 🟡 **Plan escrito** (06/12/2026); pendiente de red team |
+| Estado | 🟡 **Plan red-teameado y corregido** (06/12/2026: 3 Altos, 7 Medios; R1–R10 aplicadas); decisiones tomadas por recomendación (ver «Decisiones») y se pueden cambiar antes de integrar |
 | Inicio | — |
 | Fin | — |
 | Commits | — |
-| Informes | — |
+| Informes | [Red team del plan](../reports/261207-2200-red-team-plan-fase-13.md) |
 | Revisión de código | — |
 | Pendiente | Red team; decisiones D1–D3; tramos 1–5 |
 
@@ -35,16 +35,18 @@ Piezas que se reutilizan (verificado en el código el 06/12/2026):
 
 ### A. Secciones elegibles y ordenables
 
-- **El orden guardado manda**: `composeReport` recorre las secciones **en el orden de `input.secciones`** (sin perder las que se omitan por módulo apagado). Cambio de una línea con muchas consecuencias: la vista pública, el PDF y la vista previa usan el mismo camino.
-- **Formulario**: la lista de secciones pasa a ser una lista ordenada con: casilla para incluir, nombre, y botones **Subir** y **Bajar** (iconos `ArrowUp`/`ArrowDown` con `aria-label`), con teclado completo y `aria-live` que anuncie el cambio de posición («Analíticas, posición 2 de 4»). El orden de `v.sections` es el del informe; al marcar una sección nueva se añade al final.
+- **El orden guardado manda**: `composeReport` recorre las secciones **en el orden de `input.secciones`** (sin perder las que se omitan por módulo apagado). Ojo (R1): algunos informes ya guardados tienen arrays en un orden que no es el canónico porque el formulario añadía al final; a partir de ahora se respeta **su** orden, que es lo que se eligió. Se anota en el CHANGELOG.
+- **El PDF guardado se invalida al editar** (R3): hoy `report_pdf` vive una hora y `updateReport` no lo toca, así que tras reordenar se seguiría bajando el orden anterior. Al guardar cambios se borra el PDF guardado de ese informe.
+- **El resumen por IA no se tira al reordenar** (R2): la huella del resumen se calcula sobre las secciones **en orden canónico** (`buildSummaryInput`), no en el orden elegido, de modo que reordenar no invalida un resumen ya pagado ni dispara otro.
+- **Formulario**: **una sola lista con las seis secciones siempre**, en el orden del informe: las incluidas primero (en su orden) y las no incluidas después (en el orden del catálogo), cada fila con casilla, nombre y botones **Subir**/**Bajar** (`ArrowUp`/`ArrowDown`, `aria-label` con la sección), deshabilitados para las filas no incluidas y en los extremos. Al marcar una sección se añade al final de las incluidas; al desmarcarla sale del array. Teclado completo (Tab y Enter/Espacio) y `aria-live="polite"` que anuncia «Analíticas, posición 2 de 4» tras moverse. Esto evita la ambigüedad de «dónde viven las no incluidas» (R4).
 - **Validación**: se mantiene el mínimo de una sección (mensaje junto al campo, sin diálogo nativo) y el máximo de seis sin duplicados.
 - **Vista pública y PDF**: la tabla de contenidos del informe (si la hay) y las secciones siguen el orden guardado.
 
 ### B. Vista previa (URL propia)
 
-- **Pestaña nueva `?pestana=vista-previa`** en la pantalla del informe (mismo patrón que Ajustes/Enlace/Envíos, 2.14), con `head` propio.
-- Renderiza **el mismo componente** que el informe público (`vista-informe`) con una banda superior «Vista previa: así lo verá el cliente» y sin acciones del cliente (no hay enlace que abrir ni PDF de cliente desde aquí; el PDF sigue en su botón).
-- **Server function nueva `vistaPreviaInforme`** (GET, `lectura()` con el módulo del informe… ver D1): compone con `composeReport` **sin escribir nada**, **sin gastar IA** (usa el resumen ya guardado si existe y, si no, sale sin él, igual que hoy la vista pública antes de generarse) y **sin exigir** enlace activo ni informe activo.
+- **Pestaña nueva `?pestana=vista-previa`**: se añade al enum `PESTANAS_INFORME` **de forma explícita** y el render pasa a un `switch` con caso por defecto, para que un valor raro caiga en Ajustes y no en Envíos (R5). Cada pestaña estrena su `head` (título de la vista).
+- Renderiza el **mismo componente** que el informe público (`vista-informe`) con una banda superior «Vista previa: así lo verá el cliente». El componente gana un prop `modo: "publico" | "previa"` (R6): en `previa` no pinta el botón de PDF ni el «Salir» del cliente, que hoy son obligatorios.
+- **Server function nueva `vistaPreviaInforme`** (GET, `runUi` + sesión + permiso de lectura del espacio: no hay módulo «informes», así que se exige `requireSesionDePanel` y que la web sea del espacio, como hace la pantalla del informe): compone con `composeReport` **sin escribir nada**, **sin gastar IA** (usa el resumen ya guardado si existe; si no, sale sin él) y **sin exigir** enlace activo ni informe activo.
 - No altera enlaces, envíos ni estado: es solo lectura.
 
 ### C. Informe interno con el plan de acciones
@@ -53,10 +55,10 @@ Piezas que se reutilizan (verificado en el código el 06/12/2026):
 - Contenido, en este orden:
   1. Cabecera: web, periodo del informe y fecha de generación.
   2. **Resumen de KPIs** del periodo (las mismas cifras del informe de cliente, sin marca blanca: es interno).
-  3. **Plan de acciones**: a partir de los problemas **abiertos** de la web, reutilizando `construirPlanAccion` en sus **dos documentos** (técnico y contenido), con recuento por comprobación y URLs en code span truncadas. Sin `detail` crudo.
+  3. **Plan de acciones**: a partir de los problemas **abiertos** de la web, con los **dos documentos** (técnico y contenido), recuento por comprobación y URLs en code span truncadas. Para no duplicar el montaje (R7) se extrae un módulo compartido `planDeAccion(data, siteId, { tope })` que devuelve los grupos por tipo; lo usan `generarPlanAccion` y el informe interno. Los abiertos se leen con `abiertosParaPlan`, que no trae `detail` (R8), y el nombre de la web va saneado en code span y el documento se pinta en `<pre>` (R9).
   4. Si la web tiene el módulo SEO apagado: el bloque del plan se sustituye por una frase que lo dice, sin inventar nada.
 - **Descargar** el informe interno en Markdown (`.md`) y **copiar**; el PDF interno queda fuera (D3).
-- **Seguridad**: la ruta pública `servirInforme`/`descargarInforme` no cambia; el informe interno vive en una server function autenticada (`runUi` + `lectura`) y hay una **prueba explícita** de que el token público no puede obtenerlo (ni por acción ni por parámetro).
+- **Seguridad**: la ruta pública `servirInforme`/`descargarInforme` no cambia y su lista de acciones es cerrada: el informe interno vive en una server function autenticada aparte. La prueba (R10) es doble: el manejador público no conoce ninguna acción de informe interno (404 con el token público) y el contenido interno no aparece en ningún informe de cliente compuesto.
 
 ## Fuera de alcance
 
@@ -77,14 +79,14 @@ Piezas que se reutilizan (verificado en el código el 06/12/2026):
 
 ## Criterios de aceptación
 
-1. Al guardar un informe con las secciones en un orden concreto, la **vista pública, la vista previa y el PDF** muestran las secciones en ese orden. Cambiar el orden cambia la salida sin tocar el contenido.
+1. Al guardar un informe con las secciones en un orden concreto, la **vista pública, la vista previa y el PDF** muestran las secciones en ese orden. Cambiar el orden cambia la salida sin tocar el contenido, y el PDF guardado del informe se invalida al guardar (no se sirve el anterior).
 2. Una sección de un módulo apagado se omite sin romper el orden de las demás (prueba unitaria con el módulo apagado y el orden guardado).
 3. El formulario permite ordenar con teclado (Tab a los botones, Enter/Espacio para mover) y anuncia la nueva posición; no se puede guardar sin ninguna sección y el error se muestra junto al campo.
 4. La vista previa se abre con su URL (`?pestana=vista-previa`), se puede compartir y recargar, muestra exactamente la presentación del cliente y **no** crea enlaces, envíos ni resúmenes de IA (prueba: sin escrituras y sin llamadas a IA).
 5. El informe interno se abre con su URL (`?pestana=interno`), muestra los KPIs del periodo y el plan en técnico y contenido, se puede copiar y descargar, y **el enlace público no da acceso a él** (prueba con el token público).
 6. axe sin errores en claro y oscuro; teclado completo; sin emoticonos ni diálogos nativos; objetivos de 44 px.
 7. Regresión completa verde (unitarias + e2e) y typecheck y lint limpios.
-8. Cero gasto: ni DataForSEO ni IA en toda la fase.
+8. Cero gasto: ni DataForSEO ni IA en toda la fase. Reordenar secciones **no** invalida el resumen por IA ya guardado (prueba de que la huella no cambia).
 
 ## Coste
 
@@ -94,7 +96,9 @@ Ninguno.
 
 | Riesgo | Mitigación |
 |---|---|
-| Cambiar el orden rompe el PDF o la vista pública ya enviados | El orden sale del informe guardado; los informes existentes conservan su array y, con él, su orden actual (que hoy coincide con el canónico) |
+| Cambiar el orden altera informes ya enviados | Es lo correcto: se pasa a respetar el orden que se eligió. Los informes con orden no canónico cambian de salida una vez, y se anota en el CHANGELOG (R1) |
+| PDF guardado con el orden anterior | Se invalida al guardar el informe (R3) |
+| Reordenar invalida el resumen por IA pagado | La huella del resumen va en orden canónico (R2) |
 | La vista previa dispara IA sin querer | Se prohíbe en el plan: sin `resumen()` en la composición de la vista previa y prueba que lo fija |
 | El informe interno se filtra por el enlace público | Vive en una server function autenticada distinta; prueba explícita con el token público |
 | Ordenar con teclado es incómodo | Botones con `aria-label` y `aria-live`; y cada fila anuncia su posición |
@@ -102,6 +106,12 @@ Ninguno.
 
 ## Decisiones
 
-- **D1. Vista previa y módulos apagados**: ¿la vista previa respeta el interruptor del módulo (una sección de un módulo apagado no aparece) o se salta el interruptor para «ver cómo quedaría»? Recomendación: **respetarlo**, para que la vista previa sea exactamente lo que verá el cliente.
-- **D2. Alcance del informe interno**: ¿basta con KPIs + plan de acciones en pantalla, copiar y descargar en Markdown, o Paulo quiere también el PDF interno en esta fase? Recomendación: **sin PDF** en esta fase (el PDF del cliente ya existe y el interno se usa en pantalla o pegado en un agente).
-- **D3. Orden por defecto de un informe nuevo**: ¿el del catálogo (Analíticas, SEO, Campañas, Estado técnico, Objetivos, Anotaciones) o el que elija Paulo al crearlo? Recomendación: mantener el del catálogo al crear y dejar que lo cambie con Subir/Bajar.
+Tomadas por recomendación al no haber objeción de Paulo; se pueden cambiar antes de integrar.
+
+- **D1 (nula, R11)**: el interruptor de módulo ya se respeta porque cada sección se omite sola; no hay nada que decidir. La vista previa enseña exactamente lo que verá el cliente.
+- **D2. Sin PDF del informe interno** en esta fase: pantalla, copiar y descargar en Markdown. El PDF del cliente no cambia.
+- **D3. Orden por defecto** de un informe nuevo: el del catálogo, y se cambia con Subir/Bajar.
+- **D4. Informes ya guardados** con orden no canónico: pasan a mostrarse en el orden que tienen guardado (lo que se eligió al crearlos), no se migran datos y se anota en el CHANGELOG.
+- **D5. El PDF guardado se invalida** al guardar cambios del informe.
+- **D6. KPIs del informe interno**: los mismos del informe de cliente y **el mismo rango de periodo** ya calculado (no «los últimos 30 días» móviles), para que cliente e interno hablen del mismo tramo.
+- **D7. La pestaña Interno solo la ve quien gestiona** el espacio (`puedeGestionar`); el cliente nunca la alcanza porque vive en el panel y no en el enlace público.
