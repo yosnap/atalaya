@@ -4,13 +4,15 @@ import { LogoAtalaya } from "@/components/logo-atalaya";
 
 /** Relación de contraste WCAG 2.x entre dos colores hex de 6 dígitos. */
 function contraste(primer: string, segundo: string): number {
-  const luminancia = (hex: string): number => {
-    const canales = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-    const lineal = canales.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * lineal[0] + 0.7152 * lineal[1] + 0.0722 * lineal[2];
+  const canal = (hex: string, posicion: number): number => {
+    const c = parseInt(hex.slice(posicion, posicion + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
-  const [a, b] = [luminancia(primer), luminancia(segundo)].sort((x, y) => y - x);
-  return (a + 0.05) / (b + 0.05);
+  const luminancia = (hex: string): number => 0.2126 * canal(hex, 1) + 0.7152 * canal(hex, 3) + 0.0722 * canal(hex, 5);
+  const altos = [luminancia(primer), luminancia(segundo)].sort((x, y) => y - x);
+  const alto = altos[0] ?? 1;
+  const bajo = altos[1] ?? 0;
+  return (alto + 0.05) / (bajo + 0.05);
 }
 
 describe("LogoAtalaya", () => {
