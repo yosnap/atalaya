@@ -68,6 +68,10 @@ export function descripcionErrorAuditoria(codigo: string): { etiqueta: string; e
 
 export const SEO_ISSUE_SEVERITIES = ["critica", "alta", "media", "baja"] as const;
 export type SeoIssueSeverity = (typeof SEO_ISSUE_SEVERITIES)[number];
+/** Quién arregla un problema: contiene el código o el contenido. La clasificación vive en el catálogo. */
+export const SEO_ISSUE_TIPOS = ["contenido", "tecnico"] as const;
+export type SeoIssueTipo = (typeof SEO_ISSUE_TIPOS)[number];
+
 export const SEO_ISSUE_STATUSES = ["abierto", "resuelto", "ignorado"] as const;
 export type SeoIssueStatus = (typeof SEO_ISSUE_STATUSES)[number];
 

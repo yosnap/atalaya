@@ -59,7 +59,7 @@ function Panel() {
             >
               <Menu className="size-5" aria-hidden="true" />
             </SheetTrigger>
-            <SheetContent aria-label="Menú principal">
+            <SheetContent aria-label="Menú principal" className="w-72 max-w-[85vw] bg-barra text-barra-texto">
               <SheetTitle className="sr-only">Menú principal</SheetTitle>
               {barra(() => setMenuAbierto(false))}
             </SheetContent>

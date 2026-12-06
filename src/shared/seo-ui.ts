@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SEO_AUDIT_MODES, seoBudgetSchema, SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES } from "./seo";
+import { SEO_AUDIT_MODES, seoBudgetSchema, SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES, SEO_ISSUE_TIPOS } from "./seo";
 import type { SeccionUi } from "./alertas-ui";
 
 /** Estado de vista de las pantallas SEO: va en la URL con textos en español. */
@@ -7,14 +7,18 @@ export const TODOS = "todos" as const;
 export const busquedaProblemasSchema = z.object({
   estado: z.enum([...SEO_ISSUE_STATUSES, TODOS]).optional().catch(undefined),
   gravedad: z.enum([...SEO_ISSUE_SEVERITIES, TODOS]).optional().catch(undefined),
+  tipo: z.enum([...SEO_ISSUE_TIPOS, TODOS]).optional().catch(undefined),
 });
 export type BusquedaProblemas = z.infer<typeof busquedaProblemasSchema>;
 export type FiltroEstado = NonNullable<BusquedaProblemas["estado"]>;
 export type FiltroGravedad = NonNullable<BusquedaProblemas["gravedad"]>;
+export type FiltroTipo = NonNullable<BusquedaProblemas["tipo"]>;
 
 const estadoSchema = z.enum([...SEO_ISSUE_STATUSES, TODOS]);
 const gravedadSchema = z.enum([...SEO_ISSUE_SEVERITIES, TODOS]);
+const tipoSchema = z.enum([...SEO_ISSUE_TIPOS, TODOS]);
 /** Guardas de tipo para los valores de los selectores de filtro: sin conversiones forzadas. */
+export const esFiltroTipo = (valor: unknown): valor is FiltroTipo => tipoSchema.safeParse(valor).success;
 export const esFiltroEstado = (valor: unknown): valor is FiltroEstado => estadoSchema.safeParse(valor).success;
 export const esFiltroGravedad = (valor: unknown): valor is FiltroGravedad => gravedadSchema.safeParse(valor).success;
 
@@ -77,6 +81,23 @@ export const entradaAccionGrupo = z.object({
   siteId: z.uuid(),
   accion: z.enum(["resolver", "ignorar"]),
   checkCode: z.string().min(1).max(100),
+});
+/** Selección global: los abiertos que cumplen los filtros de la vista, con tope de 200. */
+export const entradaIdsProblemas = z.object({
+  siteId: z.uuid(),
+  gravedad: z.enum([...SEO_ISSUE_SEVERITIES, TODOS]).default(TODOS),
+  tipo: z.enum([...SEO_ISSUE_TIPOS, TODOS]).default(TODOS),
+});
+/** Acción masiva sobre los problemas seleccionados: mismos identificadores válidos y tope que el contexto. */
+export const entradaAccionSeleccion = z.object({
+  siteId: z.uuid(),
+  accion: z.enum(["resolver", "ignorar"]),
+  ids: z.array(z.string().regex(/^iss_[a-z2-7]{20}$/, "Identificador de problema no válido")).min(1).max(200),
+});
+/** Contexto copiable: de 1 a 200 problemas de la misma web (el detalle usa uno; la selección, varios). */
+export const entradaContextoSeleccion = z.object({
+  siteId: z.uuid(),
+  ids: z.array(z.string().regex(/^iss_[a-z2-7]{20}$/, "Identificador de problema no válido")).min(1).max(200),
 });
 /** El plan de acción se genera para una web entera (todos sus problemas abiertos), sin filtros de vista. */
 export const entradaPlanAccion = z.object({ siteId: z.uuid() });

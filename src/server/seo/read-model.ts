@@ -3,6 +3,7 @@ import { SEO_ISSUE_SEVERITIES, type SeoIssueSeverity } from "../../shared/seo";
 import { addDays, dayInZone } from "../../shared/sync-schema";
 import type { WorkspaceData } from "../db";
 import type { SeoAuditSummary, SeoKeywordSummary } from "../db/repositories/seo";
+import { checkDefinition } from "./checks";
 import type { SeoIssueSummary } from "../db/repositories/seo-issues";
 import type { SeoRankRow } from "../db/repositories/seo-ranks";
 import { CRUX_SOURCE } from "../sources/crux/reader";
@@ -81,6 +82,8 @@ export const serializeIssue = (i: SeoIssueSummary) => ({
   siteId: i.siteId,
   checkCode: i.checkCode,
   severity: i.severity,
+  // Quién lo arregla (contenido o técnico), derivado del catálogo: cambio aditivo para REST y MCP.
+  tipo: checkDefinition(i.checkCode)?.tipo ?? "tecnico",
   status: i.status,
   firstSeenAt: i.firstSeenAt.toISOString(),
   lastSeenAt: i.lastSeenAt.toISOString(),

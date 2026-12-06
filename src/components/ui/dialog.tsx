@@ -28,10 +28,11 @@ function atraparTabulador(evento: KeyboardEvent<HTMLDivElement>): void {
 export function DialogContent({ className, children, ...resto }: ComponentProps<typeof BaseDialog.Popup>) {
   return (
     <BaseDialog.Portal>
-      <BaseDialog.Backdrop className="fixed inset-0 bg-black/60 transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+      <BaseDialog.Backdrop className="fixed inset-0 z-40 bg-black/60 transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
       <BaseDialog.Popup
         className={cn(
-          "fixed top-1/2 left-1/2 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-md border border-linea-fuerte bg-panel p-6 text-texto",
+          // z-50: por encima de cualquier barra fija de la página (la selección de problemas es sticky).
+          "fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-md border border-linea-fuerte bg-panel p-6 text-texto",
           className as string,
         )}
         onKeyDown={atraparTabulador}

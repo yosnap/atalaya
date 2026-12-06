@@ -271,6 +271,18 @@ El listado de webs es una tabla densa dentro de un panel de borde 1 px, radio de
 
 Cuatro indicadores arriba (cifra grande, rótulo en versalitas y una línea de detalle), una rejilla 8/4 con «Qué ha cambiado» y el estado de las fuentes, tres bloques de distinto peso y la tabla de webs con sus columnas compactas. El indicador de «Sin ver» usa relleno `--ambar-fondo` y texto `--ambar-texto`, nunca el ámbar como texto en claro; el medidor de gravedad pinta tramos con los tokens de gravedad y **siempre** lleva los recuentos en texto al lado. Ningún bloque enlazado se queda sin cursor `pointer` y foco visible en el propio bloque.
 
+### Tipo de problema (contenido o técnico)
+
+Cada comprobación del catálogo sabe quién la arregla: **contenido** (lo cambia quien escribe) o **técnico** (lo cambia el código o el servidor). El grupo y su ficha llevan una insignia de texto con borde `--linea-fuerte` y texto tenue; nunca se distingue solo por color ni se usan tokens de gravedad para esto. El filtro por tipo va en la URL (`?tipo=contenido`), como el resto de filtros de la vista.
+
+### Panel lateral de detalle
+
+`Sheet` anclado a la derecha (el menú móvil usa la izquierda: el anclaje se elige en el componente base, no en cada uso). Fondo de panel y borde `--linea-fuerte`, sin sombra. Cabecera con el título del problema y un botón de cierre de 44 px; debajo las insignias de gravedad, tipo y estado, la página en mono, la fecha de última detección en la zona del usuario, el consejo y el detalle de la auditoría plegado. Atrapa el foco, se cierra con Escape y devuelve el foco al botón que lo abrió.
+
+### Selección y planes de acción
+
+La barra de selección es `sticky` bajo la cabecera, con fondo de panel y borde de 1 px; el recuento va en texto y se anuncia (`role="status"`). Las casillas miden 20 px dentro de un área de 44 px. El diálogo del plan lleva dos pestañas (Técnico y Contenido) con `role="tab"`, sin cambiar la URL, y el documento se muestra en mono con scroll propio. Todo diálogo y panel flotante va por encima de cualquier barra fija (`z-40` la cortina, `z-50` el contenido).
+
 ### Gráficas
 Gráficas de líneas con Recharts sobre tokens de serie (`--serie-*`, sección Colors). Cada fuente conserva su color en todas las gráficas y la tabla alternativa accesible acompaña a la gráfica, con la serie nombrada en texto.
 
