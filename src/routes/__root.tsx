@@ -12,7 +12,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "color-scheme", content: "light dark" },
       { title: "Atalaya" },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32x32.png" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
+    ],
   }),
   component: RootComponent,
 });
@@ -29,6 +34,10 @@ function RootDocument({ children }: { children: ReactNode }) {
   return (
     <html lang="es">
       <head>
+        {/* El color de la barra del navegador sigue a la barra lateral (D1, fase 11). Van fuera de
+            la configuración de metas del router porque esta deduplica por `name` y dejaría solo una. */}
+        <meta name="theme-color" content="#0f1f3a" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#0a1428" media="(prefers-color-scheme: dark)" />
         <HeadContent />
       </head>
       <body>
