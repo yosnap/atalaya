@@ -88,6 +88,9 @@ export const PERMISOS_WEB: MapaDePermisos = {
   report_ai_summary: ["SELECT"],
   // PDF temporal: la web pide (INSERT) y sirve (SELECT); el trabajador lo genera y purga los caducados.
   report_pdf: ["SELECT", "INSERT", "UPDATE"],
+  // Colaboradores: la web invita y revoca. Sin DELETE: revocar es un estado y la invitación usada se marca.
+  site_collaborator: ["SELECT", "INSERT", "UPDATE"],
+  collaborator_invitation: ["SELECT", "INSERT", "UPDATE"],
 };
 
 export const PERMISOS_TRABAJADOR: MapaDePermisos = {
