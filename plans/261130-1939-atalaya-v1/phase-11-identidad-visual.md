@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.12.0** |
 | Rama | `feat/0.12.0-identidad-visual` (se crea desde `develop` al empezar) |
-| Estado | 🟡 Plan escrito y red-teameado (06/12/2026: Alto 1, Medio 4, Bajo 4; correcciones R1–R8 aplicadas); pendiente de la aceptación de Paulo |
+| Estado | 🟡 **Tramo 0 en curso**: propuestas de logo creadas y a la espera de la elección de Paulo (D1) y la respuesta a R9 |
 | Inicio | 06/12/2026 |
 | Fin | — |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261206-1504-red-team-plan-fase-11.md) (06/12/2026: Alto 1, Medio 4, Bajo 4; correcciones R1–R8 aplicadas; R9 se pregunta con D1) |
 | Revisión de código | — |
-| Pendiente | Aceptación de Paulo; D1 (dirección del logo) y R9 (color propio del logo) en el tramo 0 |
+| Pendiente | D1 (dirección del logo) y R9 (color propio) de Paulo; tramos 1–3. Propuestas en `.impeccable/propuesta-logo-0.12.0.html` |
 | Push | **El cierre NO incluye push** (decisión del 06/12/2026): merge local a `develop` y `main` + tag; `git push` solo a petición expresa de Paulo |
 
 ## Contexto

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atalaya · Propuestas de logo — Fase 11, tramo 0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pag-fondo: #f2f2ee;
+    --pag-panel: #fbfbf9;
+    --pag-texto: #14181d;
+    --pag-tenue: #55606b;
+    --pag-linea: #d5d7d2;
+    /* Tokens reales de la aplicación (src/styles/app.css), por tema. */
+    --claro-barra: #0f1f3a; --claro-barra-texto: #c9d3e6; --claro-barra-hover: #1a2d4f;
+    --claro-fondo: #f7f7f4; --claro-panel: #ffffff; --claro-texto: #0f1f3a; --claro-tenue: #4b5a73;
+    --claro-linea: #dcdfe4; --claro-hover: #eef0f4; --claro-activo: #6d3fc0;
+    --osc-barra: #0a1428; --osc-barra-texto: #c9d3e6; --osc-barra-hover: #14223e;
+    --osc-fondo: #10161f; --osc-panel: #161e2a; --osc-texto: #e6eaf2; --osc-tenue: #9aa8bf;
+    --osc-linea: #2a3445; --osc-hover: #1f2938; --osc-activo: #6d3fc0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--pag-fondo); color: var(--pag-texto);
+    font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 15px; line-height: 1.55;
+  }
+  .pagina { max-width: 1060px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; font-weight: 600; margin: 0 0 2px; letter-spacing: -0.01em; }
+  h3 { font-size: 13px; font-weight: 600; margin: 22px 0 8px; color: var(--pag-tenue); text-transform: uppercase; letter-spacing: 0.06em; }
+  .meta { color: var(--pag-tenue); font-size: 13px; margin-bottom: 20px; }
+  .meta code { font-family: "IBM Plex Mono", monospace; font-size: 12px; }
+  .aviso {
+    border: 1px solid var(--pag-linea); background: var(--pag-panel); border-radius: 8px;
+    padding: 14px 16px; margin: 18px 0 8px; font-size: 14px;
+  }
+  .aviso p { margin: 4px 0; }
+  .seccion {
+    border: 1px solid var(--pag-linea); background: var(--pag-panel); border-radius: 10px;
+    padding: 24px; margin: 26px 0;
+  }
+  .eslogan { color: var(--pag-tenue); font-size: 14px; margin: 0 0 14px; }
+  .concepto { margin: 0 0 6px; }
+  .fortalezas, .riesgos { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
+  .fortalezas li::marker { color: #1d7a54; }
+  .riesgos li::marker { color: #b3261e; }
+  .dos-columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .dos-columnas { grid-template-columns: 1fr; } }
+
+  /* Presentación grande */
+  .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .hero-celda { border-radius: 8px; padding: 30px 24px; display: flex; align-items: center; justify-content: center; min-height: 120px; }
+  .hero-celda.claro-fondo { background: var(--claro-panel); border: 1px solid var(--claro-linea); }
+  .hero-celda.barra { background: var(--claro-barra); }
+
+  /* Lockup */
+  .lockup { display: inline-flex; align-items: center; gap: 10px; }
+  .lockup .marca { display: block; }
+  .wordmark { font-weight: 600; letter-spacing: -0.015em; line-height: 1; white-space: nowrap; }
+
+  /* Mocks de contexto */
+  .mock-par { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .mock-par { grid-template-columns: 1fr; } }
+  .mock-etiqueta { font-size: 12px; color: var(--pag-tenue); margin: 0 0 6px; font-weight: 500; }
+  .marco { border: 1px solid var(--pag-linea); border-radius: 8px; overflow: hidden; }
+
+  /* Barra lateral (224 px, como en la app) */
+  .sb { width: 100%; max-width: 224px; padding: 20px 12px; display: flex; flex-direction: column; min-height: 300px; }
+  .sb.claro { background: var(--claro-barra); }
+  .sb.oscuro { background: var(--osc-barra); }
+  .sb-marca { margin: 0 12px 20px; color: #ffffff; }
+  .sb-nav { display: flex; flex-direction: column; gap: 2px; }
+  .sb-item {
+    display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 6px;
+    font-size: 14px; color: var(--claro-barra-texto);
+  }
+  .sb.oscuro .sb-item { color: var(--osc-barra-texto); }
+  .sb-item.activo { background: var(--claro-activo); color: #ffffff; font-weight: 500; }
+  .sb-pie {
+    margin-top: auto; padding: 12px 12px 0; border-top: 1px solid;
+    display: flex; align-items: center; gap: 8px; font-size: 13px;
+  }
+  .sb.claro .sb-pie { border-color: var(--claro-barra-hover); color: var(--claro-barra-texto); }
+  .sb.oscuro .sb-pie { border-color: var(--osc-barra-hover); color: var(--osc-barra-texto); }
+  .sb-pie span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sb-pie svg { flex: none; }
+
+  /* Cabecera móvil (60 px) */
+  .hm { height: 60px; display: flex; align-items: center; gap: 10px; padding: 0 16px; }
+  .hm.claro { background: var(--claro-panel); border-bottom: 1px solid var(--claro-linea); color: var(--claro-texto); }
+  .hm.oscuro { background: var(--osc-panel); border-bottom: 1px solid var(--osc-linea); color: var(--osc-texto); }
+
+  /* Pantalla de acceso */
+  .acceso { padding: 30px 16px; display: flex; justify-content: center; }
+  .acceso.claro { background: var(--claro-fondo); }
+  .acceso.oscuro { background: var(--osc-fondo); }
+  .acceso-tarjeta { width: 300px; border-radius: 8px; padding: 24px; }
+  .acceso.claro .acceso-tarjeta { background: var(--claro-panel); border: 1px solid var(--claro-linea); }
+  .acceso.oscuro .acceso-tarjeta { background: var(--osc-panel); border: 1px solid var(--osc-linea); }
+  .acceso-marca { margin-bottom: 10px; }
+  .acceso.claro .acceso-marca { color: var(--claro-texto); }
+  .acceso.oscuro .acceso-marca { color: var(--osc-texto); }
+  .acceso-titulo { font-size: 20px; font-weight: 600; margin: 0 0 18px; }
+  .acceso.claro .acceso-titulo { color: var(--claro-texto); }
+  .acceso.oscuro .acceso-titulo { color: var(--osc-texto); }
+  .acceso-campo { height: 36px; border-radius: 6px; margin-bottom: 10px; }
+  .acceso.claro .acceso-campo { border: 1px solid var(--claro-linea); background: var(--claro-panel); }
+  .acceso.oscuro .acceso-campo { border: 1px solid var(--osc-linea); background: var(--osc-panel); }
+  .acceso-boton {
+    height: 40px; border-radius: 6px; margin-top: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 500;
+  }
+  .acceso.claro .acceso-boton { background: var(--claro-texto); color: var(--claro-panel); }
+  .acceso.oscuro .acceso-boton { background: var(--osc-texto); color: var(--osc-panel); }
+
+  /* Fila de favicons */
+  .fav-fila { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 6px 0; }
+  .fav-grupo { display: flex; align-items: center; gap: 10px; }
+  .fav-grupo .rotulo { font-size: 12px; color: var(--pag-tenue); min-width: 150px; }
+  .fav-caja { display: flex; align-items: center; gap: 8px; }
+  .pestana {
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; font-size: 13px;
+    border-radius: 8px 8px 0 0; border: 1px solid var(--pag-linea); border-bottom: none;
+    background: #ffffff; color: #3c4043;
+  }
+  .pestana .x { color: #80868b; margin-left: 4px; }
+
+  /* Comparativa y cierre */
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--pag-linea); vertical-align: top; }
+  th { font-weight: 600; color: var(--pag-tenue); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .recomendacion {
+    border: 1px solid var(--claro-activo); border-radius: 8px; padding: 16px 18px; margin: 18px 0 0;
+    background: #f6f1fd; font-size: 14px;
+  }
+  .recomendacion strong { color: #4c2b87; }
+  ol.decisiones { padding-left: 20px; }
+  ol.decisiones li { margin: 8px 0; }
+  code { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; }
+  .pie-pagina { color: var(--pag-tenue); font-size: 13px; margin-top: 30px; }
+</style>
+</head>
+<body>
+
+<!-- Sprite SVG: las marcas, una sola vez. currentColor permite teñirlas por contexto. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- A · Torre: dos piernas que convergen (A-frame / torre), travesaño (mirador) y faro encima. -->
+    <symbol id="m-torre" viewBox="0 0 32 32">
+      <path d="M 7 26.5 L 16 9 L 25 26.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 11.1 18.5 L 20.9 18.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="16" cy="3.4" r="2" fill="currentColor"/>
+    </symbol>
+    <!-- B · Cumbre: arco ancho (horizonte/lomo) con un punto por encima (la vigía, la cima). -->
+    <symbol id="m-cumbre" viewBox="0 0 32 32">
+      <path d="M 5 24 A 11 13 0 0 1 27 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="16" cy="5.6" r="2.25" fill="currentColor"/>
+    </symbol>
+    <!-- Favicon en cuadrado azul noche (funciona en cualquier pestaña). -->
+    <symbol id="f-torre" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="7" fill="#0f1f3a"/>
+      <g stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M 10.5 24 L 16 12.5 L 21.5 24"/>
+        <path d="M 12.9 19 L 19.1 19"/>
+      </g>
+      <circle cx="16" cy="8.6" r="1.5" fill="#ffffff"/>
+    </symbol>
+    <symbol id="f-cumbre" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="7" fill="#0f1f3a"/>
+      <path d="M 9 23 A 7 8.5 0 0 1 23 23" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="16" cy="10.2" r="1.7" fill="#ffffff"/>
+    </symbol>
+    <symbol id="f-palabra-a" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="7" fill="#0f1f3a"/>
+      <text x="16" y="23" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="20" font-weight="700" fill="#ffffff">a</text>
+    </symbol>
+    <symbol id="f-palabra-punto" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="7" fill="#0f1f3a"/>
+      <circle cx="16" cy="16" r="3.4" fill="#ffffff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="pagina">
+  <header>
+    <h1>Atalaya — propuestas de logo y favicon</h1>
+    <p class="meta">Fase 11 · Identidad visual · tramo 0 · 06/12/2026 · <code>plans/261130-1939-atalaya-v1/phase-11-identidad-visual.md</code></p>
+    <div class="aviso">
+      <p><strong>Cómo leer esta página.</strong> Tres direcciones de logo, cada una mostrada en los tres sitios donde vive la marca en la aplicación (barra lateral, cabecera móvil y pantalla de acceso), en los dos temas y con favicons a 32, 24 y 16 px. Los colores son los tokens reales de <code>src/styles/app.css</code>.</p>
+      <p><strong>Las propuestas son monocromas a propósito.</strong> El ámbar está reservado («ha cambiado», One Voice Rule) y el violeta es la selección (<code>--activo</code>); el logo no usa ninguno de los dos. Si la dirección elegida merece un color propio, se decide después (R9) midiendo contraste.</p>
+      <p><strong>La tipografía</strong> es IBM Plex Sans 600, la fuente de marca del producto (IBM Plex Mono queda solo para datos). Al cerrar la fase la palabra se vectorizará a trazados para no depender de la fuente instalada; los isotipos ya son SVG geométrico.</p>
+    </div>
+  </header>
+
+  <div id="contenido"></div>
+
+  <section class="seccion">
+    <h2>Comparativa</h2>
+    <table>
+      <thead>
+        <tr><th>Dirección</th><th>Qué comunica</th><th>A 16 px (favicon)</th><th>Riesgo principal</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>A · Torre</strong></td>
+          <td>La vigía de la atalaya: el nombre hecho forma. Torres, mirador, «A» de Atalaya.</td>
+          <td>Bueno: triángulo + travesaño + punto se distinguen con trazo grueso.</td>
+          <td>Que el punto se coma el vértice si se afina el trazo (por eso el hueco está calculado).</td>
+        </tr>
+        <tr>
+          <td><strong>B · Cumbre</strong></td>
+          <td>Estar por encima del horizonte: posiciones, visibilidad, signal sobre la línea.</td>
+          <td>Bueno: arco + punto.</td>
+          <td>Más abstracta; a izquierda puede leerse «amanecer» o «wifi».</td>
+        </tr>
+        <tr>
+          <td><strong>C · Palabra</strong></td>
+          <td>Solo tipografía: sobriedad total, coherencia con la interfaz.</td>
+          <td>Depende del cuadrado con «a» o con el punto; el favicon es más débil.</td>
+          <td>Poco distinguible frente a otras marcas SaaS; el logo «es» la fuente.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="recomendacion">
+      <strong>Recomendación: A · Torre.</strong> Es la única que dice el nombre del producto (atalaya = torre de vigía) con una forma propia, funciona en los tres contextos y aguanta 16 px. La «C» es la más segura y la menos memorable; la «B» es la más frágil de leer. Si se elige A, el favicon recomendado es el cuadrado azul noche con la torre en blanco (funciona en pestañas claras y oscuras).
+    </div>
+  </section>
+
+  <section class="seccion">
+    <h2>Qué hay que decidir</h2>
+    <ol class="decisiones">
+      <li><strong>D1 — Dirección:</strong> A, B o C (y, dentro de cada una, el favicon: trazo suelto o cuadrado azul noche).</li>
+      <li><strong>R9 — Color propio:</strong> ¿la marca elegida lleva un color fuera de la paleta (solo dentro del logo y el favicon, o entrando en ella)? Las propuestas son monocromas; si quieres un color (por ejemplo, el faro en un tono propio), dime cuál y se evalúa con contraste AA y la One Voice Rule.</li>
+      <li><strong>theme-color:</strong> ¿el meta color de la pestaña sigue a la barra lateral (<code>#0f1f3a</code> / <code>#0a1428</code>) o al fondo (<code>#f7f7f4</code> / <code>#10161f</code>)? Con la barra lateral presente, mi recomendación es seguir el de la barra.</li>
+    </ol>
+    <p class="pie-pagina">Responde con algo como «A, cuadrado, sin color propio, theme-color de la barra» y con eso se implementa el tramo 2. Este archivo vive en <code>.impeccable/propuesta-logo-0.12.0.html</code> y queda en la rama de la fase.</p>
+  </section>
+</div>
+
+<script>
+  // Genera las secciones de cada dirección a partir de los símbolos del sprite.
+  const DIRECCIONES = [
+    {
+      id: "m-torre", favicon: "f-torre", letra: "A", nombre: "Torre",
+      eslogan: "«La vigía de la atalaya» — el nombre hecho forma.",
+      concepto: "Dos piernas que convergen hacia arriba forman a la vez una «A» (Atalaya) y la silueta de una torre de vigía; el travesaño es el mirador y el punto de encima, el faro encendido. Es la dirección que más dice: el logo cuenta el nombre del producto.",
+      fortalezas: ["Nombre y forma coinciden: atalaya es una torre de vigía.", "Propia y distinguible; no se parece a un logo de analytics genérico.", "Comparte el lenguaje de trazo redondeado de los iconos de la interfaz.", "Aguanta 16 px: el hueco entre faro y vértice está calculado (2,35 unidades)."],
+      riesgos: ["Si el trazo se afina en el favicon, el punto podría acercarse al vértice; por eso el cuadrado usa un punto más pequeño y separado."],
+      lockup: "marca",
+    },
+    {
+      id: "m-cumbre", favicon: "f-cumbre", letra: "B", nombre: "Cumbre",
+      eslogan: "«Por encima del horizonte» — visibilidad y posiciones.",
+      concepto: "Un arco ancho (el horizonte, el lomo de la colina) con un punto por encima: la vigía, la cima, el sitio que está por encima de la línea. Es la dirección más abstracta de las tres y la que mejor funciona si luego se quiere animar (el punto subiendo).",
+      fortalezas: ["Simple y geométrica; escala muy bien.", "Evoca elevación y ranking, el corazón del producto SEO.", "El punto puede animarse (subir, brillar) sin romper la marca."],
+      riesgos: ["Más fría y menos «propietaria»: sin la torre, no dice el nombre.", "A tamaño pequeño puede leerse «amanecer» o «señal wifi»."],
+      lockup: "marca",
+    },
+    {
+      id: null, favicon: "f-palabra-a", letra: "C", nombre: "Palabra",
+      eslogan: "«Solo la palabra» — sobriedad tipográfica.",
+      concepto: "El logo es la palabra «atalaya» en IBM Plex Sans 600, la fuente de marca del producto, en minúsculas y con un ligero ajuste de tracking. El favicon es un cuadrado azul noche con la «a» (o con el punto, la luz de la vigía). Es la opción más segura y la menos memorable.",
+      fortalezas: ["Cero riesgo: coherencia total con la tipografía de la interfaz.", "Encaja en cualquier contexto sin discutir la forma.", "Implementación trivial y accesible (texto real, seleccionable)."],
+      riesgos: ["El favicon es más débil: una «a» o un punto no cuentan la historia de la marca.", "Poco distinguible: varias marcas SaaS hacen esto."],
+      lockup: "texto",
+    },
+  ];
+
+  const TAM = { sb: { marca: 24, texto: 18 }, header: { marca: 22, texto: 18 }, acceso: { marca: 26, texto: 20 }, hero: { marca: 40, texto: 28 } };
+
+  function lockup(dir, ctx) {
+    const t = TAM[ctx];
+    const color = ctx === "sb" ? "#ffffff" : "currentColor";
+    const marca = dir.lockup === "marca"
+      ? `<svg class="marca" width="${t.marca}" height="${t.marca}" viewBox="0 0 32 32" style="color:${color}" aria-hidden="true"><use href="#${dir.id}"/></svg>`
+      : "";
+    const texto = `<span class="wordmark" style="font-size:${t.texto}px; color:${ctx === "sb" ? "#ffffff" : "inherit"}">atalaya</span>`;
+    return `<span class="lockup">${marca}${texto}</span>`;
+  }
+
+  const hamburguesa = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>`;
+  const salirIcono = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>`;
+
+  function barraLateral(dir, tema) {
+    return `<div class="sb ${tema}">
+      <div class="sb-marca">${lockup(dir, "sb")}</div>
+      <div class="sb-nav">
+        <div class="sb-item activo">Webs</div>
+        <div class="sb-item">Integraciones</div>
+      </div>
+      <div class="sb-pie"><span>Mi agencia</span>${salirIcono}</div>
+    </div>`;
+  }
+
+  function cabeceraMovil(dir, tema) {
+    return `<div class="hm ${tema}">${hamburguesa}${lockup(dir, "header")}</div>`;
+  }
+
+  function acceso(dir, tema) {
+    return `<div class="acceso ${tema}">
+      <div class="acceso-tarjeta">
+        <div class="acceso-marca">${lockup(dir, "acceso")}</div>
+        <div class="acceso-titulo">Acceder</div>
+        <div class="acceso-campo"></div>
+        <div class="acceso-campo"></div>
+        <div class="acceso-boton">Entrar</div>
+      </div>
+    </div>`;
+  }
+
+  function favicons(dir) {
+    const tacho = (symbol, size, color) =>
+      `<svg width="${size}" height="${size}" viewBox="0 0 32 32" style="color:${color}" aria-hidden="true"><use href="#${symbol}"/></svg>`;
+    const suelto = dir.lockup === "marca"
+      ? `<div class="fav-grupo"><span class="rotulo">Trazo suelto (pestaña clara)</span><span class="fav-caja">${[32, 24, 16].map((s) => tacho(dir.id, s, "#0f1f3a")).join("")}</span></div>`
+      : "";
+    const favSymbol = dir.favicon;
+    return `<div class="fav-fila">
+      ${suelto}
+      <div class="fav-grupo"><span class="rotulo">Cuadrado azul (cualquier pestaña)</span><span class="fav-caja">${[32, 24, 16].map((s) => tacho(favSymbol, s, "transparent")).join("")}</span></div>
+      <div class="fav-grupo"><span class="rotulo">En la pestaña</span><span class="pestana">${tacho(favSymbol, 16, "transparent")}Atalaya<span class="x">×</span></span></div>
+    </div>`;
+  }
+
+  function seccion(dir) {
+    const lista = (cls, items) => `<ul class="${cls}">${items.map((i) => `<li>${i}</li>`).join("")}</ul>`;
+    return `<section class="seccion">
+      <h2>${dir.letra} · ${dir.nombre}</h2>
+      <p class="eslogan">${dir.eslogan}</p>
+      <p class="concepto">${dir.concepto}</p>
+      ${lista("fortalezas", dir.fortalezas)}
+      ${lista("riesgos", dir.riesgos)}
+
+      <h3>Presentación</h3>
+      <div class="hero">
+        <div class="hero-celda claro-fondo" style="color:#0f1f3a">${lockup(dir, "hero")}</div>
+        <div class="hero-celda barra" style="color:#ffffff">${lockup(dir, "hero")}</div>
+      </div>
+
+      <h3>Barra lateral (224 px, tema claro y oscuro)</h3>
+      <div class="mock-par">
+        <div><p class="mock-etiqueta">Tema claro · barra #0f1f3a</p><div class="marco">${barraLateral(dir, "claro")}</div></div>
+        <div><p class="mock-etiqueta">Tema oscuro · barra #0a1428</p><div class="marco">${barraLateral(dir, "oscuro")}</div></div>
+      </div>
+
+      <h3>Cabecera móvil (60 px)</h3>
+      <div class="mock-par">
+        <div><p class="mock-etiqueta">Tema claro</p><div class="marco">${cabeceraMovil(dir, "claro")}</div></div>
+        <div><p class="mock-etiqueta">Tema oscuro</p><div class="marco">${cabeceraMovil(dir, "oscuro")}</div></div>
+      </div>
+
+      <h3>Pantalla de acceso</h3>
+      <div class="mock-par">
+        <div><p class="mock-etiqueta">Tema claro</p><div class="marco">${acceso(dir, "claro")}</div></div>
+        <div><p class="mock-etiqueta">Tema oscuro</p><div class="marco">${acceso(dir, "oscuro")}</div></div>
+      </div>
+
+      <h3>Favicon</h3>
+      ${favicons(dir)}
+    </section>`;
+  }
+
+  document.getElementById("contenido").innerHTML = DIRECCIONES.map(seccion).join("");
+</script>
+</body>
+</html>
