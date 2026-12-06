@@ -27,7 +27,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 11 | [Identidad visual: logo, favicon y DESIGN.md al día](phase-11-identidad-visual.md) | 0.12.0 | `feat/0.12.0-identidad-visual` | ✅ Integrada y tag `v0.12.0` (06/12/2026); 2 hallazgos bajos del antislop pendientes; push a origin pendiente | 10 |
 | 12 | [Problemas II: detalle en panel, medidor de gravedades, selección global y plan técnico/contenido](phase-12-problemas-ii.md) | 0.14.0 | `feat/0.13.0-problemas-ii` | ✅ Integrada y tag `v0.14.0` (06/12/2026); push a origin pendiente. Renumerada desde 0.13.0 porque la 0.13.1 se publicó antes | 10 |
 | 12.1 | [Panel de inicio: la portada que dice qué ha cambiado](phase-12-1-panel-de-inicio.md) | 0.13.1 | `feat/0.13.1-panel-de-inicio` | ✅ Integrada y tag `v0.13.1` (06/12/2026); push a origin pendiente | 12 |
-| 13 | [Informes II: bloques elegibles, vista previa e informe interno de acciones](phase-13-informes-ii.md) | 0.15.0 | `feat/0.15.0-informes-ii` | ⚪ Pendiente (plan por escribir) | 8, 12 |
+| 13 | [Informes II: bloques elegibles, vista previa e informe interno de acciones](phase-13-informes-ii.md) | 0.15.0 | `feat/0.15.0-informes-ii` | 🟡 Plan escrito (06/12); pendiente de red team y de D1–D3 | 8, 12 |
 | 14 | [Colaboraciones: invitaciones y roles por web](phase-14-colaboraciones.md) | 0.16.0 | `feat/0.16.0-colaboraciones` | ⚪ Pendiente (plan por escribir; revisa la regla «solo Paulo» de D5) | 0, 2 |
 
 Correcciones como PATCH. La 1.0.0 se decide aparte.
