@@ -4,7 +4,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [0.13.1] - 2026-12-06
 
-Panel de inicio: la aplicación abre en una portada que dice qué ha cambiado, en vez de caer directamente en el listado de webs. Verificada en local: typecheck y lint limpios, 169 ficheros y 1.446 pruebas unitarias, 124 pruebas e2e con axe y build + servidor de producción.
+Panel de inicio: la aplicación abre en una portada que dice qué ha cambiado, en vez de caer directamente en el listado de webs. Verificada en local: typecheck y lint limpios, 171 ficheros y 1.453 pruebas unitarias, 124 pruebas e2e con axe y build + servidor de producción.
 
 ### Añadido
 
@@ -12,7 +12,7 @@ Panel de inicio: la aplicación abre en una portada que dice qué ha cambiado, e
 - **Una sola llamada de servidor** (`getInicio`): la frescura se calcula batcheada, los problemas SEO se agrupan por web en una consulta y las alertas sin ver se cuentan por web, de modo que el número de consultas no crece con el número de webs.
 - **«Marcar todas como vistas»** en la portada, con confirmación y refresco de la portada, el listado y las alertas.
 - **`MODULE_SOURCES`**: mapa total de fuente de lectura a módulo, con prueba; los módulos apagados (también los del espacio) no cuentan en ninguna cifra de la portada.
-- Índices `alert_event_unseen_ws_idx` y `seo_issue_ws_status_idx` (migración `0024`), tras copia previa de la base de desarrollo.
+- Índice `alert_event_unseen_ws_idx` (migración `0024`), parcial sobre las alertas sin ver, tras copia previa de la base de desarrollo y con `EXPLAIN` que confirma que se usa.
 
 ### Cambiado
 

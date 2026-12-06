@@ -11,8 +11,8 @@
 | Fin | 06/12/2026 |
 | Commits | Rama `feat/0.13.1-panel-de-inicio`; merge `--no-ff` en `develop` y de `develop` en `main`; tag anotado `v0.13.1` |
 | Informes | [Referencia visual CRMS](../reports/261206-2000-referencia-diseno-crms.md) · [Red team del plan](../reports/261206-2040-red-team-plan-fase-12-1.md) · propuesta en `.impeccable/propuesta-panel-inicio.html` |
-| Revisión de código | Pendiente del revisor de la rama (ver informe aparte) |
-| Pendiente | Push a origin (lo decide Paulo). Renumerar las migraciones de la fase 7 (0.9.0) a 0025/0026: esta fase ocupa la 0024 |
+| Revisión de código | ✅ 06/12/2026: 4 Críticos, 2 Altos, 5 Medios y 5 Bajos, **todos corregidos** en la misma rama (filtro de módulo por web, índice ascendente verificado con `EXPLAIN`, GTM fuera, `safeParse` de fuentes, permisos, `FreshnessBadge`, pruebas de los dos niveles y de dos espacios) |
+| Pendiente | Push a origin (lo decide Paulo). Renumerar las migraciones de la fase 7 (0.9.0) a 0025/0026: esta fase ocupa la 0024. Observación: dos ejecuciones aisladas de la suite mostraron **una** prueba inestable que no se reprodujo en tres pasadas seguidas (1.453 verdes); queda anotado |
 
 ## Contexto
 
