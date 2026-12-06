@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.13.0** |
 | Rama | `feat/0.13.0-problemas-ii` (creada desde `develop` el 06/12/2026) |
-| Estado | 🟡 **Plan red-teameado y corregido**: red team del 06/12/2026 (2 Altos, 5 Medios, 4 Bajos; correcciones R1–R11 aplicadas al plan); decisiones D1–D5 pendientes de Paulo |
+| Estado | 🟡 **Decisiones cerradas, tramo 1 en curso**: plan red-teameado el 06/12/2026 (2 Altos, 5 Medios, 4 Bajos; correcciones R1–R11 aplicadas) y **D1–D5 confirmadas por Paulo el 06/12/2026** |
 | Inicio | 06/12/2026 |
 | Fin | — |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261206-1930-red-team-plan-fase-12.md) (06/12/2026: Alto 2, Medio 5, Bajo 4; correcciones aplicadas) |
 | Revisión de código | — |
-| Pendiente | Decisiones D1–D5 de Paulo; tramos 1–6 |
+| Pendiente | Tramos 1–6 |
 
 ## Contexto
 
@@ -117,10 +117,19 @@ Ninguno: no hay lecturas de DataForSEO ni llamadas de IA. El plan y el contexto 
 | `Sheet` actual está fijado a la izquierda | El componente base se corrige una sola vez con variante de anclaje (capa 2 punto 8, R3); e2e de teclado en móvil |
 | REST/MCP con el campo nuevo rompen clientes | Cambio aditivo (campo nuevo en la respuesta); descripciones y docs actualizadas |
 
-## Decisiones (pendientes de Paulo)
+## Decisiones
 
 - **D1. Mapa de clasificación contenido/técnico**: la propuesta de arriba (13 contenido, 15 técnico, «otro» técnico con nota). Matices del red team (R9): `is_https` y `seo_friendly_url` hoy no generan filas (se clasifican sin expectativa de uso); `duplicate_content` e `is_orphan_page` mezclan arreglo editorial y técnico en su advice y quedan en contenido asumiendo que el advice puede requerir a los dos equipos. ¿Se confirma el mapa o se mueve alguna comprobación?
 - **D2. Panel lateral de detalle**: el `Sheet` actual está fijado a la izquierda; la propuesta es corregir el componente base una sola vez con una variante de anclaje a la derecha (capa 2 punto 8) y usarla en el detalle. ¿Se confirma el panel a la derecha (o se prefiere a la izquierda, sin tocar el componente)?
 - **D3. Selección global**: casillas por problema y grupo, «seleccionar los N con este filtro» vía `idsProblemasPorFiltro` (solo abiertos, tope 200 con aviso de «fuera»), barra fija con acciones y selección en memoria (no en URL). ¿Se confirma?
 - **D4. Plan dividido y su tope**: un botón que genera los dos documentos, con pestañas técnico/contenido en el diálogo y copiar/descargar independientes. **Semántica del tope (R4)**: hasta 400 abiertos **por tipo**, ordenados por gravedad primero, con aviso de «fuera» en cada cabecera (la alternativa era un tope compartido de 400 que podía vaciar el documento de contenido). ¿Se confirma?
 - **D5. Contexto copiable**: **un solo camino en servidor** (`contextoSeleccion`, 1–200 ids, con chequeo de módulo): el detalle del problema lo usa con un id y la barra de selección con los seleccionados; sin `detail` crudo. ¿Se confirma?
+### Confirmadas el 06/12/2026
+
+Paulo confirma las cinco decisiones con las correcciones del red team ya incorporadas:
+
+- **D1.** Mapa de clasificación contenido/técnico tal como figura arriba (13 contenido, 15 técnico, «otro» técnico), con los matices R9 aceptados.
+- **D2.** Panel de detalle **a la derecha**, corrigiendo el componente base `SheetContent` una sola vez con variante de anclaje.
+- **D3.** Selección global con casillas, `idsProblemasPorFiltro` (solo abiertos, tope 200 con aviso de «fuera») y `cambiarEstadoSeleccion` con `UPDATE` acotado por `workspaceId` + `siteId`; selección en memoria.
+- **D4.** Plan dividido en técnico y contenido, con **tope de 400 abiertos por tipo** ordenados por gravedad y aviso de «fuera» en cada cabecera.
+- **D5.** Un solo camino de contexto en servidor (`contextoSeleccion`, 1–200 ids, con `lectura()`), usado por el detalle y por la barra de selección.
