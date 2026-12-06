@@ -26,7 +26,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 10 | [Panel SEO accionable: problemas, logo, palabras clave y auditorías](phase-10-panel-seo-accionable.md) | 0.10.0 | `feat/0.10.0-panel-seo-accionable` | ✅ Integrada y tag `v0.10.0` (06/12/2026); push a origin pendiente de confirmación | 2, 6 |
 | 11 | [Identidad visual: logo, favicon y DESIGN.md al día](phase-11-identidad-visual.md) | 0.12.0 | `feat/0.12.0-identidad-visual` | ✅ Integrada y tag `v0.12.0` (06/12/2026); 2 hallazgos bajos del antislop pendientes; push a origin pendiente | 10 |
 | 12 | [Problemas II: detalle en panel, medidor de gravedades, selección global y plan técnico/contenido](phase-12-problemas-ii.md) | 0.13.0 | `feat/0.13.0-problemas-ii` | 🟡 Plan escrito (06/12); en red team; decisiones D1–D5 pendientes de Paulo | 10 |
-| 12.1 | [Panel de inicio: la portada que dice qué ha cambiado](phase-12-1-panel-de-inicio.md) | 0.13.1 | `feat/0.13.1-panel-de-inicio` | ⚪ Plan escrito (06/12); pendiente de red team | 12 |
+| 12.1 | [Panel de inicio: la portada que dice qué ha cambiado](phase-12-1-panel-de-inicio.md) | 0.13.1 | `feat/0.13.1-panel-de-inicio` | 🟡 Plan red-teameado (06/12: 4 Críticos, 5 Altos, 6 Medios; R1–R15 aplicadas); decisiones D1–D4 pendientes de Paulo | 12 |
 | 13 | [Informes II: bloques elegibles, vista previa e informe interno de acciones](phase-13-informes-ii.md) | 0.14.0 | `feat/0.14.0-informes-ii` | ⚪ Pendiente (plan por escribir) | 8, 12 |
 | 14 | [Colaboraciones: invitaciones y roles por web](phase-14-colaboraciones.md) | 0.15.0 | `feat/0.15.0-colaboraciones` | ⚪ Pendiente (plan por escribir; revisa la regla «solo Paulo» de D5) | 0, 2 |
 
