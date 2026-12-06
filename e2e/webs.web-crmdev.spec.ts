@@ -102,6 +102,10 @@ test("configurar CRMDev en Integraciones, crear la web desde un proyecto y verla
   await expect(page.getByLabel("Dirección del MCP de CRMDev")).toHaveCount(0);
   await expect(page.getByTestId("vinculo-crmdev")).toContainText("Web Aurora");
 
+  // «Sincronizar con CRMDev» relee el proyecto vinculado (el doble devuelve el mismo dato) y lo confirma con un aviso.
+  await page.getByRole("button", { name: "Sincronizar con CRMDev" }).click();
+  await expect(page.getByText("Datos actualizados desde CRMDev.")).toBeVisible();
+
   // Con el vínculo ya guardado no se ven los desplegables: solo la información y los botones.
   await expect(page.getByLabel("Proyecto de CRMDev (opcional)")).toHaveCount(0);
   // «Cambiar vínculo» vuelve a mostrar los desplegables para elegir otro proyecto.
