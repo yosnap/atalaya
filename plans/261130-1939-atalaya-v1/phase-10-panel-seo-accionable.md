@@ -9,10 +9,10 @@
 | Estado | 🟡 En curso: tramos 1–4 cerrados (vista agrupada + resolver/ignorar + plan de acción + logo en cabecera); siguen los tramos 5–7 |
 | Inicio | 05/12/2026 |
 | Fin | — |
-| Commits | `e66bbf3` (tokens), `dff631a` (recuento), `7ef9512` (vista agrupada), `edf2c2e` (ignorado + transiciones), `09100db` (acciones servidor), `5bd49ac` (acciones UI), `d4470eb` (plan de acción), `73adc98` (logo cabecera) |
+| Commits | `e66bbf3` (tokens), `dff631a` (recuento), `7ef9512` (vista agrupada), `edf2c2e` (ignorado + transiciones), `09100db` (acciones servidor), `5bd49ac` (acciones UI), `d4470eb` (plan de acción), `73adc98` (logo cabecera), `9d0bc00` (palabras clave como etiquetas) |
 | Informes | [Red team del plan](../reports/261205-1330-red-team-plan-fase-10.md) (05/12/2026: Alto 2, Medio 6, Bajo 8; correcciones aplicadas) |
 | Revisión de código | — |
-| Pendiente | Tramo 5: palabras clave como chips; tramo 6: detalle de auditoría; tramo 7: e2e con axe + cierre (CHANGELOG, README, PRD). El e2e de CRMDev ya refleja el logo en cabecera; la verificación e2e completa corre en el tramo 7. REST/MCP queda coherente con «ignorado» por herencia del enum compartido `SEO_ISSUE_STATUSES` (sin cambios de código). Hallazgo: `DESIGN.md` mantiene la paleta anterior al rediseño «nueva paleta» (`95d39c7`) y hay que reconciliarlo con `app.css` |
+| Pendiente | Tramo 5 hecho (palabras clave como etiquetas). Tramo 6: detalle de auditoría; tramo 7: e2e con axe + cierre (CHANGELOG, README, PRD). El e2e de CRMDev ya refleja el logo en cabecera; la verificación e2e completa corre en el tramo 7. REST/MCP queda coherente con «ignorado» por herencia del enum compartido `SEO_ISSUE_STATUSES` (sin cambios de código). Hallazgo: `DESIGN.md` mantiene la paleta anterior al rediseño «nueva paleta» (`95d39c7`) y hay que reconciliarlo con `app.css` |
 
 **Orden de tags en `main`** (decisión del 05/12/2026): la 0.10.0 se integra y se etiqueta antes que la
 0.9.0 (fase 7, aún abierta), así que `main` recibirá los tags en el orden **0.10.0 → 0.9.0 → 0.11.0**.
