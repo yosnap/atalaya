@@ -10,9 +10,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "color-scheme", content: "light dark" },
-      /* El color de la barra del navegador sigue a la barra lateral (D1, fase 11). */
-      { name: "theme-color", content: "#0f1f3a", media: "(prefers-color-scheme: light)" },
-      { name: "theme-color", content: "#0a1428", media: "(prefers-color-scheme: dark)" },
       { title: "Atalaya" },
     ],
     links: [
@@ -37,6 +34,10 @@ function RootDocument({ children }: { children: ReactNode }) {
   return (
     <html lang="es">
       <head>
+        {/* El color de la barra del navegador sigue a la barra lateral (D1, fase 11). Van fuera de
+            la configuración de metas del router porque esta deduplica por `name` y dejaría solo una. */}
+        <meta name="theme-color" content="#0f1f3a" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#0a1428" media="(prefers-color-scheme: dark)" />
         <HeadContent />
       </head>
       <body>
