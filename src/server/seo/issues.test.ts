@@ -237,3 +237,23 @@ describe("detalle de auditoría (repositorio)", () => {
     expect(enA2.items.map((i) => i.checkCode)).toEqual(["no_title", "no_description"]);
   });
 });
+
+describe("los recuentos de abiertos excluyen resueltos e ignorados", () => {
+  // Resumen, informes, REST, MCP y el contexto del asesor cuentan los abiertos con openCounts; aquí se fija
+  // que «ignorado» y «resuelto» no cuentan como abiertos (criterio de aceptación 11 de la fase 10).
+  it("openCounts solo cuenta los problemas abiertos", async () => {
+    const s = await montar();
+    await s.aplicar(await s.auditoria(), [
+      pagina("https://tienda.es/a", { no_title: true }),
+      pagina("https://tienda.es/b", { no_title: true }),
+      pagina("https://tienda.es/c", { no_description: true }),
+    ]);
+    const abiertos = async () => Object.values(await s.data.seoIssues.openCounts(s.site.id)).reduce((a, b) => a + b, 0);
+    expect(await abiertos()).toBe(3);
+    const filas = await s.filas();
+    await ownerDb().update(seoIssue).set({ status: "resuelto" }).where(eq(seoIssue.id, filas[0]!.id));
+    expect(await abiertos()).toBe(2);
+    await ownerDb().update(seoIssue).set({ status: "ignorado" }).where(eq(seoIssue.id, filas[1]!.id));
+    expect(await abiertos()).toBe(1);
+  });
+});
