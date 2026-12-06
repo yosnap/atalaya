@@ -213,3 +213,27 @@ describe("plan de acción (repositorio)", () => {
     expect(plan[0]!.checkCode).toBe("no_title");
   });
 });
+
+describe("detalle de auditoría (repositorio)", () => {
+  it("getAudit devuelve la auditoría de su web y desde otro espacio no existe", async () => {
+    const a = await montar();
+    const idAuditoria = await a.auditoria();
+    const propia = await a.data.seo.getAudit(a.site.id, idAuditoria);
+    expect(propia?.id).toBe(idAuditoria);
+    const b = await montar();
+    const ajena = await b.data.seo.getAudit(a.site.id, idAuditoria);
+    expect(ajena).toBeUndefined();
+  });
+
+  it("list con auditId trae los problemas hallados o redetectados en esa auditoría", async () => {
+    const s = await montar();
+    const a1 = await s.auditoria();
+    const a2 = await s.auditoria();
+    await s.aplicar(a1, [pagina("https://tienda.es/a", { no_title: true })]);
+    await s.aplicar(a2, [pagina("https://tienda.es/a", { no_title: true }), pagina("https://tienda.es/b", { no_description: true })]);
+    const enA1 = await s.data.seoIssues.list(s.site.id, { auditId: a1, limit: 50 });
+    expect(enA1.items.map((i) => i.checkCode)).toEqual(["no_title"]);
+    const enA2 = await s.data.seoIssues.list(s.site.id, { auditId: a2, limit: 50 });
+    expect(enA2.items.map((i) => i.checkCode)).toEqual(["no_title", "no_description"]);
+  });
+});

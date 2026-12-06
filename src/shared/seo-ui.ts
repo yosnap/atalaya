@@ -52,6 +52,8 @@ export function slugsDePalabras(palabras: readonly { id: string; keyword: string
 }
 
 export const entradaWebSeo = z.object({ siteId: z.uuid() });
+/** El detalle de una auditoría concreta: sus datos y los problemas que encontró. */
+export const entradaAuditoriaDetalle = z.object({ siteId: z.uuid(), auditId: z.uuid() });
 /** Los grupos de problemas se filtran solo por gravedad; el estado se aplica al desplegar un grupo. */
 export const entradaProblemas = z.object({
   siteId: z.uuid(),

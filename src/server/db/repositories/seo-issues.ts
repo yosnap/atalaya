@@ -44,7 +44,7 @@ function objetivoAccion(accion: "resolver" | "ignorar" | "deshacer", usuarioId: 
 /** Problemas de SEO de una web, por cursor estable (`url`, `public_id`). Todo filtra por espacio. */
 export function createSeoIssuesRepository(db: Database, workspaceId: string) {
   return {
-    async list(siteId: string, opciones: { status?: SeoIssueStatus; severity?: SeoIssueSeverity; checkCode?: string; limit: number; cursor?: string }): Promise<Page<SeoIssueSummary>> {
+    async list(siteId: string, opciones: { status?: SeoIssueStatus; severity?: SeoIssueSeverity; checkCode?: string; auditId?: string; limit: number; cursor?: string }): Promise<Page<SeoIssueSummary>> {
       const previo = opciones.cursor === undefined ? undefined : decodeCursor(opciones.cursor, cursorSchema);
       if (opciones.cursor !== undefined && !previo) throw new InvalidCursorError();
       const filas = await db
@@ -57,6 +57,7 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
             opciones.status ? eq(seoIssue.status, opciones.status) : undefined,
             opciones.severity ? eq(seoIssue.severity, opciones.severity) : undefined,
             opciones.checkCode ? eq(seoIssue.checkCode, opciones.checkCode) : undefined,
+            opciones.auditId ? or(eq(seoIssue.firstSeenAuditId, opciones.auditId), eq(seoIssue.lastSeenAuditId, opciones.auditId)) : undefined,
             previo ? or(gt(seoIssue.url, previo[0]), and(eq(seoIssue.url, previo[0]), gt(seoIssue.publicId, previo[1]))) : undefined,
           ),
         )

@@ -28,7 +28,7 @@ const ESTILO_GRAVEDAD: Record<string, { clase: string; Icono: LucideIcon }> = {
   baja: { clase: "border-gravedad-baja bg-gravedad-baja-fondo text-gravedad-baja", Icono: Info },
 };
 
-function InsigniaGravedad({ severity }: { severity: string }) {
+export function InsigniaGravedad({ severity }: { severity: string }) {
   const estilo = ESTILO_GRAVEDAD[severity] ?? ESTILO_DESCONOCIDO;
   const Icono = estilo.Icono;
   return (

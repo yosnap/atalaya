@@ -27,6 +27,45 @@ export const SEO_AUDIT_DEFAULT_MAX_PAGES = 500;
 /** Tope duro de servidor para el número de páginas de una auditoría. */
 export const SEO_AUDIT_HARD_MAX_PAGES = 1000;
 
+/** Explicación en claro de cada código de error de una auditoría fallida. Un código desconocido se muestra tal cual. */
+export const ERRORES_AUDITORIA: Record<string, { etiqueta: string; explicacion: string }> = {
+  lanzamiento_sin_confirmar: {
+    etiqueta: "El rastreo no arrancó",
+    explicacion: "DataForSEO no confirmó el lanzamiento de la tarea; puede que se cobre igualmente.",
+  },
+  modulo_apagado: {
+    etiqueta: "El módulo de SEO estaba apagado",
+    explicacion: "La auditoría se canceló porque el módulo de SEO de esta web estaba desactivado.",
+  },
+  presupuesto_agotado: {
+    etiqueta: "Presupuesto mensual agotado",
+    explicacion: "Se alcanzó el presupuesto del mes y no se lanzó la auditoría.",
+  },
+  rastreo_caducado: {
+    etiqueta: "El rastreo caducó",
+    explicacion: "La tarea de rastreo caducó antes de empezar; vuelve a solicitar la auditoría.",
+  },
+  sin_cuenta: {
+    etiqueta: "Sin cuenta de DataForSEO",
+    explicacion: "No hay cuenta de DataForSEO conectada en Integraciones.",
+  },
+  sin_tarea: {
+    etiqueta: "Sin tarea de rastreo",
+    explicacion: "La tarea de rastreo no existe; vuelve a solicitar la auditoría.",
+  },
+  web_inexistente: {
+    etiqueta: "La web ya no existe",
+    explicacion: "La web dejó de estar registrada; vuelve a vincularla.",
+  },
+};
+
+/** Etiqueta y explicación en claro de un código de error de auditoría; si se desconoce, muestra el código sin explicación. */
+export function descripcionErrorAuditoria(codigo: string): { etiqueta: string; explicacion: string | null } {
+  const conocido = ERRORES_AUDITORIA[codigo];
+  if (conocido === undefined) return { etiqueta: codigo, explicacion: null };
+  return { etiqueta: conocido.etiqueta, explicacion: conocido.explicacion };
+}
+
 export const SEO_ISSUE_SEVERITIES = ["critica", "alta", "media", "baja"] as const;
 export type SeoIssueSeverity = (typeof SEO_ISSUE_SEVERITIES)[number];
 export const SEO_ISSUE_STATUSES = ["abierto", "resuelto", "ignorado"] as const;

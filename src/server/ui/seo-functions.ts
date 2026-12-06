@@ -11,6 +11,7 @@ import {
   entradaAccionGrupo,
   entradaAccionProblema,
   entradaAjustesAuditoria,
+  entradaAuditoriaDetalle,
   entradaPalabras,
   entradaPlanAccion,
   entradaPresupuesto,
@@ -164,6 +165,31 @@ export const getSeoAuditoria = createServerFn({ method: "GET" })
         enCurso: s.comun.moduloActivo && activa !== undefined && activa !== null,
         cuentaLista: cuentaDataforseoLista(cuenta),
       };
+    }),
+  );
+
+/** Tope de problemas que muestra el detalle de una auditoría; el resto se avisa con «hay más». */
+const DETALLE_PROBLEMAS_TOPE = 200;
+
+/** Un problema del detalle de auditoría, con el nombre propio de su comprobación resuelto en servidor. */
+export type ProblemaDetalleUi = ProblemaUi & { titulo: string };
+export type AuditoriaDetalleUi = SeccionUi & {
+  auditoria: ReturnType<typeof serializeAudit> | null;
+  problemas: ProblemaDetalleUi[];
+  truncado: boolean;
+};
+/** El detalle de una auditoría: sus datos y los problemas que encontró (hallados o redetectados en ella). La de otro espacio o de otra web no existe. */
+export const getAuditoriaDetalle = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<AuditoriaDetalleUi>("seo.auditoria.detalle", {}, async () => {
+      const q = entradaAuditoriaDetalle.parse(bruto);
+      return lectura<Omit<AuditoriaDetalleUi, keyof SeccionUi>>(q.siteId, { auditoria: null, problemas: [], truncado: false }, async ({ data }) => {
+        const auditoria = await data.seo.getAudit(q.siteId, q.auditId);
+        if (auditoria === undefined) return { auditoria: null, problemas: [], truncado: false };
+        const pagina = await data.seoIssues.list(q.siteId, { auditId: q.auditId, limit: DETALLE_PROBLEMAS_TOPE });
+        return { auditoria: serializeAudit(auditoria), problemas: pagina.items.map((i) => ({ ...aProblemaUi(serializeIssue(i)), titulo: checkDefinition(i.checkCode)?.title ?? i.checkCode })), truncado: pagina.nextCursor !== null };
+      });
     }),
   );
 
