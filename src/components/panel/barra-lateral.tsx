@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LogoAtalaya } from "@/components/logo-atalaya";
 import { cn } from "@/lib/utils";
 
 const ENLACE = cn(
@@ -21,7 +22,7 @@ export function BarraLateral({ nombreEspacio, saliendo, onSalir, onNavegar }: Pr
   return (
     <div className="flex h-full flex-col px-3 py-5">
       <Link to="/webs" search={{ buscar: undefined }} onClick={onNavegar} className="mb-5 flex min-h-11 items-center px-3 text-lg font-semibold text-white">
-        Atalaya
+        <LogoAtalaya sobreOscuro />
       </Link>
       <nav aria-label="Principal" className="flex flex-col gap-0.5">
         <Link to="/webs" search={{ buscar: undefined }} onClick={onNavegar} className={ENLACE}>

@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.12.0** |
 | Rama | `feat/0.12.0-identidad-visual` (se crea desde `develop` al empezar) |
-| Estado | 🟡 Plan escrito y red-teameado (06/12/2026: Alto 1, Medio 4, Bajo 4; correcciones R1–R8 aplicadas); pendiente de la aceptación de Paulo |
+| Estado | ✅ **Terminada e integrada**: dirección A · Torre (D1), favicon cuadrado, theme-color de la barra, `DESIGN.md` reconciliado y verificación completa (1.437 unitarias, 116 e2e con axe, build + preview con iconos 200). Integrada en `develop` y `main` con tag `v0.12.0`; **sin push** (decisión del 06/12) |
 | Inicio | 06/12/2026 |
-| Fin | — |
-| Commits | — |
-| Informes | [Red team del plan](../reports/261206-1504-red-team-plan-fase-11.md) (06/12/2026: Alto 1, Medio 4, Bajo 4; correcciones R1–R8 aplicadas; R9 se pregunta con D1) |
-| Revisión de código | — |
-| Pendiente | Aceptación de Paulo; D1 (dirección del logo) y R9 (color propio del logo) en el tramo 0 |
+| Fin | 06/12/2026 |
+| Commits | Rama `feat/0.12.0-identidad-visual`; merge `--no-ff` en `develop` y de `develop` en `main` (`chore(release): v0.12.0`); tag anotado `v0.12.0` |
+| Informes | [Red team del plan](../reports/261206-1504-red-team-plan-fase-11.md) (06/12/2026: Alto 1, Medio 4, Bajo 4; correcciones R1–R8 aplicadas; R9 resuelta con D1) · [Tramo 0](../reports/261206-1700-tramo0-logo-fase-11.md) · [Tramo 1](../reports/261206-1730-tramo1-desing-fase-11.md) · [Tramo 2](../reports/261206-1800-tramo2-implementacion-fase-11.md) · [Tramo 3](../reports/261206-1830-tramo3-verificacion-fase-11.md) · [Code review](../reports/261206-1900-code-reviewer-rama-0.12.0.md) (aprobada con correcciones: el bloqueador de typecheck en la prueba de contraste, corregido; 6 hallazgos bajos, sin acción) |
+| Revisión de código | Aprobada con correcciones (06/12/2026): contrastes, geometría y DESIGN.md validados; typecheck de la prueba corregido en `fix(test)` |
+| Pendiente | Los 2 hallazgos bajos de `anti-slop/audit-003` (hover del enlace de marca, `favicon.ico` opcional) para un PATCH si Paulo los aprueba. Push a origin pendiente (se haría al cerrar la fase 14 o antes si Paulo lo pide) |
 | Push | **El cierre NO incluye push** (decisión del 06/12/2026): merge local a `develop` y `main` + tag; `git push` solo a petición expresa de Paulo |
 
 ## Contexto
@@ -100,10 +100,7 @@ visual — el contrato sobre el que trabajarán `impeccable` y el antislop.
    los informes siguen verdes («Atalaya» no aparece en `/informe/*`).
 5. Reglas de interfaz de siempre: sin emoticonos, sin diálogos nativos, cursor `pointer`, foco visible.
 
-## Decisiones pendientes
+## Decisiones
 
-- **D1. Dirección del logo**: se presentan las opciones en el tramo 0 (previews en tres contextos,
-  dos temas y legibilidad a 16 px) junto con el valor del `theme-color`. Decide Paulo.
-- **R9 (se pregunta con D1). Color propio del logo**: si la dirección elegida trae un color fuera
-  de la paleta, ¿existe solo dentro del logo y el favicon (recomendación) o entra en la paleta?
-  Afecta a la One Voice Rule y a las fases 12 y 13.
+- **D1 (06/12/2026, Paulo): dirección A · Torre**, con cazoleta curva y el faro grande, separado del vértice y cromado. Favicon: **cuadrado azul noche** (#0f1f3a, rx 7) con la torre en blanco, monocromo, legible a 16 px en pestañas claras y oscuras. `theme-color`: **sigue a la barra lateral**, `#0f1f3a` en claro y `#0a1428` en oscuro.
+- **R9 (06/12/2026): el color propio existe solo dentro del logo y el favicon**, fuera de la paleta general: el faro usa el acento `#6d3fc0` en superficies claras y `#a78bfa` (el mismo violeta aclarado) en el tema oscuro y sobre la barra lateral, para que la luz se vea en los dos temas. El ámbar sigue reservado a «ha cambiado» (One Voice Rule) y el logo no usa el violeta de selección como color de interfaz.
