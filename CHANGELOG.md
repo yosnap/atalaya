@@ -2,6 +2,31 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.10.0] - 2026-12-05
+
+Panel SEO accionable: los problemas se leen con nombre propio y se actúan (resolver, ignorar, plan de acción) sin ver JSON. Verificada en local: typecheck y lint limpios, 167 ficheros y 1.434 pruebas unitarias, y 116 pruebas e2e con axe.
+
+### Añadido
+
+- **Problemas con nombre propio y agrupados**: la pestaña se agrupa por comprobación con su título, una insignia de gravedad (texto + icono, contraste AA medido en ambos temas) y el recuento; al desplegar, cada problema con URL, estado, consejo y acciones. El `detail` crudo se pliega clave/valor con valores truncados; no hay JSON a la vista.
+- **Resolver e ignorar**, por problema y por lote («Resolver los N» / «Ignorar los N», tope 200, cerrojo por web y `UPDATE` condicional). «Resolver» se reabre si la siguiente auditoría lo detecta; «ignorar» queda, se puede deshacer y nunca entra en abiertos ni en el plan de acción.
+- **Plan de acción** en Markdown, agrupado por comprobación con recuento y URLs en code span truncadas, generado en servidor, con copiar y descargar.
+- **Palabras clave como etiquetas**: la coma o intro crean la etiqueta con su × para quitarla; la coma separa y una coma dentro se rechaza con mensaje junto al campo.
+- **Detalle de auditoría** en `/webs/{webId}/seo/auditoria/{auditId}` (puntuación, páginas, coste, duración y problemas); las auditorías fallidas muestran su error en claro.
+- **Logo de la web en la cabecera** (CRMDev o inicial), solo `https` y sin referrer.
+- **La barra oculta las pestañas** de los módulos apagados; Resumen, Conexiones, Informes y Módulos se mantienen siempre.
+- **Sincronizar con CRMDev**: relee el proyecto vinculado y refresca logo y nombres sin volver a vincular.
+- Migración `0023`: el estado del problema admite `ignorado` (con `resolved_by/at` e `ignored_by/at`) y el rol web pasa a `SELECT`/`UPDATE` sobre `seo_issue`. REST y MCP aceptan y devuelven `ignorado`.
+
+### Cambiado
+
+- La cabecera de la web muestra el logo; la página resumen deja de duplicarlo.
+
+### Seguridad
+
+- El plan de acción trunca las URLs y les quita los backticks: ningún dato externo inyecta Markdown ni altera las instrucciones del agente.
+- Los problemas `ignorado` no cuentan como abiertos en informes, resumen ni contexto del asesor, fijado con prueba.
+
 ## [0.8.0] - 2026-12-04
 
 Informes mejorados: comparativa con el periodo anterior, objetivos y anotaciones. Verificada en local (typecheck,
