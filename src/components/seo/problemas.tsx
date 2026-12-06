@@ -526,7 +526,7 @@ function BotonPlanAccion({ webId }: { webId: string }) {
             </p>
           ) : null}
 
-          <pre role="tabpanel" id="panel-plan" aria-labelledby={`pestana-plan-${pestana}`} className="mt-2 max-h-[50vh] overflow-auto rounded-sm bg-hover p-3 text-xs">{documento}</pre>
+          <pre role="tabpanel" id="panel-plan" aria-labelledby={`pestana-plan-${pestana}`} tabIndex={0} className="mt-2 max-h-[50vh] overflow-auto rounded-sm bg-hover p-3 text-xs">{documento}</pre>
 
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <DialogClose render={<Button variant="secondary" size="sm" />}>Cerrar</DialogClose>

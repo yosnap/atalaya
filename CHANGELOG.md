@@ -2,6 +2,24 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.15.0] - 2026-12-06
+
+Informes II: las secciones del informe se ordenan, la vista previa enseña exactamente lo que verá el cliente y cada informe tiene dos salidas, la del cliente (marca blanca) y un informe interno con el plan de acciones. Verificada en local: typecheck y lint limpios, 172 ficheros y 1.468 pruebas unitarias, 133 pruebas e2e con axe.
+
+### Añadido
+
+- **Secciones ordenables**: el informe se compone **en el orden guardado** (antes se imponía el del catálogo) y el formulario permite moverlas con Subir y Bajar, con teclado y aviso de la nueva posición. Una sección de un módulo apagado se sigue omitiendo sin romper el orden de las demás.
+- **Vista previa** con URL propia (`?pestana=vista-previa`): la misma presentación del cliente, con banda de aviso y sin el botón de salir. No crea enlaces, no envía nada y no genera resumen por IA.
+- **Informe interno** con URL propia (`?pestana=interno`, solo para quien gestiona): las cifras del mismo periodo del informe y el plan de acciones en dos documentos (técnico y contenido), con copiar y descargar en Markdown. El enlace del cliente no da acceso a él.
+- Cada pestaña del informe tiene su título de página; una pestaña desconocida cae en Ajustes, nunca en otra vista.
+
+### Corregido
+
+- Reordenar las secciones ya no invalida el resumen por IA guardado: su huella se calcula en orden canónico y no se paga dos veces el mismo resumen.
+- Al guardar un informe se invalida su PDF guardado, que era una foto del informe anterior y se seguía sirviendo hasta una hora.
+- El plan de acciones se monta en un solo sitio (`src/server/reports/plan.ts`), compartido por la pestaña de problemas y el informe interno.
+- La prueba e2e de alta de claves era inestable con el servidor cargado: espera a que la página esté interactiva.
+
 ## [0.14.0] - 2026-12-06
 
 Problemas SEO accionables de verdad: cada problema dice si lo arregla el contenido o el código, el detalle se lee en un panel lateral con su contexto copiable, se puede actuar en bloque sobre una selección y el plan de acción sale en dos documentos (técnico y contenido). Verificada en local: typecheck y lint limpios, 172 ficheros y 1.465 pruebas unitarias, 130 pruebas e2e con axe.

@@ -2,7 +2,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import type { ReportSchedule, ReportSection } from "../../../shared/report-schema";
 import type { Database } from "../connection";
 import { ReportNotFoundError, SiteNotFoundError, findPgError } from "../errors";
-import { report, reportDelivery } from "../schema/reports";
+import { report, reportDelivery, reportPdf } from "../schema/reports";
 
 /** Columnas del informe que salen de la capa de datos: todas explícitas, ninguna es un secreto. */
 const COLUMNAS = {
@@ -88,9 +88,17 @@ export function createReportsRepository(db: Database, workspaceId: string) {
     },
 
     async update(reportId: string, valores: Partial<ReportValues>): Promise<Report> {
-      const [fila] = await db.update(report).set(valores).where(and(eq(report.workspaceId, workspaceId), eq(report.id, reportId))).returning(COLUMNAS);
-      if (!fila) throw new ReportNotFoundError();
-      return fila;
+      return db.transaction(async (tx) => {
+        const [fila] = await tx.update(report).set(valores).where(and(eq(report.workspaceId, workspaceId), eq(report.id, reportId))).returning(COLUMNAS);
+        if (!fila) throw new ReportNotFoundError();
+        // El PDF guardado es una foto del informe anterior: se da por caducado y no se sirve. Se marca, no se borra:
+        // el rol web no tiene DELETE sobre esta tabla y el registro caducado se reaprovecha al pedir el siguiente.
+        await tx
+          .update(reportPdf)
+          .set({ expiresAt: new Date() })
+          .where(and(eq(reportPdf.workspaceId, workspaceId), eq(reportPdf.reportId, reportId)));
+        return fila;
+      });
     },
   };
 }

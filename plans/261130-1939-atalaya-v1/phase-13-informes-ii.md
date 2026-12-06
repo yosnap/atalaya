@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.15.0** |
 | Rama | `feat/0.15.0-informes-ii` (sale de `develop` al empezar) |
-| Estado | 🟡 **Plan red-teameado y corregido** (06/12/2026: 3 Altos, 7 Medios; R1–R10 aplicadas); decisiones tomadas por recomendación (ver «Decisiones») y se pueden cambiar antes de integrar |
+| Estado | ✅ **Terminada e integrada**: orden guardado, vista previa, informe interno con plan y el resumen por IA estable; antislop sin hallazgos altos; 1.468 unitarias y 133 e2e con axe |
 | Inicio | — |
-| Fin | — |
+| Fin | 06/12/2026 |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261207-2200-red-team-plan-fase-13.md) |
-| Revisión de código | — |
-| Pendiente | Red team; decisiones D1–D3; tramos 1–5 |
+| Revisión de código | Red team del plan con 3 Altos y 7 Medios, todos aplicados antes de implementar (fuera del plan, orden por gravedad, selección, PDF) |
+| Pendiente | Push a origin (lo decide Paulo). La invalidación del PDF se hace marcándolo caducado (el rol web no tiene DELETE sobre `report_pdf`) |
 
 ## Contexto
 

@@ -16,6 +16,8 @@ test("crea una clave, la muestra una sola vez y se puede revocar", async ({ page
   await sinErroresDeAccesibilidad(page);
 
   await page.goto("/claves-de-api/nueva");
+  // Con el servidor cargado, escribir antes de que React escuche deja el campo con el valor inicial.
+  await page.waitForLoadState("networkidle");
   await page.getByLabel("Nombre").fill(nombre);
   await page.getByRole("checkbox", { name: /Lectura/ }).check();
   await page.getByRole("button", { name: "Crear clave" }).click();

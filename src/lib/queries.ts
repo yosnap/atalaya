@@ -5,7 +5,7 @@ import { getResumenesIa } from "@/server/ui/resumenes-ia-functions";
 import { unwrap } from "@/lib/app-error";
 import { getAlertasWeb, getAnotacionesWeb, getEtiquetasWeb, getObjetivosWeb } from "@/server/ui/alertas-functions";
 import type { EstadoAlertas } from "@/shared/alertas-ui";
-import { getEnlaceInforme, getEnviosInforme, getInformeWeb, getInformesWeb } from "@/server/ui/informes-functions";
+import { getEnlaceInforme, getEnviosInforme, getInformeWeb, getInformesWeb, informeInterno, vistaPreviaInforme } from "@/server/ui/informes-functions";
 import { getAnunciosWeb } from "@/server/ui/anuncios-functions";
 import { getCampanaDetalle, getCampanasCruce, getCampanasCuentas, getCampanasResumen } from "@/server/ui/campanas-functions";
 import type { RangoCampanas } from "@/shared/campanas-ui";
@@ -162,6 +162,18 @@ export const informesQuery = (siteId: string) =>
 
 export const informeQuery = (siteId: string, reportId: string) =>
   queryOptions({ queryKey: ["informe", siteId, reportId], queryFn: async () => unwrap(await getInformeWeb({ data: { siteId, reportId } })) });
+export const vistaPreviaInformeQuery = (siteId: string, reportId: string) =>
+  queryOptions({
+    queryKey: ["informe-vista-previa", siteId, reportId],
+    queryFn: async () => unwrap(await vistaPreviaInforme({ data: { siteId, reportId } })),
+  });
+
+export const informeInternoQuery = (siteId: string, reportId: string) =>
+  queryOptions({
+    queryKey: ["informe-interno", siteId, reportId],
+    queryFn: async () => unwrap(await informeInterno({ data: { siteId, reportId } })),
+  });
+
 
 export const enlaceInformeQuery = (siteId: string, reportId: string) =>
   queryOptions({ queryKey: ["informe", siteId, reportId, "enlace"], queryFn: async () => unwrap(await getEnlaceInforme({ data: { siteId, reportId } })) });

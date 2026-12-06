@@ -12,18 +12,29 @@ import { InlineNotice } from "@/components/inline-notice";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { informeQuery } from "@/lib/queries";
-import { busquedaInformeSchema } from "@/shared/informes-ui";
+import { busquedaInformeSchema, pestanaInforme, type PestanaInforme } from "@/shared/informes-ui";
+import { InformeInterno } from "@/components/informes/informe-interno";
+import { VistaPrevia } from "@/components/informes/vista-previa";
 
 export const Route = createFileRoute("/_panel/webs/$webId/informes/$informeId")({
   validateSearch: (entrada: Record<string, unknown>) => busquedaInformeSchema.parse(entrada),
-  head: () => ({ meta: [{ title: "Informe · Atalaya" }] }),
   component: Informe,
 });
+
+/** Título de la pestaña: cada vista del informe tiene el suyo. */
+const TITULOS: Record<PestanaInforme, string> = {
+  ajustes: "Ajustes del informe · Atalaya",
+  "vista-previa": "Vista previa del informe · Atalaya",
+  interno: "Informe interno · Atalaya",
+  enlace: "Enlace del informe · Atalaya",
+  envios: "Envíos del informe · Atalaya",
+};
 
 function Informe() {
   const { webId, informeId } = Route.useParams();
   const { pestana: pedida } = Route.useSearch();
-  const pestana = pedida ?? "ajustes";
+  // Un valor raro cae en Ajustes, nunca en otra pestaña por accidente.
+  const pestana = pestanaInforme(pedida);
   const enlace = "inline-flex min-h-11 items-center px-3 aria-[current=page]:font-semibold aria-[current=page]:underline aria-[current=page]:underline-offset-8";
   const consulta = useQuery(informeQuery(webId, informeId));
   return (
@@ -55,14 +66,27 @@ function Informe() {
           </div>
           <nav aria-label="Vistas del informe" className="flex flex-wrap">
             <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: undefined }} aria-current={pestana === "ajustes" ? "page" : undefined} className={enlace}>Ajustes</Link>
+            <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: "vista-previa" }} aria-current={pestana === "vista-previa" ? "page" : undefined} className={enlace}>Vista previa</Link>
+            {consulta.data.puedeGestionar ? (
+              <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: "interno" }} aria-current={pestana === "interno" ? "page" : undefined} className={enlace}>Informe interno</Link>
+            ) : null}
             <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: "enlace" }} aria-current={pestana === "enlace" ? "page" : undefined} className={enlace}>Enlace</Link>
             <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: "envios" }} aria-current={pestana === "envios" ? "page" : undefined} className={enlace}>Envíos</Link>
           </nav>
+          <title>{TITULOS[pestana]}</title>
           {pestana === "ajustes" ? (
             <>
               {consulta.data.puedeGestionar ? null : <InlineNotice nivel="info">Tu rol permite ver este informe, pero solo el propietario y los administradores pueden cambiarlo.</InlineNotice>}
               <FormularioInforme key={consulta.data.informe.id + consulta.data.informe.createdAt} siteId={webId} informe={consulta.data.informe} soloLectura={!consulta.data.puedeGestionar} />
             </>
+          ) : pestana === "vista-previa" ? (
+            <VistaPrevia siteId={webId} reportId={informeId} />
+          ) : pestana === "interno" ? (
+            consulta.data.puedeGestionar ? (
+              <InformeInterno siteId={webId} reportId={informeId} />
+            ) : (
+              <InlineNotice nivel="info" title="Solo para quien gestiona">El informe interno lo ve el propietario y los administradores del espacio.</InlineNotice>
+            )
           ) : pestana === "enlace" ? (
             <LinkPanel siteId={webId} reportId={informeId} puedeGestionar={consulta.data.puedeGestionar} />
           ) : (

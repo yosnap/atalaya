@@ -11,9 +11,27 @@ const dia = (d: string) => d.split("-").reverse().join("/");
  * Informe de marca blanca. Se lee como un documento, no como un panel: una sola superficie con reglas finas,
  * jerarquía por tamaño y peso, cifras tabulares y ningún elemento que compita con los datos. Sin marca de Atalaya.
  */
-export function VistaInforme({ informe, saliendo, onSalir, acciones }: { informe: ReportView; saliendo: boolean; onSalir: () => void; acciones?: ReactNode }) {
+export function VistaInforme({
+  informe,
+  saliendo = false,
+  onSalir,
+  acciones,
+  modo = "publico",
+}: {
+  informe: ReportView;
+  saliendo?: boolean;
+  onSalir?: () => void;
+  acciones?: ReactNode;
+  /** `previa` es la vista del panel: banda de aviso y sin la acción de salir del cliente. */
+  modo?: "publico" | "previa";
+}) {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
+      {modo === "previa" ? (
+        <p className="mb-4 rounded-[4px] border border-linea-fuerte bg-panel px-4 py-3 text-sm print:hidden">
+          <strong className="font-semibold">Vista previa.</strong> Así lo verá el cliente. No crea enlaces, no envía nada y no gasta IA.
+        </p>
+      ) : null}
       <article className="rounded-[4px] border border-linea bg-panel px-5 py-8 sm:px-10 sm:py-10">
         <header className="flex flex-col gap-6">
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
@@ -23,9 +41,11 @@ export function VistaInforme({ informe, saliendo, onSalir, acciones }: { informe
             </div>
             <div className="flex flex-wrap gap-2 print:hidden">
               {acciones}
-              <Button type="button" variant="secondary" size="sm" disabled={saliendo} onClick={onSalir}>
-                Salir
-              </Button>
+              {modo === "publico" && onSalir ? (
+                <Button type="button" variant="secondary" size="sm" disabled={saliendo} onClick={onSalir}>
+                  Salir
+                </Button>
+              ) : null}
             </div>
           </div>
           <div>
