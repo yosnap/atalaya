@@ -68,6 +68,11 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }:
   const [detalle, setDetalle] = useState<{ problema: ProblemaUi; grupo: GrupoProblemasUi } | null>(null);
   // Selección de trabajo: en memoria a propósito (no es una vista navegable) y se limpia al cambiar de filtro.
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
+  // Cambiar de filtro vacía la selección: una acción masiva no puede tocar filas que ya no se ven.
+  const cambiarFiltro = (cambio: { estado?: FiltroEstado; gravedad?: FiltroGravedad; tipo?: FiltroTipo }) => {
+    setSeleccion(new Set());
+    onFiltro(cambio);
+  };
   const alternar = (id: string) =>
     setSeleccion((actual) => {
       const siguiente = new Set(actual);
@@ -77,15 +82,16 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }:
     });
   return (
     <div className="flex flex-col gap-4">
+      <MedidorGravedades abiertos={datos.abiertos} />
       <div className="flex flex-wrap gap-3">
         <div className="w-60">
-          <Select aria-label="Filtrar por estado" value={estado} onValueChange={(v) => { if (esFiltroEstado(v)) onFiltro({ estado: v }); }} options={ESTADOS} />
+          <Select aria-label="Filtrar por estado" value={estado} onValueChange={(v) => { if (esFiltroEstado(v)) cambiarFiltro({ estado: v }); }} options={ESTADOS} />
         </div>
         <div className="w-60">
-          <Select aria-label="Filtrar por gravedad" value={gravedad} onValueChange={(v) => { if (esFiltroGravedad(v)) onFiltro({ gravedad: v }); }} options={GRAVEDADES} />
+          <Select aria-label="Filtrar por gravedad" value={gravedad} onValueChange={(v) => { if (esFiltroGravedad(v)) cambiarFiltro({ gravedad: v }); }} options={GRAVEDADES} />
         </div>
         <div className="w-60">
-          <Select aria-label="Filtrar por tipo" value={tipo} onValueChange={(v) => { if (esFiltroTipo(v)) onFiltro({ tipo: v }); }} options={TIPOS} />
+          <Select aria-label="Filtrar por tipo" value={tipo} onValueChange={(v) => { if (esFiltroTipo(v)) cambiarFiltro({ tipo: v }); }} options={TIPOS} />
         </div>
         <div className="self-center">
           <BotonPlanAccion webId={webId} />
@@ -109,7 +115,6 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }:
           ))}
         </div>
       )}
-      <MedidorGravedades abiertos={datos.abiertos} />
       {datos.puedeGestionar ? (
         <BarraSeleccion
           webId={webId}
@@ -196,7 +201,7 @@ function BarraSeleccion({
           onClick={() => porFiltro.mutate()}
           disabled={porFiltro.isPending}
         >
-          {porFiltro.isPending ? "Seleccionando…" : "Seleccionar los del filtro"}
+          {porFiltro.isPending ? "Seleccionando…" : "Seleccionar los abiertos del filtro"}
         </Button>
         {cuantos > 0 ? (
           <>
@@ -501,7 +506,9 @@ function BotonPlanAccion({ webId }: { webId: string }) {
                 key={cual}
                 type="button"
                 role="tab"
+                id={`pestana-plan-${cual}`}
                 aria-selected={pestana === cual}
+                aria-controls="panel-plan"
                 onClick={() => setPestana(cual)}
                 className={
                   "min-h-11 cursor-pointer rounded-t-sm px-3 text-sm font-medium " +
@@ -519,7 +526,7 @@ function BotonPlanAccion({ webId }: { webId: string }) {
             </p>
           ) : null}
 
-          <pre role="tabpanel" className="mt-2 max-h-[50vh] overflow-auto rounded-sm bg-hover p-3 text-xs">{documento}</pre>
+          <pre role="tabpanel" id="panel-plan" aria-labelledby={`pestana-plan-${pestana}`} className="mt-2 max-h-[50vh] overflow-auto rounded-sm bg-hover p-3 text-xs">{documento}</pre>
 
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <DialogClose render={<Button variant="secondary" size="sm" />}>Cerrar</DialogClose>

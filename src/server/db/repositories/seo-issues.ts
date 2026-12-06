@@ -153,8 +153,8 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
             checkCodes ? inArray(seoIssue.checkCode, checkCodes) : undefined,
           ),
         )
-        // Gravedad primero: si el tope corta, se lleva lo más grave y no lo que caiga antes por orden alfabético.
-        .orderBy(asc(seoIssue.severity), asc(seoIssue.checkCode), asc(seoIssue.url), asc(seoIssue.publicId))
+        // Gravedad primero, con su orden real (crítica, alta, media, baja): si el tope corta, se lleva lo más grave.
+        .orderBy(sql`case ${seoIssue.severity} when 'critica' then 0 when 'alta' then 1 when 'media' then 2 else 3 end`, asc(seoIssue.checkCode), asc(seoIssue.url), asc(seoIssue.publicId))
         .limit(tope);
     },
 
@@ -164,6 +164,7 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
      */
     async idsAbiertos(siteId: string, opciones: { gravedad?: string; checkCodes?: string[]; tope: number }): Promise<{ ids: string[]; fuera: number }> {
       if (opciones.checkCodes && opciones.checkCodes.length === 0) return { ids: [], fuera: 0 };
+      const total = await this.countAbiertos(siteId, opciones);
       const filas = await db
         .select({ publicId: seoIssue.publicId })
         .from(seoIssue)
@@ -178,7 +179,27 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
         )
         .orderBy(asc(seoIssue.checkCode), asc(seoIssue.url), asc(seoIssue.publicId))
         .limit(opciones.tope + 1);
-      return { ids: filas.slice(0, opciones.tope).map((f) => f.publicId), fuera: Math.max(0, filas.length - opciones.tope) };
+      const ids = filas.slice(0, opciones.tope).map((f) => f.publicId);
+      // El tope de la consulta es tope + 1, así que «fuera» sale del recuento exacto, no del tamaño de la página.
+      return { ids, fuera: Math.max(0, total - ids.length) };
+    },
+
+    /** Cuántos problemas abiertos cumplen los filtros (para el aviso de «quedan fuera» y el plan). */
+    async countAbiertos(siteId: string, opciones: { gravedad?: string; checkCodes?: string[] } = {}): Promise<number> {
+      if (opciones.checkCodes && opciones.checkCodes.length === 0) return 0;
+      const [fila] = await db
+        .select({ total: count() })
+        .from(seoIssue)
+        .where(
+          and(
+            eq(seoIssue.workspaceId, workspaceId),
+            eq(seoIssue.siteId, siteId),
+            eq(seoIssue.status, "abierto"),
+            opciones.gravedad ? eq(seoIssue.severity, opciones.gravedad) : undefined,
+            opciones.checkCodes ? inArray(seoIssue.checkCode, opciones.checkCodes) : undefined,
+          ),
+        );
+      return fila?.total ?? 0;
     },
 
     /**

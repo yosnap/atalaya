@@ -27,10 +27,11 @@ function atraparTabulador(evento: KeyboardEvent<HTMLDivElement>): void {
 export function AlertDialogContent({ className, children, ...resto }: ComponentProps<typeof BaseAlertDialog.Popup>) {
   return (
     <BaseAlertDialog.Portal>
-      <BaseAlertDialog.Backdrop className="fixed inset-0 bg-black/60 transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+      <BaseAlertDialog.Backdrop className="fixed inset-0 z-[60] bg-black/60 transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
       <BaseAlertDialog.Popup
         className={cn(
-          "fixed top-1/2 left-1/2 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-md border border-linea-fuerte bg-panel p-6 text-texto",
+          // Por encima del diálogo y del panel lateral: la confirmación se abre desde dentro de ambos.
+          "fixed top-1/2 left-1/2 z-[70] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-md border border-linea-fuerte bg-panel p-6 text-texto",
           className as string,
         )}
         onKeyDown={atraparTabulador}

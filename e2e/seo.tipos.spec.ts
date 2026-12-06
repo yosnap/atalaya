@@ -180,7 +180,7 @@ test("selección global: elegir los del filtro, copiar el contexto y resolver en
   const barra = page.getByRole("region", { name: "Selección de problemas" });
   await expect(barra).toContainText("Ningún problema seleccionado.");
 
-  await barra.getByRole("button", { name: "Seleccionar los del filtro" }).click();
+  await barra.getByRole("button", { name: "Seleccionar los abiertos del filtro" }).click();
   await expect(barra).toContainText(/\d+ problemas? seleccionado/);
 
   await barra.getByRole("button", { name: "Copiar contexto" }).click();

@@ -386,9 +386,9 @@ export const generarPlanAccion = createServerFn({ method: "GET" })
             g.urls.push(i.url);
           }
           const grupos = [...porCheck.values()].sort((a, b) => (ORDEN_GRAVEDAD[a.gravedad] ?? 9) - (ORDEN_GRAVEDAD[b.gravedad] ?? 9) || a.titulo.localeCompare(b.titulo));
-          // Cuántos problemas de este tipo quedan fuera del tope.
-          const totalTipo = grupos.reduce((n, g) => n + g.urls.length, 0);
-          const fueraTipo = Math.max(0, abiertos.length - totalTipo);
+          // «Fuera» es lo que queda del tipo después del tope, contado en la base (no el tamaño de la página).
+          const totalTipo = await s.data.seoIssues.countAbiertos(q.siteId, { checkCodes: codes });
+          const fueraTipo = Math.max(0, totalTipo - abiertos.length);
           documentos[tipo] = construirPlanAccion(grupos, { dominio: s.comun.web.domain, fuera: fueraTipo, generadoEn: new Date(), tipo });
           documentos.incluidos = { ...documentos.incluidos, [tipo]: abiertos.length };
           documentos.fuera = { ...documentos.fuera, [tipo]: fueraTipo };
