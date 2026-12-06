@@ -6,11 +6,11 @@
 |---|---|
 | Versión | **0.16.0** |
 | Rama | `feat/0.16.0-colaboraciones` (sale de `develop` al empezar) |
-| Estado | 🟡 **Plan escrito** (06/12/2026) con la dirección de Paulo; pendiente de red team |
+| Estado | 🟡 **Plan red-teameado y corregido** (06/12/2026: 3 Críticos, 6 Altos, 5 Medios; R1–R16 aplicadas). Decisiones D1–D8 pendientes |
 | Inicio | — |
 | Fin | — |
 | Commits | — |
-| Informes | — |
+| Informes | [Red team del plan](../reports/261207-2350-red-team-plan-fase-14.md) |
 | Revisión de código | — |
 | Pendiente | Red team; decisiones D1–D5; tramos 1–6 |
 
@@ -60,7 +60,14 @@ Traducido a alcance:
   - `historial`: ver el historial de seguimiento (alertas y cambios) de esa web.
   No hay más: **ni conexiones, ni claves, ni ajustes, ni problemas, ni campañas, ni escrituras**.
 - **Rol nuevo `colaborador`** en `member` (frente a `owner`/`admin`). `esGestorDeEspacio` sigue igual y el
-  colaborador nunca es gestor.
+  colaborador nunca es gestor. La fila de `member` **se crea una vez y no se borra**: el acceso lo decide
+  `site_collaborator.state`. Revocar la última web deja al colaborador **sin webs**, que es un estado navegable
+  («no tienes ninguna web asignada», con salida), no una sesión caducada (R6).
+- **`unique (organization_id, user_id)` en `member`** dentro de la 0025, con `on conflict do nothing` al aceptar
+  una invitación: invitar, revocar y volver a invitar no acumula filas con roles distintos (R6).
+- **Concesiones de Postgres (R2)**: `PERMISOS_WEB` gana `site_collaborator` y `collaborator_invitation` con
+  `["SELECT", "INSERT", "UPDATE"]` y **sin `DELETE`** (revocar es un estado). `roles.test.ts` compara esa lista
+  con las tablas de `public` y se pone rojo si falta; el trabajador no necesita nada.
 - **Invitaciones**: tabla `collaborator_invitation` con `id`, `workspace_id`, `site_id`, `email`, `permisos`,
   `token_hash`, `expires_at` (7 días), `accepted_at`, `invited_by`, `created_at`. Un solo uso; se revoca si se
   invita otra vez al mismo correo y web.
@@ -74,10 +81,21 @@ Traducido a alcance:
   seguimiento». Por defecto los tres marcados; se puede quitar alguno.
 - **Correo** con enlace `/invitacion/<token>`: caduca a los **7 días**, un solo uso, y no dice nada del producto
   más allá de lo necesario. En local se ve en Mailpit.
-- **Aceptar**: `/invitacion/<token>` (pública) pide **nombre y contraseña** (con la política de contraseñas que
-  ya existe), crea el usuario con ese correo **solo si el token es válido**, lo enlaza a la web con los permisos
-  y entra en la aplicación. Si el correo ya tiene cuenta, se le pide **entrar** con su contraseña en lugar de
-  crear otra. Si el token caducó o se usó, mensaje concreto y vía para pedir otra invitación.
+- **Aceptar**: `/invitacion/<token>` (pública) pide **nombre y contraseña** y crea la cuenta **solo si el token es
+  válido**. La cuenta no nace por Better Auth (el alta está cerrada y su hook rechaza siempre, R3): se inserta en
+  una transacción con `hashPassword` y `passwordLengthProblem` (la misma política), se enlaza la web con los
+  permisos y se abre una **sesión normal de Better Auth** (cookie `httpOnly`, mismo `sameSite`). **No** se llama
+  `ensureOwnerWorkspace` (R10).
+- **Pantalla única, sin oráculo de existencia (D7, R9)**: si el correo ya tiene cuenta, se intenta iniciar sesión
+  con lo escrito y, si no, se responde **siempre lo mismo** («revisa el correo o la contraseña»). Nunca se dice si
+  el correo existe.
+- **Límites y secreto (R8)**: el token son 32 bytes aleatorios y se guarda **solo su hash**; los contadores usan
+  el hash y el contexto de `runUi` lleva como mucho el id de la invitación, **nunca el token** (el log es donde se
+  leen los fallos). Ventanas por IP (10/min) y por invitación (5/15 min, 10/día) con `createRateLimiter`, igual
+  que el código de acceso de los informes. Respuesta idéntica para inexistente, caducado y usado.
+- **Envío (R9)**: plantilla nueva `buildInvitationEmail`, transporte de siempre (Resend o Mailpit). Dependencia
+  explícita: **el dominio debe estar verificado en Resend** para producción; la fase se verifica en Mailpit. Si el
+  envío falla, la invitación **no** se da por buena: mensaje concreto y botón de reenviar.
 - **Alta sigue cerrada**: sin token válido no se crea ninguna cuenta. Las pruebas comprueban que
   `/api/auth/sign-up/email` sigue devolviendo 403.
 
@@ -86,14 +104,31 @@ Traducido a alcance:
 - **Navegación reducida**: Inicio (solo sus webs), **Webs** (solo las suyas), y dentro de cada web solo las
   pestañas **Asesor**, **Informes** y **Historial**. Nada de Conexiones, Módulos, Problemas, Campañas,
   Analíticas, Ajustes, Claves, Integraciones.
-- **Guardas en el servidor, no solo en la interfaz** (regla de oro de esta fase): un `requireAccesoWeb(siteId,
-  permiso)` en el punto de entrada de cada server function que sirve esas tres superficies. Si no hay permiso:
-  `sin_permiso`. La interfaz oculta lo que no toca, pero el servidor es quien manda.
+- **La sesión acota, no cada pantalla (R1, corrección obligatoria)**: `requireSesionDePanel` devuelve además
+  `websPermitidas` y `permisosPorWeb` (para un gestor, todas y todos). Un helper único
+  **`exigirWeb(sesion, siteId, permiso?)`** lanza `SinPermisoError` (mapeado a `sin_permiso`) y **sustituye** a
+  `sesion.data.sites.get(siteId)` en las 18 familias que hoy resuelven la web (informes, analíticas, las 11 de
+  SEO, campañas, CRMDev, ficha y conexiones, escrituras, inicio, módulos, espacio y webs). Mientras convivan las
+  dos formas, el olvido es cuestión de tiempo.
+- **Prueba generada sobre todas las server functions (R1)**: un test importa cada módulo `src/server/ui/*-functions.ts`,
+  recorre las exportaciones y, con sesión de colaborador, llama a cada una pasando primero un `siteId` suyo sin el
+  permiso y luego uno de otra web: **todas** deben responder `sin_permiso` o `no_encontrada`, también las
+  `POST`. Cubre las funciones futuras sin depender de que alguien se acuerde.
+- **Listados acotados en el repositorio**: `/webs`, la portada (`getInicio`) y cualquier «todas las webs» filtran
+  por `websPermitidas`, no en la vista.
 - **Datos acotados**: el colaborador **solo** obtiene datos de sus webs. Las consultas por web ya filtran por
   espacio; se añade el filtro de colaborador en la resolución de la web, no en cada consulta.
-- **El asesor del colaborador**: mismas reglas que hoy (módulo encendido, interruptor, tope diario). **D5**: el
-  tope diario de llamadas es del espacio, así que el consumo del colaborador cuenta en el mismo tope; conviene
-  decidir si se le da un tope propio por persona.
+- **El asesor hay que abrirlo de verdad (R4)**: hoy cinco de sus seis funciones exigen gestor y la que gasta tope
+  (`preguntarAsesor`) es una de ellas; además vive en `/webs/$webId/seo/asesor` y el layout de SEO enlaza Search
+  Console, keywords, auditoría y problemas. Se **mueve a `/webs/$webId/asesor`** (URL propia, 2.14), fuera del
+  layout de SEO, y `/seo/*` responde `sin_permiso` al colaborador. `preguntarAsesor` pasa a
+  `exigirWeb(sesion, siteId, "asesor")`; congelar como plan, seguir en chat y borrar hilo siguen siendo de gestor
+  o solo sobre hilos propios.
+- **Hilos por persona (D6, R5)**: las conversaciones son de la web, no de quien las escribe, y hoy el colaborador
+  vería los chats de Paulo sobre el cliente. Decisión obligatoria antes de abrir: filtrar los hilos por autor para
+  quien no es gestor (recomendado) o darles visibilidad privada/de proyecto.
+- **El tope de IA (D5)**: el colaborador comparte el tope diario del espacio; se decide si se le da uno por
+  persona.
 
 ### D. Historial de seguimiento (el «tracking»)
 
@@ -122,11 +157,12 @@ Traducido a alcance:
 | # | Tramo | Depende de |
 |---|---|---|
 | 0 | Red team del plan y decisiones D1–D5 | — |
-| 1 | Datos: `site_collaborator`, `collaborator_invitation`, rol `colaborador`, permisos compartidos, migración 0025, con pruebas de aislamiento (un colaborador no ve otra web ni otro espacio) | 0 |
-| 2 | Invitación: alta desde la pantalla, correo con token (7 días, un uso), aceptación pública con contraseña, alta cerrada intacta | 1 |
-| 3 | Guardas de servidor: `requireAccesoWeb(siteId, permiso)` en asesor, informes e historial; el listado de webs devuelve solo las del colaborador | 1 |
-| 4 | Interfaz: pantalla de colaboradores (invitar, permisos, revocar), navegación reducida y pestaña Historial | 2, 3 |
-| 5 | e2e con axe, teclado, pruebas de que lo prohibido devuelve `sin_permiso`, regresión completa y cierre | 1–4 |
+| 1 | Datos y permisos de base: `site_collaborator`, `collaborator_invitation`, `unique (org, user)` en `member`, rol `colaborador`, `PERMISOS_WEB` con las dos tablas y la 0025; pruebas de aislamiento y `roles.test.ts` verde | 0 |
+| 2 | **Sesión acotada**: `websPermitidas`/`permisosPorWeb` en `requireSesionDePanel`, `exigirWeb` sustituyendo `sites.get` en las 18 familias y **prueba generada** sobre todas las server functions (lectura y escritura) | 1 |
+| 3 | Invitación: pantalla, correo con token (7 días, un uso, hash, límites), aceptación con contraseña y sesión normal, alta cerrada intacta | 2 |
+| 4 | Asesor abierto al colaborador: ruta nueva `/webs/$webId/asesor`, `preguntarAsesor` con permiso, hilos según D6, `/seo/*` cerrado | 2 |
+| 5 | Interfaz: colaboradores (invitar, permisos, revocar), navegación reducida, historial (solo lectura) y estado «sin webs» | 3, 4 |
+| 6 | e2e con axe y teclado, regresión completa, CHANGELOG y cierre | 1–5 |
 
 ## Criterios de aceptación
 
@@ -134,9 +170,9 @@ Traducido a alcance:
    caduca a los 7 días. El colaborador pone su contraseña y entra.
 2. Sin invitación válida **no se crea ninguna cuenta**: el alta por la web sigue cerrada (prueba del 403) y el
    token caducado o usado se rechaza con mensaje concreto.
-3. Un colaborador ve **solo** las webs y pestañas que tiene concedidas (asesor, informes, historial) y **ninguna**
-   otra. Las server functions de lo no concedido devuelven `sin_permiso` aunque se llamen a mano (prueba por
-   superficie: conexiones, problemas, claves de API, ajustes y escrituras).
+3. Un colaborador ve **solo** las webs y pestañas que tiene concedidas y **ninguna** otra. La **prueba generada**
+   recorre todas las server functions y comprueba que las no concedidas (lectura y escritura) responden
+   `sin_permiso` o `no_encontrada` con su sesión.
 4. Un colaborador nunca ve datos de otra web ni de otro espacio (prueba con dos webs y dos espacios sembrados).
 5. Revocar corta el acceso en la petición siguiente, sin cerrar la sesión; cambiar permisos se aplica igual.
 6. El asesor funciona para el colaborador con las mismas reglas de módulo e interruptor, y su consumo se ve en el
@@ -175,3 +211,9 @@ ninguna plataforma externa.
   fecha. ¿Es eso el «tracking» que quieres, o incluye también las lecturas diarias y sus incidencias?
 - **D5. Tope de IA**: el colaborador comparte el tope diario del espacio. ¿Se queda así o se le da un tope por
   persona para que no te consuma el tuyo?
+- **D6. Hilos del asesor** (nueva, obligatoria antes de abrir el asesor): ¿el colaborador ve solo sus
+  conversaciones (recomendado) o todas las de la web, incluidas las tuyas?
+- **D7. Aceptación sin oráculo**: una sola pantalla (nombre y contraseña) con la misma respuesta siempre, aunque el
+  correo ya tenga cuenta. ¿Se confirma?
+- **D8. Correo en producción**: la invitación depende de tener el dominio verificado en Resend. ¿Se verifica antes
+  de cerrar la fase, o la fase se verifica solo en Mailpit y el envío real queda como pendiente declarado?
