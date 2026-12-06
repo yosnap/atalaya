@@ -21,10 +21,13 @@ interface Propiedades {
 export function BarraLateral({ nombreEspacio, saliendo, onSalir, onNavegar }: Propiedades) {
   return (
     <div className="flex h-full flex-col px-3 py-5">
-      <Link to="/webs" search={{ buscar: undefined }} onClick={onNavegar} className="mb-5 flex min-h-11 items-center px-3 text-lg font-semibold text-white">
+      <Link to="/inicio" onClick={onNavegar} className="mb-5 flex min-h-11 items-center px-3 text-lg font-semibold text-white">
         <LogoAtalaya sobreOscuro />
       </Link>
       <nav aria-label="Principal" className="flex flex-col gap-0.5">
+        <Link to="/inicio" onClick={onNavegar} className={ENLACE}>
+          Inicio
+        </Link>
         <Link to="/webs" search={{ buscar: undefined }} onClick={onNavegar} className={ENLACE}>
           Webs
         </Link>

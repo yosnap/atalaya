@@ -341,7 +341,7 @@ describe("rutas HTTP", () => {
       const inicio = await handleGoogleStart(pedir(`/api/conexiones/google/iniciar?volver=${encodeURIComponent(malo)}`), endpoint, uniqueIp());
       const state = estadoDe(inicio.headers.get("location")!);
       const [fila] = await ownerDb().select().from(oauthState).where(eq(oauthState.stateHash, hashState(state)));
-      expect(fila?.returnTo).toBe("/webs");
+      expect(fila?.returnTo).toBe("/inicio");
     }
     expect(ip).toBeTruthy();
     expect(s.workspaceId).toBeTruthy();

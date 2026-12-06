@@ -1,0 +1,2 @@
+CREATE INDEX "alert_event_unseen_ws_idx" ON "alert_event" USING btree ("workspace_id","created_at" DESC NULLS LAST) WHERE "alert_event"."seen_at" is null;--> statement-breakpoint
+CREATE INDEX "seo_issue_ws_status_idx" ON "seo_issue" USING btree ("workspace_id","status","severity");

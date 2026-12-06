@@ -185,6 +185,8 @@ export const seoIssue = pgTable(
     foreignKey({ name: "seo_issue_last_audit_fk", columns: [tabla.lastSeenAuditId, tabla.workspaceId], foreignColumns: [seoAudit.id, seoAudit.workspaceId] }),
     unique("seo_issue_fingerprint_uq").on(tabla.siteId, tabla.fingerprint),
     index("seo_issue_site_status_idx").on(tabla.workspaceId, tabla.siteId, tabla.status, tabla.severity),
+    // Abiertos de todo el espacio agrupados por web y gravedad (portada de inicio).
+    index("seo_issue_ws_status_idx").on(tabla.workspaceId, tabla.status, tabla.severity),
     check("seo_issue_severity_ck", enLista(tabla.severity, SEO_ISSUE_SEVERITIES)),
     check("seo_issue_status_ck", enLista(tabla.status, SEO_ISSUE_STATUSES)),
     check("seo_issue_public_id_ck", sql`${tabla.publicId} ~ '^iss_[a-z2-7]{20}$'`),

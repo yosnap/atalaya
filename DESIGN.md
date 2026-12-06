@@ -267,6 +267,10 @@ Se pintan siempre los tres módulos (SEO, Analítica, Campañas), en ese orden. 
 ### Tabla y filas (`.fila-web`, `.bloque-web`)
 El listado de webs es una tabla densa dentro de un panel de borde 1 px, radio de 8 px y fondo de panel, con desplazamiento horizontal si no cabe. Las filas (`.fila-web`) llevan 44 px, borde superior `--linea`, hover con `--hover` (transición de 200 ms) y, si no están vistas, tinte ámbar de fila completa (`--ambar-fondo`/`--ambar-tinte`) y borde superior ámbar; marcarla como vista apaga el tinte sin mover la fila. Por debajo de `md` cada web es un bloque (`.bloque-web`, radio de 8 px) apilado con nombre, dominio y los segmentos en lista de definiciones, no una fila encogida.
 
+### Portada de inicio
+
+Cuatro indicadores arriba (cifra grande, rótulo en versalitas y una línea de detalle), una rejilla 8/4 con «Qué ha cambiado» y el estado de las fuentes, tres bloques de distinto peso y la tabla de webs con sus columnas compactas. El indicador de «Sin ver» usa relleno `--ambar-fondo` y texto `--ambar-texto`, nunca el ámbar como texto en claro; el medidor de gravedad pinta tramos con los tokens de gravedad y **siempre** lleva los recuentos en texto al lado. Ningún bloque enlazado se queda sin cursor `pointer` y foco visible en el propio bloque.
+
 ### Gráficas
 Gráficas de líneas con Recharts sobre tokens de serie (`--serie-*`, sección Colors). Cada fuente conserva su color en todas las gráficas y la tabla alternativa accesible acompaña a la gráfica, con la serie nombrada en texto.
 

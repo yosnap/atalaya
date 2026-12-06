@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { destinoDeVolver, normalizarVolver } from "./volver";
+import { DESTINO_POR_DEFECTO, destinoDeVolver, normalizarVolver } from "./volver";
 
 describe("normalizarVolver", () => {
   it("acepta rutas internas con búsqueda", () => {
@@ -54,12 +54,13 @@ describe("normalizarVolver", () => {
 });
 
 describe("destinoDeVolver", () => {
-  it("usa /webs cuando no hay ruta válida", () => {
-    expect(destinoDeVolver(undefined)).toBe("/webs");
-    expect(destinoDeVolver("//malo.example")).toBe("/webs");
-    expect(destinoDeVolver("/.//malo.example")).toBe("/webs");
-    expect(destinoDeVolver("/a/..//malo.example")).toBe("/webs");
-    expect(destinoDeVolver("/%2e//malo.example")).toBe("/webs");
+  it("usa el destino por defecto cuando no hay ruta válida", () => {
+    expect(DESTINO_POR_DEFECTO).toBe("/inicio");
+    expect(destinoDeVolver(undefined)).toBe("/inicio");
+    expect(destinoDeVolver("//malo.example")).toBe("/inicio");
+    expect(destinoDeVolver("/.//malo.example")).toBe("/inicio");
+    expect(destinoDeVolver("/a/..//malo.example")).toBe("/inicio");
+    expect(destinoDeVolver("/%2e//malo.example")).toBe("/inicio");
   });
 
   it("conserva la ruta válida", () => {
