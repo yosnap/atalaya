@@ -2,6 +2,21 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.12.0] - 2026-12-06
+
+Identidad visual: logo de la aplicación (dirección A · Torre, elegida por Paulo), favicon y iconos, y `DESIGN.md` reconciliado de forma exhaustiva con `src/styles/app.css`. Verificada en local: typecheck y lint limpios, 168 ficheros y 1.437 pruebas unitarias, 116 pruebas e2e con axe, y build + servidor de producción sirviendo los iconos con 200.
+
+### Añadido
+
+- **Logo de la aplicación**: SVG maestro (`brand/atalaya-logo.svg`) del que derivan el componente `LogoAtalaya` y los iconos. Isotipo «torre de vigía» con el faro cromado (acento `#6d3fc0` en claro, `#a78bfa` aclarado en oscuro y sobre la barra lateral); el color propio existe solo dentro del logo y el favicon, fuera de la paleta de interfaz.
+- **Favicon e iconos** en `public/`: `favicon.svg`, `favicon-32x32.png` y `apple-touch-icon.png` 180×180 (cuadrado azul noche con la torre en blanco, monocromo, legible a 16 px), enlazados en el head de la ruta raíz.
+- **Dos `<meta name="theme-color">`** con `media` (sin JS) que siguen a la barra lateral: `#0f1f3a` en claro y `#0a1428` en oscuro.
+
+### Cambiado
+
+- La marca de la barra lateral, la cabecera móvil y la pantalla de acceso pasa de texto suelto «Atalaya» al lockup isotipo + wordmark «atalaya». Los informes públicos siguen en marca blanca del cliente (D5): el logo no aparece en `/informe/*` (comprobado por e2e).
+- **`DESIGN.md` reconciliado token a token con `app.css`**: paleta real de los dos temas, los ~15 tokens del rediseño documentados (`--barra*`, `--foco`, `--activo*`, seis `--serie-*`, `--ambar-fondo`, `--positivo`, `--seleccion*`), Layout con la barra lateral de 224 px y la cabecera móvil de 60 px, radios reales (6/8 px), navegación actual, sección de logo con la regla del color propio y la sección «Pendiente» purgada.
+
 ## [0.10.0] - 2026-12-06
 
 Panel SEO accionable: los problemas se leen con nombre propio y se actúan (resolver, ignorar, plan de acción) sin ver JSON. Verificada en local: typecheck y lint limpios, 167 ficheros y 1.434 pruebas unitarias, y 116 pruebas e2e con axe.

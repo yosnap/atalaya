@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.12.0** |
 | Rama | `feat/0.12.0-identidad-visual` (se crea desde `develop` al empezar) |
-| Estado | 🟡 **Tramo 0 cerrado** (D1 completa): dirección **A · Torre** con cazoleta curva, faro cromado en dos tonos (acento #6d3fc0 en claro, #a78bfa aclarado en oscuro; R9 resuelta), favicon **cuadrado azul noche** con la torre en blanco y **theme-color que sigue a la barra lateral** (#0f1f3a / #0a1428). Confirmado por Paulo el 06/12/2026 |
+| Estado | ✅ **Terminada e integrada**: dirección A · Torre (D1), favicon cuadrado, theme-color de la barra, `DESIGN.md` reconciliado y verificación completa (1.437 unitarias, 116 e2e con axe, build + preview con iconos 200). Integrada en `develop` y `main` con tag `v0.12.0`; **sin push** (decisión del 06/12) |
 | Inicio | 06/12/2026 |
-| Fin | — |
-| Commits | — |
-| Informes | [Red team del plan](../reports/261206-1504-red-team-plan-fase-11.md) (06/12/2026: Alto 1, Medio 4, Bajo 4; correcciones R1–R8 aplicadas; R9 resuelta con D1) · [Tramo 0](../reports/261206-1700-tramo0-logo-fase-11.md) · [Tramo 1](../reports/261206-1730-tramo1-desing-fase-11.md) · [Tramo 2](../reports/261206-1800-tramo2-implementacion-fase-11.md) · [Tramo 3](../reports/261206-1830-tramo3-verificacion-fase-11.md) |
-| Revisión de código | — |
-| Pendiente | Tramos en curso (1–3). Propuestas en `.impeccable/propuesta-logo-0.12.0.html` |
+| Fin | 06/12/2026 |
+| Commits | Rama `feat/0.12.0-identidad-visual`; merge `--no-ff` en `develop` y de `develop` en `main` (`chore(release): v0.12.0`); tag anotado `v0.12.0` |
+| Informes | [Red team del plan](../reports/261206-1504-red-team-plan-fase-11.md) (06/12/2026: Alto 1, Medio 4, Bajo 4; correcciones R1–R8 aplicadas; R9 resuelta con D1) · [Tramo 0](../reports/261206-1700-tramo0-logo-fase-11.md) · [Tramo 1](../reports/261206-1730-tramo1-desing-fase-11.md) · [Tramo 2](../reports/261206-1800-tramo2-implementacion-fase-11.md) · [Tramo 3](../reports/261206-1830-tramo3-verificacion-fase-11.md) · [Code review](../reports/261206-1900-code-reviewer-rama-0.12.0.md) (aprobada con correcciones: el bloqueador de typecheck en la prueba de contraste, corregido; 6 hallazgos bajos, sin acción) |
+| Revisión de código | Aprobada con correcciones (06/12/2026): contrastes, geometría y DESIGN.md validados; typecheck de la prueba corregido en `fix(test)` |
+| Pendiente | Los 2 hallazgos bajos de `anti-slop/audit-003` (hover del enlace de marca, `favicon.ico` opcional) para un PATCH si Paulo los aprueba. Push a origin pendiente (se haría al cerrar la fase 14 o antes si Paulo lo pide) |
 | Push | **El cierre NO incluye push** (decisión del 06/12/2026): merge local a `develop` y `main` + tag; `git push` solo a petición expresa de Paulo |
 
 ## Contexto
