@@ -22,10 +22,26 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 6 | [Asistente SEO con IA (chat y plan)](phase-06-asistente-seo-ia.md) | 0.6.0 | `feat/0.6.0-asistente-seo-ia` | ✅ Publicada (tag `v0.6.0`, 03/12/2026) | 2, 4 |
 | 7 | [SEO avanzado: investigación de palabras clave, competidores y GEO](phase-07-seo-avanzado.md) | 0.9.0 | `feat/0.9.0-seo-avanzado` | 🟡 En curso: tramos 0 y 1 cerrados; cuenta de DataForSEO conectada el 05/12 (fixers aplicados); pendiente tramo 2 y verificación real con saldo | 2 |
 | 8 | [Informes mejorados: comparativa, objetivos y anotaciones](phase-08-informes-mejorados.md) | 0.8.0 | `feat/0.8.0-informes-mejorados` | ✅ Publicada (tag `v0.8.0`, 04/12/2026); viaja con el código 0.7.0, cuya verificación real sigue pendiente | 4, 5 |
-| 9 | [Asesor IA mejorado: planes legibles y chat potente](phase-09-asesor-ia-mejorado.md) | 0.11.0 | `feat/0.11.0-asesor-ia` | ⚪ Pospuesta tras la fase 10: plan red-teameado (correcciones aplicadas); decisiones D1–D7 pendientes de Paulo | 6 |
-| 10 | [Panel SEO accionable: problemas, logo, palabras clave y auditorías](phase-10-panel-seo-accionable.md) | 0.10.0 | `feat/0.10.0-panel-seo-accionable` | ✅ Integrada y tag `v0.10.0` (05/12/2026); push a origin pendiente de confirmación | 2, 6 |
+| 9 | [Asesor IA mejorado: planes legibles y chat potente](phase-09-asesor-ia-mejorado.md) | 0.11.0 | `feat/0.11.0-asesor-ia` | ⚪ Pospuesta: plan red-teameado (correcciones aplicadas); decisiones D1–D7 pendientes de Paulo. 06/12/2026, Paulo fija el listón: «lo mejor de la aplicación tiene que ser el asesor, si no, no se puede utilizar»; sus quejas del chat actual (texto plano, sin títulos, listas ni enlaces) alimentan las D1–D7 | 6 |
+| 10 | [Panel SEO accionable: problemas, logo, palabras clave y auditorías](phase-10-panel-seo-accionable.md) | 0.10.0 | `feat/0.10.0-panel-seo-accionable` | ✅ Integrada y tag `v0.10.0` (06/12/2026); push a origin pendiente de confirmación | 2, 6 |
+| 11 | [Identidad visual: logo, favicon y DESIGN.md al día](phase-11-identidad-visual.md) | 0.12.0 | `feat/0.12.0-identidad-visual` | 🟡 Plan escrito; pendiente de red team y aceptación | 10 |
+| 12 | [Problemas II: detalle en panel, medidor de gravedades, selección global y plan técnico/contenido](phase-12-problemas-ii.md) | 0.13.0 | `feat/0.13.0-problemas-ii` | ⚪ Pendiente (plan por escribir) | 10 |
+| 13 | [Informes II: bloques elegibles, vista previa e informe interno de acciones](phase-13-informes-ii.md) | 0.14.0 | `feat/0.14.0-informes-ii` | ⚪ Pendiente (plan por escribir) | 8, 12 |
+| 14 | [Colaboraciones: invitaciones y roles por web](phase-14-colaboraciones.md) | 0.15.0 | `feat/0.15.0-colaboraciones` | ⚪ Pendiente (plan por escribir; revisa la regla «solo Paulo» de D5) | 0, 2 |
 
 Correcciones como PATCH. La 1.0.0 se decide aparte.
+
+### Roadmap añadido el 06/12/2026 (tras cerrar la 0.10.0)
+
+Paulo pospuso el push a origin y fijó el rumbo con estas decisiones:
+
+- **Orden de trabajo:** 11 Identidad → 12 Problemas II → 13 Informes II → 14 Colaboraciones → 9 Asesor. Los números de versión no siguen el orden de los tags (igual que ya pasa con 0.10.0 → 0.9.0 → 0.11.0).
+- **Informes (fase 13):** dos salidas — informe para el cliente (marca blanca, KPIs, secciones elegibles y ordenables, con vista previa) e informe interno para Paulo con el plan de acciones derivado, para saber qué acción tomar con cada informe.
+- **Problemas (fase 12):** detalle en panel lateral con contexto copiable por problema; medidor arriba con recuentos por gravedad que se actualiza al resolver; selección global para actuar sobre todos; cada problema se clasifica en contenido o técnico (el código no arregla lo que es de contenido) y se puede construir un contexto global eligiendo qué problemas entran.
+- **Plan de acción:** se genera dividido en técnico y contenido (dos documentos), para entregar uno a cada equipo.
+- **Colaboraciones (fase 14):** modelo mínimo con dos roles — propietario (Paulo) y colaborador por web con permiso solo de SEO (ver problemas, trabajar planes); los clientes siguen recibiendo informes por enlace sin cuenta. Esta fase revisa la regla «solo Paulo tiene cuenta» de D5.
+- **Asesor (fase 9):** listón de Paulo — «lo mejor de la aplicación tiene que ser el asesor, si no, no se puede utilizar». Sus quejas del chat actual (texto plano, sin títulos, sin listas, sin enlaces para comprobar) alimentan las D1–D7 pendientes.
+- **Push:** pospuesto; se hará al cerrar la fase 14 o antes si Paulo lo pide.
 
 ## Acuerdos de flujo (30/11/2026)
 
