@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
-## [0.13.0] - 2026-12-06
+## [0.14.0] - 2026-12-06
 
 Problemas SEO accionables de verdad: cada problema dice si lo arregla el contenido o el código, el detalle se lee en un panel lateral con su contexto copiable, se puede actuar en bloque sobre una selección y el plan de acción sale en dos documentos (técnico y contenido). Verificada en local: typecheck y lint limpios, 172 ficheros y 1.465 pruebas unitarias, 130 pruebas e2e con axe.
 

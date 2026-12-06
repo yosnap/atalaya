@@ -4,7 +4,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | **0.13.0** |
+| Versión | **0.14.0** (la 0.13.0 la ocupó el panel de inicio 0.13.1, que se publicó antes: se renumera para no dejar los tags en orden inverso) |
 | Rama | `feat/0.13.0-problemas-ii` (creada desde `develop` el 06/12/2026) |
 | Estado | ✅ **Terminada e integrada**: los seis tramos cerrados, revisión de código con 4 Altos y 5 Medios corregidos, antislop sin hallazgos altos, 1.465 unitarias y 130 e2e con axe |
 | Inicio | 06/12/2026 |
