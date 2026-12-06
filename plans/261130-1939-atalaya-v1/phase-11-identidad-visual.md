@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.12.0** |
 | Rama | `feat/0.12.0-identidad-visual` (se crea desde `develop` al empezar) |
-| Estado | 🟡 **Tramo 0 en curso**: Paulo confirmó la dirección **A · Torre** con cazoleta curva (06/12/2026). El faro quedó grande, con separación visible y cromado en dos tonos: acento #6d3fc0 en claro y #a78bfa aclarado en oscuro (resuelve R9 y la visibilidad en el tema oscuro). A la espera de favicon y theme-color para cerrar D1 |
+| Estado | 🟡 **Tramo 0 cerrado** (D1 completa): dirección **A · Torre** con cazoleta curva, faro cromado en dos tonos (acento #6d3fc0 en claro, #a78bfa aclarado en oscuro; R9 resuelta), favicon **cuadrado azul noche** con la torre en blanco y **theme-color que sigue a la barra lateral** (#0f1f3a / #0a1428). Confirmado por Paulo el 06/12/2026 |
 | Inicio | 06/12/2026 |
 | Fin | — |
 | Commits | — |
-| Informes | [Red team del plan](../reports/261206-1504-red-team-plan-fase-11.md) (06/12/2026: Alto 1, Medio 4, Bajo 4; correcciones R1–R8 aplicadas; R9 se pregunta con D1) |
+| Informes | [Red team del plan](../reports/261206-1504-red-team-plan-fase-11.md) (06/12/2026: Alto 1, Medio 4, Bajo 4; correcciones R1–R8 aplicadas; R9 resuelta con D1) · [Tramo 0](../reports/261206-1700-tramo0-logo-fase-11.md) · [Tramo 1](../reports/261206-1730-tramo1-desing-fase-11.md) · [Tramo 2](../reports/261206-1800-tramo2-implementacion-fase-11.md) · [Tramo 3](../reports/261206-1830-tramo3-verificacion-fase-11.md) |
 | Revisión de código | — |
-| Pendiente | Cierre de D1: favicon (trazo suelto o cuadrado) y theme-color. R9 resuelta (faro con el acento #6d3fc0). Tramos 1–3. Propuestas en `.impeccable/propuesta-logo-0.12.0.html` |
+| Pendiente | Tramos en curso (1–3). Propuestas en `.impeccable/propuesta-logo-0.12.0.html` |
 | Push | **El cierre NO incluye push** (decisión del 06/12/2026): merge local a `develop` y `main` + tag; `git push` solo a petición expresa de Paulo |
 
 ## Contexto
@@ -100,10 +100,7 @@ visual — el contrato sobre el que trabajarán `impeccable` y el antislop.
    los informes siguen verdes («Atalaya» no aparece en `/informe/*`).
 5. Reglas de interfaz de siempre: sin emoticonos, sin diálogos nativos, cursor `pointer`, foco visible.
 
-## Decisiones pendientes
+## Decisiones
 
-- **D1. Dirección del logo**: se presentan las opciones en el tramo 0 (previews en tres contextos,
-  dos temas y legibilidad a 16 px) junto con el valor del `theme-color`. Decide Paulo.
-- **R9 (se pregunta con D1). Color propio del logo**: si la dirección elegida trae un color fuera
-  de la paleta, ¿existe solo dentro del logo y el favicon (recomendación) o entra en la paleta?
-  Afecta a la One Voice Rule y a las fases 12 y 13.
+- **D1 (06/12/2026, Paulo): dirección A · Torre**, con cazoleta curva y el faro grande, separado del vértice y cromado. Favicon: **cuadrado azul noche** (#0f1f3a, rx 7) con la torre en blanco, monocromo, legible a 16 px en pestañas claras y oscuras. `theme-color`: **sigue a la barra lateral**, `#0f1f3a` en claro y `#0a1428` en oscuro.
+- **R9 (06/12/2026): el color propio existe solo dentro del logo y el favicon**, fuera de la paleta general: el faro usa el acento `#6d3fc0` en superficies claras y `#a78bfa` (el mismo violeta aclarado) en el tema oscuro y sobre la barra lateral, para que la luz se vea en los dos temas. El ámbar sigue reservado a «ha cambiado» (One Voice Rule) y el logo no usa el violeta de selección como color de interfaz.
