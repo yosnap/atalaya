@@ -103,3 +103,14 @@ test("las pestañas de SEO se recorren con el teclado y cambian la URL", async (
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(new RegExp(`/webs/${webId}/seo/auditoria$`));
 });
+
+test("las palabras clave se crean como etiqueta con la coma y se quitan con la ×", async ({ page }) => {
+  await page.goto(`/webs/${webId}/seo/palabras-clave`, { waitUntil: "networkidle" });
+  const campo = page.getByRole("textbox", { name: "Palabras clave" });
+  await campo.pressSequentially("zapatos");
+  await campo.press(",");
+  // La coma convierte lo escrito en una etiqueta sin guardar, con su × para quitarla.
+  await expect(page.getByRole("button", { name: "Quitar zapatos" })).toBeVisible();
+  await page.getByRole("button", { name: "Quitar zapatos" }).click();
+  await expect(page.getByRole("button", { name: "Quitar zapatos" })).toHaveCount(0);
+});

@@ -1,5 +1,6 @@
 import { Play } from "lucide-react";
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Confirmar } from "@/components/alertas/confirmar";
 import { FormField } from "@/components/form-field";
 import { InlineNotice } from "@/components/inline-notice";
@@ -8,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { guardarAjustesAuditoria, solicitarAuditoria, type AuditoriaSeoUi } from "@/server/ui/seo-functions";
+import { descripcionErrorAuditoria } from "@/shared/seo";
 import { EstadoVacio } from "./dato";
 import { ETIQUETA_ESTADO_AUDITORIA, formatearDia, formatearEntero, formatearUsd } from "./formato";
 import { useEscrituraSeo } from "./use-escritura-seo";
@@ -95,15 +97,25 @@ export function AuditoriaSeo({ siteId, datos }: { siteId: string; datos: Auditor
                 </tr>
               </thead>
               <tbody>
-                {datos.auditorias.map((a) => (
-                  <tr key={a.id} className="border-b border-linea">
-                    <th scope="row" className="py-2 pr-3 font-normal">{formatearDia(a.requestedAt.slice(0, 10))}</th>
-                    <td className="px-3 py-2">{ETIQUETA_ESTADO_AUDITORIA[a.status] ?? a.status}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatearEntero(a.pagesCrawled)} de {formatearEntero(a.maxPages)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{a.healthScore === null ? "Sin dato" : formatearEntero(a.healthScore)}</td>
-                    <td className="py-2 pl-3 text-right tabular-nums">{formatearUsd(Number(a.costUsd))}</td>
-                  </tr>
-                ))}
+                {datos.auditorias.map((a) => {
+                  const error = a.errorCode === null ? null : descripcionErrorAuditoria(a.errorCode);
+                  return (
+                    <tr key={a.id} className="border-b border-linea align-top">
+                      <th scope="row" className="py-2 pr-3 font-normal">
+                        <Link to="/webs/$webId/seo/auditoria/$auditId" params={{ webId: siteId, auditId: a.id }} className="cursor-pointer underline underline-offset-4">
+                          {formatearDia(a.requestedAt.slice(0, 10))}
+                        </Link>
+                      </th>
+                      <td className="px-3 py-2">
+                        {ETIQUETA_ESTADO_AUDITORIA[a.status] ?? a.status}
+                        {error === null ? null : <span className="block text-tenue">{error.etiqueta}</span>}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">{formatearEntero(a.pagesCrawled)} de {formatearEntero(a.maxPages)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{a.healthScore === null ? "Sin dato" : formatearEntero(a.healthScore)}</td>
+                      <td className="py-2 pl-3 text-right tabular-nums">{formatearUsd(Number(a.costUsd))}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

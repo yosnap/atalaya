@@ -7,7 +7,6 @@ export const TODOS = "todos" as const;
 export const busquedaProblemasSchema = z.object({
   estado: z.enum([...SEO_ISSUE_STATUSES, TODOS]).optional().catch(undefined),
   gravedad: z.enum([...SEO_ISSUE_SEVERITIES, TODOS]).optional().catch(undefined),
-  cursor: z.string().max(500).optional().catch(undefined),
 });
 export type BusquedaProblemas = z.infer<typeof busquedaProblemasSchema>;
 export type FiltroEstado = NonNullable<BusquedaProblemas["estado"]>;
@@ -53,12 +52,34 @@ export function slugsDePalabras(palabras: readonly { id: string; keyword: string
 }
 
 export const entradaWebSeo = z.object({ siteId: z.uuid() });
+/** El detalle de una auditoría concreta: sus datos y los problemas que encontró. */
+export const entradaAuditoriaDetalle = z.object({ siteId: z.uuid(), auditId: z.uuid() });
+/** Los grupos de problemas se filtran solo por gravedad; el estado se aplica al desplegar un grupo. */
 export const entradaProblemas = z.object({
   siteId: z.uuid(),
-  estado: z.enum([...SEO_ISSUE_STATUSES, TODOS]).default("abierto"),
   gravedad: z.enum([...SEO_ISSUE_SEVERITIES, TODOS]).default(TODOS),
+});
+/** Los problemas de un grupo (una comprobación), paginados por cursor y filtrados por estado. */
+export const entradaProblemasGrupo = z.object({
+  siteId: z.uuid(),
+  checkCode: z.string().min(1).max(100),
+  estado: z.enum([...SEO_ISSUE_STATUSES, TODOS]).default("abierto"),
   cursor: z.string().max(500).optional(),
 });
+/** Acción manual sobre un problema suelto: resolver, ignorar o deshacer lo ignorado. */
+export const entradaAccionProblema = z.object({
+  siteId: z.uuid(),
+  accion: z.enum(["resolver", "ignorar", "deshacer"]),
+  publicId: z.string().regex(/^iss_[a-z2-7]{20}$/, "Identificador de problema no válido"),
+});
+/** Acción por lote sobre un grupo (una comprobación): resolver o ignorar sus abiertos, con tope de filas. */
+export const entradaAccionGrupo = z.object({
+  siteId: z.uuid(),
+  accion: z.enum(["resolver", "ignorar"]),
+  checkCode: z.string().min(1).max(100),
+});
+/** El plan de acción se genera para una web entera (todos sus problemas abiertos), sin filtros de vista. */
+export const entradaPlanAccion = z.object({ siteId: z.uuid() });
 export const entradaPalabras = z.object({ siteId: z.uuid(), texto: z.string().min(1, "Escribe al menos una palabra clave").max(40_000, "El texto es demasiado largo") });
 export const entradaQuitarPalabra = z.object({ siteId: z.uuid(), keywordId: z.uuid() });
 export const entradaAjustesAuditoria = z.object({

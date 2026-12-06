@@ -113,6 +113,17 @@ Paleta neutra fría en dos temas, más un único acento ámbar. Los nombres de l
 - **Hover** (claro #E6E7E2, oscuro #27303A): fondo al pasar el ratón por botones secundarios y fantasma, enlaces de navegación y días del calendario.
 - **Error** (claro #B3261E, oscuro #FF9D92): texto de error junto al campo y borde del campo inválido.
 
+### Gravedad
+
+Escala de los problemas de SEO (auditoría on-page), en `--gravedad-*` con su tinte de fondo `--gravedad-*-fondo`. El ámbar queda reservado a «ha cambiado» (One Voice Rule), así que la escala no usa ámbar ni el violeta de selección: va del rojo (crítica) a los neutros fríos (baja), con énfasis decreciente.
+
+- **Crítica** (claro #B3261E sobre #FBEAE8, oscuro #FF9D92 sobre #3D1A16): página caída o rota (error 4xx/5xx).
+- **Alta** (claro #C2410C sobre #FDEEE3, oscuro #FFAB73 sobre #3A2110): pérdida clara de posicionamiento o enlaces rotos.
+- **Media** (claro #46566E sobre #EDF0F4, oscuro #AEB9CD sobre #242E3D): títulos y descripciones duplicados o ausentes.
+- **Baja** (claro #5A6880 sobre #F2F4F7, oscuro #8B99B0 sobre #1F2733): detalles de calidad.
+
+Cada nivel es insignia con texto e icono y borde completo uniforme (nunca borde lateral, por la regla de avisos): el nivel no se transmite solo con color. Los ocho pares texto/fondo superan 4,5:1 en los dos temas (medido; el valor de «baja» en claro se oscureció a #5A6880 para pasar de 4,38 a 5,11).
+
 ### Named Rules
 **The One Voice Rule.** El ámbar solo dice «ha cambiado». No se usa para acciones, marca, enlaces ni decoración, y en tema claro nunca es color de texto.
 

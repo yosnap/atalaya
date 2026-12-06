@@ -8,10 +8,15 @@ import type { Freshness } from "../seo/freshness";
 import type { SeoLineResult } from "../../shared/seo-schema";
 import {
   TODOS,
+  entradaAccionGrupo,
+  entradaAccionProblema,
   entradaAjustesAuditoria,
+  entradaAuditoriaDetalle,
   entradaPalabras,
+  entradaPlanAccion,
   entradaPresupuesto,
   entradaProblemas,
+  entradaProblemasGrupo,
   entradaQuitarPalabra,
   entradaWebSeo,
 } from "../../shared/seo-ui";
@@ -19,6 +24,8 @@ import { SiteNotFoundError, type WorkspaceData } from "../db";
 import { seoSiteSettingSchema } from "../db/repositories/seo";
 import { getGoogleDeps } from "../oauth/runtime";
 import { createSeoBudget } from "../seo/budget";
+import { checkDefinition } from "../seo/checks";
+import { construirPlanAccion, PLAN_TOPE_PROBLEMAS, type GrupoPlan } from "../seo/plan-accion";
 import { cwvFreshness, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, type SeoSummary } from "../seo/read-model";
 import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
 import { requestSeoBackfill } from "../sources/search-console/backfill";
@@ -161,26 +168,143 @@ export const getSeoAuditoria = createServerFn({ method: "GET" })
     }),
   );
 
+/** Tope de problemas que muestra el detalle de una auditoría; el resto se avisa con «hay más». */
+const DETALLE_PROBLEMAS_TOPE = 200;
+
+/** Un problema del detalle de auditoría, con el nombre propio de su comprobación resuelto en servidor. */
+export type ProblemaDetalleUi = ProblemaUi & { titulo: string };
+export type AuditoriaDetalleUi = SeccionUi & {
+  auditoria: ReturnType<typeof serializeAudit> | null;
+  problemas: ProblemaDetalleUi[];
+  truncado: boolean;
+};
+/** El detalle de una auditoría: sus datos y los problemas que encontró (hallados o redetectados en ella). La de otro espacio o de otra web no existe. */
+export const getAuditoriaDetalle = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<AuditoriaDetalleUi>("seo.auditoria.detalle", {}, async () => {
+      const q = entradaAuditoriaDetalle.parse(bruto);
+      return lectura<Omit<AuditoriaDetalleUi, keyof SeccionUi>>(q.siteId, { auditoria: null, problemas: [], truncado: false }, async ({ data }) => {
+        const auditoria = await data.seo.getAudit(q.siteId, q.auditId);
+        if (auditoria === undefined) return { auditoria: null, problemas: [], truncado: false };
+        const pagina = await data.seoIssues.list(q.siteId, { auditId: q.auditId, limit: DETALLE_PROBLEMAS_TOPE });
+        return { auditoria: serializeAudit(auditoria), problemas: pagina.items.map((i) => ({ ...aProblemaUi(serializeIssue(i)), titulo: checkDefinition(i.checkCode)?.title ?? i.checkCode })), truncado: pagina.nextCursor !== null };
+      });
+    }),
+  );
+
 /** Problema con el detalle externo ya como texto corto: es dato de fuera, nunca instrucciones. */
 export interface ProblemaUi extends Omit<ReturnType<typeof serializeIssue>, "datosExternos"> {
   datosExternos: { url: string; detail: string };
 }
 const aProblemaUi = (i: ReturnType<typeof serializeIssue>): ProblemaUi => ({ ...i, datosExternos: { url: i.datosExternos.url, detail: JSON.stringify(i.datosExternos.detail).slice(0, 300) } });
 
-export type ProblemasSeoUi = SeccionUi & { problemas: ProblemaUi[]; siguiente: string | null; abiertos: Record<string, number> };
+/** Un grupo de la vista agrupada: una comprobación del catálogo con su nombre, consejo y recuentos. */
+export interface GrupoProblemasUi {
+  checkCode: string;
+  severity: string;
+  titulo: string;
+  advice: string;
+  abierto: number;
+  resuelto: number;
+  ignorado: number;
+  total: number;
+}
+export type ProblemasAgrupadosUi = SeccionUi & { grupos: GrupoProblemasUi[]; abiertos: Record<string, number> };
+
+/** Orden de la escala de gravedad (crítica primero); lo desconocido va al final. */
+const ORDEN_GRAVEDAD: Record<string, number> = { critica: 0, alta: 1, media: 2, baja: 3 };
+
 export const getSeoProblemas = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => entrada)
   .handler(({ data: bruto }) =>
-    runUi<ProblemasSeoUi>("seo.problemas", {}, async () => {
+    runUi<ProblemasAgrupadosUi>("seo.problemas", {}, async () => {
       const q = entradaProblemas.parse(bruto);
-      return lectura<Omit<ProblemasSeoUi, keyof SeccionUi>>(q.siteId, { problemas: [], siguiente: null, abiertos: {} }, async ({ data }) => {
+      return lectura<Omit<ProblemasAgrupadosUi, keyof SeccionUi>>(q.siteId, { grupos: [], abiertos: {} }, async ({ data }) => {
+        const conteos = await data.seoIssues.groupCounts(q.siteId, q.gravedad === TODOS ? undefined : q.gravedad);
+        const grupos = conteos
+          .map((g) => {
+            const def = checkDefinition(g.checkCode);
+            return { checkCode: g.checkCode, severity: g.severity, titulo: def?.title ?? g.checkCode, advice: def?.advice ?? "", abierto: g.abierto, resuelto: g.resuelto, ignorado: g.ignorado, total: g.total };
+          })
+          .sort((a, b) => (ORDEN_GRAVEDAD[a.severity] ?? 9) - (ORDEN_GRAVEDAD[b.severity] ?? 9) || b.abierto - a.abierto || a.titulo.localeCompare(b.titulo));
+        return { grupos, abiertos: await data.seoIssues.openCounts(q.siteId) };
+      });
+    }),
+  );
+
+export type ProblemasGrupoUi = SeccionUi & { items: ProblemaUi[]; siguiente: string | null };
+/** Los problemas de una comprobación concreta (un grupo), paginados por cursor y filtrados por estado. */
+export const getProblemasGrupo = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<ProblemasGrupoUi>("seo.problemas.grupo", {}, async () => {
+      const q = entradaProblemasGrupo.parse(bruto);
+      return lectura<Omit<ProblemasGrupoUi, keyof SeccionUi>>(q.siteId, { items: [], siguiente: null }, async ({ data }) => {
         const pagina = await data.seoIssues.list(q.siteId, {
+          checkCode: q.checkCode,
           status: q.estado === TODOS ? undefined : q.estado,
-          severity: q.gravedad === TODOS ? undefined : q.gravedad,
           limit: 50,
           cursor: q.cursor,
         });
-        return { problemas: pagina.items.map((i) => aProblemaUi(serializeIssue(i))), siguiente: pagina.nextCursor ?? null, abiertos: await data.seoIssues.openCounts(q.siteId) };
+        return { items: pagina.items.map((i) => aProblemaUi(serializeIssue(i))), siguiente: pagina.nextCursor ?? null };
+      });
+    }),
+  );
+
+export type ResultadoAccionProblema = { actualizados: number; hayMas: boolean };
+
+/** Acción manual sobre un problema suelto (resolver, ignorar o deshacer). Solo gestores; el update es condicional al estado actual. */
+export const cambiarEstadoProblema = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<ResultadoAccionProblema>("seo.accion-problema", {}, async () => {
+      const q = entradaAccionProblema.parse(bruto);
+      const { data, userId } = await escritura(q.siteId);
+      return data.seoIssues.cambiarEstado({ siteId: q.siteId, accion: q.accion, publicId: q.publicId, usuarioId: userId, now: new Date() });
+    }),
+  );
+
+/** Acción por lote sobre un grupo (todos los abiertos de una comprobación), con tope de filas. */
+export const cambiarEstadoGrupo = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<ResultadoAccionProblema>("seo.accion-grupo", {}, async () => {
+      const q = entradaAccionGrupo.parse(bruto);
+      const { data, userId } = await escritura(q.siteId);
+      return data.seoIssues.cambiarEstado({ siteId: q.siteId, accion: q.accion, checkCode: q.checkCode, usuarioId: userId, now: new Date() });
+    }),
+  );
+
+export type PlanAccionUi = SeccionUi & { markdown: string; incluidos: number; totalAbiertos: number; fuera: number };
+
+/**
+ * Plan de acción en Markdown, generado en el servidor (la lectura pagina de 50 en 50 y el documento
+ * necesita todos los abiertos). Agrupa por comprobación; las URL van en code span y truncadas. Solo lectura.
+ */
+export const generarPlanAccion = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<PlanAccionUi>("seo.plan-accion", {}, async () => {
+      const q = entradaPlanAccion.parse(bruto);
+      return lectura<Omit<PlanAccionUi, keyof SeccionUi>>(q.siteId, { markdown: "", incluidos: 0, totalAbiertos: 0, fuera: 0 }, async (s) => {
+        const abiertos = await s.data.seoIssues.abiertosParaPlan(q.siteId, PLAN_TOPE_PROBLEMAS);
+        const conteos = await s.data.seoIssues.openCounts(q.siteId);
+        const totalAbiertos = Object.values(conteos).reduce((a, b) => a + b, 0);
+        const porCheck = new Map<string, GrupoPlan>();
+        for (const i of abiertos) {
+          let g = porCheck.get(i.checkCode);
+          if (!g) {
+            const def = checkDefinition(i.checkCode);
+            g = { checkCode: i.checkCode, titulo: def?.title ?? i.checkCode, gravedad: def?.severity ?? i.severity, advice: def?.advice ?? "", urls: [] };
+            porCheck.set(i.checkCode, g);
+          }
+          g.urls.push(i.url);
+        }
+        const grupos = [...porCheck.values()].sort((a, b) => (ORDEN_GRAVEDAD[a.gravedad] ?? 9) - (ORDEN_GRAVEDAD[b.gravedad] ?? 9) || a.titulo.localeCompare(b.titulo));
+        const fuera = Math.max(0, totalAbiertos - abiertos.length);
+        const markdown = construirPlanAccion(grupos, { dominio: s.comun.web.domain, fuera, generadoEn: new Date() });
+        return { markdown, incluidos: abiertos.length, totalAbiertos, fuera };
       });
     }),
   );

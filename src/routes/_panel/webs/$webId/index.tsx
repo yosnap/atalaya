@@ -3,7 +3,6 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BellRing, Plug } from "lucide-react";
 import { ErrorPanel } from "@/components/error-panel";
 import { ColumnaFuentes } from "@/components/escrutinio/barra-escrutado";
-import { LogoWeb } from "@/components/webs/logo-web";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
@@ -39,7 +38,6 @@ function Resumen() {
     <div className="flex flex-col gap-6">
       {vinculo.data ? (
         <div className="flex items-center gap-2 text-tenue" data-testid="ficha-crmdev">
-          <LogoWeb logo={vinculo.data.logo} nombre={vinculo.data.clientName ?? vinculo.data.projectName ?? ""} />
           <p>
             CRMDev: <span className="font-medium text-texto">{vinculo.data.projectName ?? vinculo.data.projectId}</span>
             {vinculo.data.clientName ? <> · {vinculo.data.clientName}</> : null}

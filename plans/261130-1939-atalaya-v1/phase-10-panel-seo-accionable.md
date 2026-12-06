@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.10.0** |
 | Rama | `feat/0.10.0-panel-seo-accionable` (se crea desde `develop` al empezar; los commits del plan se traen por cherry-pick) |
-| Estado | ⚪ Pendiente: D5 y D7 confirmadas; D6 y D8 con la dirección dada por Paulo el 05/12 y sintetizadas (pendiente de confirmación final); al confirmar se abre rama |
-| Inicio | — |
-| Fin | — |
-| Commits | — |
+| Estado | ✅ Integrada en `develop` y `main` con tag `v0.10.0` (05/12/2026); el push a origin queda pendiente de confirmación |
+| Inicio | 05/12/2026 |
+| Fin | 05/12/2026 |
+| Commits | `e66bbf3` (tokens), `dff631a` (recuento), `7ef9512` (vista agrupada), `edf2c2e` (ignorado + transiciones), `09100db` (acciones servidor), `5bd49ac` (acciones UI), `d4470eb` (plan de acción), `73adc98` (logo cabecera), `9d0bc00` (palabras clave como etiquetas), `0798972` (detalle de auditoría), `de220f0` (docs tramo 6), `933d91c` (barra oculta pestañas), `a0b04db` (sincronizar CRMDev), `e955543` (fix e2e campanhas), `1a98aea` (tests tramo 7), `d1c1e55` (cierre documental) |
 | Informes | [Red team del plan](../reports/261205-1330-red-team-plan-fase-10.md) (05/12/2026: Alto 2, Medio 6, Bajo 8; correcciones aplicadas) |
-| Revisión de código | — |
-| Pendiente | Confirmación final de la síntesis de D6 y D8; apertura de rama |
+| Revisión de código | ✅ 05/12/2026, previa a la integración, sin bloqueantes: migración 0023 correcta y aditiva; lógica del repositorio revisada (aislamiento por espacio en todas las consultas, `UPDATE` condicional al estado esperado y mismo cerrojo advisory que la auditoría); la interfaz no usa diálogos nativos, `<select>` nativo, `useEffect` ni bordes laterales; el único fichero >1000 líneas es el generado `routeTree.gen.ts` |
+| Pendiente | El push a origin (`develop`, `main` y tag `v0.10.0`), pendiente de confirmación. Al integrar la fase 7 después, renumerar sus migraciones 0023/0024 → 0024/0025 y reconciliar `drizzle.__drizzle_migrations`. Menor: `DESIGN.md` conserva la paleta anterior al rediseño «nueva paleta» (`95d39c7`) y hay que reconciliarlo con `app.css` |
 
 **Orden de tags en `main`** (decisión del 05/12/2026): la 0.10.0 se integra y se etiqueta antes que la
 0.9.0 (fase 7, aún abierta), así que `main` recibirá los tags en el orden **0.10.0 → 0.9.0 → 0.11.0**.
@@ -273,6 +273,7 @@ Ninguno: no hay gasto de DataForSEO ni de IA. El plan de acción se genera con l
 - 05/12/2026: red team del plan (informe `261205-1330`): aprobado con correcciones obligatorias; las
   correcciones R1–R16 se aplican a este plan.
 - 05/12/2026: Paulo confirma **D5** (crear tokens semánticos) y **D7** (coma crea chip con × para
-  quitar). Para **D6** y **D8** da la dirección de **agrupar los problemas por comprobación con recuento
-  y despliegue** (como Screepy) y **resumir el plan de acción por grupo**; se sintetiza en D6/D8 de este
-  documento, pendiente de su confirmación final.
+  quitar), y da la dirección de **agrupar los problemas por comprobación** (D6) y **resumir el plan de
+  acción por grupo** (D8), sintetizadas en este documento.
+- 05/12/2026: Paulo confirma la síntesis de D6 y D8 («ok»). Se abre la rama
+  `feat/0.10.0-panel-seo-accionable` y arranca el tramo 1.

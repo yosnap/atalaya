@@ -79,13 +79,15 @@ test("configurar CRMDev en Integraciones, crear la web desde un proyecto y verla
   await expect(filaWeb.getByRole("img", { name: "Logo de Cliente Aurora" })).toBeVisible();
   await expect(filaWeb.getByText("Cliente Aurora", { exact: true })).toBeVisible();
 
-  // La ficha muestra el vínculo (con su logo) y el nombre con su fecha de lectura.
+  // La ficha muestra el vínculo y el nombre con su fecha de lectura. El logo ya no se pinta aquí:
+  // vive en la cabecera de la web (que sustituye al resumen).
   await page.getByRole("link", { name: "Web con CRMDev" }).click();
   const linea = page.getByTestId("ficha-crmdev");
   await expect(linea).toContainText("Web Aurora");
   await expect(linea).toContainText("Cliente Aurora");
   await expect(linea).toContainText("nombre leído el");
-  await expect(linea.getByRole("img", { name: "Logo de Cliente Aurora" })).toBeVisible();
+  await expect(linea.getByRole("img", { name: "Logo de Cliente Aurora" })).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "Logo de Cliente Aurora" })).toBeVisible();
 
   // Integraciones ya enseña el proyecto como vinculado, con enlace a la web; el otro sigue sin web.
   await page.goto("/integraciones", { waitUntil: "networkidle" });
@@ -99,6 +101,10 @@ test("configurar CRMDev en Integraciones, crear la web desde un proyecto y verla
   await page.getByRole("link", { name: "Conexiones", exact: true }).click();
   await expect(page.getByLabel("Dirección del MCP de CRMDev")).toHaveCount(0);
   await expect(page.getByTestId("vinculo-crmdev")).toContainText("Web Aurora");
+
+  // «Sincronizar con CRMDev» relee el proyecto vinculado (el doble devuelve el mismo dato) y lo confirma con un aviso.
+  await page.getByRole("button", { name: "Sincronizar con CRMDev" }).click();
+  await expect(page.getByText("Datos actualizados desde CRMDev.")).toBeVisible();
 
   // Con el vínculo ya guardado no se ven los desplegables: solo la información y los botones.
   await expect(page.getByLabel("Proyecto de CRMDev (opcional)")).toHaveCount(0);

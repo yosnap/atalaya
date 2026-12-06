@@ -23,7 +23,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 7 | [SEO avanzado: investigación de palabras clave, competidores y GEO](phase-07-seo-avanzado.md) | 0.9.0 | `feat/0.9.0-seo-avanzado` | 🟡 En curso: tramos 0 y 1 cerrados; cuenta de DataForSEO conectada el 05/12 (fixers aplicados); pendiente tramo 2 y verificación real con saldo | 2 |
 | 8 | [Informes mejorados: comparativa, objetivos y anotaciones](phase-08-informes-mejorados.md) | 0.8.0 | `feat/0.8.0-informes-mejorados` | ✅ Publicada (tag `v0.8.0`, 04/12/2026); viaja con el código 0.7.0, cuya verificación real sigue pendiente | 4, 5 |
 | 9 | [Asesor IA mejorado: planes legibles y chat potente](phase-09-asesor-ia-mejorado.md) | 0.11.0 | `feat/0.11.0-asesor-ia` | ⚪ Pospuesta tras la fase 10: plan red-teameado (correcciones aplicadas); decisiones D1–D7 pendientes de Paulo | 6 |
-| 10 | [Panel SEO accionable: problemas, logo, palabras clave y auditorías](phase-10-panel-seo-accionable.md) | 0.10.0 | `feat/0.10.0-panel-seo-accionable` | ⚪ Pendiente: D5 y D7 confirmadas; D6 y D8 sintetizadas con la dirección de Paulo (agrupar por comprobación), confirmación final pendiente; luego se abre rama | 2, 6 |
+| 10 | [Panel SEO accionable: problemas, logo, palabras clave y auditorías](phase-10-panel-seo-accionable.md) | 0.10.0 | `feat/0.10.0-panel-seo-accionable` | ✅ Integrada y tag `v0.10.0` (05/12/2026); push a origin pendiente de confirmación | 2, 6 |
 
 Correcciones como PATCH. La 1.0.0 se decide aparte.
 
