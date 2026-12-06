@@ -4,7 +4,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [0.15.0] - 2026-12-06
 
-Informes II: las secciones del informe se ordenan, la vista previa enseña exactamente lo que verá el cliente y cada informe tiene dos salidas, la del cliente (marca blanca) y un informe interno con el plan de acciones. Verificada en local: typecheck y lint limpios, 172 ficheros y 1.468 pruebas unitarias, 133 pruebas e2e con axe.
+Informes II: las secciones del informe se ordenan, la vista previa enseña exactamente lo que verá el cliente y cada informe tiene dos salidas, la del cliente (marca blanca) y un informe interno con el plan de acciones. Verificada en local: typecheck y lint limpios, 173 ficheros y 1.471 pruebas unitarias, 133 pruebas e2e con axe.
 
 ### Añadido
 
