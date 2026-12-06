@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PanelRouteImport } from './routes/_panel'
 import { Route as AccederRouteImport } from './routes/acceder'
+import { Route as PanelInicioRouteImport } from './routes/_panel/inicio'
 import { Route as PanelIntegracionesRouteRouteImport } from './routes/_panel/integraciones/route'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as PanelAjustesMarcaRouteImport } from './routes/_panel/ajustes/marca'
@@ -77,6 +78,11 @@ const AccederRoute = AccederRouteImport.update({
   id: '/acceder',
   path: '/acceder',
   getParentRoute: () => rootRouteImport,
+} as any)
+const PanelInicioRoute = PanelInicioRouteImport.update({
+  id: '/inicio',
+  path: '/inicio',
+  getParentRoute: () => PanelRoute,
 } as any)
 const PanelIntegracionesRouteRoute = PanelIntegracionesRouteRouteImport.update({
   id: '/integraciones',
@@ -367,6 +373,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/acceder': typeof AccederRoute
   '/integraciones': typeof PanelIntegracionesRouteRouteWithChildren
+  '/inicio': typeof PanelInicioRoute
   '/api/mcp': typeof ApiMcpRoute
   '/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
   '/ajustes/marca': typeof PanelAjustesMarcaRoute
@@ -421,6 +428,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/acceder': typeof AccederRoute
+  '/inicio': typeof PanelInicioRoute
   '/api/mcp': typeof ApiMcpRoute
   '/ajustes/marca': typeof PanelAjustesMarcaRoute
   '/ajustes/resumenes-ia': typeof PanelAjustesResumenesIaRoute
@@ -473,6 +481,7 @@ export interface FileRoutesById {
   '/_panel': typeof PanelRouteWithChildren
   '/acceder': typeof AccederRoute
   '/_panel/integraciones': typeof PanelIntegracionesRouteRouteWithChildren
+  '/_panel/inicio': typeof PanelInicioRoute
   '/api/mcp': typeof ApiMcpRoute
   '/_panel/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
   '/_panel/ajustes/marca': typeof PanelAjustesMarcaRoute
@@ -530,6 +539,7 @@ export interface FileRouteTypes {
     | '/'
     | '/acceder'
     | '/integraciones'
+    | '/inicio'
     | '/api/mcp'
     | '/webs/$webId'
     | '/ajustes/marca'
@@ -584,6 +594,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/acceder'
+    | '/inicio'
     | '/api/mcp'
     | '/ajustes/marca'
     | '/ajustes/resumenes-ia'
@@ -635,6 +646,7 @@ export interface FileRouteTypes {
     | '/_panel'
     | '/acceder'
     | '/_panel/integraciones'
+    | '/_panel/inicio'
     | '/api/mcp'
     | '/_panel/webs/$webId'
     | '/_panel/ajustes/marca'
@@ -726,6 +738,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/acceder'
       preLoaderRoute: typeof AccederRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_panel/inicio': {
+      id: '/_panel/inicio'
+      path: '/inicio'
+      fullPath: '/inicio'
+      preLoaderRoute: typeof PanelInicioRouteImport
+      parentRoute: typeof PanelRoute
     }
     '/_panel/integraciones': {
       id: '/_panel/integraciones'
@@ -1228,6 +1247,7 @@ const PanelWebsWebIdRouteRouteWithChildren =
 
 interface PanelRouteChildren {
   PanelIntegracionesRouteRoute: typeof PanelIntegracionesRouteRouteWithChildren
+  PanelInicioRoute: typeof PanelInicioRoute
   PanelWebsWebIdRouteRoute: typeof PanelWebsWebIdRouteRouteWithChildren
   PanelAjustesMarcaRoute: typeof PanelAjustesMarcaRoute
   PanelAjustesResumenesIaRoute: typeof PanelAjustesResumenesIaRoute
@@ -1239,6 +1259,7 @@ interface PanelRouteChildren {
 
 const PanelRouteChildren: PanelRouteChildren = {
   PanelIntegracionesRouteRoute: PanelIntegracionesRouteRouteWithChildren,
+  PanelInicioRoute: PanelInicioRoute,
   PanelWebsWebIdRouteRoute: PanelWebsWebIdRouteRouteWithChildren,
   PanelAjustesMarcaRoute: PanelAjustesMarcaRoute,
   PanelAjustesResumenesIaRoute: PanelAjustesResumenesIaRoute,

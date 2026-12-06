@@ -82,6 +82,27 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
     },
 
     /**
+     * Problemas abiertos de varias webs en una sola consulta, agrupados por web y gravedad. Es la versión de
+     * espacio de `openCounts`: la portada de inicio no puede llamar una vez por web.
+     */
+    async openCountsBySite(siteIds: string[]): Promise<Map<string, Record<SeoIssueSeverity, number>>> {
+      // Solo devuelve las webs con filas: un id de otro espacio no aparece ni con ceros.
+      const cuentas = new Map<string, Record<SeoIssueSeverity, number>>();
+      if (siteIds.length === 0) return cuentas;
+      const filas = await db
+        .select({ siteId: seoIssue.siteId, severity: seoIssue.severity, total: count() })
+        .from(seoIssue)
+        .where(and(eq(seoIssue.workspaceId, workspaceId), inArray(seoIssue.siteId, siteIds), eq(seoIssue.status, "abierto")))
+        .groupBy(seoIssue.siteId, seoIssue.severity);
+      for (const f of filas) {
+        const porGravedad = cuentas.get(f.siteId) ?? (Object.fromEntries(SEO_ISSUE_SEVERITIES.map((g) => [g, 0])) as Record<SeoIssueSeverity, number>);
+        if (f.severity in porGravedad) porGravedad[f.severity as SeoIssueSeverity] = f.total;
+        cuentas.set(f.siteId, porGravedad);
+      }
+      return cuentas;
+    },
+
+    /**
      * Conteo de problemas agrupado por comprobación (para la vista agrupada). Devuelve una fila por
      * comprobación con el recuento por estado y el total. Respeta el filtro de gravedad si viene.
      */

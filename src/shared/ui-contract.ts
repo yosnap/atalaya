@@ -1,5 +1,7 @@
 import type { DesgloseUi, SerieMetricaUi } from "./analiticas";
+import type { ConnectionSource } from "./connection-sources";
 import type { Scope } from "./scopes";
+import type { SeoIssueSeverity } from "./seo";
 
 /** Módulos de datos de una web. */
 export type ModuloWeb = "seo" | "analiticas" | "campanas";
@@ -68,6 +70,37 @@ export interface WebUi {
 
 export type EstadoFuenteUi = "al_dia" | "desfasado" | "sin_datos" | "error" | "desconectada";
 export type EstadoWebUi = EstadoFuenteUi | "sin_fuentes";
+
+/** Fila de la tabla de la portada de inicio: lo justo para reconocer la web y su estado. */
+export interface WebInicioUi {
+  id: string;
+  name: string;
+  domain: string;
+  estado: EstadoWebUi;
+  modules: ModuloWeb[];
+  /** Instante ISO 8601 (UTC) de la última lectura, o null si no hay. */
+  lastReadAt: string | null;
+  /** Instante ISO 8601 (UTC) del último cambio de la web: ordena la tabla de la portada. */
+  updatedAt: string;
+  alertasSinVer: number;
+}
+
+/** Portada de inicio: una sola llamada con todo lo que la pantalla necesita. */
+export interface InicioUi {
+  webs: { total: number; conDatos: number; sinFuentes: number };
+  /** Alertas abiertas sin ver de todo el espacio. */
+  sinVer: number;
+  /** Peor estado por plataforma y en cuántas webs, con los módulos apagados fuera. */
+  fuentes: { plataforma: ConnectionSource; estado: EstadoFuenteUi; webs: number }[];
+  seo: { total: number; porGravedad: Record<SeoIssueSeverity, number>; websConProblemas: number };
+  /** Últimas alertas abiertas sin ver. `source` y `code` se resuelven en la interfaz, no en el servidor. */
+  cambios: { id: string; siteId: string; web: string; source: ConnectionSource | null; code: string; cuando: string }[];
+  websRecientes: WebInicioUi[];
+  /** Cuántas webs tienen cada módulo encendido (contadas sobre todas, no solo sobre las de la tabla). */
+  modulos: Record<ModuloWeb, number>;
+  proximoEnvio: { web: string; informe: string; cuando: string } | null;
+  puedeGestionar: boolean;
+}
 
 export const ETIQUETA_FUENTE: Record<string, string> = {
   ga4: "Google Analytics 4",
