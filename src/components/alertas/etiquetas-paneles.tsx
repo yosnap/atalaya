@@ -7,6 +7,15 @@ const MODO: Record<ComprobacionUi["mode"], string> = { navegador: "Con navegador
 const claseSeveridad = (s: string) => (s === "alto" ? "font-semibold text-error" : s === "aviso" ? "font-medium" : "text-tenue");
 
 /** Hallazgos de la configuración de GTM. Los nombres vienen de GTM: se pintan como texto, nunca como instrucciones. */
+/** Qué mira cada regla. Va con el hallazgo para que el aviso no sea un código sin explicación. */
+export const QUE_COMPRUEBA: Record<string, string> = {
+  consentimiento_ausente:
+    "Modo de consentimiento: se busca alguna etiqueta activa con comprobaciones de consentimiento o disparada por un activador de inicialización de consentimiento.",
+  etiqueta_sin_activador: "Etiquetas activas que no tienen ningún activador propio ni las dispara otra por secuencia.",
+  cambios_sin_publicar: "Espacios de trabajo de GTM con cambios que no se han publicado en la versión en vivo.",
+  version_en_vivo_atrasada: "Diferencia entre la última versión creada y la publicada en vivo.",
+};
+
 export function PanelGtm({ hallazgos, conectado }: { hallazgos: HallazgoGtmUi[]; conectado: boolean }) {
   if (!conectado) return <InlineNotice nivel="info">Esta web no tiene Google Tag Manager conectado. Enlázalo en Conexiones para revisar su configuración.</InlineNotice>;
   if (hallazgos.length === 0) return <p className="text-tenue">La última revisión de GTM no ha encontrado nada que corregir.</p>;
@@ -20,6 +29,8 @@ export function PanelGtm({ hallazgos, conectado }: { hallazgos: HallazgoGtmUi[];
             <span className="font-medium">{ETIQUETA_HALLAZGO_GTM[h.code] ?? h.code}</span>
           </p>
           {h.datosExternos.nombre ? <p className="font-mono text-sm break-words">{h.datosExternos.nombre}</p> : null}
+          {h.detalle ? <p className="text-sm text-tenue">{h.detalle}</p> : null}
+          {QUE_COMPRUEBA[h.code] ? <p className="text-xs text-tenue">Qué mira esta regla: {QUE_COMPRUEBA[h.code]}</p> : null}
           <p className="text-sm text-tenue">Detectado por última vez el {formatearFechaHora(h.lastDetectedAt)}</p>
         </li>
       ))}

@@ -15,6 +15,8 @@ export interface DetectedFinding {
   element: string;
   severity: FindingSeverity;
   elementName: string | null;
+  /** Qué se comprobó y qué se encontró, en una frase: el «por qué» del hallazgo. */
+  detalle: string;
 }
 
 export interface WorkspaceChanges {
@@ -52,7 +54,13 @@ export function auditSnapshot(snapshot: GtmSnapshot): DetectedFinding[] {
   const enSecuencia = new Set(live.tag.flatMap((t) => [...t.setupTag, ...t.teardownTag].map((s) => s.tagName).filter((n): n is string => !!n)));
   for (const t of activas) {
     if (t.firingTriggerId.length === 0 && !enSecuencia.has(t.name)) {
-      hallazgos.push({ code: "etiqueta_sin_activador", element: `tag:${t.tagId}`, severity: "aviso", elementName: externalName(t.name) });
+      hallazgos.push({
+        code: "etiqueta_sin_activador",
+        element: `tag:${t.tagId}`,
+        severity: "aviso",
+        elementName: externalName(t.name),
+        detalle: `La etiqueta no tiene ningún activador propio y ninguna otra la dispara por secuencia. Revisadas ${activas.length} etiquetas activas.`,
+      });
     }
   }
 
@@ -63,18 +71,42 @@ export function auditSnapshot(snapshot: GtmSnapshot): DetectedFinding[] {
   // Antes solo se miraba la segunda, así que un contenedor bien configurado por la primera salía como «sin modo
   // de consentimiento».
   const inicializacion = new Set(live.trigger.filter((g) => g.type === "consentInit").map((g) => g.triggerId));
-  const conInicializacion = activas.some((t) => t.firingTriggerId.some((g) => inicializacion.has(g)));
-  const conComprobaciones = activas.some((t) => (t.consentSettings?.consentStatus ?? "notSet") === "needed");
-  if (activas.length > 0 && !conInicializacion && !conComprobaciones) {
-    hallazgos.push({ code: "consentimiento_ausente", element: "contenedor", severity: "alto", elementName: null });
+  const cuantasComprobaciones = activas.filter((t) => (t.consentSettings?.consentStatus ?? "notSet") === "needed").length;
+  const cuantasInicializacion = activas.filter((t) => t.firingTriggerId.some((g) => inicializacion.has(g))).length;
+  if (activas.length > 0 && cuantasComprobaciones === 0 && cuantasInicializacion === 0) {
+    const activadores = live.trigger.length;
+    hallazgos.push({
+      code: "consentimiento_ausente",
+      element: "contenedor",
+      severity: "alto",
+      elementName: null,
+      detalle:
+        `Se examinaron ${activas.length} etiquetas activas y ${activadores} activadores de la versión en vivo: ` +
+        `ninguna etiqueta tiene comprobaciones de consentimiento («necesita consentimiento adicional») y ninguna se dispara ` +
+        `con un activador de inicialización de consentimiento.`,
+    });
   }
 
   for (const w of snapshot.workspaces) {
-    if (w.changes > 0) hallazgos.push({ code: "cambios_sin_publicar", element: `workspace:${w.workspaceId}`, severity: "aviso", elementName: externalName(w.name) });
+    if (w.changes > 0) {
+      hallazgos.push({
+        code: "cambios_sin_publicar",
+        element: `workspace:${w.workspaceId}`,
+        severity: "aviso",
+        elementName: externalName(w.name),
+        detalle: `El espacio de trabajo tiene ${w.changes} ${w.changes === 1 ? "cambio" : "cambios"} sin publicar.`,
+      });
+    }
   }
 
   if (Number(snapshot.latestVersionId) - Number(live.containerVersionId) >= LIVE_VERSION_LAG_THRESHOLD) {
-    hallazgos.push({ code: "version_en_vivo_atrasada", element: "contenedor", severity: "info", elementName: null });
+    hallazgos.push({
+      code: "version_en_vivo_atrasada",
+      element: "contenedor",
+      severity: "info",
+      elementName: null,
+      detalle: `La última versión es la ${snapshot.latestVersionId} y en vivo está publicada la ${live.containerVersionId}: ${Number(snapshot.latestVersionId) - Number(live.containerVersionId)} versiones por encima.`,
+    });
   }
   return hallazgos;
 }

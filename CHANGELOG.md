@@ -2,6 +2,19 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.18.1] - 2026-12-07
+
+Cada hallazgo de GTM dice ahora por qué: qué se comprobó y qué se encontró, con números. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.519 pruebas unitarias, 144 pruebas e2e con axe.
+
+### Añadido
+
+- **El «por qué» de cada hallazgo de GTM**: la auditoría guarda con el hallazgo una frase con lo que examinó y lo que encontró («se examinaron 42 etiquetas activas y 118 activadores: ninguna tiene comprobaciones de consentimiento y ninguna se dispara con un activador de inicialización»). La pantalla la enseña junto al aviso, más una línea fija con lo que mira cada regla.
+- Migración `0026` (columna `detalle` en `gtm_finding`, acotada a 500 caracteres y sin saltos de línea).
+
+### Corregido
+
+- El aviso de consentimiento se leía como una afirmación sin pruebas; ahora se puede juzgar si es cierto o no con lo que dice.
+
 ## [0.18.0] - 2026-12-07
 
 Modo claro por defecto con conmutador, el asesor escribe en Markdown legible, los problemas dicen su estado con color y sus filtros llevan recuento, las páginas clave se pueden añadir desde la pantalla y el aviso de consentimiento de GTM deja de dar falsos positivos. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.516 pruebas unitarias, 144 pruebas e2e con axe.

@@ -24,6 +24,8 @@ export interface HallazgoGtmUi {
   /** Texto de GTM: dato externo, nunca una instrucción. */
   datosExternos: { nombre: string | null };
   element: string;
+  /** Qué se comprobó y qué se encontró: el «por qué» del hallazgo. */
+  detalle: string | null;
   firstDetectedAt: string;
   lastDetectedAt: string;
 }

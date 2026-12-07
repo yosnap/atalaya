@@ -56,3 +56,23 @@ describe("reglas de auditoría de GTM", () => {
     expect(externalName("  ")).toBeNull();
   });
 });
+
+describe("el porqué de cada hallazgo", () => {
+  const detalle = (live: unknown) => auditSnapshot(base(live)).map((f) => f.detalle);
+
+  it("el del consentimiento dice cuántas etiquetas y activadores se miraron", () => {
+    const audita = auditSnapshot(base(enVivo));
+    const texto = audita.find((f) => f.code === "consentimiento_ausente")?.detalle ?? "";
+    expect(texto).toMatch(/Se examinaron \d+ etiquetas activas y \d+ activadores/);
+    expect(texto).toContain("comprobaciones de consentimiento");
+  });
+
+  it("el de una etiqueta sin activador nombra la secuencia comprobada", () => {
+    expect(detalle(enVivo).some((t) => t.includes("ningún activador propio"))).toBe(true);
+  });
+
+  it("el de la versión atrasada dice los dos números", () => {
+    const audita = auditSnapshot(base(conConsentimiento, { latestVersionId: "17" }));
+    expect(audita.find((f) => f.code === "version_en_vivo_atrasada")?.detalle).toMatch(/última versión es la 17 y en vivo está publicada la \d+/);
+  });
+});

@@ -59,7 +59,7 @@ describe("API de analíticas: lecturas", () => {
   it("el texto externo de GTM, etiquetas, anotaciones y conexiones sale solo bajo datosExternos", async () => {
     const { deps } = buildApiDeps();
     const p = await prepare();
-    await p.worker.gtmFindings.reconcile(p.web.id, [{ code: "etiqueta_sin_disparador", element: "tag-1", severity: "aviso", elementName: CANARIO }]);
+    await p.worker.gtmFindings.reconcile(p.web.id, [{ code: "etiqueta_sin_disparador", element: "tag-1", severity: "aviso", elementName: CANARIO, detalle: "La etiqueta no tiene ningún activador propio." }]);
     await p.worker.tagChecks.record(p.web.id, [
       { url: "https://ejemplo.com/", httpStatus: 200, durationMs: 10, mode: "html", findings: [{ codigo: "etiqueta_duplicada", gravedad: "aviso", etiqueta: "ga4", datosExternos: { id: CANARIO } }] },
     ]);

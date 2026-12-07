@@ -55,6 +55,7 @@ export const getEtiquetasWeb = createServerFn({ method: "GET" })
           severity: h.severity,
           element: h.element,
           datosExternos: h.datosExternos,
+          detalle: h.detalle,
           firstDetectedAt: aIso(h.firstDetectedAt),
           lastDetectedAt: aIso(h.lastDetectedAt),
         })),

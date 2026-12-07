@@ -1,0 +1,2 @@
+ALTER TABLE "gtm_finding" ADD COLUMN "detalle" text;--> statement-breakpoint
+ALTER TABLE "gtm_finding" ADD CONSTRAINT "gtm_finding_detalle_ck" CHECK ("gtm_finding"."detalle" is null or (char_length("gtm_finding"."detalle") <= 500 and "gtm_finding"."detalle" !~ '[\r\n]'));
