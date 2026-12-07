@@ -5,7 +5,7 @@ import { reportInputSchema, reportPeriodSchema, reportSectionSchema, reportUpdat
 import type { ReportView } from "../../shared/report-view-schema";
 import type { EnlaceEmitidoUi, EnlaceInformeUi, EnvioUi, PdfEstadoUi, InformeDetalleUi, InformesUi, InformeUi } from "../../shared/informes-ui";
 import { esGestorDeEspacio } from "../../shared/roles";
-import { getAuthDatabase, SiteNotFoundError } from "../db";
+import { getAuthDatabase } from "../db";
 import { ReportNotFoundError } from "../db/errors";
 import type { Report } from "../db/repositories/reports";
 import { getEnv } from "../env";
@@ -18,7 +18,7 @@ import type { ReportPeriod } from "../../shared/report-schema";
 import { pdfRangeKey, readPdfBytes, requestPdf } from "../reports/pdf/store";
 import { createReport, updateReport } from "../reports/service";
 import { runUi } from "./run-ui";
-import { requireSesionDePanel, type SesionDePanel } from "./session";
+import { exigirWeb, requireSesionConAlcance, type SesionConAlcance } from "./session";
 import { AnaliticasPermissionError } from "./ui-errors";
 
 const entradaWeb = z.object({ siteId: z.uuid() });
@@ -37,33 +37,31 @@ const aInforme = (r: Report): InformeUi => ({
   createdAt: r.createdAt.toISOString(),
 });
 
-async function web(sesion: SesionDePanel, siteId: string) {
-  const sitio = await sesion.data.sites.get(siteId);
-  if (!sitio) throw new SiteNotFoundError();
-  return { id: sitio.id, name: sitio.name, domain: sitio.domain };
+async function web(sesion: SesionConAlcance, siteId: string) {
+  return exigirWeb(sesion, siteId, "informes");
 }
 
 /** Un informe de otra web o de otro espacio no existe. */
-async function informeDe(sesion: SesionDePanel, siteId: string, reportId: string): Promise<Report> {
+async function informeDe(sesion: SesionConAlcance, siteId: string, reportId: string): Promise<Report> {
   const informe = await sesion.data.reports.get(reportId);
   if (!informe || informe.siteId !== siteId) throw new ReportNotFoundError();
   return informe;
 }
 
-async function gestor(): Promise<SesionDePanel> {
-  const sesion = await requireSesionDePanel();
+async function gestor(): Promise<SesionConAlcance> {
+  const sesion = await requireSesionConAlcance();
   if (!esGestorDeEspacio(sesion.role)) throw new AnaliticasPermissionError();
   return sesion;
 }
 
-const deps = (s: SesionDePanel) => ({ getData: () => s.data });
+const deps = (s: SesionConAlcance) => ({ getData: () => s.data });
 
 export const getInformesWeb = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => entrada)
   .handler(({ data: bruto }) =>
     runUi<InformesUi>("informes.listar", {}, async () => {
       const { siteId } = entradaWeb.parse(bruto);
-      const sesion = await requireSesionDePanel();
+      const sesion = await requireSesionConAlcance();
       const w = await web(sesion, siteId);
       const informes = await sesion.data.reports.listBySite(siteId);
       return { web: w, puedeGestionar: esGestorDeEspacio(sesion.role), informes: informes.map(aInforme) };
@@ -75,7 +73,7 @@ export const getInformeWeb = createServerFn({ method: "GET" })
   .handler(({ data: bruto }) =>
     runUi<InformeDetalleUi>("informes.leer", {}, async () => {
       const { siteId, reportId } = entradaInforme.parse(bruto);
-      const sesion = await requireSesionDePanel();
+      const sesion = await requireSesionConAlcance();
       const w = await web(sesion, siteId);
       return { web: w, puedeGestionar: esGestorDeEspacio(sesion.role), informe: aInforme(await informeDe(sesion, siteId, reportId)) };
     }),
@@ -92,7 +90,7 @@ export const vistaPreviaInforme = createServerFn({ method: "GET" })
   .handler(({ data: bruto }) =>
     runUi<VistaPreviaUi>("informes.vista-previa", {}, async () => {
       const { siteId, reportId } = entradaInforme.parse(bruto);
-      const sesion = await requireSesionDePanel();
+      const sesion = await requireSesionConAlcance();
       const w = await web(sesion, siteId);
       const informe = await informeDe(sesion, siteId, reportId);
       const vista = await composeReport(
@@ -185,7 +183,7 @@ export const getEnlaceInforme = createServerFn({ method: "GET" })
   .handler(({ data: bruto }) =>
     runUi<EnlaceInformeUi>("informes.enlace", {}, async () => {
       const { siteId, reportId } = entradaInforme.parse(bruto);
-      const sesion = await requireSesionDePanel();
+      const sesion = await requireSesionConAlcance();
       await informeDe(sesion, siteId, reportId);
       const info = await activeLinkInfo(getAuthDatabase(), sesion.workspaceId, reportId);
       return info ? { activo: true, createdAt: info.createdAt.toISOString(), expiresAt: info.expiresAt.toISOString() } : { activo: false, createdAt: null, expiresAt: null };
@@ -197,7 +195,7 @@ export const getEnviosInforme = createServerFn({ method: "GET" })
   .handler(({ data: bruto }) =>
     runUi<EnvioUi[]>("informes.envios", {}, async () => {
       const { siteId, reportId } = entradaInforme.parse(bruto);
-      const sesion = await requireSesionDePanel();
+      const sesion = await requireSesionConAlcance();
       await informeDe(sesion, siteId, reportId);
       const envios = await sesion.data.reports.listDeliveries(reportId);
       return envios.map((e) => ({
@@ -255,7 +253,7 @@ export const descargarPdfInforme = createServerFn({ method: "POST" })
   .handler(({ data: bruto }) =>
     runUi<{ base64: string }>("informes.pdf.descargar", {}, async () => {
       const { siteId, reportId } = entradaInforme.parse(bruto);
-      const sesion = await requireSesionDePanel();
+      const sesion = await requireSesionConAlcance();
       const informe = await informeDe(sesion, siteId, reportId);
       const pdf = await readPdfBytes(getAuthDatabase(), sesion.workspaceId, informe.id, pdfRangeKey(informe.period as ReportPeriod, new Date()));
       if (!pdf) throw new ReportNotFoundError();

@@ -4,9 +4,9 @@ import { alertRuleInputSchema, annotationInputSchema, goalInputSchema, type Aler
 import { esGestorDeEspacio } from "../../shared/roles";
 import { ESTADOS_ALERTAS } from "../../shared/alertas-ui";
 import type { AlertasUi, AnotacionesUi, EtiquetasUi, ObjetivosUi, SeccionUi } from "../../shared/alertas-ui";
-import { SiteNotFoundError, type WorkspaceData } from "../db";
+import type { WorkspaceData } from "../db";
 import { runUi } from "./run-ui";
-import { requireSesionDePanel } from "./session";
+import { exigirWeb, requireSesionConAlcance } from "./session";
 import { AnaliticasPermissionError, ModuloApagadoError } from "./ui-errors";
 
 const entradaWeb = z.object({ siteId: z.uuid() });
@@ -15,9 +15,8 @@ const aIso = (fecha: Date): string => fecha.toISOString();
 
 /** Sesión del panel, la web del espacio y los datos comunes de la sección. Una web de otro espacio no existe. */
 async function seccion(siteId: string): Promise<{ data: WorkspaceData; comun: SeccionUi; role: string }> {
-  const sesion = await requireSesionDePanel();
-  const web = await sesion.data.sites.get(siteId);
-  if (!web) throw new SiteNotFoundError();
+  const sesion = await requireSesionConAlcance();
+  const web = await exigirWeb(sesion, siteId);
   const moduloActivo = await sesion.data.modules.isActive("analiticas", web.id);
   return {
     data: sesion.data,

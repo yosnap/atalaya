@@ -38,6 +38,14 @@ export class ConexionPermissionError extends Error {
   }
 }
 
+/** La persona no tiene acceso a esta web (colaborador sin ese permiso). */
+export class SinPermisoError extends Error {
+  constructor() {
+    super("No tienes acceso a esta web.");
+    this.name = "SinPermisoError";
+  }
+}
+
 /** El rol del usuario no permite editar los datos de una web. */
 export class WebPermissionError extends Error {
   constructor() {
@@ -187,6 +195,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
         message: "Solo el propietario y los administradores del espacio pueden gestionar las claves de API.",
       },
     };
+  }
+  if (error instanceof SinPermisoError) {
+    return { nivel: "warn", error: { code: "sin_permiso", message: "No tienes acceso a esta web." } };
   }
   if (error instanceof WebPermissionError) {
     return {

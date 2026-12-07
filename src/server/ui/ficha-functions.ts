@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { WorkspaceData } from "../db";
 import { getGoogleDeps } from "../oauth/runtime";
 import { getSiteFreshness, PESO_FRESCURA, type FreshnessState } from "../sync/freshness";
 import { addDays, dayInZone } from "../../shared/sync-schema";
@@ -8,9 +7,9 @@ import { connectionSourceSchema } from "../../shared/connection-sources";
 import { esGestorDeEspacio } from "../../shared/roles";
 import type { ConexionesUi, EstadoWebUi, FichaWebUi, KpiUi } from "../../shared/ui-contract";
 import { runUi } from "./run-ui";
-import { requireSesionDePanel } from "./session";
+import { exigirWeb, requireSesionConAlcance } from "./session";
 import { ConexionPermissionError } from "./ui-errors";
-import { SiteNotFoundError } from "../db";
+
 
 const entradaWeb = z.object({ siteId: z.uuid() });
 const ZONA = "web:Europe/Madrid";
@@ -32,10 +31,8 @@ export function estadoDeWeb(estados: FreshnessState[]): EstadoWebUi {
   return estados.reduce((peor, e) => (PESO_FRESCURA[e] > PESO_FRESCURA[peor] ? e : peor));
 }
 
-async function webDelEspacio(data: WorkspaceData, siteId: string) {
-  const web = await data.sites.get(siteId);
-  if (!web) throw new SiteNotFoundError();
-  return { id: web.id, name: web.name, domain: web.domain };
+async function webDelEspacio(sesion: Awaited<ReturnType<typeof requireSesionConAlcance>>, siteId: string) {
+  return exigirWeb(sesion, siteId);
 }
 
 /** Ficha de una web: KPIs de los últimos 30 días, frescura por fuente y alertas abiertas. Sin cifras sin lectura. */
@@ -43,9 +40,9 @@ export const getFichaWeb = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => entradaWeb.parse(entrada))
   .handler(({ data: entrada }) =>
     runUi<FichaWebUi>("ficha.leer", { siteId: entrada.siteId }, async () => {
-      const sesion = await requireSesionDePanel();
+      const sesion = await requireSesionConAlcance();
       const { data } = sesion;
-      const web = await webDelEspacio(data, entrada.siteId);
+      const web = await webDelEspacio(sesion, entrada.siteId);
       const ahora = new Date();
       const hasta = addDays(dayInZone(ahora, ZONA), -1);
       const desde = addDays(hasta, -29);
@@ -96,9 +93,9 @@ export const getConexionesWeb = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => entradaWeb.parse(entrada))
   .handler(({ data: entrada }) =>
     runUi<ConexionesUi>("conexiones.leer", { siteId: entrada.siteId }, async () => {
-      const sesion = await requireSesionDePanel();
+      const sesion = await requireSesionConAlcance();
       const { data } = sesion;
-      const web = await webDelEspacio(data, entrada.siteId);
+      const web = await webDelEspacio(sesion, entrada.siteId);
       const [conexiones, cuentas] = await Promise.all([data.connections.list(web.id), data.providerAccounts.list("google")]);
       return {
         web,
@@ -123,9 +120,9 @@ export const comprobarAhora = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entradaWeb.parse(entrada))
   .handler(({ data: entrada }) =>
     runUi<{ solicitadas: number }>("conexiones.comprobar-ahora", { siteId: entrada.siteId }, async () => {
-      const sesion = await requireSesionDePanel();
+      const sesion = await requireSesionConAlcance();
       if (!esGestorDeEspacio(sesion.role)) throw new ConexionPermissionError();
-      const web = await webDelEspacio(sesion.data, entrada.siteId);
+      const web = await webDelEspacio(sesion, entrada.siteId);
       const conexiones = await sesion.data.connections.list(web.id);
       const activas = conexiones.filter((c) => c.status === "active" && c.source !== "gtm").map((c) => ({ ...c, source: connectionSourceSchema.parse(c.source) }));
       for (const c of activas) await sesion.data.syncRequests.create({ siteId: web.id, source: c.source, kind: "demanda" });

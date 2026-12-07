@@ -5,15 +5,14 @@ import { entradaAsesorSchema, entradaHiloAsesorSchema, entradaPlanAsesorSchema, 
 
 import { SiteNotFoundError, type WorkspaceData } from "../db";
 import { runUi } from "./run-ui";
-import { requireSesionDePanel } from "./session";
+import { exigirWeb, requireSesionConAlcance } from "./session";
 import { SeoModuloApagadoError, SeoPermissionError } from "./ui-errors";
 
 const aIso = (fecha: Date): string => fecha.toISOString();
 
 async function seccion(siteId: string): Promise<{ data: WorkspaceData; workspaceId: string; userId: string; role: string }> {
-  const sesion = await requireSesionDePanel();
-  const web = await sesion.data.sites.get(siteId);
-  if (!web) throw new SiteNotFoundError();
+  const sesion = await requireSesionConAlcance();
+  await exigirWeb(sesion, siteId, "asesor");
   return { data: sesion.data, workspaceId: sesion.workspaceId, userId: sesion.userId, role: sesion.role };
 }
 

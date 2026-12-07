@@ -34,16 +34,15 @@ import { cwvFreshness, gscRange, indexingView, latestCwv, latestPageSpeed, ranks
 import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
 import { requestSeoBackfill } from "../sources/search-console/backfill";
 import { runUi } from "./run-ui";
-import { requireSesionDePanel } from "./session";
+import { exigirWeb, requireSesionConAlcance } from "./session";
 import { SeoModuloApagadoError, SeoPermissionError } from "./ui-errors";
 
 
 
 /** Sesión del panel, la web del espacio y los datos comunes de la sección. Una web de otro espacio no existe. */
 async function seccion(siteId: string): Promise<{ data: WorkspaceData; comun: SeccionUi; workspaceId: string; userId: string }> {
-  const sesion = await requireSesionDePanel();
-  const web = await sesion.data.sites.get(siteId);
-  if (!web) throw new SiteNotFoundError();
+  const sesion = await requireSesionConAlcance();
+  const web = await exigirWeb(sesion, siteId);
   const moduloActivo = await sesion.data.modules.isActive("seo", web.id);
   return {
     data: sesion.data,
@@ -62,7 +61,7 @@ async function escritura(siteId: string) {
 }
 
 async function gestorDeEspacio() {
-  const sesion = await requireSesionDePanel();
+  const sesion = await requireSesionConAlcance();
   if (!esGestorDeEspacio(sesion.role)) throw new SeoPermissionError();
   return sesion;
 }
@@ -84,7 +83,7 @@ export const getSeoResumen = createServerFn({ method: "GET" })
   .handler(({ data: bruto }) =>
     runUi<ResumenSeoUi>("seo.resumen", {}, async () => {
       const { siteId } = entradaWebSeo.parse(bruto);
-      const sesion = await requireSesionDePanel();
+      const sesion = await requireSesionConAlcance();
       const cuenta = await getDataforseoState(dataforseoDeps(), sesion.workspaceId);
       return lectura<{ resumen: SeoSummary | null; puedeRellenar: boolean }>(siteId, { resumen: null, puedeRellenar: false }, async ({ data }) => ({
         resumen: await seoSummary(data, siteId, new Date(), { dataforseo: cuentaDataforseoLista(cuenta), googlePublicKey: Boolean(getEnv().GOOGLE_PUBLIC_DATA_API_KEY) }),
@@ -384,7 +383,7 @@ export interface CuentaSeoUi {
 }
 export const getSeoCuenta = createServerFn({ method: "GET" }).handler(() =>
   runUi<CuentaSeoUi>("seo.cuenta", {}, async () => {
-    const sesion = await requireSesionDePanel();
+    const sesion = await requireSesionConAlcance();
     const [cuenta, mes] = await Promise.all([getDataforseoState(dataforseoDeps(), sesion.workspaceId), createSeoBudget({ db: dataforseoDeps().db, workspaceId: sesion.workspaceId }).monthSummary()]);
     return {
       puedeGestionar: esGestorDeEspacio(sesion.role),
