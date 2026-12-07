@@ -155,7 +155,7 @@ export function ListasColaboradores({ siteId, colaboradores, pendientes }: { sit
       </div>
       <section aria-labelledby="colaboradores-activos">
         <h2 id="colaboradores-activos" className="text-lg font-semibold">
-          Colaboradores
+          Con acceso
         </h2>
         {activos.length === 0 ? (
           <p className="mt-2 text-tenue">Todavía no has invitado a nadie a colaborar en esta web.</p>

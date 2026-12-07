@@ -41,8 +41,9 @@ async function web(sesion: SesionConAlcance, siteId: string) {
   return exigirWeb(sesion, siteId, "informes");
 }
 
-/** Un informe de otra web o de otro espacio no existe. */
+/** Un informe de otra web o de otro espacio no existe; y leerlo exige el permiso de informes de esa web. */
 async function informeDe(sesion: SesionConAlcance, siteId: string, reportId: string): Promise<Report> {
+  await web(sesion, siteId);
   const informe = await sesion.data.reports.get(reportId);
   if (!informe || informe.siteId !== siteId) throw new ReportNotFoundError();
   return informe;

@@ -2,6 +2,34 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.16.0] - 2026-12-07
+
+Colaboraciones: se invita por correo a una persona para que trabaje en una web concreta, con permisos elegidos uno a uno (Asesor, Informes e Historial), y el colaborador entra con su cuenta viendo solo lo suyo. El alta de la aplicación sigue cerrada: una cuenta solo nace de una invitación válida. Verificada en local: typecheck y lint limpios, 178 ficheros y 1.504 pruebas unitarias, 143 pruebas e2e con axe.
+
+### Añadido
+
+- **Invitación por correo** con token de un solo uso que caduca a los 7 días: en la base solo se guarda su SHA-256, se consume de forma atómica y reenviar anula el enlace anterior. Si el envío falla, la invitación se anula y se puede reintentar sin dejar nada a medias.
+- **Pantalla de aceptación** pública (`/invitacion/$token`) con nombre y contraseña; la contraseña se valida antes que el token y la respuesta es la misma exista o no la cuenta, así que no revela quién está registrado. Tras aceptar, la sesión la abre el navegador con Better Auth de siempre.
+- **Permisos por web** (`site_collaborator`): `asesor`, `informes` e `historial`, concedidos por separado al invitar. Revocar corta el acceso en la petición siguiente sin cerrar la sesión, y reinvitar reactiva la misma fila.
+- **Sesión acotada**: una única puerta (`exigirWeb`) comprueba espacio y permiso en todas las server functions; una web ajena responde «no existe», nunca «no tienes permiso».
+- **Asesor para el colaborador** en su propia ruta (`/webs/$webId/asesor`), con hilos por autor: cada persona ve solo sus conversaciones y las ajenas le responden «no encontrada».
+- **Tope de IA por persona**: el colaborador consume como máximo la mitad del tope diario del espacio (mínimo 1), para que no se coma el del propietario. Las claves de API siguen topando con el del espacio.
+- **Navegación reducida**: el colaborador solo ve Asesor, Informes e Historial en su web, y ni Integraciones ni el bloque de administración en la barra lateral. El Resumen de la web, que es de analíticas, redirige a su primera pestaña concedida.
+- **Historial de seguimiento** (`/webs/$webId/historial`): alertas abiertas y resueltas y lecturas de fuentes terminadas, en una sola lista de más reciente a más antiguo, con filtros de estado y de fechas en la URL. Es de solo lectura: no se marca nada como visto y las lecturas a medias no aparecen.
+- **Estado «sin webs» navegable**: un colaborador sin accesos ve que un administrador debe invitarle, sin el botón de añadir web.
+- Referencia de diseño del dashboard de Screpy documentada en `docs/referencias-screpy-dashboard.md`, con capturas; de su pantalla de equipo se adoptan las tarjetas de recuento, la insignia de estado y la acción destructiva aislada en rojo.
+
+### Corregido
+
+- Leer el enlace de un informe exigía estar en la web pero no el permiso de informes: ahora toda lectura de informe pasa por la comprobación del permiso.
+- La pantalla de colaboradores tenía dos encabezados iguales; el listado se titula «Con acceso».
+
+### Seguridad
+
+- Tokens de invitación y de informe nunca se guardan ni se registran en claro; los límites de peticiones se cuentan por hash del token y por IP.
+- Prueba generada sobre todas las server functions: la que recibe una web tiene que pasar por la puerta de alcance, y ninguna consulta puede ir antes de la puerta.
+- Prueba e2e de que el alta por correo sigue devolviendo 403 y de que la pantalla de acceso no la ofrece.
+
 ## [0.15.0] - 2026-12-06
 
 Informes II: las secciones del informe se ordenan, la vista previa enseña exactamente lo que verá el cliente y cada informe tiene dos salidas, la del cliente (marca blanca) y un informe interno con el plan de acciones. Verificada en local: typecheck y lint limpios, 173 ficheros y 1.471 pruebas unitarias, 133 pruebas e2e con axe.

@@ -6,7 +6,7 @@
 |---|---|
 | Versión | **0.16.0** |
 | Rama | `feat/0.16.0-colaboraciones` (sale de `develop` al empezar) |
-| Estado | 🟡 **Tramos 1–5 cerrados** (07/12/2026). D1–D8 confirmadas: D6 solo hilos propios, D7 pantalla única sin oráculo, D1 permisos sin marcar por defecto, D5 tope de IA por persona (mitad del tope del espacio, mínimo 1), D8 se prueba con Mailpit. Siguiente: tramo 6 (e2e con axe y teclado, regresión, CHANGELOG y cierre) |
+| Estado | 🟢 **Cerrada el 07/12/2026** (tramos 1–6). D1–D8 confirmadas: D6 solo hilos propios, D7 pantalla única sin oráculo, D1 permisos sin marcar por defecto, D5 tope de IA por persona (mitad del tope del espacio, mínimo 1), D8 se verificó con Mailpit. Regresión verde: 178 ficheros y 1.504 pruebas unitarias, 143 e2e con axe |
 | Inicio | — |
 | Fin | — |
 | Commits | — |
@@ -252,7 +252,15 @@ Rama `feat/0.16.0-colaboraciones`. Tramos 1–3 cerrados y verificados (07/12/20
 - **Referencia de diseño**: revisado el dashboard de Screpy con una cuenta gratuita desechable y anotado en `docs/referencias-screpy-dashboard.md` (con capturas en `docs/referencias/`). De su pantalla *Equipo* se adoptaron tres detalles en la pantalla de Colaboradores: **tarjetas de recuento** antes de la tabla (activos, pendientes, revocados), **badge de estado** (`Activo` en verde) y **acción destructiva aislada a la derecha en rojo** (variante `peligro` nueva en `Button` y en `Confirmar`, definida una sola vez).
 - **Pruebas**: `src/server/ui/historial-functions.test.ts` (6: fusión y orden con ids y tipos propios, descarte de pendientes/en curso, error con código, filtro por estado sin tocar lecturas, rango de fechas en los extremos, tope de 200). Suite completa: **1.499 unitarias**, typecheck y lint limpios. La prueba inestable de `compose.test.ts` falló una vez por tiempo de espera y pasó al repetirla sola (trampa ya anotada).
 
-**Siguiente**: tramo 6 (e2e con axe y teclado —incluida la prueba de que el alta sigue dando 403—, prueba generada sobre todas las server functions con sesión de colaborador, CHANGELOG y cierre).
+**Hecho en el tramo 6** (e2e, regresión y cierre):
+
+- **Prueba generada** `src/server/ui/puertas-functions.test.ts` (5 pruebas): recorre **todas** las server functions del panel sin lista escrita a mano y comprueba que la que recibe una web pasa por una puerta de alcance. Distingue tres puertas legítimas: `exigirWeb`, un ayudante del módulo que llegue a ella (`seccion`, `escritura`, `soloGestores`, `lectura`…) y la puerta de gestor (`requireSesion*` + `esGestorDeEspacio`, que deja fuera a cualquier colaborador). Se comprobó con una función mala de pega que el test falla. Además: ninguna consulta puede ir antes de la puerta, y las dos funciones públicas de invitación no aceptan `siteId`.
+- **Fallo real encontrado por esa prueba**: leer el enlace, los envíos y el PDF de un informe comprobaba la web pero **no el permiso de informes** (`informeDe` no pasaba por `web()`). Corregido: `informeDe` empieza por la puerta del permiso, así que un colaborador con solo `asesor` ya no puede leer enlaces de informes de esa web.
+- **e2e nuevo** `e2e/colaboradores.spec.ts` (10 casos, con axe en claro y oscuro y recorrido de teclado): siembra una web concedida y otra ajena más una cuenta de colaborador con los tres permisos, entra con su sesión (una sola llamada de acceso, por el límite de 5 por minuto) y comprueba que no ve Integraciones, administración ni «Añadir web»; que en Webs solo sale la suya; que la ficha redirige a Asesor y solo enseña Asesor, Informes e Historial; que el historial filtra por la URL, sobrevive a una recarga y se alcanza con el tabulador; que la web ajena responde «no existe»; que el gestor sí ve sus pestañas y la pantalla de Colaboradores con recuentos, insignia y confirmación propia; y que el alta sigue devolviendo **403** y no se ofrece en `/acceder`. El spec limpia sus webs y su cuenta al terminar.
+- **Cierre**: `CHANGELOG.md` con la 0.16.0, versión del `package.json` a 0.16.0, cabecera de esta fase al día y tag `v0.16.0`. Regresión completa: **1.504 unitarias** en 178 ficheros y **143 e2e** verdes, typecheck y lint limpios.
+- **Cambios de interfaz que entraron con el tramo**: la pantalla de colaboradores pasa a tener tarjetas de recuento, insignia `Activo` y acciones destructivas en rojo (variante `peligro` del botón, definida una vez), y el listado de activos se titula «Con acceso» para no duplicar el encabezado de la pantalla.
+
+**Siguiente tras esta fase**: la fase 9 (`phase-09-asesor-ia-mejorado.md`), que Paulo dejó para el final con un listón alto: «lo mejor de la aplicación tiene que ser el asesor». Antes de abrirla, decidir D1–D7 de su documento con lo aprendido en colaboraciones (el asesor ya tiene hilos por autor y tope por persona). Push de `main`, `develop` y el tag `v0.16.0` pendiente de confirmación de Paulo, como las versiones anteriores.
 
 **Nota**: Atalaya no tiene sitio de documentación de producto (`/ayuda`), así que la skill `docs-sync` no aplica; si se crea, los flujos de colaboradores e invitación deberán documentarse.
 
