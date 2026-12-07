@@ -6,7 +6,7 @@
 |---|---|
 | Versión | **0.16.0** |
 | Rama | `feat/0.16.0-colaboraciones` (sale de `develop` al empezar) |
-| Estado | 🟡 **Plan red-teameado y corregido** (06/12/2026: 3 Críticos, 6 Altos, 5 Medios; R1–R16 aplicadas). Decisiones D1–D8 pendientes |
+| Estado | 🟡 **Tramos 1 y 2 cerrados** (06/12/2026). D1–D8 confirmadas: D6 solo hilos propios, D7 pantalla única sin oráculo, D1 permisos sin marcar por defecto, D5 tope de IA por persona, D8 se prueba con Mailpit. Siguiente: tramo 3 (invitación con correo) |
 | Inicio | — |
 | Fin | — |
 | Commits | — |
@@ -217,3 +217,13 @@ ninguna plataforma externa.
   correo ya tenga cuenta. ¿Se confirma?
 - **D8. Correo en producción**: la invitación depende de tener el dominio verificado en Resend. ¿Se verifica antes
   de cerrar la fase, o la fase se verifica solo en Mailpit y el envío real queda como pendiente declarado?
+
+## Continuación (para la siguiente sesión)
+
+Rama `feat/0.16.0-colaboraciones`, dos commits por delante de `develop` (`e0e6cbc`, `10401bb`).
+
+**Hecho y verificado**: tablas `site_collaborator` y `collaborator_invitation` (permisos cerrados por CHECK, estado activo/revocado, token solo como hash), `unique (organizacion, usuario)` en `member`, `PERMISOS_WEB` con las dos tablas sin `DELETE`, migración `0025` aplicada en local tras copia previa (`backups/atalaya-pre-0025-20261206.dump`). `requireSesionConAlcance` devuelve `permisosPorWeb` y `exigirWeb()` sustituye a `sites.get()` en las 18 familias; `listWebs`, `getInicio` y `createWeb` ya aplican el alcance. Pruebas: `src/server/ui/session-alcance.test.ts` (puerta + regla estructural).
+
+**Siguiente**: tramo 3 (invitación), tramo 4 (asesor: mover a `/webs/$webId/asesor`, `preguntarAsesor` con permiso `asesor`, hilos por autor, tope de IA por persona), tramo 5 (pantalla de colaboradores, navegación reducida, historial, estado «sin webs») y tramo 6 (e2e, revisión, cierre).
+
+**Trampas ya conocidas**: para los e2e hay que parar el servidor de desarrollo del 3060 (Playwright no reutiliza servidores); las migraciones se empaquetan con `bun run build:scripts` antes de `bun run db:migrate`; la suite tiene una prueba inestable ocasional (asesor o motor de sync) que pasa al repetir, pendiente de estabilizar.
