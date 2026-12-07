@@ -39,10 +39,14 @@ import { SeoModuloApagadoError, SeoPermissionError } from "./ui-errors";
 
 
 
-/** Sesión del panel, la web del espacio y los datos comunes de la sección. Una web de otro espacio no existe. */
+/**
+ * Sesión del panel, la web del espacio y los datos comunes de la sección. Una web de otro espacio no existe y
+ * los colaboradores no tienen nada de SEO: su acceso es asesor, informes e historial, no la sección SEO entera.
+ */
 async function seccion(siteId: string): Promise<{ data: WorkspaceData; comun: SeccionUi; workspaceId: string; userId: string }> {
   const sesion = await requireSesionConAlcance();
   const web = await exigirWeb(sesion, siteId);
+  if (!esGestorDeEspacio(sesion.role)) throw new SeoPermissionError();
   const moduloActivo = await sesion.data.modules.isActive("seo", web.id);
   return {
     data: sesion.data,

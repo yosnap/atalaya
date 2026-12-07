@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { aiCall, seoAdvisorMessage, seoAdvisorPlan, seoAdvisorThread } from "../schema/seo";
-import type { AiActorKind, AiAdvisorSurface, AiCallState, AiMessageRole } from "../../../shared/ai-advisor";
+import { topeDiarioPorPersona, type AiActorKind, type AiAdvisorSurface, type AiCallState, type AiMessageRole } from "../../../shared/ai-advisor";
 import type { Database } from "../connection";
 import { AiDailyLimitError } from "../../seo/advisor-errors";
 
@@ -20,6 +20,8 @@ export interface AdvisorThreadSummary {
   createdAt: Date;
   updatedAt: Date;
   messages: number;
+  /** Quién abrió la conversación (`null` si la abrió una clave de API): los hilos son de su autor para quien no es gestor. */
+  createdBy: string | null;
 }
 
 export interface AdvisorMessageSummary {
@@ -49,6 +51,7 @@ const columnasThread = {
   title: seoAdvisorThread.title,
   createdAt: seoAdvisorThread.createdAt,
   updatedAt: seoAdvisorThread.updatedAt,
+  createdBy: seoAdvisorThread.createdBy,
 };
 
 /**
@@ -159,12 +162,15 @@ export function createAdvisorRepository(db: Database, workspaceId: string) {
         .limit(limit);
     },
 
-    /** Llamadas consumidas en la ventana de 24 horas. No cuenta las canceladas. */
-    async countCallsSince(desde: Date): Promise<number> {
+    /**
+     * Llamadas consumidas en la ventana de 24 horas. No cuenta las canceladas. Con `actorId` cuenta solo las de
+     * esa persona: el tope por persona (D5) necesita saber cuánto ha gastado cada uno.
+     */
+    async countCallsSince(desde: Date, actorId?: string): Promise<number> {
       const [fila] = await db
         .select({ total: count() })
         .from(aiCall)
-        .where(and(eq(aiCall.workspaceId, workspaceId), inArray(aiCall.state, CONSUMEN_TOPE), gte(aiCall.createdAt, desde)));
+        .where(and(eq(aiCall.workspaceId, workspaceId), inArray(aiCall.state, CONSUMEN_TOPE), gte(aiCall.createdAt, desde), actorId ? eq(aiCall.actorId, actorId) : undefined));
       return Number(fila?.total ?? 0);
     },
 
@@ -176,12 +182,18 @@ export function createAdvisorRepository(db: Database, workspaceId: string) {
       const ahora = input.ahora ?? new Date();
       return db.transaction(async (tx) => {
         await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`atalaya.ia.tope:${workspaceId}`}))`);
-        const [fila] = await tx
-          .select({ total: count() })
-          .from(aiCall)
-          .where(and(eq(aiCall.workspaceId, workspaceId), inArray(aiCall.state, CONSUMEN_TOPE), gte(aiCall.createdAt, new Date(ahora.getTime() - AI_CALL_WINDOW_MS))));
+        const desde = new Date(ahora.getTime() - AI_CALL_WINDOW_MS);
+        const condicion = and(eq(aiCall.workspaceId, workspaceId), inArray(aiCall.state, CONSUMEN_TOPE), gte(aiCall.createdAt, desde));
+        const [fila] = await tx.select({ total: count() }).from(aiCall).where(condicion);
         const usadas = Number(fila?.total ?? 0);
         if (usadas >= input.limit) throw new AiDailyLimitError(usadas, input.limit);
+        // Tope por persona (D5): la cota de cada uno es la mitad del tope del espacio, con mínimo 1.
+        if (input.actorKind === "usuario") {
+          const topePersona = topeDiarioPorPersona(input.limit);
+          const [persona] = await tx.select({ total: count() }).from(aiCall).where(and(condicion, eq(aiCall.actorId, input.actorId)));
+          const propias = Number(persona?.total ?? 0);
+          if (propias >= topePersona) throw new AiDailyLimitError(propias, topePersona, true);
+        }
         const [creada] = await tx
           .insert(aiCall)
           .values({ workspaceId, siteId: input.siteId, threadId: input.threadId, surface: input.surface, actorKind: input.actorKind, actorId: input.actorId, provider: input.provider, model: input.model, state: "reservada", createdAt: ahora })

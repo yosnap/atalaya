@@ -193,6 +193,8 @@ export interface FichaWebUi {
   kpis: KpiUi[];
   alertas: AlertaUi[];
   puedeGestionar: boolean;
+  /** Permisos de colaborador en esta web; `null` para un gestor (ve toda la web). */
+  permisos: string[] | null;
 }
 
 export interface ConexionUi {

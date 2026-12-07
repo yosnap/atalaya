@@ -99,7 +99,7 @@ function Preguntar({ siteId, threadId, deshabilitado, alPreguntar }: { siteId: s
           {mutacion.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
           {mutacion.isPending ? "Pensando" : "Preguntar"}
         </Button>
-        <p className="text-sm text-tenue">Cada pregunta gasta una llamada del tope diario del espacio.</p>
+        <p className="text-sm text-tenue">Cada pregunta gasta una llamada de tu cota diaria; el tope mayor del espacio lo comparten todas las personas.</p>
       </div>
     </form>
   );
@@ -141,7 +141,7 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-tenue">
-          Llamadas usadas hoy: <strong>{datos.consumo.usadas}</strong> de {datos.consumo.tope}
+          Tus llamadas de hoy: <strong>{datos.consumo.usadas}</strong> de {datos.consumo.tope}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="secondary" disabled={sinPermiso || !datos.estado.plan || plan.isPending} onClick={() => plan.mutate({ siteId })}>
@@ -219,7 +219,7 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
                   {datos.hilos.map((h) => (
                     <li key={h.id} className="flex min-w-0 items-center gap-1">
                       <Link
-                        to="/webs/$webId/seo/asesor"
+                        to="/webs/$webId/asesor"
                         params={{ webId: siteId }}
                         search={{ hilo: h.id }}
                         className="min-h-11 min-w-0 flex-1 cursor-pointer rounded-md px-3 py-2 text-left hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco aria-[current=page]:bg-hover"

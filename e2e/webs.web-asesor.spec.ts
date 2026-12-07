@@ -37,7 +37,7 @@ test.beforeAll(async () => {
 });
 
 test("sin credenciales: aviso que dice qué falta, sin formulario", async ({ page }) => {
-  await page.goto(`/webs/${webId}/seo/asesor`);
+  await page.goto(`/webs/${webId}/asesor`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const aviso = page.getByText("El asesor no puede responder ahora");
   await expect(aviso).toBeVisible();
@@ -47,7 +47,7 @@ test("sin credenciales: aviso que dice qué falta, sin formulario", async ({ pag
 });
 
 test("el historial y los planes se consultan aunque no haya proveedor", async ({ page }) => {
-  await page.goto(`/webs/${webId}/seo/asesor`);
+  await page.goto(`/webs/${webId}/asesor`);
   await expect(page.getByRole("navigation", { name: "Conversaciones del asesor" })).toBeVisible();
   await page.getByRole("link", { name: /Keywords que me faltan/ }).click();
   await expect(page).toHaveURL(new RegExp(`hilo=${hiloId}`));
@@ -61,19 +61,19 @@ test("el historial y los planes se consultan aunque no haya proveedor", async ({
 });
 
 test("el hilo de la URL se abre directamente y se anuncia como actual", async ({ page }) => {
-  await page.goto(`/webs/${webId}/seo/asesor?hilo=${hiloId}`);
+  await page.goto(`/webs/${webId}/asesor?hilo=${hiloId}`);
   const enlace = page.getByRole("link", { name: /Keywords que me faltan/ });
   await expect(enlace).toHaveAttribute("aria-current", "page");
 });
 
 test("un hilo que no existe no rompe la pantalla", async ({ page }) => {
-  await page.goto("/webs/" + webId + "/seo/asesor?hilo=00000000-0000-4000-8000-000000000000");
+  await page.goto("/webs/" + webId + "/asesor?hilo=00000000-0000-4000-8000-000000000000");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByText("El asesor no puede responder ahora")).toBeVisible();
 });
 
 test("el HTML no lleva el prompt del sistema ni el bloque de datos", async ({ page }) => {
-  await page.goto(`/webs/${webId}/seo/asesor?hilo=${hiloId}`);
+  await page.goto(`/webs/${webId}/asesor?hilo=${hiloId}`);
   const html = await page.content();
   expect(html).not.toContain("<<<DATOS>>>");
   expect(html).not.toContain("<<<FIN_DATOS>>>");
@@ -83,7 +83,7 @@ test("el HTML no lleva el prompt del sistema ni el bloque de datos", async ({ pa
 });
 
 test("teclado: se llega a la conversación y al plan con el foco visible", async ({ page }) => {
-  await page.goto(`/webs/${webId}/seo/asesor`);
+  await page.goto(`/webs/${webId}/asesor`);
   for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
   const foco = await page.evaluate(() => {
     const el = document.activeElement as HTMLElement | null;

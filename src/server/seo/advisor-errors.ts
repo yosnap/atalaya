@@ -13,10 +13,17 @@ export class AsesorApagadoError extends Error {
   }
 }
 
-/** La reserva no cabe: el espacio ya gastó su tope de llamadas de IA en las últimas 24 horas. */
+/**
+ * La reserva no cabe: o el espacio ya gastó su tope de llamadas de IA en las últimas 24 horas, o la persona
+ * agotó su cota diaria (la mitad del tope del espacio, D5).
+ */
 export class AiDailyLimitError extends Error {
-  constructor(readonly usadas: number, readonly tope: number) {
-    super("Se ha alcanzado el tope diario de llamadas al asesor por IA.");
+  constructor(readonly usadas: number, readonly tope: number, readonly personal = false) {
+    super(
+      personal
+        ? "Se ha alcanzado la cota diaria de llamadas al asesor por IA de esta persona."
+        : "Se ha alcanzado el tope diario de llamadas al asesor por IA.",
+    );
     this.name = "AiDailyLimitError";
   }
 }

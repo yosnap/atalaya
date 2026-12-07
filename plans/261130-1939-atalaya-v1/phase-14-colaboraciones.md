@@ -6,7 +6,7 @@
 |---|---|
 | Versión | **0.16.0** |
 | Rama | `feat/0.16.0-colaboraciones` (sale de `develop` al empezar) |
-| Estado | 🟡 **Tramos 1, 2 y 3 cerrados** (07/12/2026). D1–D8 confirmadas: D6 solo hilos propios, D7 pantalla única sin oráculo, D1 permisos sin marcar por defecto, D5 tope de IA por persona, D8 se prueba con Mailpit. Siguiente: tramo 4 (asesor abierto al colaborador) |
+| Estado | 🟡 **Tramos 1–4 cerrados** (07/12/2026). D1–D8 confirmadas: D6 solo hilos propios, D7 pantalla única sin oráculo, D1 permisos sin marcar por defecto, D5 tope de IA por persona (mitad del tope del espacio, mínimo 1), D8 se prueba con Mailpit. Siguiente: tramo 5 (interfaz: navegación reducida, historial, «sin webs») |
 | Inicio | — |
 | Fin | — |
 | Commits | — |
@@ -231,6 +231,17 @@ Rama `feat/0.16.0-colaboraciones`. Tramos 1–3 cerrados y verificados (07/12/20
 - **Pantalla** `/webs/$webId/colaboradores` (pestaña visible solo para gestores): colaboradores con revocar (AlertDialog de confirmación) e invitaciones pendientes con reenviar y anular; diálogo de invitación con correo y los tres permisos marcables.
 - **Pruebas**: `src/server/invitations/invitations.test.ts` (9: hash y caducidad, anulaciones, un solo uso, caducada/revocada, política, contraseña existente, reactivación, aislamiento por espacio), `src/shared/invitation-schema.test.ts` (normalización y política). Suite completa verde: **1.490 unitarias**, typecheck y lint limpios. Humo local: invitación → Mailpit → aceptación → miembro `colaborador` con permisos → segundo uso rechazado.
 
-**Siguiente**: tramo 4 (asesor: mover a `/webs/$webId/asesor`, `preguntarAsesor` con permiso `asesor`, hilos por autor (D6), tope de IA por persona (D5), `/seo/*` cerrado al colaborador), tramo 5 (navegación reducida, historial de seguimiento solo lectura, estado «sin webs») y tramo 6 (e2e con axe y teclado —incluida la prueba de que el alta sigue dando 403—, prueba generada sobre todas las server functions con sesión de colaborador, CHANGELOG y cierre).
+**Hecho en el tramo 4** (asesor abierto al colaborador):
+
+- **Ruta propia** `/webs/$webId/asesor` (fuera del layout de SEO); la pestaña «Asesor» de la cabecera de la web sale con el módulo SEO encendido y (gestor, o colaborador con permiso `asesor`, que la ficha ahora devuelve en `permisos`). El enlace de la subpestaña SEO y las rutas e2e apuntan a la nueva.
+- **`preguntarAsesor` abierto** al permiso `asesor` (la puerta `seccion()` ya lo exigía); solo se continúa una conversación ajena si se es gestor (D6). `borrarHiloAsesor`: gestor cualquiera o solo hilos propios. Plan a demanda, congelar y seguir en chat siguen de gestor; `getAsesor` oculta los planes a colaboradores.
+- **D6 (hilos)**: `listThreads`/`getThread` llevan `createdBy`; el colaborador solo ve y abre sus conversaciones; las ajenas le responden «no encontrada».
+- **D5 (tope por persona)**: cota = mitad del tope del espacio (`topeDiarioPorPersona`, mínimo 1) en `reserveCall`; el mensaje de tope distingue cota personal; `getAsesor` muestra el consumo y la cota de la propia persona; las claves de API solo topan con el tope del espacio. Pruebas de repositorio para las tres reglas (cota personal, consumo por actor, clave sin cota).
+- **`/seo/*` cerrado**: la puerta común de `seo-functions.ts` exige gestor (el colaborador recibe `sin_permiso` en toda la sección SEO).
+- Suite verde: **1.493 unitarias**; typecheck y lint limpios.
+
+**Siguiente**: tramo 5 (navegación reducida para colaboradores en cabecera y panel, historial de seguimiento `/webs/$webId/historial` solo lectura con filtros en la URL, estado «sin webs» navegable) y tramo 6 (e2e con axe y teclado —incluida la prueba de que el alta sigue dando 403—, prueba generada sobre todas las server functions con sesión de colaborador, CHANGELOG y cierre).
+
+**Nota**: Atalaya no tiene sitio de documentación de producto (`/ayuda`), así que la skill `docs-sync` no aplica; si se crea, los flujos de colaboradores e invitación deberán documentarse.
 
 **Trampas ya conocidas**: para los e2e hay que parar el servidor de desarrollo del 3060 (Playwright no reutiliza servidores); las migraciones se empaquetan con `bun run build:scripts` antes de `bun run db:migrate`; la suite tiene una prueba inestable ocasional (asesor o motor de sync) que pasa al repetir, pendiente de estabilizar; el árbol de rutas (`src/routeTree.gen.ts`) se regenera arrancando `bun run dev` un momento tras añadir rutas; el `.env` local apunta a Resend con `MAIL_TO_OVERRIDE` (todo el correo se desvía a la dirección propia) y para probar con Mailpit hay que pasar `MAIL_TRANSPORT=mailpit` en el entorno.

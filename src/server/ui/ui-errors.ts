@@ -209,7 +209,12 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   if (error instanceof AiDailyLimitError) {
     return {
       nivel: "warn",
-      error: { code: "asesor_tope", message: `Has usado las ${error.tope} preguntas de hoy del asesor. El tope se puede subir en Configuración.` },
+      error: {
+        code: "asesor_tope",
+        message: error.personal
+          ? `Has usado las ${error.tope} preguntas de hoy: es tu cota diaria, la mitad del tope del espacio. El tope se puede subir en Configuración.`
+          : `Has usado las ${error.tope} preguntas de hoy del asesor. El tope se puede subir en Configuración.`,
+      },
     };
   }
   if (error instanceof SiteDomainTakenError) {

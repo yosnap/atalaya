@@ -84,6 +84,8 @@ export const getFichaWeb = createServerFn({ method: "GET" })
         kpis,
         alertas: alertas.map((a) => ({ id: a.id, code: a.code, createdAt: a.createdAt.toISOString(), seen: a.seenAt !== null })),
         puedeGestionar: esGestorDeEspacio(sesion.role),
+        // Para que la cabecera sepa qué pestañas enseñar a un colaborador (null: gestor, ve toda la web).
+        permisos: sesion.permisosPorWeb ? [...(sesion.permisosPorWeb.get(web.id) ?? [])] : null,
       };
     }),
   );

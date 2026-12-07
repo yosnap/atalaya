@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { esGestorDeEspacio } from "../../shared/roles";
+import { topeDiarioPorPersona } from "../../shared/ai-advisor";
 import type { AsesorUi, RespuestaAsesorUi } from "../../shared/asesor-ui";
 import { entradaAsesorSchema, entradaHiloAsesorSchema, entradaPlanAsesorSchema, entradaPreguntaAsesorSchema } from "../../shared/asesor-ui";
 
@@ -10,10 +11,10 @@ import { SeoModuloApagadoError, SeoPermissionError } from "./ui-errors";
 
 const aIso = (fecha: Date): string => fecha.toISOString();
 
-async function seccion(siteId: string): Promise<{ data: WorkspaceData; workspaceId: string; userId: string; role: string }> {
+async function seccion(siteId: string): Promise<{ data: WorkspaceData; workspaceId: string; userId: string; role: string; gestor: boolean }> {
   const sesion = await requireSesionConAlcance();
   await exigirWeb(sesion, siteId, "asesor");
-  return { data: sesion.data, workspaceId: sesion.workspaceId, userId: sesion.userId, role: sesion.role };
+  return { data: sesion.data, workspaceId: sesion.workspaceId, userId: sesion.userId, role: sesion.role, gestor: esGestorDeEspacio(sesion.role) };
 }
 
 /**
@@ -24,48 +25,60 @@ export const getAsesor = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => entradaAsesorSchema.parse(entrada))
   .handler(({ data: entrada }) =>
     runUi<AsesorUi>("asesor.leer", { siteId: entrada.siteId, threadId: entrada.threadId ?? null }, async () => {
-      const { data, role } = await seccion(entrada.siteId);
+      const { data, userId, gestor } = await seccion(entrada.siteId);
       const web = (await data.sites.get(entrada.siteId))!;
       const moduloActivo = await data.modules.isActive("seo", web.id);
       const [{ estadoDelAsesor }, { buildAdvisorContext }] = await Promise.all([import("../seo/advisor"), import("../seo/advisor-context")]);
       const estado = await estadoDelAsesor(data, web.id);
       const ajustes = await data.settings.get();
-      const usadas = await data.advisor.countCallsSince(new Date(Date.now() - 86_400_000));
-      const hilos = (await data.advisor.listThreads(web.id, { limit: 50 })).map((h) => ({
-        id: h.id,
-        titulo: h.title,
-        superficie: h.kind,
-        mensajes: h.messages,
-        actualizado: aIso(h.updatedAt),
-      }));
-      const hilo = entrada.threadId ? await data.advisor.getThread(entrada.threadId) : null;
-      const mensajes = hilo && hilo.siteId === web.id ? await data.advisor.listMessages(hilo.id) : [];
+      // El consumo que se muestra es el de esta persona y su cota (D5): cada uno ve y gasta su parte del tope.
+      const usadas = await data.advisor.countCallsSince(new Date(Date.now() - 86_400_000), userId);
+      // D6: quien no es gestor solo ve sus conversaciones; las de los demás no existen para él.
+      const hilos = (await data.advisor.listThreads(web.id, { limit: 50 }))
+        .filter((h) => gestor || h.createdBy === userId)
+        .map((h) => ({
+          id: h.id,
+          titulo: h.title,
+          superficie: h.kind,
+          mensajes: h.messages,
+          actualizado: aIso(h.updatedAt),
+        }));
+      const candidato = entrada.threadId ? await data.advisor.getThread(entrada.threadId) : null;
+      const hilo = candidato && candidato.siteId === web.id && (gestor || candidato.createdBy === userId) ? candidato : null;
+      const mensajes = hilo ? await data.advisor.listMessages(hilo.id) : [];
       // El contexto se cachea unos minutos: leerlo aquí no cuesta una lectura por pantalla.
       const contexto = moduloActivo ? await buildAdvisorContext(data, web.id) : null;
-      const planes = moduloActivo ? await data.advisor.listPlans(web.id, 5) : [];
+      // Los planes son material del gestor: el colaborador chatea, pero no gestiona planes.
+      const planes = moduloActivo && gestor ? await data.advisor.listPlans(web.id, 5) : [];
       return {
         web: { id: web.id, name: web.name, domain: web.domain },
         moduloActivo,
-        puedeGestionar: esGestorDeEspacio(role),
+        puedeGestionar: gestor,
         estado: { chat: estado.chat, plan: estado.plan, motivo: estado.motivo },
-        consumo: { usadas, tope: ajustes.aiAdvisorDailyLimit },
+        consumo: { usadas, tope: topeDiarioPorPersona(ajustes.aiAdvisorDailyLimit) },
         periodo: contexto?.periodo ?? { from: "", to: "" },
         fuentes: contexto?.fuentes.map((f) => ({ nombre: f.nombre, estado: f.estado, ultimoDia: f.ultimoDia })) ?? [],
         hilos,
-        hilo: hilo && hilo.siteId === web.id ? { id: hilo.id, titulo: hilo.title, superficie: hilo.kind, mensajes: mensajes.map((m) => ({ id: m.id, rol: m.role, texto: m.content, fecha: aIso(m.createdAt) })) } : null,
+        hilo: hilo ? { id: hilo.id, titulo: hilo.title, superficie: hilo.kind, mensajes: mensajes.map((m) => ({ id: m.id, rol: m.role, texto: m.content, fecha: aIso(m.createdAt) })) } : null,
         planes: planes.map((p) => ({ id: p.id, threadId: p.threadId, extracto: p.content.split("\n").find((l) => l.trim() !== "")?.slice(0, 160) ?? "Plan", contenido: p.content, fecha: aIso(p.createdAt) })),
       };
     }),
   );
 
-/** Pregunta al asesor en el chat. Solo un gestor del espacio: cada pregunta gasta tope. */
+/**
+ * Pregunta al asesor en el chat. Gestor y colaborador con permiso `asesor`: cada pregunta gasta tope, del de la
+ * persona y del del espacio (D5). Solo se continúa una conversación propia si no se es gestor (D6).
+ */
 export const preguntarAsesor = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entradaPreguntaAsesorSchema.parse(entrada))
   .handler(({ data: entrada }) =>
     runUi<RespuestaAsesorUi>("asesor.preguntar", { siteId: entrada.siteId, threadId: entrada.threadId ?? null }, async () => {
-      const { data, userId, role } = await seccion(entrada.siteId);
-      if (!esGestorDeEspacio(role)) throw new SeoPermissionError();
+      const { data, userId, gestor } = await seccion(entrada.siteId);
       if (!(await data.modules.isActive("seo", entrada.siteId))) throw new SeoModuloApagadoError();
+      if (entrada.threadId && !gestor) {
+        const hilo = await data.advisor.getThread(entrada.threadId);
+        if (!hilo || hilo.siteId !== entrada.siteId || hilo.createdBy !== userId) throw new SiteNotFoundError();
+      }
       const { preguntarAlAsesor } = await import("../seo/advisor");
       const { threadId, respuesta, usadas, tope } = await preguntarAlAsesor(
         { data },
@@ -80,8 +93,8 @@ export const generarPlanAsesorFn = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entradaAsesorSchema.parse(entrada))
   .handler(({ data: entrada }) =>
     runUi<RespuestaAsesorUi>("asesor.plan", { siteId: entrada.siteId }, async () => {
-      const { data, userId, role } = await seccion(entrada.siteId);
-      if (!esGestorDeEspacio(role)) throw new SeoPermissionError();
+      const { data, userId, gestor } = await seccion(entrada.siteId);
+      if (!gestor) throw new SeoPermissionError();
       if (!(await data.modules.isActive("seo", entrada.siteId))) throw new SeoModuloApagadoError();
       const { preguntarAlAsesor } = await import("../seo/advisor");
       const resultado = await preguntarAlAsesor(
@@ -93,15 +106,15 @@ export const generarPlanAsesorFn = createServerFn({ method: "POST" })
     }),
   );
 
-/** Borra una conversación propia del espacio. */
+/** Borra una conversación: el gestor cualquiera del espacio; el colaborador, solo la suya (D6). */
 export const borrarHiloAsesor = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entradaHiloAsesorSchema.parse(entrada))
   .handler(({ data: entrada }) =>
     runUi<{ borrado: boolean }>("asesor.borrar", { siteId: entrada.siteId, threadId: entrada.threadId }, async () => {
-      const { data, role } = await seccion(entrada.siteId);
-      if (!esGestorDeEspacio(role)) throw new SeoPermissionError();
+      const { data, userId, gestor } = await seccion(entrada.siteId);
       const hilo = await data.advisor.getThread(entrada.threadId);
       if (!hilo || hilo.siteId !== entrada.siteId) throw new SiteNotFoundError();
+      if (!gestor && hilo.createdBy !== userId) throw new SiteNotFoundError();
       return { borrado: await data.advisor.removeThread(entrada.threadId) };
     }),
   );
@@ -111,8 +124,8 @@ export const guardarChatComoPlanFn = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entradaHiloAsesorSchema.parse(entrada))
   .handler(({ data: entrada }) =>
     runUi<{ planId: string; contenido: string }>("asesor.congelar", { siteId: entrada.siteId, threadId: entrada.threadId }, async () => {
-      const { data, userId, role } = await seccion(entrada.siteId);
-      if (!esGestorDeEspacio(role)) throw new SeoPermissionError();
+      const { data, userId, gestor } = await seccion(entrada.siteId);
+      if (!gestor) throw new SeoPermissionError();
       if (!(await data.modules.isActive("seo", entrada.siteId))) throw new SeoModuloApagadoError();
       const { congelarChatComoPlan } = await import("../seo/advisor");
       return congelarChatComoPlan({ data }, { siteId: entrada.siteId, threadId: entrada.threadId, actor: { kind: "usuario", id: userId } });
@@ -124,8 +137,8 @@ export const seguirPlanEnChatFn = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entradaPlanAsesorSchema.parse(entrada))
   .handler(({ data: entrada }) =>
     runUi<{ threadId: string }>("asesor.seguir_plan", { siteId: entrada.siteId, planId: entrada.planId }, async () => {
-      const { data, userId, role } = await seccion(entrada.siteId);
-      if (!esGestorDeEspacio(role)) throw new SeoPermissionError();
+      const { data, userId, gestor } = await seccion(entrada.siteId);
+      if (!gestor) throw new SeoPermissionError();
       if (!(await data.modules.isActive("seo", entrada.siteId))) throw new SeoModuloApagadoError();
       const { abrirPlanEnChat } = await import("../seo/advisor");
       return abrirPlanEnChat({ data }, { siteId: entrada.siteId, planId: entrada.planId, actor: { kind: "usuario", id: userId } });

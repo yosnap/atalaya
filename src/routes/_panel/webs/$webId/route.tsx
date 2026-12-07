@@ -75,6 +75,11 @@ function FichaLayout() {
                 SEO
               </Link>
             ) : null}
+            {(veo("seo") && consulta.data?.puedeGestionar) || consulta.data?.permisos?.includes("asesor") ? (
+              <Link to="/webs/$webId/asesor" params={{ webId }} search={{ hilo: undefined }} className={PESTANA}>
+                Asesor
+              </Link>
+            ) : null}
             {veo("campanas") ? (
               <Link to="/webs/$webId/campanas" params={{ webId }} search={{ rango: undefined, orden: undefined, pagina: undefined }} className={PESTANA}>
                 Campañas

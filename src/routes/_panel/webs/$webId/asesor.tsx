@@ -8,9 +8,13 @@ import { asesorQuery } from "@/lib/queries";
 /** El hilo abierto va en la URL: se puede compartir y sobrevive a atrás y adelante. */
 const busqueda = z.object({ hilo: z.uuid().optional() });
 
-export const Route = createFileRoute("/_panel/webs/$webId/seo/asesor")({
+/**
+ * Asesor de la web, fuera de la sección SEO: es la única superficie que también usan los colaboradores (con el
+ * permiso `asesor`), y su URL no debe depender del módulo SEO ni de sus pestañas.
+ */
+export const Route = createFileRoute("/_panel/webs/$webId/asesor")({
   validateSearch: (entrada: Record<string, unknown>) => busqueda.parse(entrada),
-  head: () => ({ meta: [{ title: "Asesor con IA · SEO · Atalaya" }] }),
+  head: () => ({ meta: [{ title: "Asesor · Atalaya" }] }),
   component: Pantalla,
 });
 
