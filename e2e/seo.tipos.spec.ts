@@ -125,7 +125,7 @@ test("el filtro de tipo va en la URL y se puede abrir directamente", async ({ pa
 test("el medidor cuenta los abiertos por gravedad y baja al resolver sin recargar", async ({ page }) => {
   await page.goto(`/webs/${webId}/seo/problemas`);
   const medidor = page.getByRole("region", { name: "Abiertos ahora" });
-  await expect(medidor).toContainText("2 problemas");
+  await expect(medidor).toContainText("2 problemas abiertos");
   await expect(medidor).toContainText("Alta");
   await expect(medidor).toContainText("Media");
 
@@ -135,12 +135,12 @@ test("el medidor cuenta los abiertos por gravedad y baja al resolver sin recarga
   await page.getByRole("button", { name: "Resolver los 1" }).click();
   await page.getByRole("button", { name: "Resolver", exact: true }).click();
   await expect(page.getByText("1 problema resuelto.")).toBeVisible();
-  await expect(medidor).toContainText("1 problema");
+  await expect(medidor).toContainText("1 problema abierto");
 
   // Alternar el filtro de gravedad no cambia lo que el medidor cuenta (siempre abiertos).
   await page.getByRole("combobox", { name: "Filtrar por gravedad" }).click();
   await page.getByRole("option", { name: "Alta", exact: true }).click();
-  await expect(medidor).toContainText("1 problema");
+  await expect(medidor).toContainText("1 problema abierto");
   await sinErroresDeAccesibilidad(page);
 });
 

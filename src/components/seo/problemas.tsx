@@ -242,13 +242,14 @@ function BarraSeleccion({
 function MedidorGravedades({ abiertos }: { abiertos: Record<string, number> }) {
   const total = SEO_ISSUE_SEVERITIES.reduce((n, g) => n + (abiertos[g] ?? 0), 0);
   return (
-    <section aria-labelledby="medidor-gravedad" className="rounded-md border border-linea bg-panel p-4">
+    <section aria-labelledby="medidor-gravedad" className="tarjeta p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id="medidor-gravedad" className="text-sm font-semibold">
+        <h2 id="medidor-gravedad" className="dato-rotulo">
           Abiertos ahora
         </h2>
-        <p className="text-sm text-tenue tabular-nums">
-          {formatearEntero(total)} {total === 1 ? "problema" : "problemas"}
+        <p className="dato-cifra tabular-nums">
+          {formatearEntero(total)}{" "}
+          <span className="align-middle text-xs font-normal text-tenue">{total === 1 ? "problema abierto" : "problemas abiertos"}</span>
         </p>
       </div>
       {total === 0 ? (
@@ -314,7 +315,7 @@ function GrupoProblemas({
   const conteo = conteoGrupo(grupo, estado);
 
   return (
-    <div className="rounded-md border border-linea bg-panel">
+    <div className="tarjeta overflow-hidden">
       <h3 className="m-0">
         <button
           type="button"

@@ -2,6 +2,21 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.17.1] - 2026-12-07
+
+El lenguaje nuevo llega a analíticas y SEO. Verificada en local: typecheck y lint limpios, 179 ficheros y 1.507 pruebas unitarias, 143 pruebas e2e con axe.
+
+### Cambiado
+
+- **Analíticas**: totales del periodo como datos grandes, con la variación frente al periodo anterior en verde o rojo y su unidad; cada gráfica es una tarjeta con su cabecera; los desgloses pasan a tablas densas dentro de una tarjeta.
+- **SEO**: el `Dato` de la sección usa el mismo lenguaje (rótulo en mayúsculas, cifra grande); el medidor de gravedad es una tarjeta con la cifra grande y su texto, y cada comprobación es una tarjeta desplegable.
+- Las gráficas de línea ya no llevan marco propio: van dentro de la tarjeta y su tabla de valores deja de duplicar el borde.
+
+### Corregido
+
+- El recuento del medidor de gravedad decía «2problemas» al pasar a cifra y etiqueta; ahora lleva su espacio y la etiqueta en singular o plural.
+- Pruebas e2e ajustadas al texto nuevo del medidor.
+
 ## [0.17.0] - 2026-12-07
 
 Nueva dirección visual: el panel pasa al lenguaje de la referencia (Screpy), oscuro y denso, con tarjetas, cifras grandes y tablas sin rejilla. Verificada en local: typecheck y lint limpios, 179 ficheros y 1.507 pruebas unitarias, 143 pruebas e2e con axe.

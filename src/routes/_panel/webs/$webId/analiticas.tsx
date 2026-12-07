@@ -5,6 +5,7 @@ import { Desgloses } from "@/components/analiticas/desgloses";
 import { FiltrosAnaliticas } from "@/components/analiticas/filtros";
 import { diaLargo, hoyEnZona, marcarIncompletos, type SerieLinea } from "@/components/chart-line-data";
 import { ChartLine } from "@/components/chart-line";
+import { Dato, Tarjeta } from "@/components/panel/tarjeta";
 import { colorSerie } from "@/components/escrutinio/barra-escrutado";
 import { ErrorPanel } from "@/components/error-panel";
 import { FreshnessBadge } from "@/components/freshness-badge";
@@ -21,6 +22,19 @@ export const Route = createFileRoute("/_panel/webs/$webId/analiticas")({
   head: () => ({ meta: [{ title: "Analíticas de la web · Atalaya" }] }),
   component: Analiticas,
 });
+
+const numero = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
+
+/** Suma de un periodo: los días incompletos o sin dato no cuentan. */
+function totalDe(puntos: { valor: number | null }[]): number {
+  return puntos.reduce((suma, p) => suma + (p.valor ?? 0), 0);
+}
+
+/** Variación porcentual frente al periodo anterior, redondeada a un decimal. */
+function variacion(actual: number, anterior: number | null): number | null {
+  if (anterior === null || anterior === 0) return null;
+  return Math.round(((actual - anterior) / anterior) * 1000) / 10;
+}
 
 function aSeries(s: SerieMetricaUi, baseDia: string): SerieLinea[] {
   const hoy = hoyEnZona(baseDia);
@@ -48,7 +62,7 @@ function Analiticas() {
 
   if (consulta.isPending) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         {filtros}
         <div role="status">
           <span className="sr-only">Cargando las analíticas</span>
@@ -59,7 +73,7 @@ function Analiticas() {
   }
   if (consulta.isError) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         {filtros}
         <ErrorPanel error={consulta.error} onRetry={() => void consulta.refetch()} titulo="No se han podido cargar las analíticas" />
       </div>
@@ -74,7 +88,7 @@ function Analiticas() {
   const hayCifras = d.series.length > 0;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {filtros}
 
       <header>
@@ -104,16 +118,36 @@ function Analiticas() {
 
       {hayCifras ? (
         <>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {d.series.map((s) => {
+              const total = totalDe(s.actual);
+              const antes = s.anterior ? totalDe(s.anterior) : null;
+              const cambio = variacion(total, antes);
+              return (
+                <section key={s.metric} className="tarjeta" aria-label={s.nombre}>
+                  <Dato
+                    rotulo={s.nombre}
+                    cifra={`${numero.format(total)}${s.unidad ? ` ${s.unidad}` : ""}`}
+                    detalle={
+                      cambio === null
+                        ? "Sin periodo anterior con el que comparar"
+                        : `${cambio >= 0 ? "+" : ""}${numero.format(cambio)} % frente al periodo anterior`
+                    }
+                    tono={cambio === null ? "normal" : cambio >= 0 ? "positivo" : "error"}
+                  />
+                </section>
+              );
+            })}
+          </div>
           {d.comparando ? <p className="text-sm text-tenue">El periodo anterior se dibuja sobre los mismos días relativos del actual.</p> : null}
-          <section aria-label="Gráficas" className="grid gap-6 lg:grid-cols-2">
+          <section aria-label="Gráficas" className="grid gap-3 lg:grid-cols-2">
             {d.series.map((s) => (
               <ChartLine key={s.metric} titulo={s.nombre} series={aSeries(s, baseDia)} anotaciones={d.anotaciones} unidad={s.unidad} altura={200} color={colorSerie(c?.source ?? "")} />
             ))}
           </section>
-          <section aria-labelledby="titulo-desgloses">
-            <h2 id="titulo-desgloses" className="mb-3 text-base font-semibold">Desgloses del periodo</h2>
+          <Tarjeta titulo="Desgloses del periodo" detalle="De dónde viene cada cifra dentro del periodo.">
             <Desgloses desgloses={d.desgloses} />
-          </section>
+          </Tarjeta>
         </>
       ) : avisos.length === 0 ? (
         <p className="text-tenue">No hay datos de esta fuente en el periodo elegido.</p>

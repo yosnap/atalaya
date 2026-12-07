@@ -46,20 +46,22 @@ export function ChartLine({ titulo, series, anotaciones = [], unidad, altura = 2
   const filas = unirSeries(series);
   const notas = new Map(anotaciones.map((a) => [a.dia, a.texto]));
   return (
-    <figure className="m-0">
-      <figcaption className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="text-lg font-semibold">{titulo}</span>
-        <span className="text-xs text-tenue">
-          Día según <span className="font-mono">{bases[0]}</span>
-        </span>
+    <figure className="tarjeta m-0 flex flex-col">
+      <figcaption className="tarjeta-cabecera">
+        <div className="min-w-0">
+          <span className="tarjeta-titulo">{titulo}</span>
+          <p className="tarjeta-detalle">
+            Día según <span className="font-mono">{bases[0]}</span>
+          </p>
+        </div>
       </figcaption>
-      <div className="rounded-md border border-linea bg-panel p-2">
+      <div className="p-2">
         <Suspense fallback={<Skeleton className="w-full" style={{ height: altura }} />}>
           <Lienzo titulo={titulo} series={series} anotaciones={anotaciones} unidad={unidad} altura={altura} color={color} />
         </Suspense>
       </div>
       {series.some((s) => s.puntos.some((p) => p.incompleto)) ? (
-        <p className="mt-2 flex items-center gap-2 text-xs text-tenue">
+        <p className="flex items-center gap-2 px-4 pb-3 text-xs text-tenue">
           <svg width="24" height="8" aria-hidden="true">
             <line x1="0" y1="4" x2="24" y2="4" stroke={color} strokeWidth="2" strokeDasharray="6 5" />
           </svg>
@@ -67,7 +69,7 @@ export function ChartLine({ titulo, series, anotaciones = [], unidad, altura = 2
         </p>
       ) : null}
       {series.length > 1 ? (
-        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-tenue" aria-label="Series">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 px-4 pb-1 text-xs text-tenue" aria-label="Series">
           {series.map((s, i) => (
             <li key={s.id} className="flex items-center gap-2">
               <svg width="24" height="8" aria-hidden="true">
@@ -78,11 +80,11 @@ export function ChartLine({ titulo, series, anotaciones = [], unidad, altura = 2
           ))}
         </ul>
       ) : null}
-      <Button variant="ghost" size="sm" className="mt-2" aria-expanded={tabla} aria-controls={idTabla} onClick={() => setTabla((v) => !v)}>
+      <Button variant="ghost" size="sm" className="mx-2 mb-2 self-start" aria-expanded={tabla} aria-controls={idTabla} onClick={() => setTabla((v) => !v)}>
         <Table2 aria-hidden="true" />
         {tabla ? "Ocultar tabla" : "Ver como tabla"}
       </Button>
-      <div id={idTabla} hidden={!tabla} tabIndex={tabla ? 0 : undefined} role="region" aria-label={`${titulo}: tabla de valores`} className="mt-2 max-h-80 overflow-auto rounded-md border border-linea bg-panel">
+      <div id={idTabla} hidden={!tabla} tabIndex={tabla ? 0 : undefined} role="region" aria-label={`${titulo}: tabla de valores`} className="m-2 mt-0 max-h-80 overflow-auto rounded-md border border-linea">
         {tabla ? (
           <table className="w-full border-collapse text-left">
             <caption className="sr-only">{titulo}: valores por día</caption>
