@@ -74,16 +74,19 @@ export function auditSnapshot(snapshot: GtmSnapshot): DetectedFinding[] {
   const cuantasComprobaciones = activas.filter((t) => (t.consentSettings?.consentStatus ?? "notSet") === "needed").length;
   const cuantasInicializacion = activas.filter((t) => t.firingTriggerId.some((g) => inicializacion.has(g))).length;
   if (activas.length > 0 && cuantasComprobaciones === 0 && cuantasInicializacion === 0) {
-    const activadores = live.trigger.length;
+    // Es un aviso, no un error: esta comprobación solo ve la configuración de GTM. Un CMP que llame a
+    // `gtag('consent', …)` desde el código de la web, o desde plantillas, deja las etiquetas en `notSet` y aquí no
+    // se puede distinguir, así que se informa de lo que hay, sin acusar.
     hallazgos.push({
       code: "consentimiento_ausente",
       element: "contenedor",
-      severity: "alto",
+      severity: "aviso",
       elementName: null,
       detalle:
-        `Se examinaron ${activas.length} etiquetas activas y ${activadores} activadores de la versión en vivo: ` +
-        `ninguna etiqueta tiene comprobaciones de consentimiento («necesita consentimiento adicional») y ninguna se dispara ` +
-        `con un activador de inicialización de consentimiento.`,
+        `GTM no declara consentimiento: de ${activas.length} ${activas.length === 1 ? "etiqueta activa" : "etiquetas activas"}, ` +
+        `${activas.length} ${activas.length === 1 ? "está marcada" : "están marcadas"} como «no requiere consentimiento» y no hay ` +
+        `activadores propios (${live.trigger.length}) ni activador de inicialización de consentimiento. Si el aviso de cookies ` +
+        `de tu web llama a \`consent update\` desde el código, GTM no lo refleja aquí y este aviso no aplica a tu caso.`,
     });
   }
 

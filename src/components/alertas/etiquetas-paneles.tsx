@@ -10,7 +10,7 @@ const claseSeveridad = (s: string) => (s === "alto" ? "font-semibold text-error"
 /** Qué mira cada regla. Va con el hallazgo para que el aviso no sea un código sin explicación. */
 export const QUE_COMPRUEBA: Record<string, string> = {
   consentimiento_ausente:
-    "Modo de consentimiento: se busca alguna etiqueta activa con comprobaciones de consentimiento o disparada por un activador de inicialización de consentimiento.",
+    "Modo de consentimiento dentro de GTM: etiquetas con comprobaciones de consentimiento («necesita consentimiento adicional») o disparadas por un activador de inicialización. Un aviso de cookies que llame a «consent update» desde el código de la web no aparece aquí.",
   etiqueta_sin_activador: "Etiquetas activas que no tienen ningún activador propio ni las dispara otra por secuencia.",
   cambios_sin_publicar: "Espacios de trabajo de GTM con cambios que no se han publicado en la versión en vivo.",
   version_en_vivo_atrasada: "Diferencia entre la última versión creada y la publicada en vivo.",

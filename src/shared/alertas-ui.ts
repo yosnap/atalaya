@@ -127,7 +127,7 @@ export const ETIQUETA_SEVERIDAD: Record<string, string> = { info: "Informativo",
 
 export const ETIQUETA_HALLAZGO_GTM: Record<string, string> = {
   etiqueta_sin_activador: "Etiqueta sin activador",
-  consentimiento_ausente: "Sin modo de consentimiento detectado",
+  consentimiento_ausente: "GTM no declara consentimiento por etiqueta",
   cambios_sin_publicar: "Cambios sin publicar",
   version_en_vivo_atrasada: "La versión en vivo va por detrás",
 };

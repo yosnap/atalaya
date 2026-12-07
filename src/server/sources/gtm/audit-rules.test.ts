@@ -63,8 +63,9 @@ describe("el porqué de cada hallazgo", () => {
   it("el del consentimiento dice cuántas etiquetas y activadores se miraron", () => {
     const audita = auditSnapshot(base(enVivo));
     const texto = audita.find((f) => f.code === "consentimiento_ausente")?.detalle ?? "";
-    expect(texto).toMatch(/Se examinaron \d+ etiquetas activas y \d+ activadores/);
-    expect(texto).toContain("comprobaciones de consentimiento");
+    expect(texto).toMatch(/GTM no declara consentimiento: de \d+ etiquetas activas/);
+    expect(texto).toContain("no requiere consentimiento");
+    expect(texto).toContain("consent update");
   });
 
   it("el de una etiqueta sin activador nombra la secuencia comprobada", () => {

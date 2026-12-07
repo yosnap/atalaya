@@ -2,6 +2,19 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.18.2] - 2026-12-07
+
+El aviso de consentimiento de GTM deja de sonar a acusación y dice exactamente lo que ha visto: con los dos contenedores reales leídos por la API, las etiquetas están marcadas como «no requiere consentimiento» y no hay activador de inicialización. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.519 pruebas unitarias, 144 pruebas e2e con axe.
+
+### Cambiado
+
+- El hallazgo es **aviso**, no error, y su nombre es «GTM no declara consentimiento por etiqueta»: la comprobación mide la configuración de GTM, no el aviso de cookies de la web.
+- El detalle dice cuántas etiquetas se revisaron, cuántas están en «no requiere consentimiento», cuántos activadores propios hay y avisa de que un CMP que llame a `consent update` desde el código no aparece en esta comprobación.
+
+### Añadido
+
+- `scripts/diagnostico-gtm.ts`: lee la versión en vivo de cada contenedor con el cliente OAuth de lectura, enseña lo que devuelve la API y deja los hallazgos al día (con el rol del trabajador).
+
 ## [0.18.1] - 2026-12-07
 
 Cada hallazgo de GTM dice ahora por qué: qué se comprobó y qué se encontró, con números. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.519 pruebas unitarias, 144 pruebas e2e con axe.
