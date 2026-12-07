@@ -4,7 +4,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | **0.16.0** |
+| Versión | **0.16.0** (corregida como **0.16.1**, ver más abajo) |
 | Rama | `feat/0.16.0-colaboraciones` (sale de `develop` al empezar) |
 | Estado | 🟢 **Cerrada el 07/12/2026** (tramos 1–6). D1–D8 confirmadas: D6 solo hilos propios, D7 pantalla única sin oráculo, D1 permisos sin marcar por defecto, D5 tope de IA por persona (mitad del tope del espacio, mínimo 1), D8 se verificó con Mailpit. Regresión verde: 178 ficheros y 1.504 pruebas unitarias, 143 e2e con axe |
 | Inicio | — |
@@ -259,6 +259,8 @@ Rama `feat/0.16.0-colaboraciones`. Tramos 1–3 cerrados y verificados (07/12/20
 - **e2e nuevo** `e2e/colaboradores.spec.ts` (10 casos, con axe en claro y oscuro y recorrido de teclado): siembra una web concedida y otra ajena más una cuenta de colaborador con los tres permisos, entra con su sesión (una sola llamada de acceso, por el límite de 5 por minuto) y comprueba que no ve Integraciones, administración ni «Añadir web»; que en Webs solo sale la suya; que la ficha redirige a Asesor y solo enseña Asesor, Informes e Historial; que el historial filtra por la URL, sobrevive a una recarga y se alcanza con el tabulador; que la web ajena responde «no existe»; que el gestor sí ve sus pestañas y la pantalla de Colaboradores con recuentos, insignia y confirmación propia; y que el alta sigue devolviendo **403** y no se ofrece en `/acceder`. El spec limpia sus webs y su cuenta al terminar.
 - **Cierre**: `CHANGELOG.md` con la 0.16.0, versión del `package.json` a 0.16.0, cabecera de esta fase al día y tag `v0.16.0`. Regresión completa: **1.504 unitarias** en 178 ficheros y **143 e2e** verdes, typecheck y lint limpios.
 - **Cambios de interfaz que entraron con el tramo**: la pantalla de colaboradores pasa a tener tarjetas de recuento, insignia `Activo` y acciones destructivas en rojo (variante `peligro` del botón, definida una vez), y el listado de activos se titula «Con acceso» para no duplicar el encabezado de la pantalla.
+
+**Corregido después del cierre (0.16.1, 07/12/2026)**: Paulo detectó que el acceso no dejaba ver la contraseña. Se añadió el componente compartido `CampoContrasena` (botón de 44 px con `aria-pressed` y nombre accesible, sin perder lo escrito) y se usa en el acceso, la aceptación de invitaciones, la contraseña de la API de DataForSEO y la clave de CRMDev. De paso se hicieron explícitas dos cosas del e2e: el límite de acceso es el de producción (5 por minuto), así que los specs que entran por el formulario reinician solo el contador en cada caso (`reiniciarLimites` en `e2e/support.ts`), y las etiquetas se buscan con `exact: true` porque el botón nuevo también dice «contraseña» en su nombre accesible.
 
 **Siguiente tras esta fase**: la fase 9 (`phase-09-asesor-ia-mejorado.md`), que Paulo dejó para el final con un listón alto: «lo mejor de la aplicación tiene que ser el asesor». Antes de abrirla, decidir D1–D7 de su documento con lo aprendido en colaboraciones (el asesor ya tiene hilos por autor y tope por persona). Push de `main`, `develop` y el tag `v0.16.0` pendiente de confirmación de Paulo, como las versiones anteriores.
 

@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.16.1] - 2026-12-07
+
+Corrección: los campos de contraseña dejan ver lo que se escribe. Verificada en local: typecheck y lint limpios, 179 ficheros y 1.507 pruebas unitarias, 143 pruebas e2e con axe.
+
+### Corregido
+
+- **Ver la contraseña**: el acceso no permitía comprobar lo escrito, así que un error de tecleo se descubría al fallar el acceso. Hay un botón de 44 px con `aria-pressed` y nombre accesible que alterna entre ocultar y mostrar, sin perder lo escrito ni cambiar el `autoComplete` del campo.
+- El campo compartido `CampoContrasena` se usa en el acceso, la aceptación de una invitación, la contraseña de la API de DataForSEO y la clave de CRMDev: se define una vez, así que cualquier campo de contraseña nuevo nace con él.
+- El campo visible desactiva la corrección automática y las mayúsculas automáticas, para no estropear contraseñas con símbolos.
+
 ## [0.16.0] - 2026-12-07
 
 Colaboraciones: se invita por correo a una persona para que trabaje en una web concreta, con permisos elegidos uno a uno (Asesor, Informes e Historial), y el colaborador entra con su cuenta viendo solo lo suyo. El alta de la aplicación sigue cerrada: una cuenta solo nace de una invitación válida. Verificada en local: typecheck y lint limpios, 178 ficheros y 1.504 pruebas unitarias, 143 pruebas e2e con axe.

@@ -5,6 +5,7 @@ import { FormField } from "@/components/form-field";
 import { InlineNotice } from "@/components/inline-notice";
 import { LogoAtalaya } from "@/components/logo-atalaya";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { CampoContrasena } from "@/components/ui/campo-contrasena";
 import { Input } from "@/components/ui/input";
 import { AppError } from "@/lib/app-error";
 import { authClient } from "@/lib/auth-client";
@@ -101,7 +102,7 @@ function AceptarInvitacion() {
                 {(a) => <Input {...a} name="nombre" autoComplete="name" autoCapitalize="words" required />}
               </FormField>
               <FormField id="invitacion-password" label="Contraseña" hint="Mínimo 12 caracteres. Es la contraseña con la que entrarás a partir de ahora." errors={campos.password}>
-                {(a) => <Input {...a} name="password" type="password" autoComplete="new-password" required />}
+                {(a) => <CampoContrasena {...a} name="password" autoComplete="new-password" required />}
               </FormField>
               <Button type="submit" disabled={aceptar.isPending} className="w-full">
                 {aceptar.isPending ? "Creando tu cuenta…" : "Aceptar e entrar"}

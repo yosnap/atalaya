@@ -1,6 +1,6 @@
 import { expect, request, test, type BrowserContext } from "@playwright/test";
 import config from "../playwright.config";
-import { CLAVE_ADMIN, CORREO_ADMIN, sinErroresDeAccesibilidad } from "./support";
+import { CLAVE_ADMIN, CORREO_ADMIN, reiniciarLimites, sinErroresDeAccesibilidad } from "./support";
 
 /**
  * Fase 14 · Colaboraciones, desde la interfaz.
@@ -213,11 +213,16 @@ test.describe("alta cerrada", () => {
   });
 });
 
+test.beforeEach(async () => {
+  // El límite de acceso es el de producción (5 por minuto): el administrador entra al final y parte de cero.
+  await reiniciarLimites();
+});
+
 test("el administrador entra con su cuenta de siempre: nada de esto ha tocado el alta", async ({ page }) => {
   await page.context().clearCookies();
   await page.goto("/acceder");
   await page.getByLabel("Correo electrónico").fill(CORREO_ADMIN);
-  await page.getByLabel("Contraseña").fill(CLAVE_ADMIN);
+  await page.getByLabel("Contraseña", { exact: true }).fill(CLAVE_ADMIN);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page).toHaveURL(/\/inicio$/);
 });

@@ -6,6 +6,7 @@ import { FormField } from "@/components/form-field";
 import { InlineNotice } from "@/components/inline-notice";
 import { LogoAtalaya } from "@/components/logo-atalaya";
 import { Button } from "@/components/ui/button";
+import { CampoContrasena } from "@/components/ui/campo-contrasena";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 import { reiniciarAvisoDeSesion } from "@/lib/session-expiry";
@@ -134,10 +135,9 @@ function Acceder() {
           </FormField>
           <FormField id="password" label="Contraseña">
             {(a) => (
-              <Input
+              <CampoContrasena
                 {...a}
                 name="password"
-                type="password"
                 autoComplete="current-password"
                 required
                 aria-invalid={fallo?.campo === "password"}
