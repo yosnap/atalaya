@@ -48,7 +48,7 @@ function Panel() {
   );
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[224px_minmax(0,1fr)]">
+    <div className="min-h-screen md:grid md:grid-cols-[256px_minmax(0,1fr)]">
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:border focus:border-texto focus:bg-panel focus:px-3 focus:py-2"
@@ -72,7 +72,7 @@ function Panel() {
           </Sheet>
           <LogoAtalaya className="text-lg font-semibold" />
         </header>
-        <main id="contenido" tabIndex={-1} className="px-4 py-6 md:px-6">
+        <main id="contenido" tabIndex={-1} className="px-4 py-6 md:px-8 md:py-8">
           <Outlet />
         </main>
       </div>

@@ -3,6 +3,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus, Search } from "lucide-react";
 import { useMemo } from "react";
 import { ErrorPanel } from "@/components/error-panel";
+import { Tarjeta } from "@/components/panel/tarjeta";
 import { TablaWebs } from "@/components/webs/tabla-webs";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,9 +38,7 @@ function Webs() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl leading-tight font-semibold">Webs</h1>
-          <p className="mt-1 text-tenue">
-            Ordenado por último cambio{total !== undefined ? ` · ${total} ${total === 1 ? "web" : "webs"}` : ""}
-          </p>
+          <p className="mt-1 text-tenue">{total === undefined ? "Cargando…" : `${total} ${total === 1 ? "web vigilada" : "webs vigiladas"}`}</p>
         </div>
         {esGestor ? (
           <Link to="/webs/nueva" className={buttonVariants({ variant: "primary" })}>
@@ -50,7 +49,7 @@ function Webs() {
       </div>
 
       {total !== undefined && total > 0 ? (
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="mt-5 flex flex-wrap items-center gap-3">
           <div className="relative w-full max-w-[340px]">
             <label htmlFor="buscar" className="sr-only">
               Buscar webs por nombre o dominio
@@ -72,7 +71,7 @@ function Webs() {
         </div>
       ) : null}
 
-      <div className="mt-6" aria-live="polite">
+      <div className="mt-3" aria-live="polite">
         {consulta.isPending ? (
           <div className="flex flex-col gap-2" role="status" aria-label="Cargando webs">
             {[0, 1, 2].map((i) => (
@@ -106,9 +105,9 @@ function Webs() {
             </Button>
           </div>
         ) : (
-          <>
+          <Tarjeta titulo={`${total} ${total === 1 ? "web" : "webs"}`} detalle="Ordenadas por último cambio">
             <TablaWebs webs={filtradas} />
-          </>
+          </Tarjeta>
         )}
       </div>
     </div>

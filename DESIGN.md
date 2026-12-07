@@ -2,37 +2,27 @@
 name: Atalaya
 description: Panel de salidas para vigilar webs de clientes, donde lo que ha cambiado sube y se queda encendido hasta que se ve.
 colors:
-  barra: "#0f1f3a"
-  barra-texto: "#c9d3e6"
-  barra-hover: "#1a2d4f"
-  fondo-claro: "#f7f7f4"
-  panel-claro: "#ffffff"
-  texto-claro: "#0f1f3a"
-  tenue-claro: "#4b5a73"
-  linea-claro: "#dcdfe4"
-  linea-fuerte-claro: "#8995a8"
-  campo-claro: "#66758c"
-  hover-claro: "#eef0f4"
-  foco-claro: "#1f6feb"
-  activo: "#6d3fc0"
+  barra: "#0a0a0c"
+  barra-texto: "#b9bcc4"
+  barra-tenue: "#9a9da5"
+  barra-hover: "#17171b"
+  fondo: "#0b0b0d"
+  panel: "#131316"
+  texto: "#ecedf0"
+  tenue: "#8f929c"
+  linea: "#232328"
+  linea-fuerte: "#4b4d56"
+  campo: "#6e717b"
+  hover: "#1a1a1e"
+  foco: "#6ea4ff"
+  activo: "#1f1f24"
   activo-texto: "#ffffff"
-  ambar: "#e8b96a"
-  ambar-fondo: "#fff4e0"
-  ambar-texto: "#7a4500"
-  error-claro: "#b3261e"
-  positivo-claro: "#1d7a54"
-  fondo-oscuro: "#10161f"
-  panel-oscuro: "#161e2a"
-  texto-oscuro: "#e6eaf2"
-  tenue-oscuro: "#9aa8bf"
-  linea-oscuro: "#2a3445"
-  linea-fuerte-oscuro: "#5a6880"
-  campo-oscuro: "#7a889f"
-  hover-oscuro: "#1f2938"
-  foco-oscuro: "#6ea4ff"
-  barra-oscuro: "#0a1428"
-  error-oscuro: "#ff9d92"
-  positivo-oscuro: "#4cc38a"
+  faro: "#a78bfa"
+  ambar: "#8a6a2a"
+  ambar-fondo: "#221a09"
+  ambar-texto: "#f0c274"
+  error: "#ff9d92"
+  positivo: "#4cc38a"
 typography:
   titulo:
     fontFamily: "IBM Plex Sans, system-ui, sans-serif"
@@ -68,25 +58,25 @@ spacing:
   objetivo-tactil: "44px"
 components:
   boton-primario:
-    backgroundColor: "{colors.texto-claro}"
-    textColor: "{colors.fondo-claro}"
+    backgroundColor: "{colors.texto}"
+    textColor: "{colors.fondo}"
     rounded: "{rounded.sm}"
     height: "44px"
     padding: "8px 20px"
   boton-secundario:
-    backgroundColor: "{colors.panel-claro}"
-    textColor: "{colors.texto-claro}"
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.texto}"
     rounded: "{rounded.sm}"
     height: "44px"
   campo:
-    backgroundColor: "{colors.panel-claro}"
-    textColor: "{colors.texto-claro}"
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.texto}"
     rounded: "{rounded.sm}"
     height: "44px"
     padding: "0 14px"
   panel:
-    backgroundColor: "{colors.panel-claro}"
-    textColor: "{colors.texto-claro}"
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.texto}"
     rounded: "{rounded.md}"
 ---
 
@@ -100,73 +90,75 @@ Este documento recoge el sistema visual implementado en la aplicación. La fuent
 
 La tesis es que lo que ha cambiado sube en el panel y se queda encendido hasta que Paulo lo ha visto. Se parece a un panel de salidas de aeropuerto: superficies neutras de alto contraste, texto denso y legible, y un único color que solo significa «ha cambiado». Paulo repasa sus webs en el escritorio y consulta en el móvil con el mismo peso, de día y de noche, así que la interfaz prioriza leer rápido y distinguir al instante la fila encendida.
 
-Se rechaza el panel SaaS genérico (tarjetas iguales en rejilla, botón azul de acento) por una razón concreta: ese patrón reparte el peso visual por igual entre todo y no responde a la pregunta del producto, «qué ha cambiado». Aquí la navegación vive en una barra lateral azul noche y el contenido es denso y jerárquico, de modo que la jerarquía la marca el estado y no la decoración. Tampoco se imita a ningún producto conocido.
+Desde la 0.17.0 la dirección visual es **oscura y densa**, tomada de la referencia del sector que Paulo eligió (Screpy, revisado el 07/12/2026 y anotado en `docs/referencias-screpy-dashboard.md`): superficies casi negras, tarjetas con cabecera fina y una flecha en la esquina, rejillas de datos donde la cifra manda y tablas sin rejilla. Se abandona el modo claro: la aplicación tiene un solo tema, oscuro, como la referencia. La pregunta del producto no cambia —qué ha cambiado—, así que el ámbar sigue siendo su único color, pero ahora el peso lo llevan las cifras grandes y la jerarquía de tarjetas, no la decoración.
 
 **Key Characteristics:**
-- Neutros fríos de alto contraste, barra lateral azul noche y un solo color de aviso, el ámbar, reservado a «ha cambiado».
-- El violeta (`--activo`) es la selección: navegación activa, pestaña y fila seleccionada. Un solo color para seleccionar.
-- Densidad de tabla: filas de 44 px, cabeceras en mayúsculas pequeñas, cifras tabulares.
+- Un solo tema, oscuro: fondo #0B0B0D, tarjetas #131316 y líneas de 1 px casi invisibles. La barra lateral es casi negra y va aparte.
+- Cifra grande y etiqueta pequeña en mayúsculas: cada dato se escanea antes de leerse.
+- Un solo color de aviso, el ámbar, reservado a «ha cambiado». El resto de estados usa error, ámbar y verde de forma semántica, nunca decorativa.
+- Densidad de tabla: filas compactas de 40-44 px, cabeceras en minúsculas y gris, cifras tabulares, sin rejilla (solo la línea entre filas).
 - Plano total: borde completo de 1 px, radios de 6 y 8 px, sin sombras ni degradados.
+- Tarjetas con cabecera y flecha: el resumen siempre se puede abrir, nunca es un callejón sin salida.
 - Una sola animación con propósito: el tinte ámbar que se apaga en 200 ms.
 - Español de España en toda la interfaz, sin emoticonos y sin rayas largas.
 
 ## Colors
 
-Paleta en dos temas con barra lateral propia. Los nombres de los tokens CSS están en español y los valores son los de `app.css` (`:root` para claro y `@media (prefers-color-scheme: dark)` para oscuro). Los tokens `--color-*` de `@theme inline` solo mapean a clases de Tailwind los que se usan como clase (`bg-barra`, `text-tenue`…); las series de gráficas (`--serie-ga4`, `--serie-search-console`, `--serie-cloudflare`, `--serie-otra`) se consumen como variable CSS directamente desde los componentes de gráfico, no como clases.
+Un solo tema, oscuro. Todos los valores están en `src/styles/app.css` (`:root`); los tokens `--color-*` de `@theme inline` solo mapean a clases de Tailwind los que se usan como clase (`bg-panel`, `text-tenue`…); las series de gráficas (`--serie-ga4`, `--serie-search-console`, `--serie-cloudflare`, `--serie-otra`) se consumen como variable CSS directamente desde los componentes de gráfico.
 
 ### Navegación (barra lateral)
-- **Barra** (claro #0F1F3A, oscuro #0A1428, `--barra`): fondo de la barra lateral, azul noche en **los dos temas** (no cambia con el tema la barra, solo se oscurece).
-- **Barra texto** (#C9D3E6, `--barra-texto`): enlaces y texto de la barra en los dos temas.
-- **Barra hover** (claro #1A2D4F, oscuro #14223E, `--barra-hover`): fondo al pasar el ratón por los enlaces de la barra y el pie con el espacio de trabajo.
+- **Barra** (#0A0A0C, `--barra`): casi negra, más oscura que el fondo, para que el contenido destaque sin sombras.
+- **Barra texto** (#B9BCC4, `--barra-texto`): enlaces de la barra.
+- **Barra tenue** (#9A9DA5, `--barra-tenue`): etiquetas de grupo («VIGILANCIA», «AJUSTES»). Cumple 4,5:1 sobre la barra; el 60 % de opacidad no lo cumplía y la auditoría lo detectó.
+- **Barra hover** (#17171B, `--barra-hover`): fondo al pasar el ratón y del enlace actual.
 
 ### Neutros
-- **Fondo** (claro #F7F7F4, oscuro #10161F, `--fondo`): fondo de página.
-- **Panel** (claro #FFFFFF, oscuro #161E2A, `--panel`): superficie de tablas, bloques, campos, popovers y avisos. Se distingue del fondo por el borde y por un salto de tono, no por sombra.
-- **Texto** (claro #0F1F3A, oscuro #E6EAF2, `--texto`): texto principal, también el color de los botones primarios.
-- **Tenue** (claro #4B5A73, oscuro #9AA8BF, `--tenue`): texto secundario, marcadores de posición, cabeceras de tabla y módulos apagados.
-- **Línea** (claro #DCDFE4, oscuro #2A3445, `--linea`): separadores de fila y bordes de panel.
-- **Línea fuerte** (claro #8995A8, oscuro #5A6880, `--linea-fuerte`): bordes de botones secundarios, módulos, popovers, diálogos y avisos, y línea bajo la cabecera de la tabla.
-- **Campo** (claro #66758C, oscuro #7A889F, `--campo`): borde de campos de texto, casillas y selector de fecha. Es más oscuro que la línea para llegar a 3:1 como componente de formulario.
-- **Hover** (claro #EEF0F4, oscuro #1F2938, `--hover`): fondo al pasar el ratón por botones secundarios y fantasma, y días del calendario.
+- **Fondo** (#0B0B0D, `--fondo`): fondo de página.
+- **Panel** (#131316, `--panel`): superficie de tarjetas, tablas, campos y avisos. Se distingue del fondo por el borde y un salto mínimo de tono, no por sombra.
+- **Texto** (#ECEDF0, `--texto`): texto principal y color de los botones primarios (texto claro sobre superficie clara).
+- **Tenue** (#8F929C, `--tenue`): texto secundario, marcadores de posición, cabeceras de tabla y datos de apoyo.
+- **Línea** (#232328, `--linea`): separadores y bordes de tarjeta.
+- **Línea fuerte** (#4B4D56, `--linea-fuerte`): bordes de botones secundarios, popovers, diálogos y avisos.
+- **Campo** (#6E717B, `--campo`): borde de campos de texto, casillas y selector de fecha, a 3:1 como componente de formulario.
+- **Hover** (#1A1A1E, `--hover`): fondo al pasar el ratón por botones secundarios, filas y días del calendario.
 
 ### Selección, foco y acción
-- **Activo** (#6D3FC0 en los dos temas, `--activo`): el violeta es **un solo color para lo seleccionado**: navegación activa (fondo del enlace actual), pestaña seleccionada y fila seleccionada. No es un color de acción genérico.
-- **Activo texto** (#FFFFFF, `--activo-texto`): texto sobre el violeta.
-- **Foco** (claro #1F6FEB, oscuro #6EA4FF, `--foco`): anillo global de `:focus-visible`, 2 px con separación de 2 px; también el caret de los campos.
-- **Selección** (claro #C9D3E6 sobre #0F1F3A, oscuro #2F4A7A sobre #FFFFFF, `--seleccion`/`--seleccion-texto`): color nativo de selección de texto (`::selection`), distinto del violeta de interfaz.
+- **Activo** (#1F1F24, `--activo`) con **activo texto** (#FFFFFF, `--activo-texto`): el enlace actual de la barra se marca con fondo gris y texto blanco. El violeta deja de usarse en interfaz; queda solo en el faro del logo.
+- **Foco** (#6EA4FF, `--foco`): anillo global de `:focus-visible`, 2 px con separación de 2 px; también el caret de los campos y el relleno de las barras de dato.
+- **Selección** (#2F4A7A sobre #FFFFFF, `--seleccion`/`--seleccion-texto`): color nativo de selección de texto.
 
 ### Estados
-- **Error** (claro #B3261E, oscuro #FF9D92, `--error`): texto de error junto al campo, borde del campo inválido y avisos de error.
-- **Positivo** (claro #1D7A54, oscuro #4CC38A, `--positivo`): subidas y mejoras en las comparativas y los estados de campañas.
-- **Ámbar** (#E8B96A claro, #7A5A24 oscuro, `--ambar`): significa «ha cambiado» y nada más. En claro el tinte de fila y fondo es `--ambar-fondo` (#FFF4E0) con texto `--ambar-texto` (#7A4500); en oscuro el ámbar baja de luminosidad (#7A5A24) y el texto sube (#F2C078) sobre el tinte #2E2210. En claro el ámbar **nunca es texto**: no alcanza 4,5:1 sobre fondos claros, así que el texto del aviso va en `--ambar-texto`.
+- **Error** (#FF9D92, `--error`): texto de error junto al campo, borde inválido y avisos. También el color de las acciones destructivas (`variant="peligro"`), que van aisladas a la derecha de la fila.
+- **Positivo** (#4CC38A, `--positivo`): subidas, mejoras y la insignia `Activo`.
+- **Ámbar** (fondo #221A09, texto #F0C274, `--ambar-fondo`/`--ambar-texto`; el tono puro #8A6A2A es solo para barras y bordes): significa «ha cambiado» y nada más.
 
 ### Gravedad
 
 Escala de los problemas de SEO (auditoría on-page), en `--gravedad-critica`, `--gravedad-alta`, `--gravedad-media` y `--gravedad-baja`, cada una con su tinte de fondo `--gravedad-critica-fondo`, `--gravedad-alta-fondo`, `--gravedad-media-fondo` y `--gravedad-baja-fondo`. El ámbar queda reservado a «ha cambiado» (One Voice Rule), así que la escala no usa ámbar ni el violeta de selección: va del rojo (crítica) a los neutros fríos (baja), con énfasis decreciente.
 
-- **Crítica** (claro #B3261E sobre #FBEAE8, oscuro #FF9D92 sobre #3D1A16): página caída o rota (error 4xx/5xx).
-- **Alta** (claro #C2410C sobre #FDEEE3, oscuro #FFAB73 sobre #3A2110): pérdida clara de posicionamiento o enlaces rotos.
-- **Media** (claro #46566E sobre #EDF0F4, oscuro #AEB9CD sobre #242E3D): títulos y descripciones duplicados o ausentes.
-- **Baja** (claro #5A6880 sobre #F2F4F7, oscuro #8B99B0 sobre #1F2733): detalles de calidad.
+- **Crítica** (#FF9D92 sobre #3D1A16): página caída o rota (error 4xx/5xx).
+- **Alta** (#FFAB73 sobre #3A2110): pérdida clara de posicionamiento o enlaces rotos.
+- **Media** (#AEB9CD sobre #1E1E22): títulos y descripciones duplicados o ausentes.
+- **Baja** (#8B929E sobre #191A1D): detalles de calidad.
 
-Cada nivel es insignia con texto e icono y borde completo uniforme (nunca borde lateral, por la regla de avisos): el nivel no se transmite solo con color. Los ocho pares texto/fondo superan 4,5:1 en los dos temas (medido).
+Cada nivel es insignia con texto e icono y borde completo uniforme (nunca borde lateral, por la regla de avisos): el nivel no se transmite solo con color. Los cuatro pares texto/fondo superan 4,5:1 (medido).
 
 ### Series de gráficas
 
 Los gráficos (Recharts) pintan cada fuente con su token propio, fijo por fuente para que la misma serie conserve su color en todas las gráficas:
 
-- **GA4** (claro #1F6FEB, oscuro #4C8DF5, `--serie-ga4`).
-- **Search Console** (claro #E0662D, oscuro #EE7F4D, `--serie-search-console`).
-- **Cloudflare** (claro #2A9D6F, oscuro #3BB98A, `--serie-cloudflare`).
-- **Otra fuente** (claro #8A5CD6, oscuro #A483E4, `--serie-otra`).
-- **Pista** (claro #E6E9EE, oscuro #243044, `--serie-pista`): rejilla y fondo de referencia.
+- **GA4** (#4C8DF5, `--serie-ga4`).
+- **Search Console** (#EE7F4D, `--serie-search-console`).
+- **Cloudflare** (#3BB98A, `--serie-cloudflare`).
+- **Otra fuente** (#A483E4, `--serie-otra`).
+- **Pista** (#232328, `--serie-pista`): rejilla, fondo de referencia y pista de las barras de dato.
 
 ### Named Rules
-**The One Voice Rule.** El ámbar solo dice «ha cambiado». No se usa para acciones, marca, enlaces ni decoración, y en tema claro nunca es color de texto.
+**The One Voice Rule.** El ámbar solo dice «ha cambiado». No se usa para acciones, marca, enlaces ni decoración; como texto va siempre en `--ambar-texto`, nunca en el tono puro.
 
-**The Text-On-Ground Action Rule.** El acento de acción es el propio texto sobre fondo: el botón primario es claro sobre oscuro en tema oscuro y oscuro sobre claro en tema claro. No existe un color de marca para botones.
+**The Text-On-Ground Action Rule.** El acento de acción es el propio texto sobre fondo: el botón primario es claro sobre la superficie y el texto en `--fondo`. No existe un color de marca para botones.
 
-**The One Selection Rule.** Lo seleccionado (pestaña, fila, enlace actual) se pinta con un único color, `--activo`. No se mezcla con el ámbar ni con el foco.
+**The One Selection Rule.** Lo seleccionado (pestaña, fila, enlace actual) se pinta con `--activo` y `--activo-texto`, un gris de superficie con texto blanco. No se mezcla con el ámbar ni con el foco.
 
 ## Logo y favicon
 
@@ -181,8 +173,8 @@ La identidad visual la fija la fase 11 (0.12.0): dirección **A · Torre**, eleg
 
 El faro es el único elemento cromado de la marca y su color **existe solo dentro del logo y el favicon**, fuera de la paleta general de interfaz:
 
-- En superficies claras el faro usa el acento `--activo` (#6D3FC0), vía el token `--faro` (≈ 6,7:1 sobre panel blanco).
-- En el tema oscuro y sobre la barra lateral (azul noche en los dos temas) el faro usa `#A78BFA`, el mismo violeta aclarado (≈ 6:1 sobre `--barra`). El token `--faro` vale #A78BFA en oscuro; la variante sobre barra es fija, porque la barra es oscura en los dos temas.
+- El faro usa `#A78BFA` (`--faro`) en todas las superficies: ≈ 6:1 sobre `--panel` y sobre `--barra`.
+- El violeta ya no se usa en la interfaz (el enlace actual es gris con texto blanco), así que el color propio del logo es el único violeta del producto.
 
 La relación con las reglas de la paleta: el ámbar sigue reservado a «ha cambiado» (One Voice Rule) y el logo no usa el ámbar; el violeta del faro es el mismo violeta de `--activo`, así que no introduce un color de interfaz nuevo. El logo nunca se tiñe con `--ambar`, ni el faro se usa como color de estados.
 
@@ -269,7 +261,7 @@ El listado de webs es una tabla densa dentro de un panel de borde 1 px, radio de
 
 ### Portada de inicio
 
-Cuatro indicadores arriba (cifra grande, rótulo en versalitas y una línea de detalle), una rejilla 8/4 con «Qué ha cambiado» y el estado de las fuentes, tres bloques de distinto peso y la tabla de webs con sus columnas compactas. El indicador de «Sin ver» usa relleno `--ambar-fondo` y texto `--ambar-texto`, nunca el ámbar como texto en claro; el medidor de gravedad pinta tramos con los tokens de gravedad y **siempre** lleva los recuentos en texto al lado. Ningún bloque enlazado se queda sin cursor `pointer` y foco visible en el propio bloque.
+Cuatro datos arriba en tarjetas iguales (`Dato`: rótulo pequeño en mayúsculas, cifra grande, detalle y barra de proporción), la rejilla de tarjetas con «Qué ha cambiado», el estado de las fuentes, la gravedad, el próximo envío, los módulos y la tabla de webs. Cada tarjeta lleva su flecha «abrir» en la esquina, de 44 px y con nombre accesible: el resumen siempre se puede abrir. El dato de «Sin ver» se tiñe de ámbar (`--ambar-fondo`/`--ambar-texto`) y su tarjeta lleva borde ámbar; el medidor de gravedad pinta tramos con los tokens de gravedad y **siempre** lleva los recuentos en texto al lado.
 
 ### Tipo de problema (contenido o técnico)
 
@@ -309,17 +301,17 @@ Hay una sola animación con propósito: el tinte ámbar de la fila o bloque sin 
 
 ## Accesibilidad
 
-Objetivo WCAG 2.2 nivel AA, verificado con axe en los e2e en claro y oscuro; la pasada manual de teclado y ratón queda anotada en los informes de fase.
+Objetivo WCAG 2.2 nivel AA, verificado con axe en los e2e; la pasada manual de teclado y ratón queda anotada en los informes de fase.
 - **Foco visible** global con `:focus-visible` (2 px en `--foco`, separación de 2 px).
 - **Cursor `pointer`** corregido una sola vez en la capa base para botones, enlaces, casillas, `summary` y `label[for]`; `not-allowed` en lo deshabilitado. Los componentes con su propio disparador lo declaran en su componente base.
 - **Objetivos táctiles** de al menos 44 por 44 px en móvil: botones, campos, enlaces de navegación y celdas del calendario.
 - **Etiquetas:** cada campo con `<label>`, los botones solo con icono con `aria-label`, los iconos decorativos con `aria-hidden` (el isotipo del logo también: la palabra «atalaya» es el texto accesible).
-- **Contraste:** 4,5:1 en texto normal y 3:1 en texto grande e iconos funcionales; por eso el ámbar nunca es texto en claro y el faro del logo cambia de tono según el fondo (sección Logo).
+- **Contraste:** 4,5:1 en texto normal y 3:1 en texto grande e iconos funcionales; el ámbar como texto va en `--ambar-texto` (el tono puro no llega).
 - **Teclado:** todo se usa sin ratón; los modales y el `Sheet` de móvil atrapan el foco y se cierran con Escape.
 
 ## Tema
 
-Claro por defecto; el oscuro sigue la preferencia del sistema (`prefers-color-scheme`) desde el primer render. No hay conmutador manual: Paulo lo usa de día y de noche, el sistema ya lo resuelve y los dos temas pasan axe. Los dos `<meta name="theme-color">` de la ruta raíz (`#0F1F3A` y `#0A1428`, con `media`) siguen a la barra lateral para que la barra del navegador se integre con ella.
+**Oscuro único**, como la referencia: `color-scheme: dark` en `:root`, sin `prefers-color-scheme` y sin conmutador. Los `<meta name="theme-color">` de la ruta raíz apuntan a la barra (`#0A0A0C`) para que la barra del navegador se integre con ella.
 
 ## Estado de «visto»
 
@@ -328,18 +320,18 @@ Claro por defecto; el oscuro sigue la preferencia del sistema (`prefers-color-sc
 ## Do's and Don'ts
 
 ### Do:
-- **Do** reservar el ámbar para «ha cambiado» y, en tema claro, usarlo solo como relleno o tinte (`--ambar-fondo`) con texto `--ambar-texto`.
+- **Do** reservar el ámbar para «ha cambiado» y usarlo como relleno o tinte (`--ambar-fondo`) con texto `--ambar-texto`.
 - **Do** usar IBM Plex Sans para todo y IBM Plex Mono únicamente para dominios, prefijos de clave, fechas y horas.
 - **Do** separar superficies con borde completo de 1 px y radio de 6 px (controles) u 8 px (paneles).
 - **Do** mostrar siempre los tres módulos, con su estado también en texto para lectores de pantalla.
 - **Do** dar a cada vista navegable su propia URL en español y en minúsculas.
 - **Do** usar iconos de `lucide-react`, un solo icono por acción.
 - **Do** corregir el cursor y el foco en el componente base, no en cada uso.
-- **Do** probar toda pantalla nueva en claro y oscuro con axe y con una pasada solo con teclado.
+- **Do** probar toda pantalla nueva con axe y con una pasada solo con teclado.
 - **Do** derivar cualquier icono o variante del logo del SVG maestro (`brand/atalaya-logo.svg`) y del componente `LogoAtalaya`.
 
 ### Don't:
-- **Don't** usar el ámbar como color de texto en tema claro ni como acento de acciones, marca o enlaces.
+- **Don't** usar el ámbar como acento de acciones, marca o enlaces.
 - **Don't** usar el color del faro fuera del logo y el favicon, ni tiñer el logo con `--ambar`.
 - **Don't** poner el logo de Atalaya en los informes públicos: son marca blanca del cliente.
 - **Don't** usar borde de acento lateral (`border-l-4` o similar) en ningún contenedor.

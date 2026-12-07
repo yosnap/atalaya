@@ -3,6 +3,7 @@ import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-ro
 import { BellRing, Plug } from "lucide-react";
 import { ErrorPanel } from "@/components/error-panel";
 import { ColumnaFuentes } from "@/components/escrutinio/barra-escrutado";
+import { Dato } from "@/components/panel/tarjeta";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
@@ -88,15 +89,17 @@ function Resumen() {
             </Link>
           </div>
         ) : (
-          <dl className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="resumen-kpis">
             {kpis.map((k) => (
-              <div key={k.id} className="rounded-md border border-linea bg-panel px-3.5 py-3">
-                <dt className="text-xs text-tenue">{k.nombre} <span className="sr-only">de {ETIQUETA_FUENTE[k.source] ?? k.source}</span></dt>
-                <dd className="mt-1 font-mono text-[28px] leading-tight font-medium tracking-tight">{numero.format(k.valor)}</dd>
-                <dd className="text-xs text-tenue">{ETIQUETA_FUENTE[k.source] ?? k.source}, día según {k.baseDia}</dd>
+              <div key={k.id} className="tarjeta">
+                <Dato
+                  rotulo={`${k.nombre} · ${ETIQUETA_FUENTE[k.source] ?? k.source}`}
+                  cifra={numero.format(k.valor)}
+                  detalle={`Día según ${k.baseDia}`}
+                />
               </div>
             ))}
-          </dl>
+          </div>
         )}
       </section>
 

@@ -36,8 +36,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       <head>
         {/* El color de la barra del navegador sigue a la barra lateral (D1, fase 11). Van fuera de
             la configuración de metas del router porque esta deduplica por `name` y dejaría solo una. */}
-        <meta name="theme-color" content="#0f1f3a" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#0a1428" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#0a0a0c" />
         <HeadContent />
       </head>
       <body>

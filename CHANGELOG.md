@@ -2,6 +2,25 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.17.0] - 2026-12-07
+
+Nueva dirección visual: el panel pasa al lenguaje de la referencia (Screpy), oscuro y denso, con tarjetas, cifras grandes y tablas sin rejilla. Verificada en local: typecheck y lint limpios, 179 ficheros y 1.507 pruebas unitarias, 143 pruebas e2e con axe.
+
+### Cambiado
+
+- **Un solo tema, oscuro**: fondo #0B0B0D, tarjetas #131316, líneas de 1 px y barra lateral casi negra. Se retira el modo claro y la preferencia del sistema deja de decidir el aspecto; `theme-color` sigue a la barra.
+- **Barra lateral** con grupos etiquetados («Vigilancia», «Ajustes» o «Tu trabajo» para un colaborador), iconos en cada enlace, enlace actual en gris con texto blanco y pie con la inicial del espacio y el botón de salir. De 224 a 256 px.
+- **Tarjetas y datos reutilizables** (`src/components/panel/tarjeta.tsx`): `Tarjeta` con cabecera, detalle, acción y flecha «abrir» de 44 px; `Dato` con rótulo en mayúsculas, cifra grande, detalle y barra de proporción. El resumen nunca es un callejón sin salida.
+- **Panel de inicio**: cuatro datos en tarjetas, las secciones como tarjetas con su flecha y la tabla de webs sin rejilla.
+- **Listado de webs**: buscador en la barra de herramientas y tabla dentro de una tarjeta con su recuento.
+- **Resumen de la web**: los KPIs de los últimos 30 días pasan a ser datos con cifra grande y su fuente en el rótulo.
+- Las tablas pasan a `.tabla-densa`: cabeceras en gris, filas de 40-44 px y solo la línea entre filas.
+
+### Corregido
+
+- El gris de las etiquetas de grupo de la barra no llegaba a 4,5:1 (axe lo detectó): se añade `--barra-tenue` con contraste suficiente.
+- Las barras de proporción ya no pintan un 100 % engañoso cuando no hay nada que medir.
+
 ## [0.16.1] - 2026-12-07
 
 Corrección: los campos de contraseña dejan ver lo que se escribe. Verificada en local: typecheck y lint limpios, 179 ficheros y 1.507 pruebas unitarias, 143 pruebas e2e con axe.
