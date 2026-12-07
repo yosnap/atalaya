@@ -238,3 +238,24 @@ export const quitarPaginaClave = createServerFn({ method: "POST" })
       return { ok: true as const };
     }),
   );
+
+/**
+ * «Comprobar etiquetas ahora»: pide al trabajador la comprobación de etiquetas y la auditoría de GTM de esta web.
+ * Hace falta porque esos hallazgos solo se recalculan al leer; sin esto, corregir GTM (o una regla) no cambia nada
+ * hasta la lectura diaria.
+ */
+export const comprobarEtiquetasAhora = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data }) =>
+    runUi<{ solicitadas: string[] }>("etiquetas.comprobar-ahora", { siteId: z.object({ siteId: z.uuid() }).parse(data).siteId }, async () => {
+      const siteId = z.object({ siteId: z.uuid() }).parse(data).siteId;
+      const datos = await escritura(siteId);
+      const conexiones = await datos.connections.list(siteId);
+      const gtm = conexiones.some((c) => c.source === "gtm" && c.status === "active");
+      const solicitadas = gtm ? ["etiquetas", "auditoria_gtm"] : ["etiquetas"];
+      for (const fuente of solicitadas) {
+        await datos.syncRequests.create({ siteId, source: fuente as "etiquetas" | "auditoria_gtm", kind: "demanda" });
+      }
+      return { solicitadas };
+    }),
+  );

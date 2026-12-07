@@ -14,6 +14,8 @@ Modo claro por defecto con conmutador, el asesor escribe en Markdown legible, lo
 - **Estado del problema con color e icono** en la lista y en el detalle: abierto, resuelto e ignorado.
 - **Recuento en los filtros** de Problemas: cada opción de estado, gravedad y tipo dice cuántos hay antes de elegirla.
 
+- **«Comprobar ahora» en Etiquetas**: pide una lectura nueva de la comprobación de páginas y de la auditoría de GTM. Los hallazgos se recalculan al leer, así que sin esto una corrección en GTM no se veía hasta la lectura diaria.
+
 ### Corregido
 
 - **Falso «Sin modo de consentimiento» en GTM**: la auditoría solo miraba el activador de inicialización de consentimiento. Un contenedor configurado por etiqueta (`consentStatus: needed`), que es lo habitual, salía como si no tuviera modo de consentimiento. Ahora vale cualquiera de las dos formas y el hallazgo se llama «Sin modo de consentimiento detectado».
