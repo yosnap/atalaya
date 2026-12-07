@@ -15,6 +15,7 @@ import { Route as AccederRouteImport } from './routes/acceder'
 import { Route as PanelInicioRouteImport } from './routes/_panel/inicio'
 import { Route as PanelIntegracionesRouteRouteImport } from './routes/_panel/integraciones/route'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
+import { Route as InvitacionTokenRouteImport } from './routes/invitacion/$token'
 import { Route as PanelAjustesMarcaRouteImport } from './routes/_panel/ajustes/marca'
 import { Route as PanelAjustesResumenesIaRouteImport } from './routes/_panel/ajustes/resumenes-ia'
 import { Route as PanelClavesDeApiIndexRouteImport } from './routes/_panel/claves-de-api/index'
@@ -34,6 +35,7 @@ import { Route as PanelWebsWebIdAlertasRouteImport } from './routes/_panel/webs/
 import { Route as PanelWebsWebIdAnaliticasRouteImport } from './routes/_panel/webs/$webId/analiticas'
 import { Route as PanelWebsWebIdAnotacionesRouteImport } from './routes/_panel/webs/$webId/anotaciones'
 import { Route as PanelWebsWebIdCampanasRouteRouteImport } from './routes/_panel/webs/$webId/campanas/route'
+import { Route as PanelWebsWebIdColaboradoresRouteImport } from './routes/_panel/webs/$webId/colaboradores'
 import { Route as PanelWebsWebIdConexionesRouteImport } from './routes/_panel/webs/$webId/conexiones'
 import { Route as PanelWebsWebIdEtiquetasRouteImport } from './routes/_panel/webs/$webId/etiquetas'
 import { Route as PanelWebsWebIdInformesRouteRouteImport } from './routes/_panel/webs/$webId/informes/route'
@@ -92,6 +94,11 @@ const PanelIntegracionesRouteRoute = PanelIntegracionesRouteRouteImport.update({
 const ApiMcpRoute = ApiMcpRouteImport.update({
   id: '/api/mcp',
   path: '/api/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvitacionTokenRoute = InvitacionTokenRouteImport.update({
+  id: '/invitacion/$token',
+  path: '/invitacion/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PanelAjustesMarcaRoute = PanelAjustesMarcaRouteImport.update({
@@ -192,6 +199,12 @@ const PanelWebsWebIdCampanasRouteRoute =
   PanelWebsWebIdCampanasRouteRouteImport.update({
     id: '/campanas',
     path: '/campanas',
+    getParentRoute: () => PanelWebsWebIdRouteRoute,
+  } as any)
+const PanelWebsWebIdColaboradoresRoute =
+  PanelWebsWebIdColaboradoresRouteImport.update({
+    id: '/colaboradores',
+    path: '/colaboradores',
     getParentRoute: () => PanelWebsWebIdRouteRoute,
   } as any)
 const PanelWebsWebIdConexionesRoute =
@@ -375,6 +388,7 @@ export interface FileRoutesByFullPath {
   '/integraciones': typeof PanelIntegracionesRouteRouteWithChildren
   '/inicio': typeof PanelInicioRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/invitacion/$token': typeof InvitacionTokenRoute
   '/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
   '/ajustes/marca': typeof PanelAjustesMarcaRoute
   '/ajustes/resumenes-ia': typeof PanelAjustesResumenesIaRoute
@@ -395,6 +409,7 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
   '/webs/$webId/anotaciones': typeof PanelWebsWebIdAnotacionesRoute
+  '/webs/$webId/colaboradores': typeof PanelWebsWebIdColaboradoresRoute
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
   '/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
@@ -430,6 +445,7 @@ export interface FileRoutesByTo {
   '/acceder': typeof AccederRoute
   '/inicio': typeof PanelInicioRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/invitacion/$token': typeof InvitacionTokenRoute
   '/ajustes/marca': typeof PanelAjustesMarcaRoute
   '/ajustes/resumenes-ia': typeof PanelAjustesResumenesIaRoute
   '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
@@ -446,6 +462,7 @@ export interface FileRoutesByTo {
   '/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
   '/webs/$webId/anotaciones': typeof PanelWebsWebIdAnotacionesRoute
+  '/webs/$webId/colaboradores': typeof PanelWebsWebIdColaboradoresRoute
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
   '/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
@@ -483,6 +500,7 @@ export interface FileRoutesById {
   '/_panel/integraciones': typeof PanelIntegracionesRouteRouteWithChildren
   '/_panel/inicio': typeof PanelInicioRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/invitacion/$token': typeof InvitacionTokenRoute
   '/_panel/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
   '/_panel/ajustes/marca': typeof PanelAjustesMarcaRoute
   '/_panel/ajustes/resumenes-ia': typeof PanelAjustesResumenesIaRoute
@@ -503,6 +521,7 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/alertas': typeof PanelWebsWebIdAlertasRoute
   '/_panel/webs/$webId/analiticas': typeof PanelWebsWebIdAnaliticasRoute
   '/_panel/webs/$webId/anotaciones': typeof PanelWebsWebIdAnotacionesRoute
+  '/_panel/webs/$webId/colaboradores': typeof PanelWebsWebIdColaboradoresRoute
   '/_panel/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/_panel/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
   '/_panel/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
@@ -541,6 +560,7 @@ export interface FileRouteTypes {
     | '/integraciones'
     | '/inicio'
     | '/api/mcp'
+    | '/invitacion/$token'
     | '/webs/$webId'
     | '/ajustes/marca'
     | '/ajustes/resumenes-ia'
@@ -561,6 +581,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/alertas'
     | '/webs/$webId/analiticas'
     | '/webs/$webId/anotaciones'
+    | '/webs/$webId/colaboradores'
     | '/webs/$webId/conexiones'
     | '/webs/$webId/etiquetas'
     | '/webs/$webId/modulos'
@@ -596,6 +617,7 @@ export interface FileRouteTypes {
     | '/acceder'
     | '/inicio'
     | '/api/mcp'
+    | '/invitacion/$token'
     | '/ajustes/marca'
     | '/ajustes/resumenes-ia'
     | '/claves-de-api/nueva'
@@ -612,6 +634,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/alertas'
     | '/webs/$webId/analiticas'
     | '/webs/$webId/anotaciones'
+    | '/webs/$webId/colaboradores'
     | '/webs/$webId/conexiones'
     | '/webs/$webId/etiquetas'
     | '/webs/$webId/modulos'
@@ -648,6 +671,7 @@ export interface FileRouteTypes {
     | '/_panel/integraciones'
     | '/_panel/inicio'
     | '/api/mcp'
+    | '/invitacion/$token'
     | '/_panel/webs/$webId'
     | '/_panel/ajustes/marca'
     | '/_panel/ajustes/resumenes-ia'
@@ -668,6 +692,7 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/alertas'
     | '/_panel/webs/$webId/analiticas'
     | '/_panel/webs/$webId/anotaciones'
+    | '/_panel/webs/$webId/colaboradores'
     | '/_panel/webs/$webId/conexiones'
     | '/_panel/webs/$webId/etiquetas'
     | '/_panel/webs/$webId/modulos'
@@ -704,6 +729,7 @@ export interface RootRouteChildren {
   PanelRoute: typeof PanelRouteWithChildren
   AccederRoute: typeof AccederRoute
   ApiMcpRoute: typeof ApiMcpRoute
+  InvitacionTokenRoute: typeof InvitacionTokenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
   InformeTokenAccionRoute: typeof InformeTokenAccionRoute
@@ -758,6 +784,13 @@ declare module '@tanstack/react-router' {
       path: '/api/mcp'
       fullPath: '/api/mcp'
       preLoaderRoute: typeof ApiMcpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invitacion/$token': {
+      id: '/invitacion/$token'
+      path: '/invitacion/$token'
+      fullPath: '/invitacion/$token'
+      preLoaderRoute: typeof InvitacionTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_panel/ajustes/marca': {
@@ -891,6 +924,13 @@ declare module '@tanstack/react-router' {
       path: '/campanas'
       fullPath: '/webs/$webId/campanas'
       preLoaderRoute: typeof PanelWebsWebIdCampanasRouteRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
+    '/_panel/webs/$webId/colaboradores': {
+      id: '/_panel/webs/$webId/colaboradores'
+      path: '/colaboradores'
+      fullPath: '/webs/$webId/colaboradores'
+      preLoaderRoute: typeof PanelWebsWebIdColaboradoresRouteImport
       parentRoute: typeof PanelWebsWebIdRouteRoute
     }
     '/_panel/webs/$webId/conexiones': {
@@ -1219,6 +1259,7 @@ interface PanelWebsWebIdRouteRouteChildren {
   PanelWebsWebIdAlertasRoute: typeof PanelWebsWebIdAlertasRoute
   PanelWebsWebIdAnaliticasRoute: typeof PanelWebsWebIdAnaliticasRoute
   PanelWebsWebIdAnotacionesRoute: typeof PanelWebsWebIdAnotacionesRoute
+  PanelWebsWebIdColaboradoresRoute: typeof PanelWebsWebIdColaboradoresRoute
   PanelWebsWebIdConexionesRoute: typeof PanelWebsWebIdConexionesRoute
   PanelWebsWebIdEtiquetasRoute: typeof PanelWebsWebIdEtiquetasRoute
   PanelWebsWebIdModulosRoute: typeof PanelWebsWebIdModulosRoute
@@ -1235,6 +1276,7 @@ const PanelWebsWebIdRouteRouteChildren: PanelWebsWebIdRouteRouteChildren = {
   PanelWebsWebIdAlertasRoute: PanelWebsWebIdAlertasRoute,
   PanelWebsWebIdAnaliticasRoute: PanelWebsWebIdAnaliticasRoute,
   PanelWebsWebIdAnotacionesRoute: PanelWebsWebIdAnotacionesRoute,
+  PanelWebsWebIdColaboradoresRoute: PanelWebsWebIdColaboradoresRoute,
   PanelWebsWebIdConexionesRoute: PanelWebsWebIdConexionesRoute,
   PanelWebsWebIdEtiquetasRoute: PanelWebsWebIdEtiquetasRoute,
   PanelWebsWebIdModulosRoute: PanelWebsWebIdModulosRoute,
@@ -1276,6 +1318,7 @@ const rootRouteChildren: RootRouteChildren = {
   PanelRoute: PanelRouteWithChildren,
   AccederRoute: AccederRoute,
   ApiMcpRoute: ApiMcpRoute,
+  InvitacionTokenRoute: InvitacionTokenRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,
   InformeTokenAccionRoute: InformeTokenAccionRoute,

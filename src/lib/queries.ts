@@ -16,6 +16,7 @@ import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
 import { getCrmdevEstado, getProyectosVinculadosCrmdev, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
 import { getModulosWeb } from "@/server/ui/modulos-functions";
 import { getEspacio, listClaves, listWebs } from "@/server/ui/ui-functions";
+import { listColaboradores } from "@/server/ui/colaboradores-functions";
 import { getInicio } from "@/server/ui/inicio-functions";
 import { getAuditoriaDetalle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
 
@@ -37,6 +38,12 @@ export const websQuery = (workspaceId: string) =>
   queryOptions({
     queryKey: ["webs", workspaceId],
     queryFn: async () => unwrap(await listWebs()),
+  });
+
+export const colaboradoresQuery = (siteId: string) =>
+  queryOptions({
+    queryKey: ["colaboradores", siteId],
+    queryFn: async () => unwrap(await listColaboradores({ data: { siteId } })),
   });
 
 export const clavesQuery = () =>

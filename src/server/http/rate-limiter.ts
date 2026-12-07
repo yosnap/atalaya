@@ -35,6 +35,14 @@ export const REPORT_VIEW_IP_LIMITS: readonly RateWindow[] = [{ seconds: 60, max:
 /** Descargas del PDF de un informe: 5 por minuto y sesión. */
 export const REPORT_PDF_SESSION_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 5 }];
 
+/** Invitaciones de colaboradores: ver el enlace y aceptar, por IP y por invitación (por el hash del token). */
+export const INVITATION_VIEW_IP_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 10 }];
+export const INVITATION_ACCEPT_IP_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 10 }];
+export const INVITATION_ACCEPT_LINK_LIMITS: readonly RateWindow[] = [
+  { seconds: 900, max: 5 },
+  { seconds: 86_400, max: 10 },
+];
+
 export interface RateLimiterDeps {
   db: Database;
   logger?: Logger;

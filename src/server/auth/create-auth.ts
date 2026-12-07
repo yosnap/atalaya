@@ -5,11 +5,12 @@ import type { Database } from "../db";
 import { account, session, user, verification } from "../db/schema/auth";
 import { assertGoogleProfile, guardAccountLinking } from "./google-linking";
 import { guardRegistration } from "./registration";
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "../../shared/password";
 
 export const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 30;
 export const SESSION_RENEWAL_SECONDS = 60 * 60 * 24;
-export const MIN_PASSWORD_LENGTH = 12;
-export const MAX_PASSWORD_LENGTH = 128;
+// La política vive en `shared/password` para que los formularios la validen igual que el servidor.
+export { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH };
 /** Alcances que se piden a Google: solo identidad, nada más. */
 export const GOOGLE_SCOPES = ["openid", "email", "profile"];
 

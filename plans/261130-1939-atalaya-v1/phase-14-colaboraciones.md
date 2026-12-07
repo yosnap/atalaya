@@ -6,7 +6,7 @@
 |---|---|
 | Versión | **0.16.0** |
 | Rama | `feat/0.16.0-colaboraciones` (sale de `develop` al empezar) |
-| Estado | 🟡 **Tramos 1 y 2 cerrados** (06/12/2026). D1–D8 confirmadas: D6 solo hilos propios, D7 pantalla única sin oráculo, D1 permisos sin marcar por defecto, D5 tope de IA por persona, D8 se prueba con Mailpit. Siguiente: tramo 3 (invitación con correo) |
+| Estado | 🟡 **Tramos 1, 2 y 3 cerrados** (07/12/2026). D1–D8 confirmadas: D6 solo hilos propios, D7 pantalla única sin oráculo, D1 permisos sin marcar por defecto, D5 tope de IA por persona, D8 se prueba con Mailpit. Siguiente: tramo 4 (asesor abierto al colaborador) |
 | Inicio | — |
 | Fin | — |
 | Commits | — |
@@ -220,10 +220,17 @@ ninguna plataforma externa.
 
 ## Continuación (para la siguiente sesión)
 
-Rama `feat/0.16.0-colaboraciones`, dos commits por delante de `develop` (`e0e6cbc`, `10401bb`).
+Rama `feat/0.16.0-colaboraciones`. Tramos 1–3 cerrados y verificados (07/12/2026).
 
-**Hecho y verificado**: tablas `site_collaborator` y `collaborator_invitation` (permisos cerrados por CHECK, estado activo/revocado, token solo como hash), `unique (organizacion, usuario)` en `member`, `PERMISOS_WEB` con las dos tablas sin `DELETE`, migración `0025` aplicada en local tras copia previa (`backups/atalaya-pre-0025-20261206.dump`). `requireSesionConAlcance` devuelve `permisosPorWeb` y `exigirWeb()` sustituye a `sites.get()` en las 18 familias; `listWebs`, `getInicio` y `createWeb` ya aplican el alcance. Pruebas: `src/server/ui/session-alcance.test.ts` (puerta + regla estructural).
+**Hecho en el tramo 3** (invitación con correo):
 
-**Siguiente**: tramo 3 (invitación), tramo 4 (asesor: mover a `/webs/$webId/asesor`, `preguntarAsesor` con permiso `asesor`, hilos por autor, tope de IA por persona), tramo 5 (pantalla de colaboradores, navegación reducida, historial, estado «sin webs») y tramo 6 (e2e, revisión, cierre).
+- **Núcleo** `src/server/invitations/invitations.ts`: `crearInvitacion` (anula la pendiente del mismo correo y web, token de 32 bytes guardado solo como hash, caduca a 7 días), `resolverInvitacion` y `aceptarInvitacion` (política de contraseña primero, consumo atómico del token, cuenta nueva con `hashPassword` si el correo no tiene, `verifyPassword` neutro si la tiene, `member` con `on conflict do nothing` y rol `colaborador`, `site_collaborator` reactivable). Sin oráculo de existencia (D7).
+- **Server functions** `src/server/ui/colaboradores-functions.ts`: `listColaboradores`, `invitarColaborador`, `reenviarInvitacion`, `revocarColaborador`, `revocarInvitacion` (solo gestores, puerta `exigirWeb`) y las públicas `getInvitacion`/`aceptarInvitacion` con límites por IP (10/min) y por invitación (5/15 min, 10/día, por el hash del token). Si el envío falla la invitación se anula y se puede reintentar.
+- **Correo**: plantilla común extraída a `src/server/mail/plantilla.ts` (los informes reutilizan los mismos helpers) y `invitation-template.ts` con `buildInvitationEmail`. Transporte de siempre; en el humo local el correo llegó a Mailpit con el asunto correcto.
+- **Aceptación**: sesión normal la abre el navegador con `authClient.signIn.email` tras aceptar (misma cookie y política; Better Auth intacto y el alta sigue cerrada). Página pública `/invitacion/$token` con nombre y contraseña (misma política, `src/shared/password.ts` compartida con `create-auth`).
+- **Pantalla** `/webs/$webId/colaboradores` (pestaña visible solo para gestores): colaboradores con revocar (AlertDialog de confirmación) e invitaciones pendientes con reenviar y anular; diálogo de invitación con correo y los tres permisos marcables.
+- **Pruebas**: `src/server/invitations/invitations.test.ts` (9: hash y caducidad, anulaciones, un solo uso, caducada/revocada, política, contraseña existente, reactivación, aislamiento por espacio), `src/shared/invitation-schema.test.ts` (normalización y política). Suite completa verde: **1.490 unitarias**, typecheck y lint limpios. Humo local: invitación → Mailpit → aceptación → miembro `colaborador` con permisos → segundo uso rechazado.
 
-**Trampas ya conocidas**: para los e2e hay que parar el servidor de desarrollo del 3060 (Playwright no reutiliza servidores); las migraciones se empaquetan con `bun run build:scripts` antes de `bun run db:migrate`; la suite tiene una prueba inestable ocasional (asesor o motor de sync) que pasa al repetir, pendiente de estabilizar.
+**Siguiente**: tramo 4 (asesor: mover a `/webs/$webId/asesor`, `preguntarAsesor` con permiso `asesor`, hilos por autor (D6), tope de IA por persona (D5), `/seo/*` cerrado al colaborador), tramo 5 (navegación reducida, historial de seguimiento solo lectura, estado «sin webs») y tramo 6 (e2e con axe y teclado —incluida la prueba de que el alta sigue dando 403—, prueba generada sobre todas las server functions con sesión de colaborador, CHANGELOG y cierre).
+
+**Trampas ya conocidas**: para los e2e hay que parar el servidor de desarrollo del 3060 (Playwright no reutiliza servidores); las migraciones se empaquetan con `bun run build:scripts` antes de `bun run db:migrate`; la suite tiene una prueba inestable ocasional (asesor o motor de sync) que pasa al repetir, pendiente de estabilizar; el árbol de rutas (`src/routeTree.gen.ts`) se regenera arrancando `bun run dev` un momento tras añadir rutas; el `.env` local apunta a Resend con `MAIL_TO_OVERRIDE` (todo el correo se desvía a la dirección propia) y para probar con Mailpit hay que pasar `MAIL_TRANSPORT=mailpit` en el entorno.

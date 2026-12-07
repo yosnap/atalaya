@@ -1,4 +1,5 @@
 import type { DesgloseUi, SerieMetricaUi } from "./analiticas";
+import type { CollaboratorPermission } from "./collaborators";
 import type { ConnectionSource } from "./connection-sources";
 import type { Scope } from "./scopes";
 import type { SeoIssueSeverity } from "./seo";
@@ -9,6 +10,10 @@ export type ModuloWeb = "seo" | "analiticas" | "campanas";
 export type CodigoErrorUi =
   | "sesion_caducada"
   | "sin_permiso"
+  | "invitacion_no_valida"
+  | "credenciales_invalidas"
+  | "correo_no_enviado"
+  | "demasiadas_peticiones"
   | "validacion"
   | "dominio_duplicado"
   | "referencia_duplicada"
@@ -66,6 +71,40 @@ export interface WebUi {
   alertasSinVer: number;
   /** Vínculo con CRMDev si lo tiene; null si no. Sale de lo guardado, sin consulta a CRMDev. */
   crmdev: CrmdevWebUi | null;
+}
+
+/** Colaborador de una web: la persona, sus permisos y el estado de su acceso. */
+export interface ColaboradorUi {
+  id: string;
+  userId: string;
+  nombre: string;
+  email: string;
+  permisos: CollaboratorPermission[];
+  state: "activo" | "revocado";
+  invitedAt: string | null;
+  revokedAt: string | null;
+}
+
+/** Invitación pendiente de una web: a quién se envió, con qué permisos y cuándo caduca. */
+export interface InvitacionPendienteUi {
+  id: string;
+  email: string;
+  permisos: CollaboratorPermission[];
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface ColaboradoresUi {
+  colaboradores: ColaboradorUi[];
+  pendientes: InvitacionPendienteUi[];
+}
+
+/** Datos mínimos de la invitación que ve quien abre el enlace (página pública). */
+export interface InvitacionPublicaUi {
+  web: string;
+  email: string;
+  permisos: CollaboratorPermission[];
+  expiresAt: string;
 }
 
 export type EstadoFuenteUi = "al_dia" | "desfasado" | "sin_datos" | "error" | "desconectada";

@@ -96,6 +96,11 @@ function FichaLayout() {
             <Link to="/webs/$webId/modulos" params={{ webId }} className={PESTANA}>
               Módulos
             </Link>
+            {consulta.data?.puedeGestionar ? (
+              <Link to="/webs/$webId/colaboradores" params={{ webId }} className={PESTANA}>
+                Colaboradores
+              </Link>
+            ) : null}
           </nav>
           <div className="mt-6">
             <Outlet />

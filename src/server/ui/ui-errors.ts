@@ -20,6 +20,7 @@ import { AlertItemNotFoundError, ArchivedGoalRuleError, BuiltinRuleError, Campai
 import { fieldsFromZod } from "../http/api-error";
 import { AccountChangedError, PendingActionNotFoundError, SnapshotChangedError } from "../db/repositories/writes";
 import { TooManyPreviewsError, WriteDefinitivelyFailedError } from "../writes/service";
+import { ContrasenaInvalidaError, CredencialesInvalidasError, InvitacionInvalidaError } from "../invitations/invitations";
 import type { ErrorUi } from "../../shared/ui-contract";
 
 /** Falta una sesión válida o el usuario no pertenece a ningún espacio. */
@@ -51,6 +52,46 @@ export class WebPermissionError extends Error {
   constructor() {
     super("Solo el propietario y los administradores pueden editar una web.");
     this.name = "WebPermissionError";
+  }
+}
+
+/** Solo los gestores del espacio gestionan colaboradores e invitaciones. */
+export class ColaboradoresPermissionError extends Error {
+  constructor() {
+    super("Solo el propietario y los administradores pueden gestionar los colaboradores.");
+    this.name = "ColaboradoresPermissionError";
+  }
+}
+
+/** La persona con ese correo ya es colaboradora activa de esa web. */
+export class ColaboradorYaActivoError extends Error {
+  constructor() {
+    super("Esa persona ya es colaboradora de esta web.");
+    this.name = "ColaboradorYaActivoError";
+  }
+}
+
+/** La invitación ya no está pendiente (usada, revocada o caducada). */
+export class InvitacionNoEncontradaError extends Error {
+  constructor() {
+    super("Esa invitación ya no está pendiente.");
+    this.name = "InvitacionNoEncontradaError";
+  }
+}
+
+/** El correo de invitación no se pudo enviar; la invitación queda anulada y se puede reintentar. */
+export class CorreoNoEnviadoError extends Error {
+  constructor() {
+    super("No se ha podido enviar el correo de invitación.");
+    this.name = "CorreoNoEnviadoError";
+  }
+}
+
+/** Se superó una ventana de límites en una ruta pública (aceptación de invitaciones). */
+export class LimitePeticionesError extends Error {
+  constructor(readonly retryAfterSeconds: number) {
+    super(`Has superado el límite de intentos. Vuelve a intentarlo en ${Math.ceil(retryAfterSeconds)} segundos.`);
+    this.name = "LimitePeticionesError";
   }
 }
 
@@ -198,6 +239,52 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof SinPermisoError) {
     return { nivel: "warn", error: { code: "sin_permiso", message: "No tienes acceso a esta web." } };
+  }
+  if (error instanceof ColaboradoresPermissionError) {
+    return {
+      nivel: "warn",
+      error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden gestionar los colaboradores." },
+    };
+  }
+  if (error instanceof InvitacionInvalidaError) {
+    return {
+      nivel: "warn",
+      error: { code: "invitacion_no_valida", message: "El enlace de invitación no es válido, ya se ha usado o ha caducado. Pide una invitación nueva." },
+    };
+  }
+  if (error instanceof CredencialesInvalidasError) {
+    // Mensaje neutro a propósito (D7): no revela si el correo ya tiene cuenta.
+    return {
+      nivel: "warn",
+      error: {
+        code: "credenciales_invalidas",
+        message: "Revisa el correo o la contraseña e inténtalo de nuevo. Si no la recuerdas, pide al administrador que restablezca el acceso.",
+      },
+    };
+  }
+  if (error instanceof ContrasenaInvalidaError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message, fields: { password: [error.message] } } };
+  }
+  if (error instanceof CorreoNoEnviadoError) {
+    return {
+      nivel: "warn",
+      error: {
+        code: "correo_no_enviado",
+        message: "No se ha podido enviar el correo de invitación. La invitación queda anulada: vuelve a intentarlo en unos minutos.",
+      },
+    };
+  }
+  if (error instanceof LimitePeticionesError) {
+    return { nivel: "warn", error: { code: "demasiadas_peticiones", message: error.message } };
+  }
+  if (error instanceof ColaboradorYaActivoError) {
+    return {
+      nivel: "warn",
+      error: { code: "validacion", message: "Esa persona ya es colaboradora de esta web.", fields: { email: ["Ya tiene acceso a esta web. Revoca su acceso si quieres reinvitarla con otros permisos."] } },
+    };
+  }
+  if (error instanceof InvitacionNoEncontradaError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Esa invitación ya se ha usado, caducado o fue anulada. Recarga la lista para ver el estado actual." } };
   }
   if (error instanceof WebPermissionError) {
     return {
