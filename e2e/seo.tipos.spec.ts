@@ -109,14 +109,14 @@ test("el filtro de tipo va en la URL y se puede abrir directamente", async ({ pa
 
   // Cambiar el selector actualiza la URL sin recargar y deja solo los técnicos.
   await page.getByRole("combobox", { name: "Filtrar por tipo" }).click();
-  await page.getByRole("option", { name: "Técnico", exact: true }).click();
+  await page.getByRole("option", { name: /^Técnico/ }).click();
   await expect(page).toHaveURL(/\?tipo=tecnico$/);
   await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Cadena de redirecciones" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Falta el título" })).toHaveCount(0);
 
   // Volver al filtro de todos deja los dos.
   await page.getByRole("combobox", { name: "Filtrar por tipo" }).click();
-  await page.getByRole("option", { name: "Contenido y técnico", exact: true }).click();
+  await page.getByRole("option", { name: /^Contenido y técnico/ }).click();
   await expect(page).not.toHaveURL(/tipo=/);
   await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Falta el título" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Cadena de redirecciones" })).toBeVisible();
@@ -139,7 +139,7 @@ test("el medidor cuenta los abiertos por gravedad y baja al resolver sin recarga
 
   // Alternar el filtro de gravedad no cambia lo que el medidor cuenta (siempre abiertos).
   await page.getByRole("combobox", { name: "Filtrar por gravedad" }).click();
-  await page.getByRole("option", { name: "Alta", exact: true }).click();
+  await page.getByRole("option", { name: /^Alta/ }).click();
   await expect(medidor).toContainText("1 problema abierto");
   await sinErroresDeAccesibilidad(page);
 });

@@ -29,7 +29,14 @@ export function PanelGtm({ hallazgos, conectado }: { hallazgos: HallazgoGtmUi[];
 
 /** Última comprobación de cada página clave, con el modo en que se hizo. */
 export function PanelComprobador({ comprobaciones, paginasClave }: { comprobaciones: ComprobacionUi[]; paginasClave: string[] }) {
-  if (paginasClave.length === 0) return <InlineNotice nivel="info">Esta web no tiene páginas clave. Añádelas para comprobar sus etiquetas.</InlineNotice>;
+  if (paginasClave.length === 0) {
+    return (
+      <InlineNotice nivel="info" title="Todavía no hay páginas clave">
+        Hasta que añadas alguna, el comprobador solo mira la portada. Añádelas justo aquí abajo: las rutas que de verdad
+        te importan (por ejemplo <span className="font-mono">/precios</span> o <span className="font-mono">/contacto</span>).
+      </InlineNotice>
+    );
+  }
   if (comprobaciones.length === 0) return <p className="text-tenue">Todavía no se ha comprobado ninguna página clave.</p>;
   return (
     <ul className="flex flex-col gap-3">

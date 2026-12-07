@@ -2,6 +2,24 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.18.0] - 2026-12-07
+
+Modo claro por defecto con conmutador, el asesor escribe en Markdown legible, los problemas dicen su estado con color y sus filtros llevan recuento, las páginas clave se pueden añadir desde la pantalla y el aviso de consentimiento de GTM deja de dar falsos positivos. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.516 pruebas unitarias, 144 pruebas e2e con axe.
+
+### Añadido
+
+- **Modo claro por defecto y conmutador** en la barra lateral, junto al logo: botón con `aria-pressed` y nombre accesible, el tema se recuerda en el navegador y se aplica antes del primer pintado (sin destello). El logo de la barra crece y lleva al lado la versión de la aplicación, que una prueba mantiene igual que la del `package.json`.
+- **Páginas clave del comprobador de etiquetas**: pantalla propia en Etiquetas que explica para qué sirven, lista las que hay, permite añadirlas y quitarlas y avisa de que sin ninguna solo se mira la portada.
+- **Asesor en Markdown**: el modelo responde con títulos, listas, negritas, código y tablas, y el chat lo pinta con un renderizador propio, sin dependencias y sin inyectar HTML. El saneado conserva ese Markdown y sigue quitando el HTML, las imágenes, los enlaces y los emoticonos.
+- **Estado del problema con color e icono** en la lista y en el detalle: abierto, resuelto e ignorado.
+- **Recuento en los filtros** de Problemas: cada opción de estado, gravedad y tipo dice cuántos hay antes de elegirla.
+
+### Corregido
+
+- **Falso «Sin modo de consentimiento» en GTM**: la auditoría solo miraba el activador de inicialización de consentimiento. Un contenedor configurado por etiqueta (`consentStatus: needed`), que es lo habitual, salía como si no tuviera modo de consentimiento. Ahora vale cualquiera de las dos formas y el hallazgo se llama «Sin modo de consentimiento detectado».
+- El detalle de un problema ya no vuelca el JSON crudo: las claves conocidas se traducen, las URLs se enlazan y las listas se leen como listas.
+- El medidor de gravedad decía «2problemas» al separar cifra y etiqueta.
+
 ## [0.17.1] - 2026-12-07
 
 El lenguaje nuevo llega a analíticas y SEO. Verificada en local: typecheck y lint limpios, 179 ficheros y 1.507 pruebas unitarias, 143 pruebas e2e con axe.

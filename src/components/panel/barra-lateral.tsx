@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { Blocks, ChartLine, Gauge, KeyRound, LayoutDashboard, LogOut, ScrollText, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
+import { ConmutadorTema } from "@/components/panel/tema";
 import { Button } from "@/components/ui/button";
 import { LogoAtalaya } from "@/components/logo-atalaya";
+import { VERSION } from "@/shared/version";
 import { cn } from "@/lib/utils";
 
 const ENLACE = cn(
@@ -37,9 +39,19 @@ interface Propiedades {
 export function BarraLateral({ nombreEspacio, saliendo, onSalir, onNavegar, esGestor = true }: Propiedades) {
   return (
     <div className="flex h-full flex-col gap-5 px-2.5 py-4">
-      <Link to="/inicio" onClick={onNavegar} className="flex min-h-11 items-center gap-2 px-2 text-base font-semibold text-white">
-        <LogoAtalaya sobreOscuro />
-      </Link>
+      <div className="flex items-center gap-1 px-1">
+        <Link
+          to="/inicio"
+          onClick={onNavegar}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md px-1 text-white"
+        >
+          <LogoAtalaya sobreOscuro className="text-lg" tamano="grande" />
+          <span className="rounded-full border border-barra-hover px-1.5 py-0.5 text-[0.625rem] font-medium text-barra-tenue tabular-nums">
+            v{VERSION}
+          </span>
+        </Link>
+        <ConmutadorTema />
+      </div>
 
       <Grupo titulo="Vigilancia">
         <Link to="/inicio" onClick={onNavegar} className={ENLACE}>

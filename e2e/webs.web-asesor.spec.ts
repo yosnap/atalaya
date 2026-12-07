@@ -57,7 +57,8 @@ test("el historial y los planes se consultan aunque no haya proveedor", async ({
   const planes = page.getByRole("region", { name: "Planes guardados" });
   await expect(planes).toBeVisible();
   await planes.getByText("1. Cursos de programación").first().click();
-  await expect(planes.getByText("2. Bootcamp intensivo")).toBeVisible();
+  // El plan se pinta como lista: el número lo pone la lista, así que el texto es el del elemento.
+  await expect(planes.getByText("Bootcamp intensivo")).toBeVisible();
 });
 
 test("el hilo de la URL se abre directamente y se anuncia como actual", async ({ page }) => {
@@ -84,7 +85,12 @@ test("el HTML no lleva el prompt del sistema ni el bloque de datos", async ({ pa
 
 test("teclado: se llega a la conversación y al plan con el foco visible", async ({ page }) => {
   await page.goto(`/webs/${webId}/asesor`);
-  for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
+  // Se tabula hasta entrar en el contenido: el número de paradas de la barra lateral cambia con sus enlaces.
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    const dentro = await page.evaluate(() => document.activeElement !== null && document.activeElement.closest("main") !== null);
+    if (dentro) break;
+  }
   const foco = await page.evaluate(() => {
     const el = document.activeElement as HTMLElement | null;
     if (!el || el === document.body) return null;

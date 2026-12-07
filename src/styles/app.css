@@ -5,12 +5,53 @@
 @import "@fontsource/ibm-plex-mono/latin-400.css";
 @import "@fontsource/ibm-plex-mono/latin-500.css";
 
-/* Atalaya es oscura, como la referencia: el panel se lee de noche y con datos densos. */
+/* Tema claro por defecto, con el mismo lenguaje: superficies neutras, líneas finas y cifras grandes.
+   El oscuro es una clase en <html> (`tema-oscuro`), elegida con el conmutador y recordada en el navegador. */
 :root {
+  color-scheme: light;
+  --barra: #101012;
+  --barra-texto: #c6c9d0;
+  --barra-tenue: #a2a6ae;
+  --barra-hover: #1e1e21;
+  --fondo: #f6f6f7;
+  --panel: #ffffff;
+  --texto: #17171a;
+  --tenue: #5f626b;
+  --linea: #e4e5e8;
+  --linea-fuerte: #b3b6bd;
+  --campo: #6e727b;
+  --hover: #f0f1f3;
+  --foco: #1f6feb;
+  --faro: #6d3fc0;
+  --activo: #ebebee;
+  --activo-texto: #17171a;
+  --serie-ga4: #1f6feb;
+  --serie-search-console: #d0551f;
+  --serie-cloudflare: #1f7a58;
+  --serie-otra: #7b4fd0;
+  --serie-pista: #e9eaed;
+  --ambar: #e8b96a;
+  --ambar-fondo: #fff4e0;
+  --ambar-texto: #7a4500;
+  --ambar-tinte: #fff4e0;
+  --error: #b3261e;
+  --positivo: #1d7a54;
+  --gravedad-critica: #b3261e;
+  --gravedad-critica-fondo: #fbeae8;
+  --gravedad-alta: #b3420c;
+  --gravedad-alta-fondo: #fdeee3;
+  --gravedad-media: #46566e;
+  --gravedad-media-fondo: #edf0f4;
+  --gravedad-baja: #5a6880;
+  --gravedad-baja-fondo: #f2f4f7;
+  --seleccion: #c9d3e6;
+  --seleccion-texto: #17171a;
+}
+
+html.tema-oscuro {
   color-scheme: dark;
   --barra: #0a0a0c;
   --barra-texto: #b9bcc4;
-  /* Etiquetas de grupo de la barra: más apagadas que el enlace, pero con contraste AA sobre el fondo. */
   --barra-tenue: #9a9da5;
   --barra-hover: #17171b;
   --fondo: #0b0b0d;

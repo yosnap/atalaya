@@ -212,3 +212,29 @@ export const archivarAnotacion = createServerFn({ method: "POST" })
       return { id: entradaId.parse(data).id };
     }),
   );
+
+/**
+ * Páginas clave del comprobador de etiquetas: rutas de la propia web que se vigilan (`/`, `/precios`,
+ * `/contacto`...). Sin ninguna, el comprobador mira la portada. Solo gestores y con el módulo encendido.
+ */
+export const anadirPaginaClave = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data }) =>
+    runUi<{ url: string }>("etiquetas.pagina-clave.crear", { siteId: z.object({ siteId: z.uuid() }).parse(data).siteId }, async () => {
+      const { siteId, url } = z.object({ siteId: z.uuid(), url: z.string().trim().min(1).max(2048) }).parse(data);
+      const datos = await escritura(siteId);
+      const guardada = await datos.siteKeyPages.add({ siteId, url });
+      return { url: guardada.url };
+    }),
+  );
+
+export const quitarPaginaClave = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data }) =>
+    runUi<{ ok: true }>("etiquetas.pagina-clave.quitar", { siteId: z.object({ siteId: z.uuid() }).parse(data).siteId }, async () => {
+      const { siteId, url } = z.object({ siteId: z.uuid(), url: z.string().trim().min(1).max(2048) }).parse(data);
+      const datos = await escritura(siteId);
+      await datos.siteKeyPages.remove(siteId, url);
+      return { ok: true as const };
+    }),
+  );

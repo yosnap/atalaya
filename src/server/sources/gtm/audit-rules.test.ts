@@ -19,6 +19,26 @@ describe("reglas de auditoría de GTM", () => {
     expect(codigos(base(conConsentimiento))).toEqual([]);
   });
 
+  it("consentimiento configurado por etiqueta (comprobaciones de consentimiento) cuenta como modo de consentimiento", () => {
+    // Es la forma más común: cada etiqueta declara `consentStatus: needed` y no hay activador `consentInit`.
+    const conComprobaciones = {
+      containerVersionId: "7",
+      tag: [
+        { tagId: "1", name: "GA4", type: "gaawe", paused: false, firingTriggerId: ["1"], consentSettings: { consentStatus: "needed" } },
+      ],
+      trigger: [{ triggerId: "1", name: "All Pages", type: "pageview" }],
+    };
+    expect(codigos(base(conComprobaciones))).not.toContain("consentimiento_ausente@contenedor");
+
+    // Sin comprobaciones ni inicialización, el aviso sigue saliendo.
+    const sinNada = {
+      containerVersionId: "7",
+      tag: [{ tagId: "1", name: "GA4", type: "gaawe", paused: false, firingTriggerId: ["1"], consentSettings: { consentStatus: "notSet" } }],
+      trigger: [{ triggerId: "1", name: "All Pages", type: "pageview" }],
+    };
+    expect(codigos(base(sinNada))).toContain("consentimiento_ausente@contenedor");
+  });
+
   it("cambios sin publicar: un espacio con cambios da hallazgo y uno limpio no", () => {
     const s = base(conConsentimiento, { workspaces: [{ workspaceId: "1", name: "A", changes: 0 }, { workspaceId: "2", name: "B", changes: 3 }] });
     expect(codigos(s)).toEqual(["cambios_sin_publicar@workspace:2"]);

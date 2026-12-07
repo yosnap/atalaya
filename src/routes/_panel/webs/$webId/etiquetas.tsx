@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { PanelComprobador, PanelGtm } from "@/components/alertas/etiquetas-paneles";
+import { PaginasClave } from "@/components/alertas/paginas-clave";
 import { Seccion } from "@/components/alertas/seccion";
 import { etiquetasQuery } from "@/lib/queries";
 import { busquedaEtiquetasSchema } from "@/shared/alertas-ui";
@@ -31,8 +32,15 @@ function Etiquetas() {
               <Link to="/webs/$webId/etiquetas" params={{ webId }} search={{ pestana: "comprobador" }} aria-current={pestana === "comprobador" ? "page" : undefined} className={enlace}>Comprobador de páginas</Link>
             </nav>
           </div>
-          <div className="mt-3">
-            {pestana === "gtm" ? <PanelGtm hallazgos={d.gtm} conectado={d.gtmConectado} /> : <PanelComprobador comprobaciones={d.comprobaciones} paginasClave={d.paginasClave} />}
+          <div className="mt-3 flex flex-col gap-3">
+            {pestana === "gtm" ? (
+              <PanelGtm hallazgos={d.gtm} conectado={d.gtmConectado} />
+            ) : (
+              <>
+                <PanelComprobador comprobaciones={d.comprobaciones} paginasClave={d.paginasClave} />
+                <PaginasClave siteId={webId} paginas={d.paginasClave} puedeGestionar={d.puedeGestionar} />
+              </>
+            )}
           </div>
         </section>
       )}

@@ -92,10 +92,11 @@ describe("el asesor cuando sí responde", () => {
     const m = await montar();
     const { provider } = proveedor(["## Plan\n**Importante** 🚀 mira https://codeia.dev y sigue"]);
     const r = await preguntarAlAsesor({ data: m.data, provider, ahora: AHORA }, pregunta(m.site.id));
-    expect(r.respuesta).toBe("Plan\nImportante  mira  y sigue");
+    // El Markdown se conserva (es lo que hace legible el plan); lo que se va son los emoticonos.
+    expect(r.respuesta).toBe("## Plan\n**Importante**  mira https://codeia.dev y sigue");
     const mensajes = await m.data.advisor.listMessages(r.threadId);
     expect(mensajes.map((x) => x.role)).toEqual(["user", "assistant"]);
-    expect(mensajes[1]!.content).toBe("Plan\nImportante  mira  y sigue");
+    expect(mensajes[1]!.content).toBe("## Plan\n**Importante**  mira https://codeia.dev y sigue");
     const [llamada] = await m.data.advisor.listCalls(1);
     expect(llamada).toMatchObject({ state: "ok", inputTokens: 10, outputTokens: 20, surface: "chat", provider: "claude-agent-sdk" });
   });

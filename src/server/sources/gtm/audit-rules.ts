@@ -56,9 +56,16 @@ export function auditSnapshot(snapshot: GtmSnapshot): DetectedFinding[] {
     }
   }
 
-  // Modo de consentimiento: alguna etiqueta debe dispararse con un activador de inicialización de consentimiento.
+  // Modo de consentimiento: hay dos formas habituales de configurarlo y basta con una.
+  //  1. Etiquetas con comprobaciones de consentimiento (`consentSettings.consentStatus = "needed"`), que es lo
+  //     que se hace desde la vista de consentimiento de GTM.
+  //  2. Un activador de inicialización de consentimiento (`consentInit`) usado por alguna etiqueta activa.
+  // Antes solo se miraba la segunda, así que un contenedor bien configurado por la primera salía como «sin modo
+  // de consentimiento».
   const inicializacion = new Set(live.trigger.filter((g) => g.type === "consentInit").map((g) => g.triggerId));
-  if (activas.length > 0 && !activas.some((t) => t.firingTriggerId.some((g) => inicializacion.has(g)))) {
+  const conInicializacion = activas.some((t) => t.firingTriggerId.some((g) => inicializacion.has(g)));
+  const conComprobaciones = activas.some((t) => (t.consentSettings?.consentStatus ?? "notSet") === "needed");
+  if (activas.length > 0 && !conInicializacion && !conComprobaciones) {
     hallazgos.push({ code: "consentimiento_ausente", element: "contenedor", severity: "alto", elementName: null });
   }
 

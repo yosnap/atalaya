@@ -10,7 +10,7 @@ import { AI_ADVISOR_CONTENT_MAX } from "@/shared/ai-advisor";
 import { borrarHiloAsesor, generarPlanAsesorFn, guardarChatComoPlanFn, preguntarAsesor, seguirPlanEnChatFn } from "@/server/ui/asesor-functions";
 import { formatearFechaHora } from "@/lib/format";
 import { useEscrituraSeo } from "./use-escritura-seo";
-import { TextoPlano } from "@/components/asesor/texto-plano";
+import { MarkdownAsesor } from "@/components/asesor/markdown";
 
 const ETIQUETA_FUENTE: Record<string, string> = {
   search_console: "Search Console",
@@ -172,7 +172,7 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
                     <span className="block text-xs text-tenue">{formatearFechaHora(p.fecha)}</span>
                   </summary>
                   <div className="flex flex-col gap-2 px-3 pb-3">
-                    <TextoPlano texto={p.contenido} />
+                    <MarkdownAsesor texto={p.contenido} />
                     <div className="flex flex-wrap gap-2">
                       <Button
                         type="button"
@@ -257,7 +257,7 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
                   {datos.hilo.mensajes.map((m) => (
                     <li key={m.id} className={m.rol === "user" ? "rounded-md bg-hover p-3" : "rounded-md border border-borde p-3"}>
                       <p className="text-xs text-tenue">{m.rol === "user" ? "Tú" : "Asesor"} · {formatearFechaHora(m.fecha)}</p>
-                      {m.rol === "user" ? <p className="break-words">{m.texto}</p> : <TextoPlano texto={m.texto} />}
+                      {m.rol === "user" ? <p className="break-words">{m.texto}</p> : <MarkdownAsesor texto={m.texto} />}
                     </li>
                   ))}
                 </ol>
