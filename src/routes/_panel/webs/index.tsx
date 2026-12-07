@@ -22,6 +22,8 @@ function Webs() {
   const navigate = useNavigate({ from: Route.fullPath });
   const { data: espacio } = useQuery(espacioQuery());
   const workspaceId = espacio?.workspaceId ?? "";
+  // Sin webs el colaborador necesita un mensaje propio: no puede añadir webs ni ver las de CRMDev.
+  const esGestor = espacio?.esGestor ?? true;
   const consulta = useQuery({ ...websQuery(workspaceId), enabled: workspaceId !== "" });
 
   const filtradas = useMemo(() => {
@@ -39,10 +41,12 @@ function Webs() {
             Ordenado por último cambio{total !== undefined ? ` · ${total} ${total === 1 ? "web" : "webs"}` : ""}
           </p>
         </div>
-        <Link to="/webs/nueva" className={buttonVariants({ variant: "primary" })}>
-          <Plus aria-hidden="true" />
-          Añadir web
-        </Link>
+        {esGestor ? (
+          <Link to="/webs/nueva" className={buttonVariants({ variant: "primary" })}>
+            <Plus aria-hidden="true" />
+            Añadir web
+          </Link>
+        ) : null}
       </div>
 
       {total !== undefined && total > 0 ? (
@@ -77,13 +81,20 @@ function Webs() {
           </div>
         ) : consulta.isError ? (
           <ErrorPanel error={consulta.error} onRetry={() => void consulta.refetch()} titulo="No se han podido cargar las webs" />
-        ) : total === 0 ? (
+        ) : total === 0 && esGestor ? (
           <div className="rounded-md border border-linea bg-panel p-8 text-center">
             <p className="text-lg font-semibold">Todavía no hay webs</p>
             <p className="mt-1 text-tenue">Usa el botón «Añadir web» de la cabecera para empezar a leer sus datos.</p>
             <p className="mt-1 text-tenue">
               También puedes crearlas desde los proyectos de CRMDev:{" "}
               <Link to="/integraciones/crmdev" className="underline underline-offset-4">ver proyectos de CRMDev</Link>.
+            </p>
+          </div>
+        ) : total === 0 ? (
+          <div className="rounded-md border border-linea bg-panel p-8 text-center">
+            <p className="text-lg font-semibold">No tienes ninguna web asignada</p>
+            <p className="mt-1 text-tenue">
+              Un administrador del espacio debe invitarte a colaborar en una web. Cuando lo haga, aparecerá aquí.
             </p>
           </div>
         ) : filtradas.length === 0 ? (

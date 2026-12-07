@@ -6,7 +6,7 @@
 |---|---|
 | Versión | **0.16.0** |
 | Rama | `feat/0.16.0-colaboraciones` (sale de `develop` al empezar) |
-| Estado | 🟡 **Tramos 1–4 cerrados** (07/12/2026). D1–D8 confirmadas: D6 solo hilos propios, D7 pantalla única sin oráculo, D1 permisos sin marcar por defecto, D5 tope de IA por persona (mitad del tope del espacio, mínimo 1), D8 se prueba con Mailpit. Siguiente: tramo 5 (interfaz: navegación reducida, historial, «sin webs») |
+| Estado | 🟡 **Tramos 1–5 cerrados** (07/12/2026). D1–D8 confirmadas: D6 solo hilos propios, D7 pantalla única sin oráculo, D1 permisos sin marcar por defecto, D5 tope de IA por persona (mitad del tope del espacio, mínimo 1), D8 se prueba con Mailpit. Siguiente: tramo 6 (e2e con axe y teclado, regresión, CHANGELOG y cierre) |
 | Inicio | — |
 | Fin | — |
 | Commits | — |
@@ -240,7 +240,19 @@ Rama `feat/0.16.0-colaboraciones`. Tramos 1–3 cerrados y verificados (07/12/20
 - **`/seo/*` cerrado**: la puerta común de `seo-functions.ts` exige gestor (el colaborador recibe `sin_permiso` en toda la sección SEO).
 - Suite verde: **1.493 unitarias**; typecheck y lint limpios.
 
-**Siguiente**: tramo 5 (navegación reducida para colaboradores en cabecera y panel, historial de seguimiento `/webs/$webId/historial` solo lectura con filtros en la URL, estado «sin webs» navegable) y tramo 6 (e2e con axe y teclado —incluida la prueba de que el alta sigue dando 403—, prueba generada sobre todas las server functions con sesión de colaborador, CHANGELOG y cierre).
+**Hecho en el tramo 5** (interfaz del colaborador):
+
+- **Navegación reducida**. `getEspacio` devuelve `esGestor`; `BarraLateral` oculta «Integraciones» y todo el bloque de administración (marca, resúmenes por IA, claves de API) cuando no lo es. En la ficha de la web, `route.tsx` calcula `gestor` y `permisos` desde la ficha y solo pinta Resumen, Conexiones, Analíticas, Etiquetas, Alertas, SEO, Campañas, Objetivos, Anotaciones, Módulos y Colaboradores para gestores; el colaborador ve Asesor (si lo tiene), Informes e Historial (si lo tiene).
+- **Redirección del Resumen**: `/webs/$webId` es analíticas; su `beforeLoad` carga la ficha y, si no es gestor, redirige a su primera pestaña concedida (asesor → informes → historial → `/webs`) con `redirect` de verdad, así que la URL queda limpia y el botón atrás funciona.
+- **Historial de seguimiento** `/webs/$webId/historial` (pestaña propia con URL, filtros en la URL). Vista única de solo lectura que mezcla alertas y lecturas de fuentes terminadas:
+  - Servidor: `src/server/ui/historial-functions.ts` con `getHistorialWeb` (puerta `exigirWeb(..., "historial")`, así que sirve a gestores y a colaboradores con ese permiso) y la función pura `construirHistorial`, que fusiona, filtra, ordena de más reciente a más antiguo y recorta a 200. Las lecturas pendientes o en curso no aparecen: solo cuenta lo que ya ha pasado. La de error se pinta como incidencia con su código.
+  - Esquema `src/shared/historial-schema.ts` (`estado`: todas/abiertas/resueltas, `desde`/`hasta` AAAA-MM-DD) con `.catch(undefined)`: una URL con basura no rompe la pantalla.
+  - Pantalla con `Select` y dos campos `type="date"`, botón «Quitar filtros», iconos por estado (Lucide, sin emoticonos), etiqueta de tipo (Alerta/Lectura), fuente traducida y fecha en la zona del usuario. Nada se marca como visto: es solo lectura.
+- **Estado «sin webs» navegable**: en `/webs` e `/inicio`, un colaborador sin webs ve «No tienes ninguna web asignada» con la explicación (que un administrador debe invitarte) en vez del «Todavía no hay webs» con «Añadir web»; el botón «Añadir web» no se le muestra.
+- **Referencia de diseño**: revisado el dashboard de Screpy con una cuenta gratuita desechable y anotado en `docs/referencias-screpy-dashboard.md` (con capturas en `docs/referencias/`). De su pantalla *Equipo* se adoptaron tres detalles en la pantalla de Colaboradores: **tarjetas de recuento** antes de la tabla (activos, pendientes, revocados), **badge de estado** (`Activo` en verde) y **acción destructiva aislada a la derecha en rojo** (variante `peligro` nueva en `Button` y en `Confirmar`, definida una sola vez).
+- **Pruebas**: `src/server/ui/historial-functions.test.ts` (6: fusión y orden con ids y tipos propios, descarte de pendientes/en curso, error con código, filtro por estado sin tocar lecturas, rango de fechas en los extremos, tope de 200). Suite completa: **1.499 unitarias**, typecheck y lint limpios. La prueba inestable de `compose.test.ts` falló una vez por tiempo de espera y pasó al repetirla sola (trampa ya anotada).
+
+**Siguiente**: tramo 6 (e2e con axe y teclado —incluida la prueba de que el alta sigue dando 403—, prueba generada sobre todas las server functions con sesión de colaborador, CHANGELOG y cierre).
 
 **Nota**: Atalaya no tiene sitio de documentación de producto (`/ayuda`), así que la skill `docs-sync` no aplica; si se crea, los flujos de colaboradores e invitación deberán documentarse.
 

@@ -16,6 +16,8 @@ import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
 import { getCrmdevEstado, getProyectosVinculadosCrmdev, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
 import { getModulosWeb } from "@/server/ui/modulos-functions";
 import { getEspacio, listClaves, listWebs } from "@/server/ui/ui-functions";
+import { getHistorialWeb } from "@/server/ui/historial-functions";
+import type { EstadoHistorial } from "@/shared/historial-schema";
 import { listColaboradores } from "@/server/ui/colaboradores-functions";
 import { getInicio } from "@/server/ui/inicio-functions";
 import { getAuditoriaDetalle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
@@ -141,6 +143,12 @@ export const problemasGrupoQuery = (siteId: string, checkCode: string, estado: s
   });
 export const asesorQuery = (siteId: string, threadId: string | undefined) =>
   queryOptions({ queryKey: ["seo", siteId, "asesor", threadId ?? null], queryFn: async () => unwrap(await getAsesor({ data: { siteId, threadId } })) });
+/** Historial de seguimiento de una web con filtros en la URL. */
+export const historialQuery = (siteId: string, filtros: { estado?: EstadoHistorial; desde?: string; hasta?: string }) =>
+  queryOptions({
+    queryKey: ["historial", siteId, filtros.estado ?? "todas", filtros.desde ?? null, filtros.hasta ?? null],
+    queryFn: async () => unwrap(await getHistorialWeb({ data: { siteId, ...filtros } })),
+  });
 export const marcaQuery = () => queryOptions({ queryKey: ["marca"], queryFn: async () => unwrap(await getMarca()) });
 export const resumenesIaQuery = () => queryOptions({ queryKey: ["resumenes-ia"], queryFn: async () => unwrap(await getResumenesIa()) });
 export const seoCuentaQuery = () => queryOptions({ queryKey: ["seo-cuenta"], queryFn: async () => unwrap(await getSeoCuenta()) });

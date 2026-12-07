@@ -56,7 +56,7 @@ function FilaColaborador({ siteId, colaborador }: { siteId: string; colaborador:
       </td>
       <td className="py-2.5 pr-4 align-top">
         {activo ? (
-          <span>Activo</span>
+          <span className="inline-flex items-center rounded-full border border-positivo px-2 py-0.5 text-xs text-positivo">Activo</span>
         ) : (
           <span className="text-tenue">Revocado el {colaborador.revokedAt ? formatearFecha(colaborador.revokedAt) : "—"}</span>
         )}
@@ -65,6 +65,7 @@ function FilaColaborador({ siteId, colaborador }: { siteId: string; colaborador:
         {activo ? (
           <Confirmar
             etiqueta="Revocar"
+            peligro
             ariaLabel={`Revocar el acceso de ${colaborador.nombre}`}
             titulo={`¿Revocar el acceso de ${colaborador.nombre}?`}
             descripcion="Perderá el acceso a esta web en la siguiente petición. Su cuenta no se borra: si la invitas de nuevo, recuperará el acceso."
@@ -107,6 +108,7 @@ function FilaInvitacion({ siteId, invitacion }: { siteId: string; invitacion: In
           </Button>
           <Confirmar
             etiqueta="Anular"
+            peligro
             ariaLabel={`Anular la invitación enviada a ${invitacion.email}`}
             titulo="¿Anular esta invitación?"
             descripcion="El enlace que se envió deja de valer de inmediato. Podrás invitar de nuevo cuando quieras."
@@ -117,6 +119,16 @@ function FilaInvitacion({ siteId, invitacion }: { siteId: string; invitacion: In
         </span>
       </td>
     </tr>
+  );
+}
+
+/** Tarjeta de recuento: da contexto antes de la tabla sin abrir nada (referencia: Equipo de Screpy). */
+function Recuento({ etiqueta, valor }: { etiqueta: string; valor: number }) {
+  return (
+    <div className="rounded-md border border-linea bg-panel p-4">
+      <p className="text-sm text-tenue">{etiqueta}</p>
+      <p className="mt-1 text-2xl font-semibold">{valor}</p>
+    </div>
   );
 }
 
@@ -136,6 +148,11 @@ export function ListasColaboradores({ siteId, colaboradores, pendientes }: { sit
   );
   return (
     <div className="flex flex-col gap-8">
+      <div className="grid gap-3 sm:grid-cols-3" data-testid="recuento-colaboradores">
+        <Recuento etiqueta="Colaboradores activos" valor={activos.length} />
+        <Recuento etiqueta="Invitaciones pendientes" valor={pendientes.length} />
+        <Recuento etiqueta="Accesos revocados" valor={revocados.length} />
+      </div>
       <section aria-labelledby="colaboradores-activos">
         <h2 id="colaboradores-activos" className="text-lg font-semibold">
           Colaboradores

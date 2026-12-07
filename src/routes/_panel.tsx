@@ -38,7 +38,13 @@ function Panel() {
     },
   });
   const barra = (onNavegar?: () => void) => (
-    <BarraLateral nombreEspacio={espacio?.workspaceName} saliendo={salir.isPending} onSalir={() => salir.mutate()} onNavegar={onNavegar} />
+    <BarraLateral
+      nombreEspacio={espacio?.workspaceName}
+      saliendo={salir.isPending}
+      onSalir={() => salir.mutate()}
+      onNavegar={onNavegar}
+      esGestor={espacio?.esGestor ?? true}
+    />
   );
 
   return (

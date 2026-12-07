@@ -28,11 +28,11 @@ function aClaveUi(clave: ApiKeySummary): ClaveUi {
   };
 }
 
-/** Nombre del espacio y de la persona para la barra del panel. */
+/** Nombre del espacio y de la persona para la barra del panel; `esGestor` acota la barra y las secciones de gestión. */
 export const getEspacio = createServerFn({ method: "GET" }).handler(() =>
   runUi<EspacioUi>("espacio.leer", {}, async () => {
     const sesion = await requireSesionDePanel();
-    return { workspaceId: sesion.workspaceId, workspaceName: sesion.workspaceName, userName: sesion.userName };
+    return { workspaceId: sesion.workspaceId, workspaceName: sesion.workspaceName, userName: sesion.userName, esGestor: esGestorDeEspacio(sesion.role) };
   }),
 );
 

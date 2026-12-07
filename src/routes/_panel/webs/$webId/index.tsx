@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { BellRing, Plug } from "lucide-react";
 import { ErrorPanel } from "@/components/error-panel";
 import { ColumnaFuentes } from "@/components/escrutinio/barra-escrutado";
@@ -15,6 +15,20 @@ export const Route = createFileRoute("/_panel/webs/$webId/")({
   validateSearch: (entrada: Record<string, unknown>): { fuente?: string } => ({
     fuente: typeof entrada.fuente === "string" && (CONNECTION_SOURCES as readonly string[]).includes(entrada.fuente) ? entrada.fuente : undefined,
   }),
+  beforeLoad: async ({ context, params }) => {
+    // El Resumen es analíticas: el colaborador no lo ve y se le lleva a su primera pestaña concedida.
+    const ficha = await context.queryClient.fetchQuery(fichaQuery(params.webId));
+    if (ficha.puedeGestionar) return;
+    const permisos = new Set(ficha.permisos ?? []);
+    const destino = permisos.has("asesor")
+      ? "/webs/$webId/asesor"
+      : permisos.has("informes")
+        ? "/webs/$webId/informes"
+        : permisos.has("historial")
+          ? "/webs/$webId/historial"
+          : "/webs";
+    throw redirect({ to: destino, params: { webId: params.webId } });
+  },
   head: () => ({ meta: [{ title: "Resumen de la web · Atalaya" }] }),
   component: Resumen,
 });

@@ -47,6 +47,31 @@ export interface EspacioUi {
   workspaceId: string;
   workspaceName: string;
   userName: string;
+  /** Si es gestor del espacio: la barra lateral y las secciones de gestión solo existen para ellos. */
+  esGestor: boolean;
+}
+
+/** Un evento del historial de seguimiento: una alerta o una lectura de fuente terminada. */
+export interface EventoHistorialUi {
+  id: string;
+  tipo: "alerta" | "lectura";
+  /** Texto en claro del suceso (la etiqueta de la alerta o «Lectura de …»). */
+  titulo: string;
+  /** Fuente afectada (la de la alerta o la leída); null si no aplica. */
+  fuente: string | null;
+  /** Instante en ISO 8601 (UTC). */
+  fecha: string;
+  estado: "abierta" | "resuelta" | "correcta" | "error";
+  detalle: string | null;
+}
+
+export interface HistorialUi {
+  web: { id: string; name: string; domain: string };
+  /** Máximo 200 eventos, del más reciente al más antiguo. */
+  eventos: EventoHistorialUi[];
+  estado: "todas" | "abiertas" | "resueltas";
+  desde: string | null;
+  hasta: string | null;
 }
 
 export interface CrmdevWebUi {
@@ -74,6 +99,13 @@ export interface WebUi {
 }
 
 /** Colaborador de una web: la persona, sus permisos y el estado de su acceso. */
+/** Filtros del historial en la URL (2.14): estado de las alertas y rango de fechas AAAA-MM-DD. */
+export interface FiltrosHistorialUi {
+  estado: "todas" | "abiertas" | "resueltas";
+  desde: string | null;
+  hasta: string | null;
+}
+
 export interface ColaboradorUi {
   id: string;
   userId: string;

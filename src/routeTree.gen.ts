@@ -39,6 +39,7 @@ import { Route as PanelWebsWebIdCampanasRouteRouteImport } from './routes/_panel
 import { Route as PanelWebsWebIdColaboradoresRouteImport } from './routes/_panel/webs/$webId/colaboradores'
 import { Route as PanelWebsWebIdConexionesRouteImport } from './routes/_panel/webs/$webId/conexiones'
 import { Route as PanelWebsWebIdEtiquetasRouteImport } from './routes/_panel/webs/$webId/etiquetas'
+import { Route as PanelWebsWebIdHistorialRouteImport } from './routes/_panel/webs/$webId/historial'
 import { Route as PanelWebsWebIdInformesRouteRouteImport } from './routes/_panel/webs/$webId/informes/route'
 import { Route as PanelWebsWebIdModulosRouteImport } from './routes/_panel/webs/$webId/modulos'
 import { Route as PanelWebsWebIdObjetivosRouteImport } from './routes/_panel/webs/$webId/objetivos'
@@ -221,6 +222,11 @@ const PanelWebsWebIdConexionesRoute =
 const PanelWebsWebIdEtiquetasRoute = PanelWebsWebIdEtiquetasRouteImport.update({
   id: '/etiquetas',
   path: '/etiquetas',
+  getParentRoute: () => PanelWebsWebIdRouteRoute,
+} as any)
+const PanelWebsWebIdHistorialRoute = PanelWebsWebIdHistorialRouteImport.update({
+  id: '/historial',
+  path: '/historial',
   getParentRoute: () => PanelWebsWebIdRouteRoute,
 } as any)
 const PanelWebsWebIdInformesRouteRoute =
@@ -413,6 +419,7 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/colaboradores': typeof PanelWebsWebIdColaboradoresRoute
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
+  '/webs/$webId/historial': typeof PanelWebsWebIdHistorialRoute
   '/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
   '/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
   '/api/conexiones/google-ads/callback': typeof ApiConexionesGoogleAdsCallbackRoute
@@ -466,6 +473,7 @@ export interface FileRoutesByTo {
   '/webs/$webId/colaboradores': typeof PanelWebsWebIdColaboradoresRoute
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
+  '/webs/$webId/historial': typeof PanelWebsWebIdHistorialRoute
   '/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
   '/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
   '/api/conexiones/google-ads/callback': typeof ApiConexionesGoogleAdsCallbackRoute
@@ -525,6 +533,7 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/colaboradores': typeof PanelWebsWebIdColaboradoresRoute
   '/_panel/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/_panel/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
+  '/_panel/webs/$webId/historial': typeof PanelWebsWebIdHistorialRoute
   '/_panel/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
   '/_panel/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
   '/api/conexiones/google-ads/callback': typeof ApiConexionesGoogleAdsCallbackRoute
@@ -585,6 +594,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/colaboradores'
     | '/webs/$webId/conexiones'
     | '/webs/$webId/etiquetas'
+    | '/webs/$webId/historial'
     | '/webs/$webId/modulos'
     | '/webs/$webId/objetivos'
     | '/api/conexiones/google-ads/callback'
@@ -638,6 +648,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/colaboradores'
     | '/webs/$webId/conexiones'
     | '/webs/$webId/etiquetas'
+    | '/webs/$webId/historial'
     | '/webs/$webId/modulos'
     | '/webs/$webId/objetivos'
     | '/api/conexiones/google-ads/callback'
@@ -696,6 +707,7 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/colaboradores'
     | '/_panel/webs/$webId/conexiones'
     | '/_panel/webs/$webId/etiquetas'
+    | '/_panel/webs/$webId/historial'
     | '/_panel/webs/$webId/modulos'
     | '/_panel/webs/$webId/objetivos'
     | '/api/conexiones/google-ads/callback'
@@ -952,6 +964,13 @@ declare module '@tanstack/react-router' {
       path: '/etiquetas'
       fullPath: '/webs/$webId/etiquetas'
       preLoaderRoute: typeof PanelWebsWebIdEtiquetasRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
+    '/_panel/webs/$webId/historial': {
+      id: '/_panel/webs/$webId/historial'
+      path: '/historial'
+      fullPath: '/webs/$webId/historial'
+      preLoaderRoute: typeof PanelWebsWebIdHistorialRouteImport
       parentRoute: typeof PanelWebsWebIdRouteRoute
     }
     '/_panel/webs/$webId/informes': {
@@ -1261,6 +1280,7 @@ interface PanelWebsWebIdRouteRouteChildren {
   PanelWebsWebIdColaboradoresRoute: typeof PanelWebsWebIdColaboradoresRoute
   PanelWebsWebIdConexionesRoute: typeof PanelWebsWebIdConexionesRoute
   PanelWebsWebIdEtiquetasRoute: typeof PanelWebsWebIdEtiquetasRoute
+  PanelWebsWebIdHistorialRoute: typeof PanelWebsWebIdHistorialRoute
   PanelWebsWebIdModulosRoute: typeof PanelWebsWebIdModulosRoute
   PanelWebsWebIdObjetivosRoute: typeof PanelWebsWebIdObjetivosRoute
   PanelWebsWebIdIndexRoute: typeof PanelWebsWebIdIndexRoute
@@ -1279,6 +1299,7 @@ const PanelWebsWebIdRouteRouteChildren: PanelWebsWebIdRouteRouteChildren = {
   PanelWebsWebIdColaboradoresRoute: PanelWebsWebIdColaboradoresRoute,
   PanelWebsWebIdConexionesRoute: PanelWebsWebIdConexionesRoute,
   PanelWebsWebIdEtiquetasRoute: PanelWebsWebIdEtiquetasRoute,
+  PanelWebsWebIdHistorialRoute: PanelWebsWebIdHistorialRoute,
   PanelWebsWebIdModulosRoute: PanelWebsWebIdModulosRoute,
   PanelWebsWebIdObjetivosRoute: PanelWebsWebIdObjetivosRoute,
   PanelWebsWebIdIndexRoute: PanelWebsWebIdIndexRoute,
