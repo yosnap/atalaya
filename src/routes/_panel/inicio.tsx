@@ -61,12 +61,12 @@ function Inicio() {
           <ErrorPanel error={consulta.error} onRetry={() => void consulta.refetch()} titulo="No se ha podido cargar el inicio" />
         </div>
       ) : consulta.data.webs.total === 0 && consulta.data.puedeGestionar ? (
-        <div className="mt-6 rounded-md border border-linea bg-panel p-8 text-center">
+        <div className="mt-6 tarjeta p-8 text-center">
           <p className="text-lg font-semibold">Todavía no hay webs</p>
           <p className="mt-1 text-tenue">Añade la primera web y aquí aparecerá lo que cambie cada día.</p>
         </div>
       ) : consulta.data.webs.total === 0 ? (
-        <div className="mt-6 rounded-md border border-linea bg-panel p-8 text-center">
+        <div className="mt-6 tarjeta p-8 text-center">
           <p className="text-lg font-semibold">No tienes ninguna web asignada</p>
           <p className="mt-1 text-tenue">
             Un administrador del espacio debe invitarte a colaborar en una web. Cuando lo haga, aquí aparecerá lo que cambie en ellas.

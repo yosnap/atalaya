@@ -51,7 +51,7 @@ function AceptarInvitacion() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm rounded-md border border-linea bg-panel p-6">
+      <div className="w-full max-w-sm tarjeta p-6">
         <p className="text-lg font-semibold"><LogoAtalaya /></p>
 
         {invitacion.isPending ? (

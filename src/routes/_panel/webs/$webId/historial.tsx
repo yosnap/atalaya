@@ -100,14 +100,14 @@ function Historial() {
         ) : consulta.isError ? (
           <ErrorPanel error={consulta.error} onRetry={() => void consulta.refetch()} titulo="No se ha podido cargar el historial" />
         ) : consulta.data.eventos.length === 0 ? (
-          <div className="rounded-md border border-linea bg-panel p-8 text-center">
+          <div className="tarjeta p-8 text-center">
             <p className="text-lg font-semibold">Nada que mostrar</p>
             <p className="mt-1 text-tenue">
               {conFiltros ? "Ningún evento coincide con los filtros. Prueba a quitarlos o ampliar el rango de fechas." : "Todavía no ha pasado nada en esta web."}
             </p>
           </div>
         ) : (
-          <ul className="divide-y divide-linea rounded-md border border-linea bg-panel">
+          <ul className="divide-y divide-linea tarjeta">
             {consulta.data.eventos.map((e) => (
               <li key={e.id} className="flex flex-wrap items-start gap-3 p-3" data-testid={`historial-${e.tipo}`}>
                 <span className="mt-0.5">{ICONO[e.estado]}</span>

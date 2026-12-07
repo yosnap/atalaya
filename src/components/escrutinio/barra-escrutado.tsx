@@ -101,7 +101,7 @@ interface PropiedadesColumna {
 /** Columna «Fuentes»: una barra de escrutado por fuente conectada, o un estado vacío si no hay ninguna. */
 export function ColumnaFuentes({ fuentes, desde, hasta, className }: PropiedadesColumna) {
   return (
-    <section aria-labelledby="titulo-fuentes" className={cn("rounded-md border border-linea bg-panel p-4", className)}>
+    <section aria-labelledby="titulo-fuentes" className={cn("tarjeta p-4", className)}>
       <h2 id="titulo-fuentes" className="text-sm font-semibold">Fuentes: escrutado</h2>
       {fuentes.length === 0 ? (
         <p className="mt-2 text-tenue">Esta web no tiene fuentes conectadas.</p>

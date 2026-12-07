@@ -63,7 +63,7 @@ function Claves() {
         ) : consulta.isError ? (
           <ErrorPanel error={consulta.error} onRetry={() => void consulta.refetch()} titulo="No se han podido cargar las claves" />
         ) : consulta.data.length === 0 ? (
-          <div className="rounded-md border border-linea bg-panel p-8 text-center">
+          <div className="tarjeta p-8 text-center">
             <p className="text-lg font-semibold">Todavía no hay claves</p>
             <p className="mt-1 text-tenue">
               Usa el botón «Nueva clave» de la cabecera para conectar un cliente a la API o al servidor MCP.
@@ -74,7 +74,7 @@ function Claves() {
             {consulta.data.map((clave) => {
               const estado = estadoDe(clave);
               return (
-                <li key={clave.id} className="rounded-md border border-linea bg-panel p-4">
+                <li key={clave.id} className="tarjeta p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-semibold">{clave.name}</p>

@@ -125,7 +125,7 @@ function FilaInvitacion({ siteId, invitacion }: { siteId: string; invitacion: In
 /** Tarjeta de recuento: da contexto antes de la tabla sin abrir nada (referencia: Equipo de Screpy). */
 function Recuento({ etiqueta, valor }: { etiqueta: string; valor: number }) {
   return (
-    <div className="rounded-md border border-linea bg-panel p-4">
+    <div className="tarjeta p-4">
       <p className="text-sm text-tenue">{etiqueta}</p>
       <p className="mt-1 text-2xl font-semibold">{valor}</p>
     </div>

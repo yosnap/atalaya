@@ -49,7 +49,7 @@ export function CuentaCrmdev() {
   const cambioDeUrl = estado.configurada && urlActual !== estado.url;
 
   return (
-    <section aria-labelledby="t-crmdev" className="rounded-md border border-linea bg-panel p-4">
+    <section aria-labelledby="t-crmdev" className="tarjeta p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="t-crmdev" className="text-lg font-semibold">CRMDev</h2>

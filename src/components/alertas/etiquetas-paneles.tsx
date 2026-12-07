@@ -20,7 +20,7 @@ export function PanelGtm({ hallazgos, conectado }: { hallazgos: HallazgoGtmUi[];
   if (!conectado) return <InlineNotice nivel="info">Esta web no tiene Google Tag Manager conectado. Enlázalo en Conexiones para revisar su configuración.</InlineNotice>;
   if (hallazgos.length === 0) return <p className="text-tenue">La última revisión de GTM no ha encontrado nada que corregir.</p>;
   return (
-    <ul className="divide-y divide-linea rounded-md border border-linea bg-panel">
+    <ul className="divide-y divide-linea tarjeta">
       {hallazgos.map((h) => (
         <li key={h.id} className="flex flex-col gap-1 p-3">
           <p>
@@ -52,7 +52,7 @@ export function PanelComprobador({ comprobaciones, paginasClave }: { comprobacio
   return (
     <ul className="flex flex-col gap-3">
       {comprobaciones.map((c) => (
-        <li key={c.id} className="rounded-md border border-linea bg-panel p-3">
+        <li key={c.id} className="tarjeta p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-mono text-sm break-all">{c.url}</p>
             <p className="text-sm">

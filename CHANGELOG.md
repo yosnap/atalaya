@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.18.3] - 2026-12-07
+
+El lenguaje de tarjetas llega al resto de pantallas y los informes se leen como una tabla. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.519 pruebas unitarias, 144 pruebas e2e con axe.
+
+### Cambiado
+
+- **Una sola clase de tarjeta** en toda la interfaz: los 23 ficheros que repetían `rounded-md border border-linea bg-panel` usan `.tarjeta`. Mismo aspecto, un solo sitio donde cambiarlo (campañas, conexiones, CRMDev, SEO, alertas, objetivos, anotaciones, claves).
+- **Listado de informes** como tabla densa dentro de una tarjeta: informe, secciones, periodo, programación, próximo envío y estado con insignia; el estado vacío explica para qué sirve un informe y cómo empezar.
+- **Informe interno**: sus dos bloques (cifras y plan de acciones) son tarjetas con el rótulo en mayúsculas del sistema.
+
 ## [0.18.2] - 2026-12-07
 
 El aviso de consentimiento de GTM deja de sonar a acusación y dice exactamente lo que ha visto: con los dos contenedores reales leídos por la API, las etiquetas están marcadas como «no requiere consentimiento» y no hay activador de inicialización. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.519 pruebas unitarias, 144 pruebas e2e con axe.

@@ -80,7 +80,7 @@ function Resumen() {
           ) : null}
         </div>
         {kpis.length === 0 ? (
-          <div className="mt-4 rounded-md border border-linea bg-panel p-8 text-center">
+          <div className="mt-4 tarjeta p-8 text-center">
             <p className="text-lg font-semibold">Todavía no hay datos que mostrar</p>
             <p className="mt-1 text-tenue">Conecta una fuente o espera a la próxima lectura diaria para ver cifras reales de esta web.</p>
             <Link to="/webs/$webId/conexiones" params={{ webId }} search={{ google: undefined }} className={buttonVariants({ variant: "secondary", className: "mt-4" })}>
@@ -108,7 +108,7 @@ function Resumen() {
         {ficha.alertas.length === 0 ? (
           <p className="mt-2 text-tenue">No hay alertas abiertas.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-linea rounded-md border border-linea bg-panel">
+          <ul className="mt-3 divide-y divide-linea tarjeta">
             {ficha.alertas.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-3 p-3" data-sin-ver={!a.seen}>
                 <BellRing className={a.seen ? "size-4 text-tenue" : "size-4 text-ambar-texto"} aria-hidden="true" />

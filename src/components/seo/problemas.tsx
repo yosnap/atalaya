@@ -222,7 +222,7 @@ function BarraSeleccion({
   });
 
   return (
-    <section aria-label="Selección de problemas" className="sticky top-0 z-10 rounded-md border border-linea bg-panel p-3 shadow-none">
+    <section aria-label="Selección de problemas" className="sticky top-0 z-10 tarjeta p-3 shadow-none">
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-40 flex-1 text-sm text-tenue" role="status">
           {cuantos === 0 ? "Ningún problema seleccionado." : `${cuantos} ${cuantos === 1 ? "problema seleccionado" : "problemas seleccionados"}.`}
