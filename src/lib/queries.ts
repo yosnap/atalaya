@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { getMarca } from "@/server/ui/marca-functions";
-import { getAsesor } from "@/server/ui/asesor-functions";
+import { getAsesor, getPlanAsesor } from "@/server/ui/asesor-functions";
 import { getResumenesIa } from "@/server/ui/resumenes-ia-functions";
 import { unwrap } from "@/lib/app-error";
 import { getAlertasWeb, getAnotacionesWeb, getEtiquetasWeb, getObjetivosWeb } from "@/server/ui/alertas-functions";
@@ -195,3 +195,7 @@ export const enlaceInformeQuery = (siteId: string, reportId: string) =>
 
 export const enviosInformeQuery = (siteId: string, reportId: string) =>
   queryOptions({ queryKey: ["informe", siteId, reportId, "envios"], queryFn: async () => unwrap(await getEnviosInforme({ data: { siteId, reportId } })) });
+
+/** Un plan del asesor por su id: la página propia del plan. */
+export const planAsesorQuery = (siteId: string, planId: string) =>
+  queryOptions({ queryKey: ["asesor", siteId, "plan", planId], queryFn: async () => unwrap(await getPlanAsesor({ data: { siteId, planId } })) });

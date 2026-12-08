@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { esGestorDeEspacio } from "../../shared/roles";
 import { topeDiarioPorPersona } from "../../shared/ai-advisor";
 import type { AsesorUi, RespuestaAsesorUi } from "../../shared/asesor-ui";
@@ -7,7 +8,7 @@ import { entradaAsesorSchema, entradaHiloAsesorSchema, entradaPlanAsesorSchema, 
 import { SiteNotFoundError, type WorkspaceData } from "../db";
 import { runUi } from "./run-ui";
 import { exigirWeb, requireSesionConAlcance } from "./session";
-import { SeoModuloApagadoError, SeoPermissionError } from "./ui-errors";
+import { PlanNoEncontradoError, SeoModuloApagadoError, SeoPermissionError } from "./ui-errors";
 
 const aIso = (fecha: Date): string => fecha.toISOString();
 
@@ -146,3 +147,28 @@ export const seguirPlanEnChatFn = createServerFn({ method: "POST" })
   );
 
 
+
+/** Un plan guardado, con su web y su fecha: la página propia del plan (regla 2.14). Solo gestores. */
+export const getPlanAsesor = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => z.object({ siteId: z.uuid(), planId: z.uuid() }).parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi<{ plan: { id: string; threadId: string; contenido: string; fecha: string }; web: { id: string; name: string; domain: string }; puedeSeguir: boolean }>(
+      "asesor.plan",
+      { siteId: entrada.siteId, plan: entrada.planId },
+      async () => {
+        const sesion = await requireSesionConAlcance();
+        const web = await exigirWeb(sesion, entrada.siteId, "asesor");
+        if (!esGestorDeEspacio(sesion.role)) throw new SeoPermissionError();
+        if (!(await sesion.data.modules.isActive("seo", web.id))) throw new SeoModuloApagadoError();
+        const plan = await sesion.data.advisor.getPlan(web.id, entrada.planId);
+        if (!plan) throw new PlanNoEncontradoError();
+        const { estadoDelAsesor } = await import("../seo/advisor");
+        const estado = await estadoDelAsesor(sesion.data, web.id);
+        return {
+          plan: { id: plan.id, threadId: plan.threadId, contenido: plan.content, fecha: aIso(plan.createdAt) },
+          web: { id: web.id, name: web.name, domain: web.domain },
+          puedeSeguir: estado.chat,
+        };
+      },
+    ),
+  );

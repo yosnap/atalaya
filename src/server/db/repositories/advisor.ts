@@ -152,6 +152,16 @@ export function createAdvisorRepository(db: Database, workspaceId: string) {
     },
 
     /** Historial de planes de una web, del más reciente al más antiguo. */
+    /** Un plan por su id, solo si la web y el espacio son los de esta sesión. */
+    async getPlan(siteId: string, planId: string): Promise<AdvisorPlanSummary | null> {
+      const [fila] = await db
+        .select({ id: seoAdvisorPlan.id, threadId: seoAdvisorPlan.threadId, content: seoAdvisorPlan.content, createdAt: seoAdvisorPlan.createdAt })
+        .from(seoAdvisorPlan)
+        .innerJoin(seoAdvisorThread, and(eq(seoAdvisorThread.id, seoAdvisorPlan.threadId), eq(seoAdvisorThread.workspaceId, workspaceId)))
+        .where(and(eq(seoAdvisorPlan.workspaceId, workspaceId), eq(seoAdvisorThread.siteId, siteId), eq(seoAdvisorPlan.id, planId)));
+      return fila ?? null;
+    },
+
     async listPlans(siteId: string, limit = 20): Promise<AdvisorPlanSummary[]> {
       return db
         .select({ id: seoAdvisorPlan.id, threadId: seoAdvisorPlan.threadId, content: seoAdvisorPlan.content, createdAt: seoAdvisorPlan.createdAt })

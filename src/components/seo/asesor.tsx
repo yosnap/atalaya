@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ClipboardCopy, Loader2, MessageSquarePlus, Send, Trash2 } from "lucide-react";
+import { ClipboardCopy, ExternalLink, Loader2, MessageSquarePlus, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Confirmar } from "@/components/alertas/confirmar";
 import { InlineNotice } from "@/components/inline-notice";
 import { MENSAJE_MOTIVO, type AsesorUi } from "@/shared/asesor-ui";
@@ -80,7 +80,7 @@ function Preguntar({ siteId, threadId, deshabilitado, alPreguntar }: { siteId: s
       <textarea
         id="pregunta-asesor"
         name="pregunta"
-        className="min-h-24 w-full rounded-md border border-borde bg-fondo px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-h-24 w-full rounded-md border border-linea bg-panel px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco disabled:cursor-not-allowed disabled:opacity-60"
         value={pregunta}
         maxLength={AI_ADVISOR_CONTENT_MAX}
         disabled={deshabilitado || mutacion.isPending}
@@ -165,15 +165,23 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
           <p className="font-medium">Planes guardados</p>
           <ul className="flex flex-col gap-2">
             {datos.planes.map((p) => (
-              <li key={p.id} className="rounded-md border border-borde">
+              <li key={p.id} className="rounded-md border border-linea">
                 <details>
-                  <summary className="cursor-pointer px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento">
+                  <summary className="cursor-pointer px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">
                     <span className="text-sm leading-snug line-clamp-2">{p.extracto}</span>
                     <span className="block text-xs text-tenue">{formatearFechaHora(p.fecha)}</span>
                   </summary>
                   <div className="flex flex-col gap-2 px-3 pb-3">
                     <MarkdownAsesor texto={p.contenido} />
                     <div className="flex flex-wrap gap-2">
+                      <Link
+                        to="/webs/$webId/asesor/planes/$planId"
+                        params={{ webId: siteId, planId: p.id }}
+                        className={buttonVariants({ variant: "secondary", size: "sm" })}
+                      >
+                        <ExternalLink className="size-4" aria-hidden />
+                        Abrir el plan
+                      </Link>
                       <Button
                         type="button"
                         variant="secondary"
@@ -255,7 +263,7 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
               {datos.hilo && datos.hilo.mensajes.length > 0 ? (
                 <ol className="flex flex-col gap-3">
                   {datos.hilo.mensajes.map((m) => (
-                    <li key={m.id} className={m.rol === "user" ? "rounded-md bg-hover p-3" : "rounded-md border border-borde p-3"}>
+                    <li key={m.id} className={m.rol === "user" ? "rounded-md bg-hover p-3" : "rounded-md border border-linea p-3"}>
                       <p className="text-xs text-tenue">{m.rol === "user" ? "Tú" : "Asesor"} · {formatearFechaHora(m.fecha)}</p>
                       {m.rol === "user" ? <p className="break-words">{m.texto}</p> : <MarkdownAsesor texto={m.texto} />}
                     </li>

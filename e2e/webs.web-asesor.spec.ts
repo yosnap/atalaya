@@ -100,3 +100,29 @@ test("teclado: se llega a la conversación y al plan con el foco visible", async
   expect(foco?.visible).toBe(true);
   expect(foco?.contorno).toBe(true);
 });
+
+test("el plan tiene página propia, con formato, enlace copiable y vuelta al asesor", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(`/webs/${webId}/asesor/planes/${planId}`);
+  await expect(page).toHaveTitle(/Plan del asesor/);
+  await expect(page.getByRole("heading", { level: 2, name: "Plan SEO" })).toBeVisible();
+  // El plan se pinta con formato: dos pasos como lista numerada, no un bloque de texto.
+  await expect(page.getByRole("list").getByText("Cursos de programación")).toBeVisible();
+  await expect(page.getByRole("list").getByText("Bootcamp intensivo")).toBeVisible();
+
+  await page.getByRole("button", { name: "Copiar enlace" }).click();
+  const copiado = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copiado).toContain(`/webs/${webId}/asesor/planes/${planId}`);
+
+  await sinErroresDeAccesibilidad(page);
+
+  // Vuelve al asesor por el botón, que es el camino de ida y vuelta.
+  await page.getByRole("link", { name: /volver al asesor/i }).click();
+  await expect(page).toHaveURL(new RegExp(`/webs/${webId}/asesor$`));
+});
+
+test("un plan de otra web no existe para esta sesión", async ({ page }) => {
+  const ajeno = "00000000-0000-4000-8000-000000000000";
+  await page.goto(`/webs/${webId}/asesor/planes/${ajeno}`);
+  await expect(page.getByRole("alert")).toContainText(/ya no existe o es de otra web/i);
+});

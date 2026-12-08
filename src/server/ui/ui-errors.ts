@@ -136,6 +136,14 @@ export class SeoPermissionError extends Error {
 }
 
 /** El módulo SEO está apagado en la web: las lecturas salen vacías y no se escribe nada. */
+/** Un plan que no existe, o que es de otra web: para la sesión, no existe. */
+export class PlanNoEncontradoError extends Error {
+  constructor() {
+    super("El plan no existe o no es de esta web.");
+    this.name = "PlanNoEncontradoError";
+  }
+}
+
 export class SeoModuloApagadoError extends Error {
   constructor() {
     super("El módulo SEO está apagado.");
@@ -317,6 +325,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof SeoPermissionError) {
     return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden cambiar el SEO." } };
+  }
+  if (error instanceof PlanNoEncontradoError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Ese plan ya no existe o es de otra web." } };
   }
   if (error instanceof SeoModuloApagadoError) {
     return { nivel: "warn", error: { code: "validacion", message: "El módulo SEO está apagado en esta web. Actívalo para guardar cambios." } };

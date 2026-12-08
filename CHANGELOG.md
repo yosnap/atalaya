@@ -2,6 +2,20 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.19.0] - 2026-12-07
+
+Los planes del asesor tienen página propia, con formato de verdad. Primera pieza de la fase 9 (asesor IA mejorado), con sus decisiones D1–D7 tomadas en la opción recomendada. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.519 pruebas unitarias, 146 pruebas e2e con axe.
+
+### Añadido
+
+- **Página del plan** (`/webs/{web}/asesor/planes/{plan}`): URL propia que funciona con atrás y adelante, se guarda en favoritos y se comparte dentro del panel. Pinta el plan con el mismo renderizador de Markdown del chat: títulos, listas, tablas y negritas, nunca HTML inyectado.
+- **Copiar enlace** del plan y **Seguir en el chat** desde la propia página; desde el listado del asesor, «Abrir el plan».
+- `getPlanAsesor` (server function) y `advisor.getPlan` en el repositorio: un plan de otra web responde que no existe, y los planes siguen siendo material de gestores.
+
+### Corregido
+
+- Cuatro pantallas usaban tokens que ya no existen en el tema (`border-borde`, `outline-acento`, `bg-fondo`), así que sus bordes y focos no se pintaban: el asesor entre ellas.
+
 ## [0.18.3] - 2026-12-07
 
 El lenguaje de tarjetas llega al resto de pantallas y los informes se leen como una tabla. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.519 pruebas unitarias, 144 pruebas e2e con axe.

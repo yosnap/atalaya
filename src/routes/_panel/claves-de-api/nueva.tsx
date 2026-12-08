@@ -131,7 +131,7 @@ function ClaveCreada({ clave }: { clave: ClaveEmitidaUi }) {
       </InlineNotice>
       <p className="mt-6 font-medium">{clave.name}</p>
       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-        <code data-testid="clave-emitida" className="min-w-0 flex-1 rounded-sm border border-linea-fuerte bg-fondo px-3 py-2.5 font-mono text-sm break-all select-all">
+        <code data-testid="clave-emitida" className="min-w-0 flex-1 rounded-sm border border-linea-fuerte bg-panel px-3 py-2.5 font-mono text-sm break-all select-all">
           {clave.key}
         </code>
         <Button variant="secondary" onClick={() => void copiar()}>

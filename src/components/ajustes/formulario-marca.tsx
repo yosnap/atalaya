@@ -62,7 +62,7 @@ function Formulario({ marca }: { marca: MarcaUi }) {
         {(a) => <Input {...a} name="name" type="text" autoComplete="organization" maxLength={BRANDING_NAME_MAX + 20} value={nombre} onChange={(e) => setNombre(e.target.value)} />}
       </FormField>
       <div className="flex flex-col gap-3">
-        {marca.logo && !quitar && !fichero ? <img src={marca.logo} alt={`Logo actual de ${marca.nombre}`} className="max-h-24 max-w-64 self-start rounded-md border border-borde bg-white p-2" /> : null}
+        {marca.logo && !quitar && !fichero ? <img src={marca.logo} alt={`Logo actual de ${marca.nombre}`} className="max-h-24 max-w-64 self-start rounded-md border border-linea bg-white p-2" /> : null}
         <FormField id="marca-logo" label="Logo" hint="PNG o JPEG, hasta 256 KB y 1024 × 1024 px. No se admite SVG." errors={erroresLogo}>
           {(a) => <Input {...a} ref={entrada} name="logo" type="file" accept="image/png,image/jpeg" onChange={(e) => alElegir(e.target.files?.[0] ?? null)} />}
         </FormField>
@@ -98,7 +98,7 @@ export function FormularioMarca() {
       <div className="flex flex-col gap-3">
         <InlineNotice nivel="info">Tu rol permite ver esta pantalla, pero solo el propietario y los administradores pueden cambiarla.</InlineNotice>
         <p>Nombre: <strong>{m.nombre}</strong></p>
-        {m.logo ? <img src={m.logo} alt={`Logo de ${m.nombre}`} className="max-h-24 max-w-64 self-start rounded-md border border-borde bg-white p-2" /> : null}
+        {m.logo ? <img src={m.logo} alt={`Logo de ${m.nombre}`} className="max-h-24 max-w-64 self-start rounded-md border border-linea bg-white p-2" /> : null}
       </div>
     );
   }
