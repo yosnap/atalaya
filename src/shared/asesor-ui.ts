@@ -26,6 +26,8 @@ export type AsesorMotivoUi = "modulo" | "interruptor" | "superficie" | "credenci
 export interface AsesorEstadoUi {
   chat: boolean;
   plan: boolean;
+  /** El proveedor configurado sabe escribir en vivo: solo entonces se ofrece y se pinta así. */
+  chatStream: boolean;
   motivo: AsesorMotivoUi | null;
 }
 

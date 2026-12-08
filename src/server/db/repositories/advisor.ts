@@ -2,7 +2,8 @@ import { and, asc, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { aiCall, seoAdvisorMessage, seoAdvisorPlan, seoAdvisorThread } from "../schema/seo";
 import { topeDiarioPorPersona, type AiActorKind, type AiAdvisorSurface, type AiCallState, type AiMessageRole } from "../../../shared/ai-advisor";
 import type { Database } from "../connection";
-import { AiDailyLimitError } from "../../seo/advisor-errors";
+import { findPgError } from "../errors";
+import { AiDailyLimitError, AiGeneracionEnCursoError } from "../../seo/advisor-errors";
 
 /** La reserva no existe, no es de este espacio o ya estaba cerrada. */
 export class AiCallNotFoundError extends Error {
@@ -204,10 +205,17 @@ export function createAdvisorRepository(db: Database, workspaceId: string) {
           const propias = Number(persona?.total ?? 0);
           if (propias >= topePersona) throw new AiDailyLimitError(propias, topePersona, true);
         }
-        const [creada] = await tx
-          .insert(aiCall)
-          .values({ workspaceId, siteId: input.siteId, threadId: input.threadId, surface: input.surface, actorKind: input.actorKind, actorId: input.actorId, provider: input.provider, model: input.model, state: "reservada", createdAt: ahora })
-          .returning({ id: aiCall.id });
+        let creada: { id: string } | undefined;
+        try {
+          [creada] = await tx
+            .insert(aiCall)
+            .values({ workspaceId, siteId: input.siteId, threadId: input.threadId, surface: input.surface, actorKind: input.actorKind, actorId: input.actorId, provider: input.provider, model: input.model, state: "reservada", createdAt: ahora })
+            .returning({ id: aiCall.id });
+        } catch (error) {
+          // R10: índice único parcial de la generación viva por conversación. La segunda no gasta tope.
+          if (findPgError(error)?.constraint === "ai_call_thread_reservada_uq") throw new AiGeneracionEnCursoError();
+          throw error;
+        }
         return { id: creada!.id, usadas: usadas + 1 };
       });
     },

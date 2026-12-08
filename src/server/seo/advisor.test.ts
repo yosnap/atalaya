@@ -9,7 +9,7 @@ import { seedSpaceWithSite } from "../worker/test/helpers";
 
 afterAll(closeDatabasesAfterAll);
 import { limpiarCacheAsesor } from "./advisor-context";
-import { abrirPlanEnChat, congelarChatComoPlan, construirPeticion, estadoDelAsesor, preguntarAlAsesor, recortarHistorial, tituloDePregunta } from "./advisor";
+import { abrirPlanEnChat, congelarChatComoPlan, construirPeticion, estadoDelAsesor, preguntarAlAsesor, preguntarAlAsesorEnStream, recortarHistorial, tituloDePregunta } from "./advisor";
 
 const AHORA = new Date("2026-12-03T10:00:00Z");
 
@@ -233,5 +233,58 @@ describe("puente entre chat y plan", () => {
     const hilo = await uno.data.advisor.createThread({ siteId: uno.site.id, kind: "plan", title: "Plan", createdBy: null });
     const plan = await uno.data.advisor.savePlan({ threadId: hilo.id, content: "Secreto", generatedBy: null });
     await expect(abrirPlanEnChat({ data: dos.data }, { siteId: dos.site.id, planId: plan.id, actor })).rejects.toMatchObject({ name: "SiteNotFoundError" });
+  });
+});
+
+describe("respuesta en vivo", () => {
+  function proveedorConStream(trozos: string[], opciones: { cae?: boolean } = {}) {
+    return {
+      name: "claude-agent-sdk" as const,
+      model: "claude-prueba",
+      async generate() {
+        throw new Error("no debería llamarse");
+      },
+      async *generateStream() {
+        for (const texto of trozos) yield { tipo: "delta" as const, texto };
+        if (opciones.cae) throw Object.assign(new Error("cortada"), { name: "AbortError" });
+        yield { tipo: "fin" as const, completion: { text: trozos.join(""), inputTokens: 3, outputTokens: 4 } };
+      },
+    };
+  }
+
+  it("emite los trozos y guarda la respuesta final una sola vez", async () => {
+    const m = await montar();
+    const r = await preguntarAlAsesorEnStream({ data: m.data, provider: proveedorConStream(["## Plan\n", "- uno\n", "- dos"]) }, pregunta(m.site.id));
+    const vistos: string[] = [];
+    for await (const trozo of r.texto) vistos.push(trozo);
+    expect(vistos).toEqual(["## Plan\n", "- uno\n", "- dos"]);
+    const mensajes = await m.data.advisor.listMessages(r.threadId);
+    expect(mensajes.map((x) => x.role)).toEqual(["user", "assistant"]);
+    expect(mensajes[1]!.content).toBe("## Plan\n- uno\n- dos");
+    const [llamada] = await m.data.advisor.listCalls(1);
+    expect(llamada).toMatchObject({ state: "ok", inputTokens: 3, outputTokens: 4 });
+  });
+
+  it("si la generación se corta, no se guarda nada y la reserva queda cancelada (D7)", async () => {
+    const m = await montar();
+    const r = await preguntarAlAsesorEnStream({ data: m.data, provider: proveedorConStream(["a medias"], { cae: true }) }, pregunta(m.site.id));
+    await expect(
+      (async () => {
+        for await (const _ of r.texto) void _;
+      })(),
+    ).rejects.toBeTruthy();
+    const mensajes = await m.data.advisor.listMessages(r.threadId);
+    expect(mensajes.map((x) => x.role)).toEqual(["user"]);
+    const [llamada] = await m.data.advisor.listCalls(1);
+    expect(llamada).toMatchObject({ state: "cancelada" });
+  });
+
+  it("sin streaming en el proveedor responde igual, de una vez", async () => {
+    const m = await montar();
+    const { provider } = proveedor(["Respuesta entera"]);
+    const r = await preguntarAlAsesorEnStream({ data: m.data, provider }, pregunta(m.site.id));
+    const vistos: string[] = [];
+    for await (const trozo of r.texto) vistos.push(trozo);
+    expect(vistos).toEqual(["Respuesta entera"]);
   });
 });

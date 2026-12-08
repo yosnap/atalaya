@@ -30,10 +30,21 @@ export interface SummaryCompletion {
   outputTokens: number | null;
 }
 
+/**
+ * Un trozo de respuesta en curso: el texto que ya se puede enseñar o el cierre con el texto completo y los tokens.
+ * El parcial y el final no se suman: cuando llega `fin`, `texto` es la respuesta entera.
+ */
+export type ChunkRespuesta = { tipo: "delta"; texto: string } | { tipo: "fin"; completion: SummaryCompletion };
+
 export interface SummaryProvider {
   readonly name: AiProviderName;
   readonly model: string;
   generate(peticion: SummaryRequest): Promise<SummaryCompletion>;
+  /**
+   * Opcional: solo los proveedores que dan parciales fiables. Si no está, la superficie funciona como siempre
+   * (espera la respuesta entera) y lo dice: nunca se promete escribir en vivo y luego no hacerlo.
+   */
+  generateStream?(peticion: SummaryRequest): AsyncIterable<ChunkRespuesta> | Promise<AsyncIterable<ChunkRespuesta>>;
 }
 
 /** Fallo de un proveedor con código acotado: el mensaje del proveedor nunca sale (puede llevar la clave o el texto enviado). */

@@ -21,6 +21,9 @@ export const OAUTH_IP_LIMITS: readonly RateWindow[] = [
 ];
 export const OAUTH_WORKSPACE_LIMITS: readonly RateWindow[] = [{ seconds: 3600, max: 10 }];
 export const API_KEY_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 120 }];
+/** Respuestas en vivo del asesor: cada una gasta tope de IA, así que se acota por persona y por espacio. */
+export const ASESOR_STREAM_USER_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 6 }];
+export const ASESOR_STREAM_IP_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 12 }];
 export const API_ANONYMOUS_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 30 }];
 
 /** Informes públicos: petición de código por IP y por enlace, verificación por IP y por enlace, y vista por IP. */

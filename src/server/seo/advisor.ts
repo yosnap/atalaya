@@ -105,7 +105,19 @@ export function construirPeticion(bloque: BloqueAsesor, pregunta: string, superf
  * construir el contexto; llamar; sanear y guardar la respuesta. Cualquier fallo cierra la reserva y no deja la
  * conversación a medias.
  */
-export async function preguntarAlAsesor(deps: AsesorDeps, entrada: PreguntaAsesor): Promise<RespuestaAsesor> {
+interface Preparada {
+  web: { id: string; name: string };
+  hilo: { id: string };
+  peticion: { system: string; user: string };
+  historial: AiMessage[];
+  reserva: { id: string; usadas: number };
+  ajustes: { aiAdvisorDailyLimit: number };
+  provider: SummaryProvider;
+  logger: Logger;
+}
+
+/** Todo lo que hay que hacer antes de llamar al modelo: comprobaciones, contexto, hilo, reserva y pregunta guardada. */
+async function prepararPregunta(deps: AsesorDeps, entrada: PreguntaAsesor): Promise<Preparada> {
   const logger = deps.logger ?? getLogger();
   const ahora = deps.ahora ?? new Date();
   const { data } = deps;
@@ -143,28 +155,143 @@ export async function preguntarAlAsesor(deps: AsesorDeps, entrada: PreguntaAseso
   });
 
   const pregunta = entrada.pregunta.slice(0, AI_ADVISOR_CONTENT_MAX);
+  await data.advisor.appendMessage({ threadId: hilo.id, role: "user", content: pregunta });
+  return {
+    web,
+    hilo,
+    peticion: construirPeticion(contexto.bloque, pregunta, entrada.superficie),
+    historial,
+    reserva,
+    ajustes,
+    provider,
+    logger,
+  };
+}
+
+/** Guarda la respuesta ya completa y cierra la reserva como buena. Devuelve el texto saneado. */
+async function cerrarBien(deps: AsesorDeps, base: Preparada, completion: { text: string; inputTokens: number | null; outputTokens: number | null }): Promise<string> {
+  const respuesta = sanitizeAsesorMarkdown(completion.text);
+  if (!respuesta) {
+    await deps.data.advisor.finishCall(base.reserva.id, { state: "error", inputTokens: completion.inputTokens, outputTokens: completion.outputTokens });
+    throw new SummaryProviderError("respuesta_no_valida");
+  }
+  await deps.data.advisor.appendMessage({ threadId: base.hilo.id, role: "assistant", content: respuesta });
+  await deps.data.advisor.finishCall(base.reserva.id, { state: "ok", inputTokens: completion.inputTokens, outputTokens: completion.outputTokens });
+  return respuesta;
+}
+
+/** Cierra la reserva como fallo o cancelación y deja el rastro. No relanza: quien llama decide. */
+async function cerrarMal(deps: AsesorDeps, base: Preparada, error: unknown): Promise<void> {
+  // Si la reserva ya se cerró, `finishCall` no encuentra nada y se ignora.
+  const cancelada = error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError");
+  await deps.data.advisor.finishCall(base.reserva.id, { state: cancelada ? "cancelada" : "error" }).catch(() => undefined);
+  base.logger.warn(
+    {
+      evento: "asesor.fallo",
+      siteId: base.web.id,
+      threadId: base.hilo.id,
+      codigo: error instanceof SummaryProviderError ? error.code : error instanceof Error ? error.name : "desconocido",
+    },
+    "El asesor no ha podido responder",
+  );
+}
+
+export async function preguntarAlAsesor(deps: AsesorDeps, entrada: PreguntaAsesor): Promise<RespuestaAsesor> {
+  const base = await prepararPregunta(deps, entrada);
   try {
-    await data.advisor.appendMessage({ threadId: hilo.id, role: "user", content: pregunta });
-    const peticion = construirPeticion(contexto.bloque, pregunta, entrada.superficie);
-    const salida = await provider.generate({ system: peticion.system, user: peticion.user, messages: historial, maxTokens: 1_500, timeoutMs: AI_CHAT_TIMEOUT_MS });
-    const respuesta = sanitizeAsesorMarkdown(salida.text);
-    if (!respuesta) {
-      await data.advisor.finishCall(reserva.id, { state: "error", inputTokens: salida.inputTokens, outputTokens: salida.outputTokens });
-      throw new SummaryProviderError("respuesta_no_valida");
-    }
-    await data.advisor.appendMessage({ threadId: hilo.id, role: "assistant", content: respuesta });
-    await data.advisor.finishCall(reserva.id, { state: "ok", inputTokens: salida.inputTokens, outputTokens: salida.outputTokens });
-    return { threadId: hilo.id, respuesta, usadas: reserva.usadas, tope: ajustes.aiAdvisorDailyLimit };
+    const salida = await base.provider.generate({
+      system: base.peticion.system,
+      user: base.peticion.user,
+      messages: base.historial,
+      maxTokens: 1_500,
+      timeoutMs: AI_CHAT_TIMEOUT_MS,
+    });
+    const respuesta = await cerrarBien(deps, base, salida);
+    return { threadId: base.hilo.id, respuesta, usadas: base.reserva.usadas, tope: base.ajustes.aiAdvisorDailyLimit };
   } catch (error) {
-    // Si la reserva sigue abierta se cierra; si ya se cerró arriba, `finishCall` no encuentra nada y se ignora.
-    const cancelada = error instanceof Error && error.name === "AbortError";
-    await data.advisor.finishCall(reserva.id, { state: cancelada ? "cancelada" : "error" }).catch(() => undefined);
-    logger.warn(
-      { evento: "asesor.fallo", siteId: web.id, threadId: hilo.id, superficie: entrada.superficie, codigo: error instanceof SummaryProviderError ? error.code : error instanceof Error ? error.name : "desconocido" },
-      "El asesor no ha podido responder",
-    );
+    await cerrarMal(deps, base, error);
     throw error;
   }
+}
+
+/** ¿El proveedor configurado sabe escribir en vivo? Sin esto, la superficie no promete streaming. */
+export function proveedorConStream(deps: AsesorDeps): boolean {
+  const provider = deps.provider === undefined ? (createSummaryProvider(getEnv(), { fetch: aiFetch }) ?? null) : deps.provider;
+  return typeof provider?.generateStream === "function";
+}
+
+export interface StreamAsesor {
+  threadId: string;
+  usadas: number;
+  tope: number;
+  /** Trozos de texto según llegan. Al terminar, la respuesta está guardada y la reserva cerrada. */
+  texto: AsyncIterable<string>;
+}
+
+/**
+ * Pregunta al asesor con la respuesta en vivo. Los trozos que se emiten son **parciales para mirar**: lo que se
+ * guarda es la respuesta final ya saneada, y solo si el stream termina bien (D7). Si el cliente se desconecta, la
+ * reserva se cierra como cancelada y el tope se libera.
+ */
+export async function preguntarAlAsesorEnStream(deps: AsesorDeps, entrada: PreguntaAsesor, opciones: { signal?: AbortSignal } = {}): Promise<StreamAsesor> {
+  const base = await prepararPregunta(deps, entrada);
+  const provider = base.provider;
+  if (!provider.generateStream) {
+    // Sin streaming en el proveedor se responde entero: la superficie funciona como antes.
+    try {
+      const salida = await base.provider.generate({
+        system: base.peticion.system,
+        user: base.peticion.user,
+        messages: base.historial,
+        maxTokens: 1_500,
+        timeoutMs: AI_CHAT_TIMEOUT_MS,
+        signal: opciones.signal,
+      });
+      await cerrarBien(deps, base, salida);
+      const respuesta = sanitizeAsesorMarkdown(salida.text) ?? "";
+      return {
+        threadId: base.hilo.id,
+        usadas: base.reserva.usadas,
+        tope: base.ajustes.aiAdvisorDailyLimit,
+        texto: (async function* () {
+          yield respuesta;
+        })(),
+      };
+    } catch (error) {
+      await cerrarMal(deps, base, error);
+      throw error;
+    }
+  }
+
+  const generarStream = provider.generateStream;
+  async function* trozos() {
+    try {
+      const flujo = await generarStream({
+        system: base.peticion.system,
+        user: base.peticion.user,
+        messages: base.historial,
+        maxTokens: 1_500,
+        timeoutMs: AI_CHAT_TIMEOUT_MS,
+        signal: opciones.signal,
+      });
+      let final: { text: string; inputTokens: number | null; outputTokens: number | null } | undefined;
+      for await (const trozo of flujo) {
+        if (opciones.signal?.aborted) throw Object.assign(new Error("cancelada"), { name: "AbortError" });
+        if (trozo.tipo === "delta") {
+          yield trozo.texto;
+          continue;
+        }
+        final = trozo.completion;
+      }
+      if (!final) throw new SummaryProviderError("respuesta_no_valida");
+      await cerrarBien(deps, base, final);
+    } catch (error) {
+      await cerrarMal(deps, base, error);
+      throw error;
+    }
+  }
+
+  return { threadId: base.hilo.id, usadas: base.reserva.usadas, tope: base.ajustes.aiAdvisorDailyLimit, texto: trozos() };
 }
 
 /** Plan a demanda: misma llamada, sin conversación previa y en la superficie de plan. */

@@ -2,6 +2,23 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.20.0] - 2026-12-08
+
+El asesor empieza a responder en vivo: el texto aparece mientras se genera y se puede cancelar. Tramo 3 de la fase 9. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.525 pruebas unitarias, 150 pruebas e2e con axe.
+
+### Añadido
+
+- **Respuesta en vivo** en el chat del asesor: el texto se escribe según llega, con región `aria-live`, botón **Cancelar** y aviso de que lo que se guarda es la respuesta final.
+- **Ruta `POST /api/asesor/stream`** que sirve la respuesta como NDJSON con `x-accel-buffering: no`. Es POST y no `EventSource` a propósito: un GET con cookie se puede abrir desde otra web y cada apertura gastaría tope de IA. Además del origen, comprueba sesión, permiso de la web, módulo, interruptores y los hilos propios del colaborador (D6).
+- **`generateStream` opcional** en los proveedores: el del SDK de Claude ya lo implementa con `includePartialMessages` (emite deltas y cierra con el texto completo y los tokens). Los proveedores por API siguen respondiendo de una vez y la pantalla lo detecta (`estado.chatStream`), así que nunca promete escribir en vivo y luego no lo hace.
+- **Una generación viva por conversación** (índice único parcial, migración `0027`): la segunda pestaña recibe «ya hay una respuesta en curso» sin gastar tope.
+- **Cancelar libera el tope**: si el cliente se va o cancela, la reserva se cierra como `cancelada` y no se guarda el parcial (D7).
+- Límites propios de la ruta: 6 al minuto por persona y 12 por IP, además del tope diario de IA.
+
+### Notas
+
+- La spike del tramo 0 queda respondida: el SDK instalado (0.3.334) sí da parciales fiables con `includePartialMessages`.
+
 ## [0.19.0] - 2026-12-07
 
 Los planes del asesor tienen página propia, con formato de verdad. Primera pieza de la fase 9 (asesor IA mejorado), con sus decisiones D1–D7 tomadas en la opción recomendada. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.519 pruebas unitarias, 146 pruebas e2e con axe.

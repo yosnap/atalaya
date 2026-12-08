@@ -6,7 +6,7 @@
 |---|---|
 | Versión | **0.19.0** (la fase se abrió tarde: las fases 10–14 pasaron delante; la 0.11.0 se quedó sin usar) |
 | Rama | `feat/0.16.0-colaboraciones` (el trabajo de la fase 9 va sobre ella hasta integrar; regla 2.13: un solo agente pesado a la vez) |
-| Estado | 🟡 **En curso** (07/12/2026). D1–D7 tomadas en la opción recomendada (ver «Decisiones»). Tramos 1 y 2 cerrados en 0.18.0 y 0.19.0; siguiente: tramo 0 (spike de streaming) y tramo 3 |
+| Estado | 🟡 **En curso** (08/12/2026). D1–D7 tomadas en la opción recomendada. Tramos 0, 1, 2 y 3 cerrados (0.18.0, 0.19.0 y 0.20.0); siguiente: tramo 4 (barra de hilos y `aria-live` fino) y tramo 5 (archivos) |
 | Inicio | — |
 | Fin | — |
 | Commits | — |
@@ -238,6 +238,14 @@ Del plan (D1–D4) más las del red team (D5–D7). Las condiciones del red team
   `ReadableStream`, D6 familia de plan para las versiones, D7 descartar el parcial si el stream muere.
 - 07/12/2026: **tramo 1 hecho antes de tiempo** en la 0.18.0: prompt con Markdown acotado, saneador que conserva la
   estructura (`sanitizeAsesorMarkdown`) y renderizador propio (`src/components/asesor/markdown.tsx`).
+- 08/12/2026: **tramo 0 y tramo 3 cerrados** en la 0.20.0. Spike: el SDK instalado (0.3.334) da parciales fiables con
+  `includePartialMessages` (`stream_event` → `content_block_delta.delta.text`). `generateStream` queda **opcional** en
+  `SummaryProvider`, así que el trabajador y el informe no cambian; los proveedores por API no lo implementan y la UI
+  lo detecta (`estado.chatStream`) para no prometer lo que no hace. Ruta `POST /api/asesor/stream` (NDJSON,
+  `x-accel-buffering: no`), con origen, sesión, permiso, módulo, interruptores y D6; límites 6/min por persona y
+  12/min por IP; cancelar cierra la reserva como `cancelada` y no guarda el parcial (D7). Índice único parcial
+  `ai_call_thread_reservada_uq` (migración `0027`) para R10. Pendiente del tramo 3: los providers HTTP con SSE
+  (hoy responden de una vez, que es la degradación prevista).
 - 07/12/2026: **tramo 2 cerrado** en la 0.19.0: `/webs/{web}/asesor/planes/{plan}` con formato, copiar enlace,
   seguir en el chat y `getPlanAsesor` (un plan de otra web no existe). D6-a (familia de plan) queda para el tramo 3,
   junto con la migración del índice único de generación viva (R10).

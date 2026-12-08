@@ -29,7 +29,7 @@ export const getAsesor = createServerFn({ method: "GET" })
       const { data, userId, gestor } = await seccion(entrada.siteId);
       const web = (await data.sites.get(entrada.siteId))!;
       const moduloActivo = await data.modules.isActive("seo", web.id);
-      const [{ estadoDelAsesor }, { buildAdvisorContext }] = await Promise.all([import("../seo/advisor"), import("../seo/advisor-context")]);
+      const [{ estadoDelAsesor, proveedorConStream }, { buildAdvisorContext }] = await Promise.all([import("../seo/advisor"), import("../seo/advisor-context")]);
       const estado = await estadoDelAsesor(data, web.id);
       const ajustes = await data.settings.get();
       // El consumo que se muestra es el de esta persona y su cota (D5): cada uno ve y gasta su parte del tope.
@@ -55,7 +55,7 @@ export const getAsesor = createServerFn({ method: "GET" })
         web: { id: web.id, name: web.name, domain: web.domain },
         moduloActivo,
         puedeGestionar: gestor,
-        estado: { chat: estado.chat, plan: estado.plan, motivo: estado.motivo },
+        estado: { chat: estado.chat, plan: estado.plan, chatStream: estado.chat && proveedorConStream({ data }), motivo: estado.motivo },
         consumo: { usadas, tope: topeDiarioPorPersona(ajustes.aiAdvisorDailyLimit) },
         periodo: contexto?.periodo ?? { from: "", to: "" },
         fuentes: contexto?.fuentes.map((f) => ({ nombre: f.nombre, estado: f.estado, ultimoDia: f.ultimoDia })) ?? [],

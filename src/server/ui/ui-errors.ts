@@ -9,7 +9,7 @@ import { BudgetExceededError } from "../seo/budget";
 import { SeoAuditInProgressError, SeoKeywordInvalidError, SeoKeywordLimitError } from "../db/repositories/seo";
 import { DataforseoRejectedError } from "../sources/dataforseo/envelope";
 import { DataforseoAccountRequiredError } from "../sources/dataforseo/account";
-import { AiDailyLimitError, AsesorApagadoError } from "../seo/advisor-errors";
+import { AiDailyLimitError, AiGeneracionEnCursoError, AsesorApagadoError } from "../seo/advisor-errors";
 import { MENSAJE_MOTIVO } from "../../shared/asesor-ui";
 import { ClarityError } from "../sources/clarity/link";
 import { CloudflareError } from "../sources/cloudflare/zones";
@@ -213,6 +213,12 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof AsesorApagadoError) {
     return { nivel: "warn", error: { code: `asesor_${error.motivo}`, message: MENSAJE_MOTIVO[error.motivo] } };
+  }
+  if (error instanceof AiGeneracionEnCursoError) {
+    return {
+      nivel: "warn",
+      error: { code: "validacion", message: "Ya hay una respuesta en curso en esta conversación. Espera a que termine o cancélala." },
+    };
   }
   if (error instanceof AiDailyLimitError) {
     return {

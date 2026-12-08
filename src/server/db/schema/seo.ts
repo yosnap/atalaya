@@ -318,5 +318,9 @@ export const aiCall = pgTable(
     check("ai_call_tokens_ck", sql`(${tabla.inputTokens} is null or ${tabla.inputTokens} >= 0) and (${tabla.outputTokens} is null or ${tabla.outputTokens} >= 0)`),
     index("ai_call_ws_created_idx").on(tabla.workspaceId, tabla.createdAt),
     index("ai_call_thread_idx").on(tabla.threadId),
+    // Una sola generación viva por conversación: la segunda pestaña recibe «ya hay una en curso» sin gastar tope.
+    uniqueIndex("ai_call_thread_reservada_uq")
+      .on(tabla.threadId)
+      .where(sql`${tabla.state} = 'reservada' and ${tabla.threadId} is not null`),
   ],
 );

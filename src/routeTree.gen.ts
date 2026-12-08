@@ -26,6 +26,7 @@ import { Route as PanelIntegracionesDataforseoRouteImport } from './routes/_pane
 import { Route as PanelWebsIndexRouteImport } from './routes/_panel/webs/index'
 import { Route as PanelWebsWebIdRouteRouteImport } from './routes/_panel/webs/$webId/route'
 import { Route as PanelWebsNuevaRouteImport } from './routes/_panel/webs/nueva'
+import { Route as ApiAsesorStreamRouteImport } from './routes/api/asesor/stream'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
 import { Route as InformeTokenIndexRouteImport } from './routes/informe/$token.index'
@@ -154,6 +155,11 @@ const PanelWebsNuevaRoute = PanelWebsNuevaRouteImport.update({
   id: '/webs/nueva',
   path: '/webs/nueva',
   getParentRoute: () => PanelRoute,
+} as any)
+const ApiAsesorStreamRoute = ApiAsesorStreamRouteImport.update({
+  id: '/api/asesor/stream',
+  path: '/api/asesor/stream',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -410,6 +416,7 @@ export interface FileRoutesByFullPath {
   '/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
   '/webs/nueva': typeof PanelWebsNuevaRoute
+  '/api/asesor/stream': typeof ApiAsesorStreamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/informe/$token/$accion': typeof InformeTokenAccionRoute
@@ -468,6 +475,7 @@ export interface FileRoutesByTo {
   '/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
   '/webs/nueva': typeof PanelWebsNuevaRoute
+  '/api/asesor/stream': typeof ApiAsesorStreamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/informe/$token/$accion': typeof InformeTokenAccionRoute
@@ -526,6 +534,7 @@ export interface FileRoutesById {
   '/_panel/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/_panel/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
   '/_panel/webs/nueva': typeof PanelWebsNuevaRoute
+  '/api/asesor/stream': typeof ApiAsesorStreamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/informe/$token/$accion': typeof InformeTokenAccionRoute
@@ -588,6 +597,7 @@ export interface FileRouteTypes {
     | '/integraciones/crmdev'
     | '/integraciones/dataforseo'
     | '/webs/nueva'
+    | '/api/asesor/stream'
     | '/api/auth/$'
     | '/api/v1/$'
     | '/informe/$token/$accion'
@@ -646,6 +656,7 @@ export interface FileRouteTypes {
     | '/integraciones/crmdev'
     | '/integraciones/dataforseo'
     | '/webs/nueva'
+    | '/api/asesor/stream'
     | '/api/auth/$'
     | '/api/v1/$'
     | '/informe/$token/$accion'
@@ -703,6 +714,7 @@ export interface FileRouteTypes {
     | '/_panel/integraciones/crmdev'
     | '/_panel/integraciones/dataforseo'
     | '/_panel/webs/nueva'
+    | '/api/asesor/stream'
     | '/api/auth/$'
     | '/api/v1/$'
     | '/informe/$token/$accion'
@@ -756,6 +768,7 @@ export interface RootRouteChildren {
   AccederRoute: typeof AccederRoute
   ApiMcpRoute: typeof ApiMcpRoute
   InvitacionTokenRoute: typeof InvitacionTokenRoute
+  ApiAsesorStreamRoute: typeof ApiAsesorStreamRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
   InformeTokenAccionRoute: typeof InformeTokenAccionRoute
@@ -888,6 +901,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/webs/nueva'
       preLoaderRoute: typeof PanelWebsNuevaRouteImport
       parentRoute: typeof PanelRoute
+    }
+    '/api/asesor/stream': {
+      id: '/api/asesor/stream'
+      path: '/api/asesor/stream'
+      fullPath: '/api/asesor/stream'
+      preLoaderRoute: typeof ApiAsesorStreamRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -1363,6 +1383,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccederRoute: AccederRoute,
   ApiMcpRoute: ApiMcpRoute,
   InvitacionTokenRoute: InvitacionTokenRoute,
+  ApiAsesorStreamRoute: ApiAsesorStreamRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,
   InformeTokenAccionRoute: InformeTokenAccionRoute,

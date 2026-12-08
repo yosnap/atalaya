@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ClipboardCopy, ExternalLink, Loader2, MessageSquarePlus, Send, Trash2 } from "lucide-react";
+import { ClipboardCopy, ExternalLink, Loader2, MessageSquarePlus, Send, Square, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Confirmar } from "@/components/alertas/confirmar";
@@ -50,9 +51,50 @@ function Frescura({ fuentes, periodo }: { fuentes: AsesorUi["fuentes"]; periodo:
   );
 }
 
+/**
+ * Lee la respuesta en vivo línea a línea (NDJSON). Los trozos son para mirar: lo que se guarda es la respuesta final,
+ * ya saneada en el servidor, y solo si el stream termina bien.
+ */
+async function leerStream(respuesta: Response, alTrozo: (texto: string) => void, alFin: (threadId: string) => void): Promise<void> {
+  const lector = respuesta.body?.getReader();
+  if (!lector) throw new Error("sin_cuerpo");
+  const decodificador = new TextDecoder();
+  let pendiente = "";
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    pendiente += decodificador.decode(value, { stream: true });
+    const lineas = pendiente.split("\n");
+    pendiente = lineas.pop() ?? "";
+    for (const linea of lineas) {
+      if (linea.trim() === "") continue;
+      const trozo = JSON.parse(linea) as { t: "delta" | "fin" | "error"; texto?: string; threadId?: string; mensaje?: string };
+      if (trozo.t === "delta" && typeof trozo.texto === "string") alTrozo(trozo.texto);
+      else if (trozo.t === "fin" && trozo.threadId) alFin(trozo.threadId);
+      else if (trozo.t === "error") throw new Error(trozo.mensaje ?? "El asesor no ha podido responder.");
+    }
+  }
+}
+
 /** Formulario de pregunta, compartido por el chat y la pregunta de continuación. */
-function Preguntar({ siteId, threadId, deshabilitado, alPreguntar }: { siteId: string; threadId: string | null; deshabilitado: boolean; alPreguntar: (threadId: string) => void }) {
+function Preguntar({
+  siteId,
+  threadId,
+  deshabilitado,
+  enVivo,
+  alPreguntar,
+}: {
+  siteId: string;
+  threadId: string | null;
+  deshabilitado: boolean;
+  enVivo: boolean;
+  alPreguntar: (threadId: string) => void;
+}) {
   const [pregunta, setPregunta] = useState("");
+  const cliente = useQueryClient();
+  const control = useRef<AbortController | null>(null);
+  const [parcial, setParcial] = useState<string | null>(null);
+  const [generando, setGenerando] = useState(false);
   const { mutacion, error } = useEscrituraSeo(
     siteId,
     (valores: { siteId: string; threadId?: string; pregunta: string }) => preguntarAsesor({ data: valores }),
@@ -64,6 +106,46 @@ function Preguntar({ siteId, threadId, deshabilitado, alPreguntar }: { siteId: s
     },
   );
   const errorPregunta = error.campos.pregunta?.[0] ?? (Object.keys(error.campos).length === 0 ? error.general : undefined);
+  const ocupado = generando || mutacion.isPending;
+
+  const preguntarEnVivo = async () => {
+    const mando = new AbortController();
+    control.current = mando;
+    setParcial("");
+    setGenerando(true);
+    try {
+      const respuesta = await fetch("/api/asesor/stream", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ siteId, threadId: threadId ?? undefined, pregunta }),
+        signal: mando.signal,
+      });
+      if (!respuesta.ok) {
+        const cuerpo = (await respuesta.json().catch(() => null)) as { error?: { message?: string } } | null;
+        throw new Error(cuerpo?.error?.message ?? "El asesor no ha podido responder.");
+      }
+      await leerStream(
+        respuesta,
+        (texto) => setParcial((actual) => `${actual ?? ""}${texto}`),
+        (hilo) => {
+          setPregunta("");
+          void cliente.invalidateQueries({ queryKey: ["asesor", siteId] });
+          alPreguntar(hilo);
+        },
+      );
+    } catch (fallo) {
+      if (fallo instanceof Error && fallo.name === "AbortError") {
+        toast.message("Respuesta cancelada. No se ha guardado nada.");
+      } else {
+        toast.error(fallo instanceof Error ? fallo.message : "El asesor no ha podido responder.");
+      }
+    } finally {
+      control.current = null;
+      setGenerando(false);
+      setParcial(null);
+    }
+  };
+
   return (
     <form
       noValidate
@@ -71,6 +153,10 @@ function Preguntar({ siteId, threadId, deshabilitado, alPreguntar }: { siteId: s
       className="flex flex-col gap-2"
       onSubmit={(e) => {
         e.preventDefault();
+        if (enVivo) {
+          if (pregunta.trim().length >= 3) void preguntarEnVivo();
+          return;
+        }
         mutacion.mutate({ siteId, threadId: threadId ?? undefined, pregunta });
       }}
     >
@@ -83,7 +169,7 @@ function Preguntar({ siteId, threadId, deshabilitado, alPreguntar }: { siteId: s
         className="min-h-24 w-full rounded-md border border-linea bg-panel px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco disabled:cursor-not-allowed disabled:opacity-60"
         value={pregunta}
         maxLength={AI_ADVISOR_CONTENT_MAX}
-        disabled={deshabilitado || mutacion.isPending}
+        disabled={deshabilitado || ocupado}
         aria-invalid={errorPregunta ? true : undefined}
         aria-describedby={errorPregunta ? "error-pregunta-asesor" : undefined}
         placeholder="Por ejemplo: ¿qué tres páginas debería mejorar primero y por qué?"
@@ -94,12 +180,27 @@ function Preguntar({ siteId, threadId, deshabilitado, alPreguntar }: { siteId: s
           {errorPregunta}
         </p>
       ) : null}
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={deshabilitado || mutacion.isPending || pregunta.trim().length < 3}>
-          {mutacion.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
-          {mutacion.isPending ? "Pensando" : "Preguntar"}
+      {parcial !== null ? (
+        <div aria-live="polite" aria-busy="true" className="tarjeta flex flex-col gap-1 p-3">
+          <p className="text-xs text-tenue">Asesor · escribiendo…</p>
+          {parcial === "" ? <p className="text-sm text-tenue">Pensando…</p> : <MarkdownAsesor texto={parcial} />}
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={deshabilitado || ocupado || pregunta.trim().length < 3}>
+          {ocupado ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
+          {ocupado ? (enVivo ? "Respondiendo" : "Pensando") : "Preguntar"}
         </Button>
-        <p className="text-sm text-tenue">Cada pregunta gasta una llamada de tu cota diaria; el tope mayor del espacio lo comparten todas las personas.</p>
+        {generando ? (
+          <Button type="button" variant="secondary" onClick={() => control.current?.abort()}>
+            <Square className="size-4" aria-hidden />
+            Cancelar
+          </Button>
+        ) : null}
+        <p className="text-sm text-tenue">
+          {enVivo ? "La respuesta se escribe según llega y se guarda al terminar. " : ""}
+          Cada pregunta gasta una llamada de tu cota diaria; el tope mayor del espacio lo comparten todas las personas.
+        </p>
       </div>
     </form>
   );
@@ -273,7 +374,13 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
                 <p className="text-sm text-tenue">El asesor responde con los datos de esta web: Search Console, posiciones, problemas, Core Web Vitals y conversiones.</p>
               )}
               {datos.estado.chat ? (
-                <Preguntar siteId={siteId} threadId={datos.hilo?.id ?? null} deshabilitado={sinPermiso} alPreguntar={hiloAbierto} />
+                <Preguntar
+                  siteId={siteId}
+                  threadId={datos.hilo?.id ?? null}
+                  deshabilitado={sinPermiso}
+                  enVivo={datos.estado.chatStream}
+                  alPreguntar={hiloAbierto}
+                />
               ) : (
                 <InlineNotice nivel="info">El chat está apagado en este espacio. El plan a demanda sigue disponible si está encendido.</InlineNotice>
               )}

@@ -27,3 +27,11 @@ export class AiDailyLimitError extends Error {
     this.name = "AiDailyLimitError";
   }
 }
+
+/** Ya hay una generación viva en esta conversación (R10): no se llama al proveedor ni se gasta tope. */
+export class AiGeneracionEnCursoError extends Error {
+  constructor() {
+    super("Ya hay una respuesta en curso en esta conversación. Espera a que termine.");
+    this.name = "AiGeneracionEnCursoError";
+  }
+}
