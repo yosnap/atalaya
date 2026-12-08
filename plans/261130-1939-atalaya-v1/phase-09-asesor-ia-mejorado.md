@@ -255,3 +255,38 @@ Del plan (D1–D4) más las del red team (D5–D7). Las condiciones del red team
   Las decisiones D1–D7 se preguntan antes de abrir rama.
 - 05/12/2026: red team del plan (informe `261205-1200`): aprobado con correcciones obligatorias; las
   correcciones R1–R14 se aplican a este plan. La rama se abrirá tras integrar la 0.9.0 (regla 2.13).
+## Continuación (para la siguiente sesión)
+
+**Estado**: fase en curso, tramos 0–3 cerrados. Ramas y versiones publicadas en local: `v0.18.0` (Markdown y tema),
+`v0.19.0` (página del plan), `v0.20.0` (respuesta en vivo). La rama de trabajo es `feat/0.16.0-colaboraciones`; no se ha
+hecho push de nada (pendiente de confirmación de Paulo).
+
+**Lo que queda, por orden**:
+
+1. **Tramo 4 · chat en modo IA**: barra lateral de hilos ya existe en `src/components/seo/asesor.tsx` (falta pulido: agrupar
+   por fecha, buscar si crece) y `aria-live` fino del parcial ya puesto. Lo importante que falta: partir `asesor.tsx` en
+   componentes (tiene ~330 líneas y crece), comportamiento de scroll definido y `prefers-reduced-motion` si se añade
+   animación de tipeo.
+2. **Tramo 5 · adjuntos de texto** (CSV, TXT, MD, JSON) con las cifras de D3: 2 MB por archivo, 3 por mensaje, ≤ 12 000
+   caracteres por archivo y ≤ 36 000 por mensaje, 20 adjuntos/día por espacio, tabla `seo_advisor_attachment`, validación de
+   contenido (JSON parseado, sin caracteres de control ni `<<<`/`>>>`), canario de inyección. Requiere ruta de subida con
+   el body medido sobre la imagen construida.
+3. **Tramo 3, resto**: streaming en los proveedores HTTP (`anthropic` y `openai`) con SSE. Hoy no lo implementan y la UI lo
+   detecta: es la degradación prevista, no un bug.
+4. **Tramo 6 · cierre**: e2e con axe del chat en vivo (hoy la ruta se prueba sin credenciales), XSS a mitad de stream,
+   fusión de las suites y CHANGELOG.
+
+**Cómo trabajar en este proyecto (comprobado en esta sesión)**:
+
+- Servicios: web en `bun run dev` (puerto 3060, no parársela a Paulo sin avisar) y trabajador con `bun run worker` (usa
+  `.output/scripts/worker.mjs`, hay que `bun run build` antes). El trabajador viejo del 5/12 estaba corriendo código
+  antiguo: comprobar la fecha de arranque con `ps -o lstart= -p <pid>`.
+- e2e: con el servidor de desarrollo ocupando el 3060, lanzar `ATALAYA_E2E_PORT=3070 bunx playwright test`.
+- Migraciones: `bun run build:scripts` antes de `bun run db:migrate`; `drizzle-kit generate` para crear la nueva.
+- `src/routeTree.gen.ts` se regenera solo con `bun run dev` arrancado.
+- Pruebas inestables conocidas (pasan al repetir solas): `compose.test.ts`, `engine.test.ts` (sync), `evaluate.test.ts`,
+  `migrate.test.ts` con la suite cargada, y dos de `webs.spec.ts` bajo carga.
+- Diagnóstico de GTM sin abrir la aplicación: `DATABASE_URL=$DATABASE_WORKER_URL bun run scripts/diagnostico-gtm.ts`
+  (escribe los hallazgos con el rol del trabajador; el rol de web no puede).
+- Los contenedores reales del espacio de desarrollo se leyeron con esa API: Bloom Marbella y codeia.dev, con las dos
+  etiquetas en `consentStatus: notSet` y cero activadores propios.
