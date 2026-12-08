@@ -115,3 +115,15 @@ test("las palabras clave se crean como etiqueta con la coma y se quitan con la �
   await page.getByRole("button", { name: "Quitar zapatos" }).click();
   await expect(page.getByRole("button", { name: "Quitar zapatos" })).toHaveCount(0);
 });
+
+test("la ayuda de la clave de Google se abre con clic, pasa axe y cierra con Escape devolviendo el foco", async ({ page }) => {
+  await page.goto("/integraciones/google", { waitUntil: "networkidle" });
+  const disparador = page.getByRole("button", { name: "¿Cómo obtengo la clave?" });
+  await disparador.click();
+  await expect(page.getByRole("heading", { name: "Cómo obtener la clave" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Chrome UX Report API" })).toHaveAttribute("target", "_blank");
+  await sinErroresDeAccesibilidad(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Cómo obtener la clave" })).toHaveCount(0);
+  await expect(disparador).toBeFocused();
+});
