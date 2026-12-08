@@ -26,6 +26,19 @@ export const SDK_TOOLS_DENEGADAS = ["Bash", "BashOutput", "KillShell", "Read", "
 
 const esResultado = (m: unknown): m is MensajeResultado => typeof m === "object" && m !== null && (m as { type?: unknown }).type === "result";
 
+/** Un evento parcial del SDK: llega con `includePartialMessages` y trae el delta de texto ya generado. */
+interface MensajeParcial {
+  type: "stream_event";
+  event?: { type?: string; delta?: { type?: string; text?: string } };
+}
+
+const textoDeParcial = (m: unknown): string | undefined => {
+  if (typeof m !== "object" || m === null || (m as { type?: unknown }).type !== "stream_event") return undefined;
+  const evento = (m as MensajeParcial).event;
+  if (evento?.type !== "content_block_delta") return undefined;
+  return evento.delta?.type === "text_delta" && typeof evento.delta.text === "string" ? evento.delta.text : undefined;
+};
+
 async function sdkPorDefecto(): Promise<AgentSdkQuery> {
   const sdk = await import("@anthropic-ai/claude-agent-sdk");
   return sdk.query as unknown as AgentSdkQuery;
@@ -38,9 +51,71 @@ async function sdkPorDefecto(): Promise<AgentSdkQuery> {
  * disco (`settingSources: []`).
  */
 export function createClaudeAgentSdkProvider(opciones: ClaudeAgentSdkOptions): SummaryProvider {
+  /** Prepara una llamada: consulta, directorio temporal, plazo y aborto. Lo usan `generate` y `generateStream`. */
+  async function preparar(peticion: SummaryRequest, parciales: boolean) {
+    const consulta = opciones.query ?? (await sdkPorDefecto());
+    const directorio = await mkdtemp(join(tmpdir(), "atalaya-resumen-"));
+    const control = new AbortController();
+    const plazo = setTimeout(() => control.abort(), peticion.timeoutMs ?? opciones.timeoutMs ?? AI_REQUEST_TIMEOUT_MS);
+    peticion.signal?.addEventListener("abort", () => control.abort(), { once: true });
+    const flujo = consulta({
+      prompt: conHistorial(peticion),
+      options: {
+        model: opciones.model,
+        systemPrompt: peticion.system,
+        tools: [],
+        allowedTools: [],
+        disallowedTools: SDK_TOOLS_DENEGADAS,
+        permissionMode: "dontAsk",
+        cwd: directorio,
+        maxTurns: 1,
+        settingSources: [],
+        abortController: control,
+        includePartialMessages: parciales,
+        env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", CLAUDE_CODE_OAUTH_TOKEN: opciones.oauthToken },
+      },
+    });
+    const limpiar = async () => {
+      clearTimeout(plazo);
+      await rm(directorio, { recursive: true, force: true }).catch(() => undefined);
+    };
+    return { flujo, control, limpiar };
+  }
+
   return {
     name: "claude-agent-sdk",
     model: opciones.model,
+    async generateStream(peticion: SummaryRequest) {
+      const { flujo, control, limpiar } = await preparar(peticion, true);
+      async function* trozos() {
+        try {
+          let acumulado = "";
+          for await (const mensaje of flujo) {
+            const delta = textoDeParcial(mensaje);
+            if (delta) {
+              acumulado += delta;
+              yield { tipo: "delta" as const, texto: delta };
+              continue;
+            }
+            if (!esResultado(mensaje)) continue;
+            if (mensaje.subtype !== "success" || typeof mensaje.result !== "string") throw new SummaryProviderError("rechazado");
+            yield {
+              tipo: "fin" as const,
+              completion: { text: mensaje.result, inputTokens: mensaje.usage?.input_tokens ?? null, outputTokens: mensaje.usage?.output_tokens ?? null },
+            };
+            return;
+          }
+          // Sin mensaje de resultado no hay respuesta válida, aunque haya llegado texto parcial: no se guarda a medias.
+          throw new SummaryProviderError(acumulado === "" ? "respuesta_no_valida" : "rechazado");
+        } catch (error) {
+          if (error instanceof SummaryProviderError) throw error;
+          throw new SummaryProviderError(control.signal.aborted ? "tiempo_agotado" : "no_disponible");
+        } finally {
+          await limpiar();
+        }
+      }
+      return trozos();
+    },
     async generate(peticion: SummaryRequest) {
       const consulta = opciones.query ?? (await sdkPorDefecto());
       // Directorio vacío y propio de cada llamada: aunque el modelo consiguiese una herramienta, no vería nada del trabajador.

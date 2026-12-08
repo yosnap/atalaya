@@ -5,25 +5,25 @@ import type { DesgloseUi } from "@/shared/analiticas";
 export function Desgloses({ desgloses }: { desgloses: DesgloseUi[] }) {
   if (desgloses.length === 0) return <p className="text-tenue">Esta fuente no tiene desgloses en el periodo.</p>;
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid gap-3 lg:grid-cols-2">
       {desgloses.map((d) => (
-        <div key={d.clave} className="overflow-x-auto rounded-md border border-linea bg-panel">
-          <table className="w-full border-collapse text-left">
-            <caption className="px-3 pt-3 pb-1 text-left text-lg font-semibold">{d.etiqueta}</caption>
+        <div key={d.clave} className="overflow-x-auto border-t border-linea first:border-t-0 lg:[&:nth-child(2)]:border-t-0">
+          <table className="tabla-densa border-collapse text-left">
+            <caption className="px-3 pt-3 pb-1 text-left text-sm font-semibold">{d.etiqueta}</caption>
             <thead>
-              <tr className="border-b border-linea-fuerte text-xs text-tenue">
-                <th scope="col" className="px-3 py-2 font-medium">{d.etiqueta}</th>
+              <tr>
+                <th scope="col">{d.etiqueta}</th>
                 {d.columnas.map((c) => (
-                  <th key={c.metric} scope="col" className="px-3 py-2 text-right font-medium">{c.nombre}</th>
+                  <th key={c.metric} scope="col" className="text-right">{c.nombre}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {d.filas.map((f) => (
-                <tr key={f.valor} className="border-t border-linea">
-                  <th scope="row" className="max-w-64 px-3 py-2 font-normal break-words">{f.valor || "(sin valor)"}</th>
+                <tr key={f.valor}>
+                  <th scope="row" className="max-w-64 font-normal break-words">{f.valor || "(sin valor)"}</th>
                   {d.columnas.map((c) => (
-                    <td key={c.metric} className="px-3 py-2 text-right font-mono">{formatearValor(f.valores[c.metric])}</td>
+                    <td key={c.metric} className="text-right font-mono">{formatearValor(f.valores[c.metric])}</td>
                   ))}
                 </tr>
               ))}

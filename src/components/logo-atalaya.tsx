@@ -7,6 +7,8 @@ interface Propiedades {
    * el faro usa el violeta aclarado #a78bfa en lugar del acento del tema.
    */
   sobreOscuro?: boolean;
+  /** Tamaño del isotipo: el de la barra lateral es mayor que el de la cabecera móvil. */
+  tamano?: "normal" | "grande";
 }
 
 /**
@@ -17,10 +19,10 @@ interface Propiedades {
  * sobre la barra lateral. El isotipo es decorativo (`aria-hidden`); el texto accesible
  * es la palabra.
  */
-export function LogoAtalaya({ className, sobreOscuro = false }: Propiedades) {
+export function LogoAtalaya({ className, sobreOscuro = false, tamano = "normal" }: Propiedades) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <svg viewBox="0 0 32 32" className="size-6 shrink-0" aria-hidden="true">
+      <svg viewBox="0 0 32 32" className={cn("shrink-0", tamano === "grande" ? "size-8" : "size-6")} aria-hidden="true">
         <g fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
           <path d="M 6.8 26 L 14.4 11.2 M 25.2 26 L 17.6 11.2" />
           <path d="M 14.4 11.2 Q 16 12.6 17.6 11.2" />

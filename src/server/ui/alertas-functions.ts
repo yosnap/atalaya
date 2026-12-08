@@ -4,9 +4,9 @@ import { alertRuleInputSchema, annotationInputSchema, goalInputSchema, type Aler
 import { esGestorDeEspacio } from "../../shared/roles";
 import { ESTADOS_ALERTAS } from "../../shared/alertas-ui";
 import type { AlertasUi, AnotacionesUi, EtiquetasUi, ObjetivosUi, SeccionUi } from "../../shared/alertas-ui";
-import { SiteNotFoundError, type WorkspaceData } from "../db";
+import type { WorkspaceData } from "../db";
 import { runUi } from "./run-ui";
-import { requireSesionDePanel } from "./session";
+import { exigirWeb, requireSesionConAlcance } from "./session";
 import { AnaliticasPermissionError, ModuloApagadoError } from "./ui-errors";
 
 const entradaWeb = z.object({ siteId: z.uuid() });
@@ -15,9 +15,8 @@ const aIso = (fecha: Date): string => fecha.toISOString();
 
 /** Sesión del panel, la web del espacio y los datos comunes de la sección. Una web de otro espacio no existe. */
 async function seccion(siteId: string): Promise<{ data: WorkspaceData; comun: SeccionUi; role: string }> {
-  const sesion = await requireSesionDePanel();
-  const web = await sesion.data.sites.get(siteId);
-  if (!web) throw new SiteNotFoundError();
+  const sesion = await requireSesionConAlcance();
+  const web = await exigirWeb(sesion, siteId);
   const moduloActivo = await sesion.data.modules.isActive("analiticas", web.id);
   return {
     data: sesion.data,
@@ -56,6 +55,7 @@ export const getEtiquetasWeb = createServerFn({ method: "GET" })
           severity: h.severity,
           element: h.element,
           datosExternos: h.datosExternos,
+          detalle: h.detalle,
           firstDetectedAt: aIso(h.firstDetectedAt),
           lastDetectedAt: aIso(h.lastDetectedAt),
         })),
@@ -211,5 +211,52 @@ export const archivarAnotacion = createServerFn({ method: "POST" })
     escribir("anotaciones.archivar", data, async (d) => {
       await d.alerts.annotations.archive(entradaId.parse(data).id);
       return { id: entradaId.parse(data).id };
+    }),
+  );
+
+/**
+ * Páginas clave del comprobador de etiquetas: rutas de la propia web que se vigilan (`/`, `/precios`,
+ * `/contacto`...). Sin ninguna, el comprobador mira la portada. Solo gestores y con el módulo encendido.
+ */
+export const anadirPaginaClave = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data }) =>
+    runUi<{ url: string }>("etiquetas.pagina-clave.crear", { siteId: z.object({ siteId: z.uuid() }).parse(data).siteId }, async () => {
+      const { siteId, url } = z.object({ siteId: z.uuid(), url: z.string().trim().min(1).max(2048) }).parse(data);
+      const datos = await escritura(siteId);
+      const guardada = await datos.siteKeyPages.add({ siteId, url });
+      return { url: guardada.url };
+    }),
+  );
+
+export const quitarPaginaClave = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data }) =>
+    runUi<{ ok: true }>("etiquetas.pagina-clave.quitar", { siteId: z.object({ siteId: z.uuid() }).parse(data).siteId }, async () => {
+      const { siteId, url } = z.object({ siteId: z.uuid(), url: z.string().trim().min(1).max(2048) }).parse(data);
+      const datos = await escritura(siteId);
+      await datos.siteKeyPages.remove(siteId, url);
+      return { ok: true as const };
+    }),
+  );
+
+/**
+ * «Comprobar etiquetas ahora»: pide al trabajador la comprobación de etiquetas y la auditoría de GTM de esta web.
+ * Hace falta porque esos hallazgos solo se recalculan al leer; sin esto, corregir GTM (o una regla) no cambia nada
+ * hasta la lectura diaria.
+ */
+export const comprobarEtiquetasAhora = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data }) =>
+    runUi<{ solicitadas: string[] }>("etiquetas.comprobar-ahora", { siteId: z.object({ siteId: z.uuid() }).parse(data).siteId }, async () => {
+      const siteId = z.object({ siteId: z.uuid() }).parse(data).siteId;
+      const datos = await escritura(siteId);
+      const conexiones = await datos.connections.list(siteId);
+      const gtm = conexiones.some((c) => c.source === "gtm" && c.status === "active");
+      const solicitadas = gtm ? ["etiquetas", "auditoria_gtm"] : ["etiquetas"];
+      for (const fuente of solicitadas) {
+        await datos.syncRequests.create({ siteId, source: fuente as "etiquetas" | "auditoria_gtm", kind: "demanda" });
+      }
+      return { solicitadas };
     }),
   );

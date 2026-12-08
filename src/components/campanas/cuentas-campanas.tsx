@@ -42,7 +42,7 @@ export function CuentasCampanas({ cuentas }: { cuentas: Cuenta[] }) {
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {cuentas.map((c) => (
-            <li key={c.id} className="rounded-md border border-linea bg-panel p-4">
+            <li key={c.id} className="tarjeta p-4">
               <h2 className="font-semibold">{ETIQUETA_PLATAFORMA[c.platform]}</h2>
               <p>{c.datosExternos.displayName ?? c.externalId}</p>
               <p className="font-mono text-tenue">{c.externalId}</p>

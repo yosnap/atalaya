@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { CalendarClock, CircleAlert, Info, Layers, OctagonX, Plus, TriangleAlert, type LucideIcon } from "lucide-react";
+import { BellDot, CalendarClock, CircleAlert, Info, Layers, OctagonX, Plus, TriangleAlert, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Confirmar } from "@/components/alertas/confirmar";
 import { FreshnessBadge } from "@/components/freshness-badge";
 import { ErrorPanel } from "@/components/error-panel";
+import { Dato, Tarjeta } from "@/components/panel/tarjeta";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TablaWebs } from "@/components/webs/tabla-webs";
@@ -43,10 +44,12 @@ function Inicio() {
               : "Todo lo que ha cambiado en tus webs"}
           </p>
         </div>
-        <Link to="/webs/nueva" className={buttonVariants({ variant: "primary" })}>
-          <Plus aria-hidden="true" />
-          Añadir web
-        </Link>
+        {consulta.data?.puedeGestionar === false ? null : (
+          <Link to="/webs/nueva" className={buttonVariants({ variant: "primary" })}>
+            <Plus aria-hidden="true" />
+            Añadir web
+          </Link>
+        )}
       </div>
 
       {consulta.isPending ? (
@@ -57,10 +60,17 @@ function Inicio() {
         <div className="mt-6">
           <ErrorPanel error={consulta.error} onRetry={() => void consulta.refetch()} titulo="No se ha podido cargar el inicio" />
         </div>
-      ) : consulta.data.webs.total === 0 ? (
-        <div className="mt-6 rounded-md border border-linea bg-panel p-8 text-center">
+      ) : consulta.data.webs.total === 0 && consulta.data.puedeGestionar ? (
+        <div className="mt-6 tarjeta p-8 text-center">
           <p className="text-lg font-semibold">Todavía no hay webs</p>
           <p className="mt-1 text-tenue">Añade la primera web y aquí aparecerá lo que cambie cada día.</p>
+        </div>
+      ) : consulta.data.webs.total === 0 ? (
+        <div className="mt-6 tarjeta p-8 text-center">
+          <p className="text-lg font-semibold">No tienes ninguna web asignada</p>
+          <p className="mt-1 text-tenue">
+            Un administrador del espacio debe invitarte a colaborar en una web. Cuando lo haga, aquí aparecerá lo que cambie en ellas.
+          </p>
         </div>
       ) : (
         <Contenido datos={consulta.data} />
@@ -84,40 +94,57 @@ function Contenido({ datos }: { datos: InicioUi }) {
   });
   const seo = datos.seo;
   const totalGravedad = seo.total || 1;
+  const fuentesConProblemas = datos.fuentes.filter((f) => f.estado === "desfasado" || f.estado === "error" || f.estado === "desconectada").length;
 
   return (
     <>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Tarjeta rotulo="Webs" cifra={datos.webs.total} detalle={`${datos.webs.conDatos} con datos, ${datos.webs.sinFuentes} sin fuentes`} />
-        <Tarjeta
-          rotulo="Sin ver"
-          cifra={datos.sinVer}
-          detalle="cambios desde la última revisión"
-          atencion={datos.sinVer > 0}
-          enlace={datos.sinVer > 0 ? { to: "/webs", texto: "Revisar las webs" } : undefined}
-        />
-        <Tarjeta
-          rotulo="Fuentes con problemas"
-          cifra={datos.fuentes.filter((f) => f.estado === "desfasado" || f.estado === "error" || f.estado === "desconectada").length}
-          detalle={datos.fuentes.length === 0 ? "sin fuentes conectadas" : "de " + datos.fuentes.length + " plataformas"}
-          enlace={{ to: "/webs", texto: "Ver qué falla" }}
-        />
-        <Tarjeta
-          rotulo="Problemas SEO abiertos"
-          cifra={seo.total}
-          detalle={seo.total === 0 ? "ninguno abierto" : `en ${seo.websConProblemas} ${seo.websConProblemas === 1 ? "web" : "webs"}`}
-          enlace={{ to: "/webs", texto: "Ver las webs" }}
-        />
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="tarjeta" aria-label="Webs">
+          <Dato
+            rotulo="Webs"
+            cifra={datos.webs.total}
+            detalle={`${datos.webs.conDatos} con datos · ${datos.webs.sinFuentes} sin fuentes`}
+            icono={<Layers className="size-4" />}
+            proporcion={datos.webs.total === 0 ? undefined : (datos.webs.conDatos / datos.webs.total) * 100}
+          />
+        </section>
+        <section className={datos.sinVer > 0 ? "tarjeta border-ambar" : "tarjeta"} aria-label="Sin ver">
+          <Dato
+            rotulo="Sin ver"
+            cifra={datos.sinVer}
+            detalle="cambios desde la última revisión"
+            icono={<BellDot className="size-4" />}
+            tono={datos.sinVer > 0 ? "atencion" : "normal"}
+
+          />
+        </section>
+        <section className="tarjeta" aria-label="Fuentes con problemas">
+          <Dato
+            rotulo="Fuentes con problemas"
+            cifra={fuentesConProblemas}
+            detalle={datos.fuentes.length === 0 ? "sin fuentes conectadas" : `de ${datos.fuentes.length} plataformas`}
+            icono={<CircleAlert className="size-4" />}
+            tono={fuentesConProblemas > 0 ? "error" : "normal"}
+            proporcion={datos.fuentes.length === 0 ? undefined : (fuentesConProblemas / datos.fuentes.length) * 100}
+          />
+        </section>
+        <section className="tarjeta" aria-label="Problemas SEO abiertos">
+          <Dato
+            rotulo="Problemas SEO abiertos"
+            cifra={seo.total}
+            detalle={seo.total === 0 ? "ninguno abierto" : `en ${seo.websConProblemas} ${seo.websConProblemas === 1 ? "web" : "webs"}`}
+            icono={<OctagonX className="size-4" />}
+            tono={seo.total > 0 ? "atencion" : "positivo"}
+          />
+        </section>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section aria-labelledby="cambios" className="rounded-md border border-linea bg-panel p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <div>
-              <h2 id="cambios" className="text-base font-semibold">Qué ha cambiado</h2>
-              <p className="mt-0.5 text-sm text-tenue">Lo último de tus webs, de lo más reciente a lo más antiguo.</p>
-            </div>
-            {datos.cambios.length > 0 && datos.puedeGestionar ? (
+      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Tarjeta
+          titulo="Qué ha cambiado"
+          detalle="Lo último de tus webs, de lo más reciente a lo más antiguo."
+          abrir={{ to: "/webs", etiqueta: "Ver las alertas de las webs" }}
+          accion={datos.cambios.length > 0 && datos.puedeGestionar ? (
               <Confirmar
                 etiqueta="Marcar todas como vistas"
                 titulo="¿Marcar todas las alertas como vistas?"
@@ -126,12 +153,12 @@ function Contenido({ datos }: { datos: InicioUi }) {
                 pendiente={marcar.isPending}
                 onConfirmar={() => marcar.mutate()}
               />
-            ) : null}
-          </div>
+          ) : undefined}
+        >
           {datos.cambios.length === 0 ? (
-            <p className="mt-4 text-tenue">Nada sin ver; todo al día.</p>
+            <p className="px-4 py-6 text-tenue">Nada sin ver; todo al día.</p>
           ) : (
-            <ul className="mt-3 flex flex-col">
+            <ul className="flex flex-col px-4">
               {datos.cambios.map((cambio) => (
                 <li key={cambio.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 border-t border-linea py-2.5 first:border-t-0">
                   <span className="min-w-0">
@@ -148,15 +175,13 @@ function Contenido({ datos }: { datos: InicioUi }) {
               ))}
             </ul>
           )}
-        </section>
+        </Tarjeta>
 
-        <section aria-labelledby="fuentes" className="rounded-md border border-linea bg-panel p-4">
-          <h2 id="fuentes" className="text-base font-semibold">Estado de las fuentes</h2>
-          <p className="mt-0.5 text-sm text-tenue">Cada fuente falla por separado.</p>
+        <Tarjeta titulo="Estado de las fuentes" detalle="Cada fuente falla por separado.">
           {datos.fuentes.length === 0 ? (
-            <p className="mt-4 text-tenue">Ninguna fuente conectada todavía.</p>
+            <p className="px-4 py-6 text-tenue">Ninguna fuente conectada todavía.</p>
           ) : (
-            <ul className="mt-3 flex flex-col gap-2.5">
+            <ul className="flex flex-col gap-2.5 px-4 py-3">
               {datos.fuentes.map((fuente) => (
                 <li key={fuente.plataforma} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <span className="min-w-0 truncate">{ETIQUETA_FUENTE[fuente.plataforma] ?? fuente.plataforma}</span>
@@ -168,21 +193,20 @@ function Contenido({ datos }: { datos: InicioUi }) {
               ))}
             </ul>
           )}
-        </section>
+        </Tarjeta>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <section aria-labelledby="gravedad" className="flex flex-col rounded-md border border-linea bg-panel p-4">
-          <h2 id="gravedad" className="text-base font-semibold">Gravedad de los problemas</h2>
-          <p className="mt-0.5 text-sm text-tenue">
-            {seo.total} {seo.total === 1 ? "abierto" : "abiertos"}
-            {seo.websConProblemas > 0 ? ` en ${seo.websConProblemas} ${seo.websConProblemas === 1 ? "web" : "webs"}` : ""}.
-          </p>
+      <div className="mt-3 grid gap-3 lg:grid-cols-3">
+        <Tarjeta
+          titulo="Gravedad de los problemas"
+          detalle={`${seo.total} ${seo.total === 1 ? "abierto" : "abiertos"}${seo.websConProblemas > 0 ? ` en ${seo.websConProblemas} ${seo.websConProblemas === 1 ? "web" : "webs"}` : ""}.`}
+          abrir={{ to: "/webs", etiqueta: "Ver las webs" }}
+        >
           {seo.total === 0 ? (
-            <p className="mt-4 text-tenue">Ningún problema abierto.</p>
+            <p className="px-4 py-6 text-tenue">Ningún problema abierto.</p>
           ) : (
-            <>
-              <div className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+            <div className="px-4 py-3">
+              <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
                 {(["critica", "alta", "media", "baja"] as const).map((g) => (
                   <span
                     key={g}
@@ -203,31 +227,27 @@ function Contenido({ datos }: { datos: InicioUi }) {
                   </div>
                 ))}
               </dl>
-            </>
+            </div>
           )}
-        </section>
+        </Tarjeta>
 
-        <section aria-labelledby="informes" className="rounded-md border border-linea bg-panel p-4">
-          <h2 id="informes" className="text-base font-semibold">Próximo envío</h2>
-          <p className="mt-0.5 text-sm text-tenue">Informes programados por correo.</p>
+        <Tarjeta titulo="Próximo envío" detalle="Informes programados por correo.">
           {datos.proximoEnvio ? (
-            <>
-              <p className="mt-3 font-medium">{datos.proximoEnvio.informe}</p>
+            <div className="px-4 py-3">
+              <p className="font-medium">{datos.proximoEnvio.informe}</p>
               <p className="text-sm text-tenue">{datos.proximoEnvio.web}</p>
               <p className="mt-2 flex items-center gap-1.5 font-mono text-xs text-tenue">
                 <CalendarClock className="size-3.5" aria-hidden="true" />
                 {formatearFechaHora(datos.proximoEnvio.cuando)}
               </p>
-            </>
+            </div>
           ) : (
-            <p className="mt-3 text-tenue">Ningún informe programado.</p>
+            <p className="px-4 py-6 text-tenue">Ningún informe programado.</p>
           )}
-        </section>
+        </Tarjeta>
 
-        <section aria-labelledby="modulos" className="rounded-md border border-linea bg-panel p-4">
-          <h2 id="modulos" className="text-base font-semibold">Módulos encendidos</h2>
-          <p className="mt-0.5 text-sm text-tenue">En cuántas webs está activo cada módulo.</p>
-          <ul className="mt-3 flex flex-col gap-2">
+        <Tarjeta titulo="Módulos encendidos" detalle="En cuántas webs está activo cada módulo.">
+          <ul className="flex flex-col gap-2 px-4 py-3">
             {MODULES.map((modulo) => {
               const total = datos.modulos[modulo];
               return (
@@ -243,55 +263,19 @@ function Contenido({ datos }: { datos: InicioUi }) {
               );
             })}
           </ul>
-        </section>
+        </Tarjeta>
       </div>
 
-      <section aria-labelledby="webs" className="mt-4 rounded-md border border-linea bg-panel p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <div>
-            <h2 id="webs" className="text-base font-semibold">Tus webs</h2>
-            <p className="mt-0.5 text-sm text-tenue">Las cinco con el último cambio más reciente.</p>
-          </div>
-          <Link to="/webs" className="inline-flex min-h-11 cursor-pointer items-center rounded-sm px-2 text-sm underline underline-offset-4">
-            Ver todas las webs
-          </Link>
-        </div>
-        <div className="mt-3">
-          <TablaWebs webs={datos.websRecientes} compacta />
-        </div>
-      </section>
+      <Tarjeta
+        className="mt-3"
+        titulo="Tus webs"
+        detalle="Las cinco con el último cambio más reciente."
+        abrir={{ to: "/webs", etiqueta: "Ver todas las webs" }}
+      >
+        <TablaWebs webs={datos.websRecientes} compacta />
+      </Tarjeta>
     </>
   );
 }
 
 const ETIQUETA_GRAVEDAD_CORTA: Record<string, string> = { critica: "Crítica", alta: "Alta", media: "Media", baja: "Baja" };
-
-function Tarjeta({
-  rotulo,
-  cifra,
-  detalle,
-  atencion = false,
-  enlace,
-}: {
-  rotulo: string;
-  cifra: number;
-  detalle: string;
-  atencion?: boolean;
-  enlace?: { to: "/webs"; texto: string };
-}) {
-  return (
-    <section
-      aria-label={rotulo}
-      className={`flex flex-col gap-1.5 rounded-md border p-4 ${atencion ? "border-ambar bg-ambar-fondo" : "border-linea bg-panel"}`}
-    >
-      <span className={`text-xs font-medium tracking-wide uppercase ${atencion ? "text-ambar-texto" : "text-tenue"}`}>{rotulo}</span>
-      <span className={`text-3xl leading-none font-semibold ${atencion ? "text-ambar-texto" : ""}`}>{cifra}</span>
-      <span className={`text-sm ${atencion ? "text-ambar-texto" : "text-tenue"}`}>{detalle}</span>
-      {enlace ? (
-        <Link to={enlace.to} className={`mt-auto inline-flex min-h-11 cursor-pointer items-center self-start text-sm underline underline-offset-4 ${atencion ? "text-ambar-texto" : ""}`}>
-          {enlace.texto}
-        </Link>
-      ) : null}
-    </section>
-  );
-}

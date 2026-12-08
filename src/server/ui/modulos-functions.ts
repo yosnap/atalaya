@@ -4,7 +4,7 @@ import { esGestorDeEspacio } from "../../shared/roles";
 import { MODULES, type ModuleName } from "../../shared/modules";
 import { SiteNotFoundError } from "../db";
 import { runUi } from "./run-ui";
-import { requireSesionDePanel } from "./session";
+import { exigirWeb, requireSesionConAlcance } from "./session";
 import { SeoPermissionError } from "./ui-errors";
 
 export interface ModuloUi {
@@ -36,8 +36,8 @@ const entradaWeb = z.object({ siteId: z.uuid() });
 const entradaCambio = z.object({ siteId: z.uuid(), modulo: z.enum(MODULES), activo: z.boolean() });
 
 async function seccion(siteId: string) {
-  const sesion = await requireSesionDePanel();
-  const web = await sesion.data.sites.get(siteId);
+  const sesion = await requireSesionConAlcance();
+  const web = await exigirWeb(sesion, siteId);
   if (!web) throw new SiteNotFoundError();
   return { sesion, web, puedeGestionar: esGestorDeEspacio(sesion.role) };
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "seo_advisor_thread" ADD COLUMN "fijado" boolean DEFAULT false NOT NULL;

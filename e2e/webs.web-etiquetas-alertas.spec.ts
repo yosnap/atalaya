@@ -38,7 +38,7 @@ async function sembrar(): Promise<Sembrado> {
     const completa = await crear("Etiquetas con datos");
     await data.connections.link({ siteId: completa.id, source: "ga4", providerAccountId: cuenta.id, resourceId: "properties/7", resourceLabel: "Propiedad etiquetas", resourceMeta: {}, dayBasis: "ga4:Europe/Madrid" });
     await data.connections.link({ siteId: completa.id, source: "gtm", providerAccountId: cuenta.id, resourceId: "accounts/1/containers/2", resourceLabel: "Contenedor etiquetas", resourceMeta: {}, dayBasis: null });
-    await data.gtmFindings.reconcile(completa.id, [{ code: "etiqueta_sin_activador", element: "tag:11", severity: "aviso", elementName: `Etiqueta <b>negrita</b> ${CANARIO}` }]);
+    await data.gtmFindings.reconcile(completa.id, [{ code: "etiqueta_sin_activador", element: "tag:11", severity: "aviso", elementName: `Etiqueta <b>negrita</b> ${CANARIO}`, detalle: "La etiqueta no tiene ningún activador propio." }]);
     await data.siteKeyPages.add({ siteId: completa.id, url: "/" });
     await data.siteKeyPages.add({ siteId: completa.id, url: "/contacto" });
     await data.tagChecks.record(completa.id, [

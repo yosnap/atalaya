@@ -50,7 +50,7 @@ export function ProyectosCrmdev() {
       {posiblesMas ? <InlineNotice nivel="aviso">La lista de CRMDev llega al máximo de 200 resultados: puede haber más proyectos que no aparecen aquí.</InlineNotice> : null}
       {vinculadas.isError ? <InlineNotice nivel="aviso">No se han podido leer las webs vinculadas, así que no se indica cuáles lo están.</InlineNotice> : null}
       {proyectos.length === 0 ? (
-        <div className="rounded-md border border-linea bg-panel p-8 text-center">
+        <div className="tarjeta p-8 text-center">
           <p className="text-lg font-semibold">CRMDev no tiene proyectos</p>
           <p className="mt-1 text-tenue">Cuando crees proyectos en CRMDev aparecerán aquí para crear sus webs.</p>
         </div>
@@ -59,7 +59,7 @@ export function ProyectosCrmdev() {
           {proyectos.map((p) => {
             const web = webDe(p.id);
             return (
-              <li key={p.id} data-testid="proyecto-crmdev" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-linea bg-panel p-4">
+              <li key={p.id} data-testid="proyecto-crmdev" className="flex flex-wrap items-center justify-between gap-3 tarjeta p-4">
                 <div className="min-w-0">
                   <p className="font-semibold">{p.name}</p>
                   <p className="text-sm text-tenue">

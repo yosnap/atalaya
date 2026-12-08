@@ -164,6 +164,8 @@ export const gtmFinding = pgTable(
     code: text("code").notNull(),
     element: text("element").notNull(),
     elementName: text("element_name"),
+    /** Qué se comprobó y qué se encontró, en una frase: es lo que se enseña al lado del hallazgo. */
+    detalle: text("detalle"),
     severity: text("severity").notNull(),
     firstDetectedAt: fecha("first_detected_at").defaultNow().notNull(),
     lastDetectedAt: fecha("last_detected_at").defaultNow().notNull(),
@@ -178,6 +180,7 @@ export const gtmFinding = pgTable(
     check("gtm_finding_severity_ck", enLista(tabla.severity, FINDING_SEVERITIES)),
     check("gtm_finding_element_ck", sql`char_length(${tabla.element}) between 1 and 200`),
     check("gtm_finding_name_ck", sql`${tabla.elementName} is null or (char_length(${tabla.elementName}) <= 200 and ${tabla.elementName} !~ '[\\r\\n]')`),
+    check("gtm_finding_detalle_ck", sql`${tabla.detalle} is null or (char_length(${tabla.detalle}) <= 500 and ${tabla.detalle} !~ '[\\r\\n]')`),
   ],
 );
 

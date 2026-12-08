@@ -11,20 +11,20 @@ async function espacio() {
   return { data, site, advisor: data.advisor };
 }
 
-const reserva = (advisor: Awaited<ReturnType<typeof espacio>>["advisor"], siteId: string, limit: number) =>
-  advisor.reserveCall({ siteId, threadId: null, surface: "chat", actorKind: "usuario", actorId: "usuario-1", provider: "claude-agent-sdk", model: "m", limit });
+const reserva = (advisor: Awaited<ReturnType<typeof espacio>>["advisor"], siteId: string, limit: number, actorId = "usuario-1") =>
+  advisor.reserveCall({ siteId, threadId: null, surface: "chat", actorKind: "usuario", actorId, provider: "claude-agent-sdk", model: "m", limit });
 
 describe("tope de llamadas de IA", () => {
-  it("reserva hasta el tope y rechaza la siguiente", async () => {
+  it("reserva hasta el tope del espacio y rechaza la siguiente (una persona por reserva, para no topar con la cota personal)", async () => {
     const { site, advisor } = await espacio();
-    await reserva(advisor, site.id, 2);
-    await reserva(advisor, site.id, 2);
-    await expect(reserva(advisor, site.id, 2)).rejects.toBeInstanceOf(AiDailyLimitError);
+    await reserva(advisor, site.id, 2, "persona-a");
+    await reserva(advisor, site.id, 2, "persona-b");
+    await expect(reserva(advisor, site.id, 2, "persona-c")).rejects.toBeInstanceOf(AiDailyLimitError);
   });
 
   it("dos reservas simultáneas no pueden pasar del tope: la reserva es atómica", async () => {
     const { site, advisor } = await espacio();
-    const resultados = await Promise.allSettled(Array.from({ length: 8 }, () => reserva(advisor, site.id, 3)));
+    const resultados = await Promise.allSettled(Array.from({ length: 8 }, (_, i) => reserva(advisor, site.id, 3, `persona-${i}`)));
     const exitos = resultados.filter((r) => r.status === "fulfilled").length;
     const fallos = resultados.filter((r) => r.status === "rejected" && r.reason instanceof AiDailyLimitError).length;
     expect(exitos).toBe(3);
@@ -64,6 +64,45 @@ describe("tope de llamadas de IA", () => {
     const { site, advisor } = await espacio();
     await expect(reserva(advisor, site.id, 0)).rejects.toBeInstanceOf(AiDailyLimitError);
   });
+
+  it("D5: la cota por persona es la mitad del tope y no deja que uno gaste todo el del espacio", async () => {
+    const { site, advisor } = await espacio();
+    // Tope del espacio 4 → cota por persona 2.
+    const porActor = (actorId: string) =>
+      advisor.reserveCall({ siteId: site.id, threadId: null, surface: "chat", actorKind: "usuario", actorId, provider: "claude-agent-sdk", model: "m", limit: 4 });
+    await porActor("nova");
+    await porActor("nova");
+    // Nova topa con su cota aunque el espacio aún tenga hueco.
+    await expect(porActor("nova")).rejects.toBeInstanceOf(AiDailyLimitError);
+    // Otra persona aún puede gastar dentro del tope del espacio.
+    await porActor("otro");
+    await porActor("otro");
+    await expect(porActor("otro")).rejects.toBeInstanceOf(AiDailyLimitError);
+  });
+
+  it("D5: el consumo por persona se cuenta aparte del del espacio", async () => {
+    const { site, advisor } = await espacio();
+    const porActor = (actorId: string) =>
+      advisor.reserveCall({ siteId: site.id, threadId: null, surface: "chat", actorKind: "usuario", actorId, provider: "p", model: "m", limit: 10 });
+    await porActor("nova");
+    await porActor("nova");
+    await porActor("otro");
+    const desde = new Date(Date.now() - 60_000);
+    expect(await advisor.countCallsSince(desde)).toBe(3);
+    expect(await advisor.countCallsSince(desde, "nova")).toBe(2);
+    expect(await advisor.countCallsSince(desde, "otro")).toBe(1);
+  });
+
+  it("D5: una clave de API no tiene cota personal, solo la del espacio", async () => {
+    const { site, advisor } = await espacio();
+    // Tope del espacio 2, cota personal 1: una clave gasta las dos llamadas sin cota propia.
+    for (let i = 0; i < 2; i += 1) {
+      await advisor.reserveCall({ siteId: site.id, threadId: null, surface: "chat", actorKind: "clave", actorId: `clave-${i}`, provider: "p", model: "m", limit: 2 });
+    }
+    await expect(
+      advisor.reserveCall({ siteId: site.id, threadId: null, surface: "chat", actorKind: "clave", actorId: "clave-2", provider: "p", model: "m", limit: 2 }),
+    ).rejects.toBeInstanceOf(AiDailyLimitError);
+  });
 });
 
 describe("conversaciones del asesor", () => {
@@ -75,7 +114,7 @@ describe("conversaciones del asesor", () => {
     await advisor.savePlan({ threadId: hilo.id, content: "1. Cursos", generatedBy: "usuario-1" });
 
     const [listado] = await advisor.listThreads(site.id);
-    expect(listado).toMatchObject({ id: hilo.id, kind: "chat", messages: 2 });
+    expect(listado).toMatchObject({ id: hilo.id, kind: "chat", messages: 2, createdBy: "usuario-1" });
     expect(await advisor.renameThread(hilo.id, "Otro título")).toBe(true);
     expect((await advisor.getThread(hilo.id))?.title).toBe("Otro título");
     expect(await advisor.removeThread(hilo.id)).toBe(true);

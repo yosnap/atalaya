@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { BellRing, Plug } from "lucide-react";
 import { ErrorPanel } from "@/components/error-panel";
 import { ColumnaFuentes } from "@/components/escrutinio/barra-escrutado";
+import { Dato } from "@/components/panel/tarjeta";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
@@ -15,6 +16,20 @@ export const Route = createFileRoute("/_panel/webs/$webId/")({
   validateSearch: (entrada: Record<string, unknown>): { fuente?: string } => ({
     fuente: typeof entrada.fuente === "string" && (CONNECTION_SOURCES as readonly string[]).includes(entrada.fuente) ? entrada.fuente : undefined,
   }),
+  beforeLoad: async ({ context, params }) => {
+    // El Resumen es analíticas: el colaborador no lo ve y se le lleva a su primera pestaña concedida.
+    const ficha = await context.queryClient.fetchQuery(fichaQuery(params.webId));
+    if (ficha.puedeGestionar) return;
+    const permisos = new Set(ficha.permisos ?? []);
+    const destino = permisos.has("asesor")
+      ? "/webs/$webId/asesor"
+      : permisos.has("informes")
+        ? "/webs/$webId/informes"
+        : permisos.has("historial")
+          ? "/webs/$webId/historial"
+          : "/webs";
+    throw redirect({ to: destino, params: { webId: params.webId } });
+  },
   head: () => ({ meta: [{ title: "Resumen de la web · Atalaya" }] }),
   component: Resumen,
 });
@@ -65,7 +80,7 @@ function Resumen() {
           ) : null}
         </div>
         {kpis.length === 0 ? (
-          <div className="mt-4 rounded-md border border-linea bg-panel p-8 text-center">
+          <div className="mt-4 tarjeta p-8 text-center">
             <p className="text-lg font-semibold">Todavía no hay datos que mostrar</p>
             <p className="mt-1 text-tenue">Conecta una fuente o espera a la próxima lectura diaria para ver cifras reales de esta web.</p>
             <Link to="/webs/$webId/conexiones" params={{ webId }} search={{ google: undefined }} className={buttonVariants({ variant: "secondary", className: "mt-4" })}>
@@ -74,15 +89,17 @@ function Resumen() {
             </Link>
           </div>
         ) : (
-          <dl className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="resumen-kpis">
             {kpis.map((k) => (
-              <div key={k.id} className="rounded-md border border-linea bg-panel px-3.5 py-3">
-                <dt className="text-xs text-tenue">{k.nombre} <span className="sr-only">de {ETIQUETA_FUENTE[k.source] ?? k.source}</span></dt>
-                <dd className="mt-1 font-mono text-[28px] leading-tight font-medium tracking-tight">{numero.format(k.valor)}</dd>
-                <dd className="text-xs text-tenue">{ETIQUETA_FUENTE[k.source] ?? k.source}, día según {k.baseDia}</dd>
+              <div key={k.id} className="tarjeta">
+                <Dato
+                  rotulo={`${k.nombre} · ${ETIQUETA_FUENTE[k.source] ?? k.source}`}
+                  cifra={numero.format(k.valor)}
+                  detalle={`Día según ${k.baseDia}`}
+                />
               </div>
             ))}
-          </dl>
+          </div>
         )}
       </section>
 
@@ -91,7 +108,7 @@ function Resumen() {
         {ficha.alertas.length === 0 ? (
           <p className="mt-2 text-tenue">No hay alertas abiertas.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-linea rounded-md border border-linea bg-panel">
+          <ul className="mt-3 divide-y divide-linea tarjeta">
             {ficha.alertas.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-3 p-3" data-sin-ver={!a.seen}>
                 <BellRing className={a.seen ? "size-4 text-tenue" : "size-4 text-ambar-texto"} aria-hidden="true" />

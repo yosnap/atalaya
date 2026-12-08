@@ -9,6 +9,8 @@ export interface GtmFindingInput {
   element: string;
   severity: FindingSeverity;
   elementName: string | null;
+  /** Qué se comprobó y qué se encontró: el «por qué» del hallazgo. */
+  detalle: string;
 }
 
 /** El nombre del elemento viene de GTM (texto externo): sale solo bajo `datosExternos`, nunca como campo propio. */
@@ -19,6 +21,8 @@ export interface GtmFindingSummary {
   element: string;
   severity: FindingSeverity;
   datosExternos: { nombre: string | null };
+  /** Explicación del hallazgo, en claro. */
+  detalle: string | null;
   firstDetectedAt: Date;
   lastDetectedAt: Date;
   resolved: boolean;
@@ -39,10 +43,10 @@ export function createGtmFindingsRepository(db: Database, workspaceId: string) {
         for (const d of unicos) {
           await tx
             .insert(gtmFinding)
-            .values({ workspaceId, siteId, code: d.code, element: d.element, elementName: d.elementName, severity: d.severity, firstDetectedAt: ahora, lastDetectedAt: ahora })
+            .values({ workspaceId, siteId, code: d.code, element: d.element, elementName: d.elementName, detalle: d.detalle, severity: d.severity, firstDetectedAt: ahora, lastDetectedAt: ahora })
             .onConflictDoUpdate({
               target: [gtmFinding.siteId, gtmFinding.code, gtmFinding.element],
-              set: { elementName: d.elementName, severity: d.severity, lastDetectedAt: ahora, resolved: false, resolvedAt: null },
+              set: { elementName: d.elementName, detalle: d.detalle, severity: d.severity, lastDetectedAt: ahora, resolved: false, resolvedAt: null },
             });
         }
         const claves = unicos.map((d) => `${d.code}|${d.element}`);
@@ -67,7 +71,7 @@ export function createGtmFindingsRepository(db: Database, workspaceId: string) {
         .orderBy(asc(gtmFinding.code), asc(gtmFinding.element));
       return filas.map((f) => ({
         id: f.id, siteId: f.siteId, code: f.code, element: f.element, severity: f.severity as FindingSeverity,
-        datosExternos: { nombre: f.elementName }, firstDetectedAt: f.firstDetectedAt, lastDetectedAt: f.lastDetectedAt,
+        datosExternos: { nombre: f.elementName }, detalle: f.detalle, firstDetectedAt: f.firstDetectedAt, lastDetectedAt: f.lastDetectedAt,
         resolved: f.resolved, resolvedAt: f.resolvedAt,
       }));
     },

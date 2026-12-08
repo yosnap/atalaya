@@ -5,7 +5,6 @@ import { AdAccountsError, discoverAdAccounts, linkAdAccount } from "../campaigns
 import { AD_PLATFORMS } from "../../shared/campaigns";
 import type { AnunciosWebUi } from "../../shared/anuncios-ui";
 import { adsConnectionsView } from "../campaigns/ads-connections";
-import { SiteNotFoundError } from "../db";
 import { tiktokConfigFromEnv } from "../oauth/tiktok-config";
 import { getWorkspaceData } from "../db";
 import { connectMetaSystemUser, revokeMetaAccount } from "../oauth/meta";
@@ -14,11 +13,11 @@ import { getAdAccountsDeps, getGoogleDeps, getGoogleTokens, getMetaDeps, getTikT
 import { disconnectGoogleAccount } from "../oauth/google";
 import { revokeTikTokAccount } from "../oauth/tiktok";
 import { runUi } from "./run-ui";
-import { requireSesionDePanel } from "./session";
+import { exigirWeb, requireSesionConAlcance } from "./session";
 import { ConexionPermissionError } from "./ui-errors";
 
 async function gestorDeEspacio() {
-  const sesion = await requireSesionDePanel();
+  const sesion = await requireSesionConAlcance();
   if (!esGestorDeEspacio(sesion.role)) throw new ConexionPermissionError();
   return sesion;
 }
@@ -82,7 +81,7 @@ const cuentaVista = (c: { id: string; platform: string; externalId: string; disp
 /** Cuentas publicitarias ya descubiertas en el espacio, con su moneda, su zona y la web a la que están ligadas. */
 export const listarCuentasAds = createServerFn({ method: "GET" }).handler(() =>
   runUi("anuncios.cuentas", {}, async () => {
-    const sesion = await requireSesionDePanel();
+    const sesion = await requireSesionConAlcance();
     return { cuentas: (await getWorkspaceData(sesion.workspaceId, "web").adAccounts.list()).map(cuentaVista) };
   }),
 );
@@ -119,9 +118,8 @@ export const getAnunciosWeb = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => z.object({ siteId: z.uuid() }).parse(entrada))
   .handler(({ data: entrada }) =>
     runUi<AnunciosWebUi>("anuncios.leer", { siteId: entrada.siteId }, async () => {
-      const sesion = await requireSesionDePanel();
-      const web = await sesion.data.sites.get(entrada.siteId);
-      if (!web) throw new SiteNotFoundError();
+      const sesion = await requireSesionConAlcance();
+      const web = await exigirWeb(sesion, entrada.siteId);
       const google = getGoogleDeps().oauth;
       return adsConnectionsView(
         sesion.data,

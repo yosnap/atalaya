@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 
 /** Una cifra con su rótulo; el rótulo va primero en el orden de lectura. */
 export function Dato({ titulo, children, nota }: { titulo: string; children: ReactNode; nota?: string }) {
+  // Mismo lenguaje que el `Dato` del panel: rótulo pequeño en mayúsculas, cifra grande y su nota.
   return (
-    <div className="rounded-md border border-linea bg-panel p-4">
-      <dt className="text-tenue">{titulo}</dt>
-      <dd className="mt-1 text-2xl leading-tight font-semibold">{children}</dd>
-      {nota ? <dd className="mt-1 text-tenue">{nota}</dd> : null}
+    <div className="tarjeta flex flex-col gap-1.5 p-3.5">
+      <dt className="dato-rotulo">{titulo}</dt>
+      <dd className="dato-cifra">{children}</dd>
+      {nota ? <dd className="text-xs text-tenue">{nota}</dd> : null}
     </div>
   );
 }

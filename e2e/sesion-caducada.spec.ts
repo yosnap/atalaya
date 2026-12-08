@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { sufijo } from "./support";
+import { reiniciarLimites, sufijo } from "./support";
+
+// El límite de acceso es el de producción (5 por minuto): el caso parte con el contador a cero.
+test.beforeEach(async () => {
+  await reiniciarLimites();
+});
 
 test("si la sesión caduca al guardar, avisa, lleva al acceso con la ruta de retorno y conserva lo escrito", async ({ page, context }) => {
   const dominio = `borrador-${sufijo()}.example.com`;
@@ -16,7 +21,7 @@ test("si la sesión caduca al guardar, avisa, lleva al acceso con la ruta de ret
 
   // Tras identificarse vuelve al formulario y el borrador sigue ahí.
   await page.getByLabel("Correo electrónico").fill("admin@example.com");
-  await page.getByLabel("Contraseña").fill("contrasena-e2e-de-prueba-1");
+  await page.getByLabel("Contraseña", { exact: true }).fill("contrasena-e2e-de-prueba-1");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page).toHaveURL(/\/webs\/nueva$/);
   await expect(page.getByLabel("Nombre")).toHaveValue("Web en borrador");

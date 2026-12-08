@@ -41,7 +41,7 @@ function Anotaciones() {
             {d.anotaciones.length === 0 ? (
               <p className="mt-3 text-tenue">Todavía no hay anotaciones.</p>
             ) : (
-              <ul className="mt-3 divide-y divide-linea rounded-md border border-linea bg-panel">
+              <ul className="mt-3 divide-y divide-linea tarjeta">
                 {d.anotaciones.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                     <div>

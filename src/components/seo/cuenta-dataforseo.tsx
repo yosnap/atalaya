@@ -13,6 +13,7 @@ import { guardarCuentaDataforseo, guardarPresupuestoSeo, quitarCuentaDataforseo,
 import { Dato } from "./dato";
 import { formatearUsd } from "./formato";
 import { useEscrituraSeo } from "./use-escritura-seo";
+import { CampoContrasena } from "@/components/ui/campo-contrasena";
 
 function FormularioCredenciales({ cuenta }: { cuenta: CuentaSeoUi }) {
   const [login, setLogin] = useState(cuenta.login ?? "");
@@ -25,7 +26,7 @@ function FormularioCredenciales({ cuenta }: { cuenta: CuentaSeoUi }) {
         {(a) => <Input {...a} name="login" type="email" autoComplete="off" autoCapitalize="off" autoCorrect="off" value={login} onChange={(e) => setLogin(e.target.value)} />}
       </FormField>
       <FormField id="dfs-password" label="Contraseña de la API" hint="Es la contraseña de la API que ves en tu panel de DataForSEO, no la de la web. Se cifra y no se vuelve a mostrar." errors={error.campos.password}>
-        {(a) => <Input {...a} name="password" type="password" autoComplete="new-password" value={clave} onChange={(e) => setClave(e.target.value)} />}
+        {(a) => <CampoContrasena {...a} name="password" autoComplete="new-password" value={clave} onChange={(e) => setClave(e.target.value)} />}
       </FormField>
       <div>
         <Button type="submit" disabled={mutacion.isPending || login.trim() === "" || clave === ""}>{mutacion.isPending ? "Comprobando…" : cuenta.configurada ? "Cambiar credenciales" : "Conectar cuenta"}</Button>

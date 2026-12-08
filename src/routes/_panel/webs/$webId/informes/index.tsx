@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { ErrorPanel } from "@/components/error-panel";
+import { Tarjeta } from "@/components/panel/tarjeta";
 import { InlineNotice } from "@/components/inline-notice";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,27 +45,59 @@ function Informes() {
       </div>
       {d.puedeGestionar ? null : <InlineNotice nivel="info">Tu rol permite ver los informes, pero solo el propietario y los administradores pueden cambiarlos.</InlineNotice>}
       {d.informes.length === 0 ? (
-        <p className="text-tenue">Todavía no hay informes para esta web.</p>
+        <Tarjeta titulo="Sin informes todavía" detalle="Cada informe elige sus secciones y cuándo se envía por correo.">
+          <p className="px-4 py-6 text-tenue">
+            Todavía no hay informes para esta web. Crea el primero con «Nuevo informe»: podrás elegir las secciones, el periodo y la
+            programación del envío.
+          </p>
+        </Tarjeta>
       ) : (
-        <ul className="divide-y divide-linea rounded-md border border-linea bg-panel">
-          {d.informes.map((i) => (
-            <li key={i.id}>
-              <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId: i.id }} search={{ pestana: undefined }} className="flex min-h-11 flex-col gap-1 p-3 hover:bg-hover">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">{i.name}</span>
-                  {i.active ? null : <span className="rounded-sm border border-linea-fuerte px-1.5 text-sm text-tenue">Desactivado</span>}
-                </span>
-                <span className="text-tenue">
-                  {i.sections.map((s) => REPORT_SECTION_LABELS[s]).join(", ")} · {REPORT_PERIOD_LABELS[i.period]}
-                </span>
-                <span className="text-tenue">
-                  {describirProgramacion(i.schedule)}
-                  {i.nextSendAt ? ` · Próximo envío: ${formatearFechaHora(i.nextSendAt, "Europe/Madrid")}` : ""}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <Tarjeta titulo={`${d.informes.length} ${d.informes.length === 1 ? "informe" : "informes"}`} detalle="Marca blanca para el cliente, con las secciones que elijas.">
+          <div className="overflow-x-auto">
+            <table className="tabla-densa border-collapse text-left">
+              <caption className="sr-only">Informes de la web</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="whitespace-nowrap">Informe</th>
+                  <th scope="col" className="whitespace-nowrap">Secciones</th>
+                  <th scope="col" className="whitespace-nowrap">Periodo</th>
+                  <th scope="col" className="whitespace-nowrap">Programación</th>
+                  <th scope="col" className="whitespace-nowrap">Próximo envío</th>
+                  <th scope="col" className="whitespace-nowrap">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {d.informes.map((i) => (
+                  <tr key={i.id}>
+                    <th scope="row" className="font-semibold whitespace-nowrap">
+                      <Link
+                        to="/webs/$webId/informes/$informeId"
+                        params={{ webId, informeId: i.id }}
+                        search={{ pestana: undefined }}
+                        className="underline-offset-4 hover:underline"
+                      >
+                        {i.name}
+                      </Link>
+                    </th>
+                    <td className="text-tenue">{i.sections.map((s) => REPORT_SECTION_LABELS[s]).join(", ")}</td>
+                    <td className="whitespace-nowrap">{REPORT_PERIOD_LABELS[i.period]}</td>
+                    <td className="text-tenue">{describirProgramacion(i.schedule)}</td>
+                    <td className="whitespace-nowrap font-mono text-xs">
+                      {i.nextSendAt ? formatearFechaHora(i.nextSendAt, "Europe/Madrid") : "—"}
+                    </td>
+                    <td>
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${i.active ? "border-positivo text-positivo" : "border-linea-fuerte text-tenue"}`}
+                      >
+                        {i.active ? "Activo" : "Desactivado"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Tarjeta>
       )}
     </section>
   );

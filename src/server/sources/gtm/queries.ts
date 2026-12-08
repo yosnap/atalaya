@@ -22,6 +22,9 @@ const tag = z.object({
   paused: z.boolean().default(false),
   firingTriggerId: z.array(z.string()).default([]),
   blockingTriggerId: z.array(z.string()).default([]),
+  // Comprobaciones de consentimiento por etiqueta: es como se configura el modo de consentimiento la mayoría
+  // de las veces (sin un activador de inicialización propio).
+  consentSettings: z.object({ consentStatus: z.string().default("notSet") }).optional(),
   setupTag: z.array(z.object({ tagName: z.string().optional() })).default([]),
   teardownTag: z.array(z.object({ tagName: z.string().optional() })).default([]),
 });

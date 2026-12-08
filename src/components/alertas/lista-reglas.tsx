@@ -41,7 +41,7 @@ export function ListaReglas({ siteId, datos }: { siteId: string; datos: AlertasU
   const reglas = datos.reglas.filter((r) => r.state !== "archivada");
   if (reglas.length === 0) return <p className="mt-3 text-tenue">Todavía no hay reglas.</p>;
   return (
-    <ul className="mt-3 divide-y divide-linea rounded-md border border-linea bg-panel">
+    <ul className="mt-3 divide-y divide-linea tarjeta">
       {reglas.map((r) => (
         <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
           <div>

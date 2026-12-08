@@ -85,3 +85,22 @@ test.describe.serial("portada de inicio", () => {
     expect(await enlace.evaluate((el) => getComputedStyle(el).cursor)).toBe("pointer");
   });
 });
+test("el tema claro es el de por defecto y el conmutador lo cambia y lo recuerda", async ({ page }) => {
+  await page.goto("/inicio");
+  const html = page.locator("html");
+  await expect(html).not.toHaveClass(/tema-oscuro/);
+  await sinErroresDeAccesibilidad(page);
+
+  await page.getByRole("button", { name: "Cambiar a modo oscuro" }).click();
+  await expect(html).toHaveClass(/tema-oscuro/);
+  await sinErroresDeAccesibilidad(page);
+
+  // Se recuerda al recargar y el botón dice ahora lo contrario.
+  await page.reload();
+  await expect(html).toHaveClass(/tema-oscuro/);
+  await expect(page.getByRole("button", { name: "Cambiar a modo claro" })).toBeVisible();
+
+  // Vuelta al claro, para no dejar el tema cambiado a las pruebas que vengan después.
+  await page.getByRole("button", { name: "Cambiar a modo claro" }).click();
+  await expect(html).not.toHaveClass(/tema-oscuro/);
+});

@@ -75,7 +75,7 @@ export function AlertasCampanas({ siteId, datos }: { siteId: string; datos: Dato
         {datos.alertas.rules.length === 0 ? <EstadoVacio titulo="Sin reglas de campañas">Se crean al ligar una cuenta (aviso de token por caducar) o con un umbral de gasto o CPA.</EstadoVacio> : (
           <ul className="flex flex-col gap-2">
             {datos.alertas.rules.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-linea bg-panel p-3">
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 tarjeta p-3">
                 <div>
                   <p className="font-medium">{r.kind === "token_por_caducar" ? "Token a punto de caducar" : `${r.metric === "cpa" ? "CPA" : "Gasto"} mayor que ${r.threshold ?? ""}`} · {ETIQUETA_PLATAFORMA[r.source as AdPlatform] ?? r.source}</p>
                   <p className="text-tenue">{nombre(r.campaignId) ? `Campaña ${nombre(r.campaignId)}` : "Toda la plataforma"} · {ESTADO[r.state] ?? r.state}{r.kind === "umbral" ? " · sin conversiones el CPA no se evalúa" : ""}</p>

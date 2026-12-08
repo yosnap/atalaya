@@ -1,5 +1,6 @@
 import type { Env } from "../../env";
 import { createClaudeAgentSdkProvider, type AgentSdkQuery } from "./claude-agent-sdk";
+import { createE2eAiDouble } from "./e2e-double";
 import { createAnthropicProvider, createOpenAiProvider, type AiFetch } from "./http-providers";
 import type { SummaryProvider } from "./provider";
 
@@ -13,6 +14,10 @@ type EntornoIa = Pick<Env, "AI_PROVIDER" | "AI_MODEL" | "CLAUDE_CODE_OAUTH_TOKEN
 
 /** Proveedor elegido por configuración. Sin sus credenciales devuelve `undefined`: el resumen queda apagado. */
 export function createSummaryProvider(env: EntornoIa, deps: SummaryProviderDeps): SummaryProvider | undefined {
+  // Doble para e2e: solo con la variable explícita y contra la base `_test`, como el doble de CRMDev.
+  if (process.env.ATALAYA_E2E_AI_DOBLE === "1" && (process.env.DATABASE_URL ?? "").endsWith("_test")) {
+    return createE2eAiDouble();
+  }
   const model = env.AI_MODEL;
   if (env.AI_PROVIDER === "claude-agent-sdk") {
     return env.CLAUDE_CODE_OAUTH_TOKEN ? createClaudeAgentSdkProvider({ model, oauthToken: env.CLAUDE_CODE_OAUTH_TOKEN, query: deps.query }) : undefined;

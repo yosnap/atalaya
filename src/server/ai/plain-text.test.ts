@@ -53,3 +53,24 @@ describe("sanitizePlainText", () => {
     expect(sanitizePlainText("🚀🚀🚀")).toBeUndefined();
   });
 });
+
+describe("sanitizeAsesorMarkdown", () => {
+  it("conserva títulos, listas, negritas, código y tablas", async () => {
+    const { sanitizeAsesorMarkdown } = await import("./plain-text");
+    const plan = ["## Plan", "", "- **Título**: reescribirlo", "1. Primero", "", "| A | B |", "| --- | --- |", "| 1 | 2 |", "", "```js", "x()", "```"].join("\n");
+    expect(sanitizeAsesorMarkdown(plan)).toBe(plan);
+  });
+
+  it("quita el HTML, las imágenes y los emoticonos", async () => {
+    const { sanitizeAsesorMarkdown } = await import("./plain-text");
+    const salida = sanitizeAsesorMarkdown("<script>alert(1)</script> ![foto](https://x.test/a.png) Plan 🚀");
+    expect(salida).not.toMatch(/<script|!\[|\p{Extended_Pictographic}/u);
+    expect(salida).toContain("Plan");
+  });
+
+  it("un enlace se queda en su texto: la respuesta del asesor no ofrece enlaces", async () => {
+    const { sanitizeAsesorMarkdown } = await import("./plain-text");
+    expect(sanitizeAsesorMarkdown("[la guía](javascript:alert(1))")).toBe("la guía");
+    expect(sanitizeAsesorMarkdown("[la guía](https://codeia.dev/guia)")).toBe("la guía");
+  });
+});

@@ -1,6 +1,6 @@
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { getMarca } from "@/server/ui/marca-functions";
-import { getAsesor } from "@/server/ui/asesor-functions";
+import { getAsesor, getPlanAsesor } from "@/server/ui/asesor-functions";
 import { getResumenesIa } from "@/server/ui/resumenes-ia-functions";
 import { unwrap } from "@/lib/app-error";
 import { getAlertasWeb, getAnotacionesWeb, getEtiquetasWeb, getObjetivosWeb } from "@/server/ui/alertas-functions";
@@ -16,6 +16,9 @@ import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
 import { getCrmdevEstado, getProyectosVinculadosCrmdev, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
 import { getModulosWeb } from "@/server/ui/modulos-functions";
 import { getEspacio, listClaves, listWebs } from "@/server/ui/ui-functions";
+import { getHistorialWeb } from "@/server/ui/historial-functions";
+import type { EstadoHistorial } from "@/shared/historial-schema";
+import { listColaboradores } from "@/server/ui/colaboradores-functions";
 import { getInicio } from "@/server/ui/inicio-functions";
 import { getAuditoriaDetalle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
 
@@ -37,6 +40,12 @@ export const websQuery = (workspaceId: string) =>
   queryOptions({
     queryKey: ["webs", workspaceId],
     queryFn: async () => unwrap(await listWebs()),
+  });
+
+export const colaboradoresQuery = (siteId: string) =>
+  queryOptions({
+    queryKey: ["colaboradores", siteId],
+    queryFn: async () => unwrap(await listColaboradores({ data: { siteId } })),
   });
 
 export const clavesQuery = () =>
@@ -132,8 +141,18 @@ export const problemasGrupoQuery = (siteId: string, checkCode: string, estado: s
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (ultima) => ultima.siguiente ?? undefined,
   });
+/**
+ * El asesor de una web. Al abrir otro hilo la clave cambia; `keepPreviousData` sostiene los datos anteriores
+ * mientras llega el nuevo, así la pantalla no colapsa y el scroll no se pierde (pedida por Paulo, 08/12/2026).
+ */
 export const asesorQuery = (siteId: string, threadId: string | undefined) =>
-  queryOptions({ queryKey: ["seo", siteId, "asesor", threadId ?? null], queryFn: async () => unwrap(await getAsesor({ data: { siteId, threadId } })) });
+  queryOptions({ queryKey: ["seo", siteId, "asesor", threadId ?? null], queryFn: async () => unwrap(await getAsesor({ data: { siteId, threadId } })), placeholderData: keepPreviousData });
+/** Historial de seguimiento de una web con filtros en la URL. */
+export const historialQuery = (siteId: string, filtros: { estado?: EstadoHistorial; desde?: string; hasta?: string }) =>
+  queryOptions({
+    queryKey: ["historial", siteId, filtros.estado ?? "todas", filtros.desde ?? null, filtros.hasta ?? null],
+    queryFn: async () => unwrap(await getHistorialWeb({ data: { siteId, ...filtros } })),
+  });
 export const marcaQuery = () => queryOptions({ queryKey: ["marca"], queryFn: async () => unwrap(await getMarca()) });
 export const resumenesIaQuery = () => queryOptions({ queryKey: ["resumenes-ia"], queryFn: async () => unwrap(await getResumenesIa()) });
 export const seoCuentaQuery = () => queryOptions({ queryKey: ["seo-cuenta"], queryFn: async () => unwrap(await getSeoCuenta()) });
@@ -180,3 +199,7 @@ export const enlaceInformeQuery = (siteId: string, reportId: string) =>
 
 export const enviosInformeQuery = (siteId: string, reportId: string) =>
   queryOptions({ queryKey: ["informe", siteId, reportId, "envios"], queryFn: async () => unwrap(await getEnviosInforme({ data: { siteId, reportId } })) });
+
+/** Un plan del asesor por su id: la página propia del plan. */
+export const planAsesorQuery = (siteId: string, planId: string) =>
+  queryOptions({ queryKey: ["asesor", siteId, "plan", planId], queryFn: async () => unwrap(await getPlanAsesor({ data: { siteId, planId } })) });

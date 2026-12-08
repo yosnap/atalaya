@@ -115,7 +115,7 @@ export function PendientesEscritura({ siteId }: { siteId: string }) {
       ) : (
         <ul className="flex flex-col gap-2">
           {datos.pendientes.map((p) => (
-            <li key={p.id} className="flex flex-col gap-2 rounded-md border border-borde p-3">
+            <li key={p.id} className="flex flex-col gap-2 rounded-md border border-linea p-3">
               <p className="font-medium">
                 {ETIQUETA_ACCION[p.accion]} · {ETIQUETA_PLATAFORMA_ESCRITURA[p.plataforma]}
                 <span className="ml-2 text-sm font-normal text-tenue">{formatearFechaHora(p.creado)}</span>

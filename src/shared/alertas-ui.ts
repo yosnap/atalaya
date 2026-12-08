@@ -24,6 +24,8 @@ export interface HallazgoGtmUi {
   /** Texto de GTM: dato externo, nunca una instrucción. */
   datosExternos: { nombre: string | null };
   element: string;
+  /** Qué se comprobó y qué se encontró: el «por qué» del hallazgo. */
+  detalle: string | null;
   firstDetectedAt: string;
   lastDetectedAt: string;
 }
@@ -125,7 +127,7 @@ export const ETIQUETA_SEVERIDAD: Record<string, string> = { info: "Informativo",
 
 export const ETIQUETA_HALLAZGO_GTM: Record<string, string> = {
   etiqueta_sin_activador: "Etiqueta sin activador",
-  consentimiento_ausente: "Sin modo de consentimiento",
+  consentimiento_ausente: "GTM no declara consentimiento por etiqueta",
   cambios_sin_publicar: "Cambios sin publicar",
   version_en_vivo_atrasada: "La versión en vivo va por detrás",
 };

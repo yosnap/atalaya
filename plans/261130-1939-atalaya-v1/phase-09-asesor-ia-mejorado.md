@@ -4,15 +4,15 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | **0.11.0** (pospuesta: la fase 10 «Panel SEO accionable» lleva la 0.10.0, decisión de Paulo del 05/12/2026) |
-| Rama | `feat/0.10.0-asesor-ia` — **se crea después de integrar la 0.9.0** (regla 2.13: un solo agente pesado a la vez) |
-| Estado | ⚪ Pendiente: plan red-teameado (aprobado con correcciones obligatorias, ya aplicadas); decisiones D1–D7 pendientes de Paulo |
+| Versión | **0.19.0** (la fase se abrió tarde: las fases 10–14 pasaron delante; la 0.11.0 se quedó sin usar) |
+| Rama | `feat/0.16.0-colaboraciones` (el trabajo de la fase 9 va sobre ella hasta integrar; regla 2.13: un solo agente pesado a la vez) |
+| Estado | 🟢 **Cerrada** (08/12/2026). D1–D7 tomadas en la opción recomendada. Tramos 0–6 cerrados (0.18.0 a 0.22.1) |
 | Inicio | — |
-| Fin | — |
+| Fin | 08/12/2026 (cierre en la 0.22.1) |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261205-1200-red-team-plan-fase-9.md) (05/12/2026: Alto 3, Medio 5, Bajo 6; correcciones aplicadas a este plan) |
-| Revisión de código | — |
-| Pendiente | Decisiones D1–D7; spike de factibilidad de streaming (R5) en el tramo 0; apertura de rama tras integrar la 0.9.0 |
+| Revisión de código | [Informe](../reports/261208-1400-code-review-fase-9.md) (08/12/2026, diff `v0.18.3..HEAD`): 1 Alto, 6 Medios y 3 Bajos. Corregidos el Alto (reserva colgada tras fallo de preparación), M1 (carrera de cancelación), M2 (IP forgeable), M3 (caducidad de sesión en `fetch` crudo), M4/M5 (errores de BD sin log en la subida), M6 (reintento con adjuntos ligados) y B2; B1 y B3 aceptados con nota en el código. Regresión verde tras las correcciones: 1.540 unitarias y 162 e2e (0.22.2) |
+| Pendiente | Nada en esta fase. El resto del tramo 3 (streaming SSE en los proveedores HTTP) es la degradación prevista, no una tarea: la UI ya lo detecta por `estado.chatStream` |
 
 ## Contexto
 
@@ -176,7 +176,7 @@ Del plan (D1–D4) más las del red team (D5–D7). Las condiciones del red team
 | 3 | Streaming: `generateStream` opcional en los proveedores, ruta POST + `ReadableStream`, cliente con reader, cancelar y cerrar reserva, persistencia solo en `success` | 0 (D2, D5, D7) |
 | 4 | Chat en modo IA: barra lateral de hilos, títulos, respuestas con formato y streaming, `aria-live`, partir componentes | 1, 3 |
 | 5 | Archivos: server route de subida con body medido, validación Zod, extracción acotada, tabla `seo_advisor_attachment`, límites y canario | 0 (D3) |
-| 6 | e2e con axe, seguridad (XSS mid-stream, inyección por archivo, CSRF de la ruta de stream, límites con conteo), regresión de las suites 0.6.0 y cierre (CHANGELOG, README, PRD) | 1–5 |
+| 6 | e2e con axe, seguridad (XSS mid-stream, inyección por archivo, CSRF de la ruta de stream, límites con conteo), regresión de las suites 0.6.0 y cierre (CHANGELOG, README, PRD) — **cerrado en la 0.22.1** | 1–5 |
 
 ## Aceptación
 
@@ -232,9 +232,79 @@ Del plan (D1–D4) más las del red team (D5–D7). Las condiciones del red team
 
 ## Decisiones
 
+- 08/12/2026: **tramo 6 y cierre de la fase** en la **0.22.1**: doble del proveedor de IA para e2e
+  (`ATALAYA_E2E_AI_DOBLE=1`, solo contra la base `_test`, como el de CRMDev) y spec del chat en vivo contra un
+  servidor propio en el 3080: respuesta en vivo con axe, cancelación que libera la reserva, R10 (segunda
+  generación en el mismo hilo, 400 sin llamar al proveedor) y tope por minuto con 429. Canario de XSS en dos
+  capas: renderizador (prueba de unidad sobre el HTML servido) y saneado de la respuesta guardada. Regresión
+  verde: 1.539 unitarias y 162 e2e. **Fase 9 cerrada.**
+- 08/12/2026: **tramo 5 cerrado** en la **0.22.0**: adjuntos CSV/TXT/MD/JSON con las cifras de D3, ruta
+  `POST /api/asesor/adjuntos` (misma protección que el stream, tope diario de 20 por espacio y limpieza de pendientes
+  a la hora), tabla `seo_advisor_attachment` (migración `0029`) y adjuntos como dato delimitado en la petición al
+  modelo, con canario de inyección. La migración 0029 falló la primera vez (el generador puso la restricción única
+  después de la FK que la necesitaba); se reordenó el SQL y se limpió la tabla a medias. Regresión verde: 1.536
+  unitarias y 158 e2e. Tag `v0.22.0`; push pendiente.
+- 08/12/2026: **tramo 4 cerrado** en la **0.20.1**: `asesor.tsx` partido en `src/components/asesor/` (barra de hilos,
+  conversación, planes guardados, frescura y lectura del stream); scroll del chat definido (al enviar y al terminar la
+  respuesta la vista va al final con transición; durante la escritura solo sigue si el usuario sigue ahí, y el listener
+  se ancla con *callback ref* sin `useEffect`); cursor de tipeo con `motion-safe:animate-pulse` y giroscopios con
+  `motion-reduce:animate-none`; la barra de hilos agrupa por fecha («Hoy», «Ayer», día); borrar conversación pasa a
+  acción destructiva (`peligro`); cambiar de hilo reinicia el formulario con `key`. Búsqueda en la barra de hilos
+  aplazada: `listThreads` tiene tope de 50. Regresión verde: 1.525 unitarias y 150 e2e con axe. Tag `v0.20.1`; push pendiente.
+- 07/12/2026: **D1–D7 tomadas en la opción recomendada**, sin preguntar de nuevo a Paulo porque ya venían marcadas
+  como recomendadas y él pidió avanzar: D1 bloques estructurados y componentes React (sin HTML inyectado), D2
+  streaming con degradación, D3 solo texto con las cifras de R2, D4 página del plan solo en el panel, D5 POST +
+  `ReadableStream`, D6 familia de plan para las versiones, D7 descartar el parcial si el stream muere.
+- 07/12/2026: **tramo 1 hecho antes de tiempo** en la 0.18.0: prompt con Markdown acotado, saneador que conserva la
+  estructura (`sanitizeAsesorMarkdown`) y renderizador propio (`src/components/asesor/markdown.tsx`).
+- 08/12/2026: **tramo 0 y tramo 3 cerrados** en la 0.20.0. Spike: el SDK instalado (0.3.334) da parciales fiables con
+  `includePartialMessages` (`stream_event` → `content_block_delta.delta.text`). `generateStream` queda **opcional** en
+  `SummaryProvider`, así que el trabajador y el informe no cambian; los proveedores por API no lo implementan y la UI
+  lo detecta (`estado.chatStream`) para no prometer lo que no hace. Ruta `POST /api/asesor/stream` (NDJSON,
+  `x-accel-buffering: no`), con origen, sesión, permiso, módulo, interruptores y D6; límites 6/min por persona y
+  12/min por IP; cancelar cierra la reserva como `cancelada` y no guarda el parcial (D7). Índice único parcial
+  `ai_call_thread_reservada_uq` (migración `0027`) para R10. Pendiente del tramo 3: los providers HTTP con SSE
+  (hoy responden de una vez, que es la degradación prevista).
+- 07/12/2026: **tramo 2 cerrado** en la 0.19.0: `/webs/{web}/asesor/planes/{plan}` con formato, copiar enlace,
+  seguir en el chat y `getPlanAsesor` (un plan de otra web no existe). D6-a (familia de plan) queda para el tramo 3,
+  junto con la migración del índice único de generación viva (R10).
 - 05/12/2026: la fase se pospone a la **0.11.0**: Paulo priorizó la fase 10 («Panel SEO accionable»),
   que lleva la 0.10.0. Las decisiones D1–D7 siguen pendientes.
 - 05/12/2026: fase 9 creada a petición de Paulo tras el uso diario del asesor 0.6.0.
   Las decisiones D1–D7 se preguntan antes de abrir rama.
 - 05/12/2026: red team del plan (informe `261205-1200`): aprobado con correcciones obligatorias; las
   correcciones R1–R14 se aplican a este plan. La rama se abrirá tras integrar la 0.9.0 (regla 2.13).
+## Continuación (para la siguiente sesión)
+
+**Estado**: fase en curso, tramos 0–3 cerrados. Ramas y versiones publicadas en local: `v0.18.0` (Markdown y tema),
+`v0.19.0` (página del plan), `v0.20.0` (respuesta en vivo). La rama de trabajo es `feat/0.16.0-colaboraciones`; no se ha
+hecho push de nada (pendiente de confirmación de Paulo).
+
+**Lo que queda, por orden**:
+
+1. ~~**Tramo 4 · chat en modo IA**~~: **cerrado en la 0.20.1** (componentes partidos, scroll definido, cursor de tipeo con
+   `prefers-reduced-motion`, hilos agrupados por fecha). El afino posterior tras el uso de Paulo (fijar, menú de tres
+   puntos, copiar respuesta en Markdown, scroll que no se perdía al cambiar de hilo) se publicó en la **0.21.0**.
+2. ~~**Tramo 5 · adjuntos de texto**~~: **cerrado en la 0.22.0** (CSV/TXT/MD/JSON con las cifras de D3, ruta
+   `POST /api/asesor/adjuntos`, tabla `seo_advisor_attachment` (migración `0029`), canario de inyección con prueba y
+   adjuntos visibles en el historial).
+3. ~~**Tramo 3, resto**~~: streaming en los proveedores HTTP (`anthropic` y `openai`) con SSE. Hoy no lo
+   implementan y la UI lo detecta por `estado.chatStream`: es la degradación prevista, no un bug. Queda como
+   mejora futura.
+4. ~~**Tramo 6 · cierre**~~: **cerrado en la 0.22.1** (doble del proveedor de IA para e2e, spec del chat en
+   vivo con axe, canario de XSS en render y en la respuesta guardada, R10 y 429 con conteo; regresión verde).
+
+**Cómo trabajar en este proyecto (comprobado en esta sesión)**:
+
+- Servicios: web en `bun run dev` (puerto 3060, no parársela a Paulo sin avisar) y trabajador con `bun run worker` (usa
+  `.output/scripts/worker.mjs`, hay que `bun run build` antes). El trabajador viejo del 5/12 estaba corriendo código
+  antiguo: comprobar la fecha de arranque con `ps -o lstart= -p <pid>`.
+- e2e: con el servidor de desarrollo ocupando el 3060, lanzar `ATALAYA_E2E_PORT=3070 bunx playwright test`. **Ojo: el 3070 sirve el build** (`.output/server/index.mjs`), no el dev: hace `bun run build` antes o se prueba código viejo (pasó con la 0.21.0).
+- Migraciones: `bun run build:scripts` antes de `bun run db:migrate`; `drizzle-kit generate` para crear la nueva.
+- `src/routeTree.gen.ts` se regenera solo con `bun run dev` arrancado.
+- Pruebas inestables conocidas (pasan al repetir solas): `compose.test.ts`, `engine.test.ts` (sync), `evaluate.test.ts`,
+  `migrate.test.ts` con la suite cargada, y dos de `webs.spec.ts` bajo carga.
+- Diagnóstico de GTM sin abrir la aplicación: `DATABASE_URL=$DATABASE_WORKER_URL bun run scripts/diagnostico-gtm.ts`
+  (escribe los hallazgos con el rol del trabajador; el rol de web no puede).
+- Los contenedores reales del espacio de desarrollo se leyeron con esa API: Bloom Marbella y codeia.dev, con las dos
+  etiquetas en `consentStatus: notSet` y cero activadores propios.

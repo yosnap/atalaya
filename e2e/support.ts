@@ -17,3 +17,23 @@ export async function sinErroresDeAccesibilidad(page: Page): Promise<void> {
 
 /** Texto único para no chocar con ejecuciones anteriores. */
 export const sufijo = () => Date.now().toString(36);
+
+/**
+ * Reinicia los contadores de intentos de la base de pruebas.
+ *
+ * El límite de acceso es de 5 intentos por minuto y por IP —el mismo que en producción—, y los flujos que
+ * entran por el formulario lo agotarían al encadenarse. Se reinicia solo el contador, nunca el límite.
+ */
+export async function reiniciarLimites(): Promise<void> {
+  const config = (await import("../playwright.config")).default;
+  const entorno = (config.webServer as { env?: Record<string, string> } | undefined)?.env ?? {};
+  Object.assign(process.env, entorno, { NODE_ENV: "test", LOG_LEVEL: "silent" });
+  const { closeDatabases, getAuthDatabase } = await import("../src/server/db");
+  const { rateLimitCounter } = await import("../src/server/db/schema/core");
+  const db = getAuthDatabase();
+  try {
+    await db.delete(rateLimitCounter);
+  } finally {
+    await closeDatabases();
+  }
+}

@@ -24,7 +24,7 @@ export function Plataformas({ webId, rango, plataformas, frescura }: { webId: st
       <h2 id="plataformas-titulo" className="text-lg font-semibold">Plataformas</h2>
       <ul className="grid gap-3 md:grid-cols-3">
         {plataformas.map((p) => (
-          <li key={p.platform} className="rounded-md border border-linea bg-panel p-4">
+          <li key={p.platform} className="tarjeta p-4">
             <h3 className="font-semibold">
               <Link to="/webs/$webId/campanas/$plataforma" params={{ webId, plataforma: SEGMENTO_PLATAFORMA[p.platform] }} search={{ rango, orden: undefined, pagina: undefined }} className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">
                 {ETIQUETA_PLATAFORMA[p.platform]}

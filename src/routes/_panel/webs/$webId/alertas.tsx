@@ -92,7 +92,7 @@ function Alertas() {
               {d.alertas.length === 0 ? (
                 <p className="mt-3 text-tenue">{estado === "abiertas" ? "No hay alertas abiertas." : "Todavía no ha saltado ninguna alerta."}</p>
               ) : (
-                <ul className="mt-3 divide-y divide-linea rounded-md border border-linea bg-panel">
+                <ul className="mt-3 divide-y divide-linea tarjeta">
                   {d.alertas.map((a) => (
                     <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 p-3" data-sin-ver={!a.seen}>
                       <div className="flex flex-col gap-1">
