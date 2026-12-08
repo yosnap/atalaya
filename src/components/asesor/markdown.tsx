@@ -138,6 +138,21 @@ export function parsearMarkdown(texto: string): Bloque[] {
   return bloques;
 }
 
+/**
+ * La primera línea de un plan como texto plano para listados y extractos: sin `#`, sin asteriscos, sin
+ * enlaces. Lo que se pinta con formato es el cuerpo completo, no el resumen.
+ */
+export function extractoTexto(linea: string): string {
+  return linea
+    .replace(/^\s*#{1,6}\s*/, "")
+    .replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/(\*\*|__)([^*_]+)\1/g, "$2")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/(^|\s)\*([^*\s][^*]*)\*(?=\s|$)/g, "$1$2")
+    .trim();
+}
+
 const EN_LINEA = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\[[^\]]+\]\([^)\s]+\)|\*[^*\s][^*]*\*)/g;
 
 /**

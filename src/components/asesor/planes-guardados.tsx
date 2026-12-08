@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatearFechaHora } from "@/lib/format";
 import type { PlanAsesorUi } from "@/shared/asesor-ui";
-import { MarkdownAsesor } from "@/components/asesor/markdown";
+import { MarkdownAsesor, extractoTexto } from "@/components/asesor/markdown";
 
 /** Sección de planes guardados: cada plan se despliega para leerlo, abrirlo en su página, copiarlo o seguirlo en el chat. */
 export function PlanesGuardados({
@@ -31,7 +31,7 @@ export function PlanesGuardados({
           <li key={p.id} className="rounded-md border border-linea">
             <details>
               <summary className="cursor-pointer px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">
-                <span className="text-sm leading-snug line-clamp-2">{p.extracto}</span>
+                <span className="text-sm leading-snug line-clamp-2">{extractoTexto(p.extracto)}</span>
                 <span className="block text-xs text-tenue">{formatearFechaHora(p.fecha)}</span>
               </summary>
               <div className="flex flex-col gap-2 px-3 pb-3">
@@ -40,6 +40,8 @@ export function PlanesGuardados({
                   <Link
                     to="/webs/$webId/asesor/planes/$planId"
                     params={{ webId: siteId, planId: p.id }}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className={buttonVariants({ variant: "secondary", size: "sm" })}
                   >
                     <ExternalLink className="size-4" aria-hidden />

@@ -2,6 +2,15 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.20.3] - 2026-12-08
+
+Dos correcciones pedidas por Paulo sobre los planes guardados.
+
+### Corregido
+
+- **El extracto de un plan ya no sale con marcas de Markdown**: la primera línea (que en los planes nuevos empieza por `##`) se limpiaba de títulos, listas, negritas, código y enlaces antes de pintarse en la lista. El cuerpo completo se sigue pintando con formato.
+- **«Abrir el plan» abre en página nueva** (`target="_blank"`), como estaba prometido en el plan de la fase 9: el listado queda en su pestaña y el plan se abre con su propia URL, donde está «Copiar enlace» y «Seguir en el chat».
+
 ## [0.20.2] - 2026-12-08
 
 El Markdown del asesor se lee como guía. Corrección pedida por Paulo tras usar el chat.

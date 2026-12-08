@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsearMarkdown } from "./markdown";
+import { extractoTexto, parsearMarkdown } from "./markdown";
 
 describe("markdown del asesor", () => {
   it("reconoce títulos por su nivel", () => {
@@ -54,5 +54,12 @@ describe("markdown del asesor", () => {
   it("un texto con HTML se queda en párrafo: no se interpreta nada", () => {
     const bloques = parsearMarkdown("<script>alert(1)</script>");
     expect(bloques).toEqual([{ tipo: "parrafo", texto: "<script>alert(1)</script>" }]);
+  });
+
+  it("el extracto de un plan sale en texto plano, sin marcas", () => {
+    expect(extractoTexto("## Prioridad: **convertir** impresiones")).toBe("Prioridad: convertir impresiones");
+    expect(extractoTexto("1. `artcraft apps` y más")).toBe("artcraft apps y más");
+    expect(extractoTexto("- [Code IA](https://codeia.dev) gana")).toBe("Code IA gana");
+    expect(extractoTexto("Texto normal sin marcas")).toBe("Texto normal sin marcas");
   });
 });
