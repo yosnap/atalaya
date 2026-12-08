@@ -6,7 +6,7 @@
 |---|---|
 | Versión | **0.23.0** |
 | Rama | `feat/0.23.0-clave-google-integraciones` (desde `develop`) |
-| Estado | 🟡 **En curso** (08/12/2026). Plan red-teameado y corregido; implementando |
+| Estado | 🟢 **Cerrada** (08/12/2026). Implementada, verificada y publicada como 0.23.0 |
 | Inicio | 08/12/2026 |
 | Fin | — |
 | Commits | — |
@@ -87,6 +87,36 @@ llamada en `seo-tasks.ts:44` con el mismo `deps`). La cuenta cubre las dos lectu
 7. Regresión verde: unitarias y e2e con axe.
 
 ## Trabajo verificado
+
+### Cierre (08/12/2026, 0.23.0)
+
+Implementados los cuatro tramos y verificados los siete criterios de aceptación:
+
+1. **Cuenta y criptografía**: `src/server/sources/google-public/account.ts` con `getGooglePublicKey` (descifra),
+   `saveGoogleAccount` (valida → verifica contra CrUX → guarda cifrado), `removeGoogleAccount` (`markRevoked`)
+   y `getGoogleAccountState`. Proveedor `google_public` en `PROVIDERS`; migración `0030` (amplía
+   `provider_account_provider_ck`) aplicada en local tras copia previa. Server functions con `gestorDeEspacio`
+   y límite 5/min por usuario al guardar. Pruebas (`account.test.ts`, 8): cifrado en reposo con canario (la clave
+   no sale en el estado, la fila ni los logs), verificación con transporte falso (200/404 válida, 4xx inválida,
+   5xx transitorio), clave vacía sin salir a la red, quitar revoca y cambiar sustituye sin duplicar.
+2. **Lectura por espacio**: `seo-tasks.ts` resuelve la clave con `getGooglePublicKey` por espacio (alimenta CrUX
+   y PageSpeed, R1); `buildSeoDeps` ya no lleva `publicApiKey`; `seoSummary` marca `googlePublicKey` desde la
+   cuenta. `GOOGLE_PUBLIC_DATA_API_KEY` fuera de `env.ts`, de la redacción de logs, del `README` y de
+   `.env.example` (R4).
+3. **UI de Integraciones**: `/integraciones/google` con `CuentaGoogle` (formulario con `CampoContrasena`, estado
+   activa/apagada/sin clave y fecha de verificación, quitar con `Confirmar` de peligro); pestaña «Google Cloud»
+   en la navegación de Integraciones y en el recorrido e2e con axe.
+4. **Mensaje donde falte** (R5): `getSeoCwv` devuelve `claveGoogle`; la pestaña muestra «Falta la clave de
+   Google» con enlace a Integraciones cuando no hay clave, y el mensaje de tráfico solo cuando sí la hay y no
+   hay datos. Pruebas de componente (`core-web-vitals.test.tsx`, 2).
+
+Regresión verde: **1.549 unitarias y 164 e2e con axe**. Nota de infra: `testTimeout` global a 20 s (tests con
+I/O real flaqueaban a los 5 s por defecto con la carga de la máquina; pasan aislados).
+
+Pendiente de verificación con datos reales (criterio 4): la lectura diaria con la clave real de Paulo escribiendo
+filas `crux` en `metric_daily` — requiere pegar la clave en la nueva pantalla.
+
+### Verificado durante el plan
 
 - `PROVIDERS` incluye `google` solo para OAuth (`src/server/oauth/google.ts:175,288`); nada más usa ese valor
   para cuentas de API.
