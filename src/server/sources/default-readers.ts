@@ -2,7 +2,6 @@ import type { Logger } from "pino";
 import type { ConnectorTransport } from "../connectors/connector";
 import type { SourceReader } from "../connectors/source-reader";
 import type { Database, WorkspaceData } from "../db";
-import { getEnv } from "../env";
 import { googleConfigFromEnv } from "../oauth/google-config";
 import { createGoogleTokenManager } from "../oauth/google-tokens";
 import { createAdsAuth } from "../connectors/ads/account-auth";
@@ -51,13 +50,12 @@ export function buildGtmAuditor(deps: { db: Database; getData: (workspaceId: str
 }
 
 /**
- * Piezas del trabajador para el módulo SEO: tokens de lectura de Google (solo con cliente OAuth) y la clave de las
- * APIs públicas de Google para CrUX y PageSpeed (solo si está configurada). Lo que falta se omite con un aviso.
+ * Piezas del trabajador para el módulo SEO: tokens de lectura de Google (solo con cliente OAuth). Lo que falta se
+ * omite con un aviso. La clave de las APIs públicas (CrUX, PageSpeed) ya no va aquí: se resuelve por espacio desde
+ * la cuenta de Integraciones en cada lectura (`getGooglePublicKey`).
  */
 export function buildSeoDeps(deps: { db: Database; getData: (workspaceId: string) => WorkspaceData; transport: ConnectorTransport; logger: Logger }): NonNullable<JobContext["seo"]> {
   const config = googleConfigFromEnv();
   const googleTokens = config ? createGoogleTokenManager({ db: deps.db, getData: deps.getData, config, transport: deps.transport, logger: deps.logger }) : undefined;
-  const publicApiKey = getEnv().GOOGLE_PUBLIC_DATA_API_KEY;
-  if (!publicApiKey) deps.logger.warn({ evento: "trabajador.sin_clave_google_publica" }, "Sin clave de las APIs públicas de Google: CrUX y PageSpeed no saldrán");
-  return { googleTokens, publicApiKey };
+  return { googleTokens };
 }

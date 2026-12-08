@@ -4,6 +4,7 @@ import { ConnectorInactiveError, ModuleDisabledError } from "../connectors/conne
 import { CrmdevKeyRequiredError } from "../connectors/crmdev/account";
 import { CrmdevError } from "../connectors/crmdev/client";
 import { CrmdevSelectionError } from "../connectors/crmdev/link";
+import { GooglePublicKeyInvalidError, GooglePublicKeyTransientError } from "../sources/google-public/account";
 import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError } from "../connectors/source-reader";
 import { BudgetExceededError } from "../seo/budget";
 import { SeoAuditInProgressError, SeoKeywordInvalidError, SeoKeywordLimitError } from "../db/repositories/seo";
@@ -370,6 +371,12 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof CrmdevSelectionError) {
     return { nivel: "warn", error: { code: "validacion", message: "Revisa los campos marcados y vuelve a intentarlo.", fields: { projectId: ["Ese proyecto ya no existe en CRMDev. Recarga la lista y elige otro."] } } };
+  }
+  if (error instanceof GooglePublicKeyInvalidError) {
+    return { nivel: "warn", error: { code: "validacion", message: "Revisa los campos marcados y vuelve a intentarlo.", fields: { apiKey: [error.message] } } };
+  }
+  if (error instanceof GooglePublicKeyTransientError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message } };
   }
   if (error instanceof CrmdevError) {
     if (error.code === "clave_invalida") {

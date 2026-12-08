@@ -47,8 +47,6 @@ export interface JobContext {
   seo?: {
     /** Tokens de lectura de Google (Search Console); sin cliente OAuth no hay. */
     googleTokens?: GscSeoDeps["tokens"];
-    /** Clave de las APIs públicas de Google (CrUX y PageSpeed); sin ella no sale ninguna petición. */
-    publicApiKey?: string;
     /** Encola la lectura de Search Console propia de SEO de una web. */
     enqueueSearchConsole?: (carga: { workspaceId: string; siteId: string; day: string }) => Promise<unknown>;
   };

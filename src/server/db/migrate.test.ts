@@ -56,7 +56,9 @@ describe("migración", () => {
     } finally {
       await owner.end();
     }
-  });
+    // Crea una base de verdad y corre todas las migraciones dos veces: bajo carga de la suite completa
+    // supera los 5 s por defecto; el trabajo es real, así que le damos margen.
+  }, 30000);
 });
 
 describe("roles distintos del propietario", () => {

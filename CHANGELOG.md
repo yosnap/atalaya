@@ -2,6 +2,25 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.23.0] - 2026-12-08
+
+La clave de las APIs públicas de Google (CrUX y PageSpeed, Core Web Vitals) deja de ser una variable de entorno global y pasa a configurarse por espacio en **Integraciones**, cifrada en reposo como las credenciales de DataForSEO.
+
+### Añadido
+
+- **Cuenta de Google en Integraciones** (`/integraciones/google`): se pega la clave de Google Cloud, se verifica contra CrUX al guardar (origen `web.dev`, solo para comprobar que la clave se acepta) y se guarda cifrada por espacio. Muestra el estado (activa/apagada/sin clave) y la fecha de la última verificación; quitar revoca la fila y conserva el rastro. La clave nunca vuelve a la interfaz ni se muestra enmascarada.
+- **Lectura por espacio**: el trabajador y la web resuelven la clave desde la cuenta del espacio (`getGooglePublicKey`) en vez de leer `GOOGLE_PUBLIC_DATA_API_KEY`. Sin cuenta activa, CrUX y PageSpeed quedan desactivados y no se hace ninguna petición.
+- **Mensaje concreto en Core Web Vitals**: la pestaña ya no echa la culpa al «poco tráfico» cuando lo que falta es la clave; avisa de que falta la clave de Google y enlaza a Integraciones. El aviso de «sin datos» solo sale cuando sí hay clave.
+
+### Cambiado
+
+- **`GOOGLE_PUBLIC_DATA_API_KEY` fuera del entorno**: se retira del esquema de `env`, del `README` y de `.env.example`. La cuenta vive en `provider_account` (proveedor `google_public`); la migración `0030` amplía la restricción `provider_account_provider_ck`.
+- **Verificación más honesta**: un 5xx de Google se trata como fallo transitorio (se reintenta, no se guarda), no como «clave inválida»; solo los 4xx rechazo la clave.
+
+### Infraestructura
+
+- **Margen de timeout en las pruebas**: `testTimeout` global a 20 s. Hay pruebas con I/O real (crear bases, correr migraciones, lecturas con dobles) que rondan los 5 s por defecto y flaqueaban con la carga de la máquina.
+
 ## [0.22.2] - 2026-12-08
 
 Correcciones de la revisión de código de la fase 9 antes del cierre y el push.

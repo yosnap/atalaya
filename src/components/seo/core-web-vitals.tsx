@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import type { CwvSeoUi } from "@/server/ui/seo-functions";
 import { Frescura } from "./frescura";
 import { EstadoVacio } from "./dato";
@@ -27,6 +28,14 @@ const ETIQUETAS_LAB: Record<string, string> = { lab_lcp: "LCP (ms)", lab_cls: "C
 /** Core Web Vitals del origen (CrUX, percentil 75) y medidas de laboratorio de PageSpeed por página. */
 export function CoreWebVitalsSeo({ datos }: { datos: CwvSeoUi }) {
   if (datos.campo.length === 0 && datos.laboratorio.length === 0) {
+    if (!datos.claveGoogle) {
+      return (
+        <EstadoVacio titulo="Falta la clave de Google">
+          Core Web Vitals (CrUX) y PageSpeed se leen con una clave de Google Cloud que se configura en{" "}
+          <Link to="/integraciones/google" className="underline underline-offset-4 hover:text-texto">Integraciones</Link>. Sin ella no se hace ninguna petición.
+        </EstadoVacio>
+      );
+    }
     return <EstadoVacio titulo="Sin datos de Core Web Vitals">Se leen cada día con la lectura diaria del SEO. Si la web tiene poco tráfico, Google puede no tener datos suficientes del origen.</EstadoVacio>;
   }
   const metricasLab = [...new Set(datos.laboratorio.flatMap((p) => Object.keys(p.metrics)))].sort();

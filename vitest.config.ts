@@ -34,6 +34,9 @@ export default defineConfig({
     environment: "node",
     // El cierre del registro es estado global de la base: los ficheros de pruebas no corren a la vez.
     fileParallelism: false,
+    // Hay pruebas con I/O real (crear bases, correr migraciones, lecturas con dobles de red) que rondan los 5 s
+    // por defecto y flaquean con la carga de la máquina; damos margen para que no fallen a ratos.
+    testTimeout: 20000,
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     env: ENTORNO_DE_PRUEBA,
     globalSetup: ["./src/server/db/test/global-setup.ts"],

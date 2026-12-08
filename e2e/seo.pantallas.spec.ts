@@ -35,6 +35,7 @@ const PANTALLAS = [
   { nombre: "problemas", ruta: () => `/webs/${webId}/seo/problemas` },
   { nombre: "asesor", ruta: () => `/webs/${webId}/asesor` },
   { nombre: "dataforseo", ruta: () => "/integraciones/dataforseo" },
+  { nombre: "google", ruta: () => "/integraciones/google" },
 ];
 
 const TAMANOS = [

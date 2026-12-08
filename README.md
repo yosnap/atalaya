@@ -49,7 +49,7 @@ Si falta una obligatoria, el arranque aborta y nombra la variable, sin mostrar v
 - `ATALAYA_TRUSTED_ORIGINS` y `ATALAYA_TRUSTED_PROXIES`: opcionales.
 - `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`: opcionales, se definen las dos o ninguna.
 - `GOOGLE_READ_CLIENT_ID` y `GOOGLE_READ_CLIENT_SECRET`: opcionales, cliente de la lectura de analíticas (ver «Conexión de Google para analíticas»).
-- `GOOGLE_PUBLIC_DATA_API_KEY`: opcional, clave de API de Google para CrUX y PageSpeed (Core Web Vitals del módulo SEO). Sin ella esas dos fuentes quedan desactivadas y no se hace ninguna petición.
+- La clave de las APIs públicas de Google (CrUX y PageSpeed, Core Web Vitals del módulo SEO) **ya no es una variable de entorno**: se configura por espacio en **Integraciones → Google Cloud** (se verifica contra CrUX al guardar y se guarda cifrada). Sin clave, esas dos fuentes quedan desactivadas y no se hace ninguna petición.
 - `GOOGLE_ADS_DEVELOPER_TOKEN`, `GOOGLE_ADS_LOGIN_CUSTOMER_ID`, `META_APP_ID`, `META_APP_SECRET`, `TIKTOK_APP_ID` y `TIKTOK_APP_SECRET`: opcionales, para las cuentas de anuncios del módulo `campanas` (ver «Anuncios: Google Ads, Meta y TikTok»). Cada plataforma se activa solo con las suyas.
 - `RESEND_API_KEY` y `RESEND_FROM`: opcionales, para el envío de informes por correo (ver `docs/informes-correo.md`). Sin ellas el envío queda desactivado; los informes y sus enlaces funcionan igual.
 - `AI_PROVIDER`, `AI_MODEL`, `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` y `OPENAI_BASE_URL`: opcionales, para el resumen por IA de los informes. `AI_PROVIDER` vale `claude-agent-sdk` (por defecto, con `CLAUDE_CODE_OAUTH_TOKEN`), `anthropic` o `openai` (API compatible). Sin las credenciales del proveedor elegido el resumen queda apagado y el informe sale sin él.
@@ -308,7 +308,7 @@ Para poner en marcha el módulo en una web:
 3. En la misma pantalla, fija el presupuesto mensual del espacio. Por defecto son 15 USD. Cada llamada de pago reserva su coste antes de salir y, si no cabe en el presupuesto del mes, no sale.
 4. Palabras clave: se leen cada día en España, en español, para escritorio o móvil (móvil por defecto), hasta el puesto 20. Máximo 100 activas por web.
 5. Auditoría: en la sección Auditoría de la web eliges «A demanda» (por defecto) o «Mensual», el tope de páginas (500 por defecto, 1000 como máximo) y si se ejecuta JavaScript. Apagado por defecto; con JavaScript, cada página cuesta unas diez veces más.
-6. Core Web Vitals: en el mismo proyecto de Google Cloud, habilita «Chrome UX Report API» y «PageSpeed Insights API», crea una clave de API restringida a esas dos APIs y defínela como `GOOGLE_PUBLIC_DATA_API_KEY`. Sin ella, CrUX y PageSpeed quedan desactivados y no sale ninguna petición.
+6. Core Web Vitals: en el mismo proyecto de Google Cloud, habilita «Chrome UX Report API» y «PageSpeed Insights API», crea una clave de API restringida a esas dos APIs y pégala en **Integraciones → Google Cloud** (la aplicación la verifica contra CrUX al guardar y la guarda cifrada por espacio; no es una variable de entorno). Sin clave, CrUX y PageSpeed quedan desactivados y no sale ninguna petición.
 7. Search Console: la conexión de Google de la web se comparte entre Analíticas y SEO. No hace falta conectarla dos veces.
 
 Pendiente de verificar con datos reales: el código de ubicación 2724 (España) y las rutas de On-Page de DataForSEO.
