@@ -48,6 +48,15 @@ export const getAsesor = createServerFn({ method: "GET" })
       const candidato = entrada.threadId ? await data.advisor.getThread(entrada.threadId) : null;
       const hilo = candidato && candidato.siteId === web.id && (gestor || candidato.createdBy === userId) ? candidato : null;
       const mensajes = hilo ? await data.advisor.listMessages(hilo.id) : [];
+      // Los adjuntos se pintan junto a su mensaje: se agrupan por mensaje en memoria (son pocos por conversación).
+      const adjuntos = hilo ? await data.advisor.listAttachmentsByThread(hilo.id) : [];
+      const adjuntosPorMensaje = new Map<string, { nombre: string; truncado: boolean }[]>();
+      for (const a of adjuntos) {
+        if (!a.messageId) continue;
+        const lista = adjuntosPorMensaje.get(a.messageId) ?? [];
+        lista.push({ nombre: a.filename, truncado: a.truncated });
+        adjuntosPorMensaje.set(a.messageId, lista);
+      }
       // El contexto se cachea unos minutos: leerlo aquí no cuesta una lectura por pantalla.
       const contexto = moduloActivo ? await buildAdvisorContext(data, web.id) : null;
       // Los planes son material del gestor: el colaborador chatea, pero no gestiona planes.
@@ -61,7 +70,7 @@ export const getAsesor = createServerFn({ method: "GET" })
         periodo: contexto?.periodo ?? { from: "", to: "" },
         fuentes: contexto?.fuentes.map((f) => ({ nombre: f.nombre, estado: f.estado, ultimoDia: f.ultimoDia })) ?? [],
         hilos,
-        hilo: hilo ? { id: hilo.id, titulo: hilo.title, superficie: hilo.kind, mensajes: mensajes.map((m) => ({ id: m.id, rol: m.role, texto: m.content, fecha: aIso(m.createdAt) })) } : null,
+        hilo: hilo ? { id: hilo.id, titulo: hilo.title, superficie: hilo.kind, mensajes: mensajes.map((m) => ({ id: m.id, rol: m.role, texto: m.content, fecha: aIso(m.createdAt), adjuntos: adjuntosPorMensaje.get(m.id) ?? [] })) } : null,
         planes: planes.map((p) => ({ id: p.id, threadId: p.threadId, extracto: p.content.split("\n").find((l) => l.trim() !== "")?.slice(0, 160) ?? "Plan", contenido: p.content, fecha: aIso(p.createdAt) })),
       };
     }),
@@ -84,7 +93,7 @@ export const preguntarAsesor = createServerFn({ method: "POST" })
       const { preguntarAlAsesor } = await import("../seo/advisor");
       const { threadId, respuesta, usadas, tope } = await preguntarAlAsesor(
         { data },
-        { siteId: entrada.siteId, threadId: entrada.threadId ?? null, pregunta: entrada.pregunta, superficie: "chat", actor: { kind: "usuario", id: userId } },
+        { siteId: entrada.siteId, threadId: entrada.threadId ?? null, pregunta: entrada.pregunta, adjuntos: entrada.adjuntos, superficie: "chat", actor: { kind: "usuario", id: userId } },
       );
       return { threadId, respuesta, usadas, tope };
     }),

@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.19.0** (la fase se abrió tarde: las fases 10–14 pasaron delante; la 0.11.0 se quedó sin usar) |
 | Rama | `feat/0.16.0-colaboraciones` (el trabajo de la fase 9 va sobre ella hasta integrar; regla 2.13: un solo agente pesado a la vez) |
-| Estado | 🟡 **En curso** (08/12/2026). D1–D7 tomadas en la opción recomendada. Tramos 0, 1, 2, 3 y 4 cerrados (0.18.0, 0.19.0, 0.20.0 y 0.20.1); siguiente: tramo 5 (archivos) |
+| Estado | 🟡 **En curso** (08/12/2026). D1–D7 tomadas en la opción recomendada. Tramos 0, 1, 2, 3, 4 y 5 cerrados (0.18.0 a 0.22.0); siguiente: tramo 6 (e2e y cierre) |
 | Inicio | — |
 | Fin | — |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261205-1200-red-team-plan-fase-9.md) (05/12/2026: Alto 3, Medio 5, Bajo 6; correcciones aplicadas a este plan) |
 | Revisión de código | — |
-| Pendiente | Tramos 5 (archivos) y 6 (e2e y cierre); resto del tramo 3: streaming SSE en los proveedores HTTP (degradación prevista) |
+| Pendiente | Tramo 6 (e2e y cierre); resto del tramo 3: streaming SSE en los proveedores HTTP (degradación prevista) |
 
 ## Contexto
 
@@ -232,6 +232,12 @@ Del plan (D1–D4) más las del red team (D5–D7). Las condiciones del red team
 
 ## Decisiones
 
+- 08/12/2026: **tramo 5 cerrado** en la **0.22.0**: adjuntos CSV/TXT/MD/JSON con las cifras de D3, ruta
+  `POST /api/asesor/adjuntos` (misma protección que el stream, tope diario de 20 por espacio y limpieza de pendientes
+  a la hora), tabla `seo_advisor_attachment` (migración `0029`) y adjuntos como dato delimitado en la petición al
+  modelo, con canario de inyección. La migración 0029 falló la primera vez (el generador puso la restricción única
+  después de la FK que la necesitaba); se reordenó el SQL y se limpió la tabla a medias. Regresión verde: 1.536
+  unitarias y 158 e2e. Tag `v0.22.0`; push pendiente.
 - 08/12/2026: **tramo 4 cerrado** en la **0.20.1**: `asesor.tsx` partido en `src/components/asesor/` (barra de hilos,
   conversación, planes guardados, frescura y lectura del stream); scroll del chat definido (al enviar y al terminar la
   respuesta la vista va al final con transición; durante la escritura solo sigue si el usuario sigue ahí, y el listener
@@ -273,10 +279,9 @@ hecho push de nada (pendiente de confirmación de Paulo).
 1. ~~**Tramo 4 · chat en modo IA**~~: **cerrado en la 0.20.1** (componentes partidos, scroll definido, cursor de tipeo con
    `prefers-reduced-motion`, hilos agrupados por fecha). El afino posterior tras el uso de Paulo (fijar, menú de tres
    puntos, copiar respuesta en Markdown, scroll que no se perdía al cambiar de hilo) se publicó en la **0.21.0**.
-2. **Tramo 5 · adjuntos de texto** (CSV, TXT, MD, JSON) con las cifras de D3: 2 MB por archivo, 3 por mensaje, ≤ 12 000
-   caracteres por archivo y ≤ 36 000 por mensaje, 20 adjuntos/día por espacio, tabla `seo_advisor_attachment`, validación de
-   contenido (JSON parseado, sin caracteres de control ni `<<<`/`>>>`), canario de inyección. Requiere ruta de subida con
-   el body medido sobre la imagen construida.
+2. ~~**Tramo 5 · adjuntos de texto**~~: **cerrado en la 0.22.0** (CSV/TXT/MD/JSON con las cifras de D3, ruta
+   `POST /api/asesor/adjuntos`, tabla `seo_advisor_attachment` (migración `0029`), canario de inyección con prueba y
+   adjuntos visibles en el historial).
 3. **Tramo 3, resto**: streaming en los proveedores HTTP (`anthropic` y `openai`) con SSE. Hoy no lo implementan y la UI lo
    detecta: es la degradación prevista, no un bug.
 4. **Tramo 6 · cierre**: e2e con axe del chat en vivo (hoy la ruta se prueba sin credenciales), XSS a mitad de stream,

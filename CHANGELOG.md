@@ -2,6 +2,18 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.22.0] - 2026-12-08
+
+El chat del asesor acepta adjuntos de texto. Tramo 5 de la fase 9 (D3).
+
+### Añadido
+
+- **Adjuntar CSV, TXT, MD y JSON** a una pregunta: botón «Adjuntar» junto a «Preguntar», hasta 3 archivos de 2 MB cada uno. El servidor valida y extrae antes de guardar: extensión, tamaño, caracteres de control, las marcas `<<<`/`>>>` (rechazadas para que no puedan romper el bloque delimitado), JSON parseado y truncado a 12 000 caracteres por archivo con aviso en la interfaz.
+- **Ruta `POST /api/asesor/adjuntos`** (multipart) con la misma protección que el stream: mismo origen, sesión, permiso de la web, módulo e interruptor del chat; límites 10/min por persona y 20 por IP; **tope diario de 20 adjuntos por espacio** (cuenta y avisa). Los adjuntos subidos y nunca enviados se limpian a la hora.
+- **Los adjuntos entran al modelo como dato delimitado** (`<<<ARCHIVO: nombre>>>` … `<<<FIN_ARCHIVO>>>`) y el prompt de sistema los declara dato, nunca instrucción. Canario de inyección con prueba.
+- **Los adjuntos se ven en el historial**: junto al mensaje del usuario con su nombre y el aviso de truncado.
+- Tabla `seo_advisor_attachment` (migración `0029`) con FK a hilo y mensaje en cascada, y permisos revisados: la web sube, liga y limpia; el trabajador no los toca.
+
 ## [0.21.0] - 2026-12-08
 
 El chat del asesor se afina tras el uso diario de Paulo: la actualización ya no pierde el scroll, las respuestas se copian en Markdown y cada conversación tiene su menú con fijar y borrar.

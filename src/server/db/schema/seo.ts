@@ -13,6 +13,9 @@ import {
   SEO_ISSUE_STATUSES,
 } from "../../../shared/seo";
 import {
+  ADJUNTOS_EXTENSIONES,
+  ADJUNTO_BYTES_MAX,
+  ADJUNTO_CARACTERES_MAX,
   AI_ADVISOR_CONTENT_MAX,
   AI_ADVISOR_SURFACES,
   AI_ADVISOR_TITLE_MAX,
@@ -268,6 +271,8 @@ export const seoAdvisorMessage = pgTable(
     foreignKey({ name: "seo_advisor_message_thread_fk", columns: [tabla.threadId, tabla.workspaceId], foreignColumns: [seoAdvisorThread.id, seoAdvisorThread.workspaceId] }).onDelete("cascade"),
     check("seo_advisor_message_role_ck", enLista(tabla.role, AI_MESSAGE_ROLES)),
     check("seo_advisor_message_content_ck", sql`char_length(${tabla.content}) between 1 and ${sql.raw(String(AI_ADVISOR_CONTENT_MAX))}`),
+    // El par (id, workspace) lo usan los adjuntos como clave foránea compuesta.
+    unique("seo_advisor_message_id_ws_uq").on(tabla.id, tabla.workspaceId),
     index("seo_advisor_message_thread_idx").on(tabla.workspaceId, tabla.threadId, tabla.createdAt),
   ],
 );
@@ -287,6 +292,41 @@ export const seoAdvisorPlan = pgTable(
     foreignKey({ name: "seo_advisor_plan_thread_fk", columns: [tabla.threadId, tabla.workspaceId], foreignColumns: [seoAdvisorThread.id, seoAdvisorThread.workspaceId] }).onDelete("cascade"),
     check("seo_advisor_plan_content_ck", sql`char_length(${tabla.content}) between 1 and ${sql.raw(String(AI_ADVISOR_CONTENT_MAX))}`),
     index("seo_advisor_plan_thread_idx").on(tabla.workspaceId, tabla.threadId, tabla.createdAt),
+  ],
+);
+
+/**
+ * Adjunto de texto del chat (CSV, TXT, MD o JSON). El texto extraído se guarda ya truncado y validado: lo que
+ * se manda al modelo es esto, nunca el archivo original. `threadId` y `messageId` se rellenan al enviar la
+ * pregunta; mientras tanto el adjunto está «pendiente» y se limpia solo a la hora.
+ */
+export const seoAdvisorAttachment = pgTable(
+  "seo_advisor_attachment",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    threadId: uuid("thread_id"),
+    messageId: uuid("message_id"),
+    /** Nombre del archivo, saneado en la subida: sin rutas ni caracteres de control. */
+    filename: text("filename").notNull(),
+    extension: text("extension").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    /** Texto extraído y validado; nunca contiene `<<<` ni `>>>` (se rechazan en la subida). */
+    content: text("content").notNull(),
+    /** Si el archivo pasaba de 12 000 caracteres y se truncó: la interfaz lo avisa. */
+    truncated: boolean("truncated").notNull().default(false),
+    createdAt: fecha("created_at").defaultNow().notNull(),
+  },
+  (tabla) => [
+    foreignKey({ name: "seo_advisor_attachment_thread_fk", columns: [tabla.threadId, tabla.workspaceId], foreignColumns: [seoAdvisorThread.id, seoAdvisorThread.workspaceId] }).onDelete("cascade"),
+    foreignKey({ name: "seo_advisor_attachment_message_fk", columns: [tabla.messageId, tabla.workspaceId], foreignColumns: [seoAdvisorMessage.id, seoAdvisorMessage.workspaceId] }).onDelete("cascade"),
+    check("seo_advisor_attachment_extension_ck", enLista(tabla.extension, ADJUNTOS_EXTENSIONES)),
+    check("seo_advisor_attachment_size_ck", sql`${tabla.sizeBytes} between 1 and ${sql.raw(String(ADJUNTO_BYTES_MAX))}`),
+    check("seo_advisor_attachment_content_ck", sql`char_length(${tabla.content}) between 1 and ${sql.raw(String(ADJUNTO_CARACTERES_MAX))}`),
+    check("seo_advisor_attachment_binding_ck", sql`(${tabla.threadId} is null) = (${tabla.messageId} is null)`),
+    index("seo_advisor_attachment_ws_created_idx").on(tabla.workspaceId, tabla.createdAt),
+    index("seo_advisor_attachment_thread_idx").on(tabla.workspaceId, tabla.threadId),
   ],
 );
 

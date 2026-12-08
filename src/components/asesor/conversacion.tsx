@@ -1,13 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
-import { ClipboardCopy, Loader2, Send, Square } from "lucide-react";
+import { ClipboardCopy, Loader2, Paperclip, Send, Square, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/inline-notice";
 import { useEscrituraSeo } from "@/components/seo/use-escritura-seo";
 import { formatearFechaHora } from "@/lib/format";
 import { preguntarAsesor } from "@/server/ui/asesor-functions";
-import { AI_ADVISOR_CONTENT_MAX } from "@/shared/ai-advisor";
+import { AI_ADVISOR_CONTENT_MAX, ADJUNTOS_POR_MENSAJE_MAX } from "@/shared/ai-advisor";
 import type { AsesorUi } from "@/shared/asesor-ui";
 import { MarkdownAsesor } from "@/components/asesor/markdown";
 import { leerStream } from "@/components/asesor/leer-stream";
@@ -101,6 +101,12 @@ export function Conversacion({
                 ) : null}
               </div>
               {m.rol === "user" ? <p className="break-words">{m.texto}</p> : <MarkdownAsesor texto={m.texto} />}
+              {m.rol === "user" && m.adjuntos.length > 0 ? (
+                <p className="mt-2 flex items-center gap-1.5 text-xs text-tenue">
+                  <Paperclip className="size-3.5 shrink-0" aria-hidden />
+                  Adjuntado: {m.adjuntos.map((a) => (a.truncado ? `${a.nombre} (truncado)` : a.nombre)).join(", ")}
+                </p>
+              ) : null}
             </li>
           ))}
         </ol>
@@ -148,19 +154,56 @@ function Preguntar({
   const control = useRef<AbortController | null>(null);
   const [parcial, setParcial] = useState<string | null>(null);
   const [generando, setGenerando] = useState(false);
+  // Adjuntos ya subidos al servidor, pendientes de ligar al mensaje (D3: cifras acotadas en el servidor).
+  const [adjuntos, setAdjuntos] = useState<{ id: string; nombre: string; caracteres: number; truncado: boolean }[]>([]);
+  const [subiendo, setSubiendo] = useState(false);
+  const [errorAdjuntos, setErrorAdjuntos] = useState<string | null>(null);
+  const inputArchivos = useRef<HTMLInputElement | null>(null);
+  const idsAdjuntos = adjuntos.map((a) => a.id);
   const { mutacion, error } = useEscrituraSeo(
     siteId,
-    (valores: { siteId: string; threadId?: string; pregunta: string }) => preguntarAsesor({ data: valores }),
+    (valores: { siteId: string; threadId?: string; pregunta: string; adjuntos?: string[] }) => preguntarAsesor({ data: valores }),
     "El asesor ha respondido.",
     "No hemos podido obtener respuesta del asesor. Inténtalo de nuevo.",
     (r) => {
       setPregunta("");
+      setAdjuntos([]);
       alPreguntar(r.threadId);
       alTerminar();
     },
   );
   const errorPregunta = error.campos.pregunta?.[0] ?? (Object.keys(error.campos).length === 0 ? error.general : undefined);
   const ocupado = generando || mutacion.isPending;
+
+  /** Sube los archivos elegidos al servidor, que valida y extrae antes de guardar (nada se confía al cliente). */
+  const subirArchivos = async (archivos: FileList) => {
+    setErrorAdjuntos(null);
+    const lista = Array.from(archivos);
+    if (lista.length === 0) return;
+    if (adjuntos.length + lista.length > ADJUNTOS_POR_MENSAJE_MAX) {
+      setErrorAdjuntos(`Como máximo ${ADJUNTOS_POR_MENSAJE_MAX} archivos por mensaje.`);
+      return;
+    }
+    setSubiendo(true);
+    try {
+      const formulario = new FormData();
+      formulario.set("siteId", siteId);
+      for (const archivo of lista) formulario.append("archivos", archivo);
+      const respuesta = await fetch("/api/asesor/adjuntos", { method: "POST", body: formulario });
+      const cuerpo = (await respuesta.json().catch(() => null)) as { adjuntos?: { id: string; nombre: string; caracteres: number; truncado: boolean }[]; error?: { message?: string } } | null;
+      const nuevos = cuerpo?.adjuntos;
+      if (!respuesta.ok || !nuevos) {
+        setErrorAdjuntos(cuerpo?.error?.message ?? "No se han podido subir los archivos. Inténtalo de nuevo.");
+        return;
+      }
+      setAdjuntos((actuales) => [...actuales, ...nuevos]);
+    } catch {
+      setErrorAdjuntos("No se han podido subir los archivos. Inténtalo de nuevo.");
+    } finally {
+      setSubiendo(false);
+      if (inputArchivos.current) inputArchivos.current.value = "";
+    }
+  };
 
   const preguntarEnVivo = async () => {
     const mando = new AbortController();
@@ -172,7 +215,7 @@ function Preguntar({
       const respuesta = await fetch("/api/asesor/stream", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ siteId, threadId: threadId ?? undefined, pregunta }),
+        body: JSON.stringify({ siteId, threadId: threadId ?? undefined, pregunta, adjuntos: idsAdjuntos.length > 0 ? idsAdjuntos : undefined }),
         signal: mando.signal,
       });
       if (!respuesta.ok) {
@@ -187,6 +230,7 @@ function Preguntar({
         },
         (hilo) => {
           setPregunta("");
+          setAdjuntos([]);
           alPreguntar(hilo);
           void cliente.invalidateQueries({ queryKey: ["seo", siteId, "asesor"] }).finally(alTerminar);
         },
@@ -215,7 +259,7 @@ function Preguntar({
           if (pregunta.trim().length >= 3) void preguntarEnVivo();
           return;
         }
-        mutacion.mutate({ siteId, threadId: threadId ?? undefined, pregunta });
+        mutacion.mutate({ siteId, threadId: threadId ?? undefined, pregunta, adjuntos: idsAdjuntos.length > 0 ? idsAdjuntos : undefined });
       }}
     >
       <label htmlFor="pregunta-asesor" className="font-medium">
@@ -238,6 +282,30 @@ function Preguntar({
           {errorPregunta}
         </p>
       ) : null}
+      {adjuntos.length > 0 ? (
+        <ul aria-label="Archivos adjuntos" className="flex flex-wrap gap-2">
+          {adjuntos.map((a) => (
+            <li key={a.id} className="flex items-center gap-1.5 rounded-md border border-linea px-2 py-1 text-sm">
+              <Paperclip className="size-4 shrink-0 text-tenue" aria-hidden />
+              <span className="min-w-0 truncate">{a.nombre}</span>
+              {a.truncado ? <span className="shrink-0 text-xs text-tenue">truncado a 12 000 caracteres</span> : null}
+              <button
+                type="button"
+                aria-label={`Quitar el adjunto ${a.nombre}`}
+                className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-tenue hover:bg-hover hover:text-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+                onClick={() => setAdjuntos((actuales) => actuales.filter((otro) => otro.id !== a.id))}
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {errorAdjuntos ? (
+        <p role="alert" className="text-sm text-error">
+          {errorAdjuntos}
+        </p>
+      ) : null}
       {parcial !== null ? (
         <div aria-live="polite" aria-busy="true" className="tarjeta flex flex-col gap-1 p-3">
           <p className="text-xs text-tenue">Asesor · escribiendo…</p>
@@ -255,10 +323,32 @@ function Preguntar({
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={deshabilitado || ocupado || pregunta.trim().length < 3}>
+        <Button type="submit" disabled={deshabilitado || ocupado || subiendo || pregunta.trim().length < 3}>
           {ocupado ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <Send className="size-4" aria-hidden />}
           {ocupado ? (enVivo ? "Respondiendo" : "Pensando") : "Preguntar"}
         </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={deshabilitado || ocupado || subiendo}
+          aria-label={subiendo ? "Subiendo archivos…" : "Adjuntar archivos (CSV, TXT, MD o JSON)"}
+          onClick={() => inputArchivos.current?.click()}
+        >
+          {subiendo ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <Paperclip className="size-4" aria-hidden />}
+          {subiendo ? "Subiendo…" : "Adjuntar"}
+        </Button>
+        <input
+          ref={inputArchivos}
+          type="file"
+          multiple
+          accept=".csv,.txt,.md,.json"
+          className="sr-only"
+          aria-hidden="true"
+          tabIndex={-1}
+          onChange={(e) => {
+            if (e.target.files) void subirArchivos(e.target.files);
+          }}
+        />
         {generando ? (
           <Button type="button" variant="secondary" onClick={() => control.current?.abort()}>
             <Square className="size-4" aria-hidden />

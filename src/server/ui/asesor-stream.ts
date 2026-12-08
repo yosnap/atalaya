@@ -144,6 +144,7 @@ export async function handleAsesorStream(request: Request, deps: { limiter?: Rat
       siteId: datos.siteId,
       threadId: datos.threadId ?? null,
       pregunta: datos.pregunta,
+      adjuntos: datos.adjuntos,
       superficie: "chat",
       actor: { kind: "usuario", id: sesion.userId },
     }, { signal: control.signal });

@@ -66,6 +66,8 @@ export const PERMISOS_WEB: MapaDePermisos = {
   seo_advisor_thread: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   seo_advisor_message: ["SELECT", "INSERT"],
   seo_advisor_plan: ["SELECT", "INSERT"],
+  // Adjuntos del chat: la web los sube, los liga al mensaje y limpia los que quedaron pendientes; el trabajador no los toca.
+  seo_advisor_attachment: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   ai_call: ["SELECT", "INSERT", "UPDATE"],
   // Escrituras con confirmación: la web previsualiza, aplica y apunta la auditoría. Sin DELETE: caducar es un estado
   // y la auditoría no se toca ni se borra.

@@ -1,5 +1,5 @@
-import { and, asc, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
-import { aiCall, seoAdvisorMessage, seoAdvisorPlan, seoAdvisorThread } from "../schema/seo";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { aiCall, seoAdvisorAttachment, seoAdvisorMessage, seoAdvisorPlan, seoAdvisorThread } from "../schema/seo";
 import { topeDiarioPorPersona, type AiActorKind, type AiAdvisorSurface, type AiCallState, type AiMessageRole } from "../../../shared/ai-advisor";
 import type { Database } from "../connection";
 import { findPgError } from "../errors";
@@ -39,6 +39,19 @@ export interface AdvisorPlanSummary {
   threadId: string;
   content: string;
   createdAt: Date;
+}
+
+export interface AdvisorAttachmentSummary {
+  id: string;
+  filename: string;
+  extension: string;
+  sizeBytes: number;
+  /** Texto extraído, ya validado y truncado. */
+  content: string;
+  truncated: boolean;
+  createdAt: Date;
+  threadId: string | null;
+  messageId: string | null;
 }
 
 /** Estados que consumen tope: una llamada cancelada lo libera. */
@@ -184,6 +197,62 @@ export function createAdvisorRepository(db: Database, workspaceId: string) {
         .where(and(eq(seoAdvisorPlan.workspaceId, workspaceId), eq(seoAdvisorThread.siteId, siteId)))
         .orderBy(desc(seoAdvisorPlan.createdAt))
         .limit(limit);
+    },
+
+    /** Guarda un adjunto subido, todavía sin ligar a conversación (`threadId` y `messageId` a null). */
+    async saveAttachment(input: { siteId: string; filename: string; extension: string; sizeBytes: number; content: string; truncated: boolean }): Promise<AdvisorAttachmentSummary> {
+      const [fila] = await db
+        .insert(seoAdvisorAttachment)
+        .values({ workspaceId, siteId: input.siteId, filename: input.filename, extension: input.extension, sizeBytes: input.sizeBytes, content: input.content, truncated: input.truncated })
+        .returning({ id: seoAdvisorAttachment.id, filename: seoAdvisorAttachment.filename, extension: seoAdvisorAttachment.extension, sizeBytes: seoAdvisorAttachment.sizeBytes, content: seoAdvisorAttachment.content, truncated: seoAdvisorAttachment.truncated, createdAt: seoAdvisorAttachment.createdAt, threadId: seoAdvisorAttachment.threadId, messageId: seoAdvisorAttachment.messageId });
+      return fila!;
+    },
+
+    /** Adjuntos subidos desde una fecha: el tope diario de 20 por espacio (D3). */
+    async countAttachmentsSince(desde: Date): Promise<number> {
+      const [fila] = await db
+        .select({ total: count() })
+        .from(seoAdvisorAttachment)
+        .where(and(eq(seoAdvisorAttachment.workspaceId, workspaceId), gte(seoAdvisorAttachment.createdAt, desde)));
+      return Number(fila?.total ?? 0);
+    },
+
+    /** Borra adjuntos pendientes (sin ligar) anteriores a una fecha: los que se subieron y no se enviaron. */
+    async deletePendingAttachmentsOlderThan(desde: Date): Promise<number> {
+      const borrados = await db
+        .delete(seoAdvisorAttachment)
+        .where(and(eq(seoAdvisorAttachment.workspaceId, workspaceId), lt(seoAdvisorAttachment.createdAt, desde), isNull(seoAdvisorAttachment.threadId)))
+        .returning({ id: seoAdvisorAttachment.id });
+      return borrados.length;
+    },
+
+    /** Adjuntos pendientes de este espacio y de esta web, por su id: los que el mensaje va a ligar. */
+    async listPendingAttachments(ids: readonly string[], siteId: string): Promise<AdvisorAttachmentSummary[]> {
+      if (ids.length === 0) return [];
+      return db
+        .select({ id: seoAdvisorAttachment.id, filename: seoAdvisorAttachment.filename, extension: seoAdvisorAttachment.extension, sizeBytes: seoAdvisorAttachment.sizeBytes, content: seoAdvisorAttachment.content, truncated: seoAdvisorAttachment.truncated, createdAt: seoAdvisorAttachment.createdAt, threadId: seoAdvisorAttachment.threadId, messageId: seoAdvisorAttachment.messageId })
+        .from(seoAdvisorAttachment)
+        .where(and(eq(seoAdvisorAttachment.workspaceId, workspaceId), eq(seoAdvisorAttachment.siteId, siteId), inArray(seoAdvisorAttachment.id, [...ids]), isNull(seoAdvisorAttachment.threadId)));
+    },
+
+    /** Liga adjuntos a la conversación y al mensaje que los lleva. Solo pendientes: uno no se reenvía dos veces. */
+    async bindAttachments(ids: readonly string[], threadId: string, messageId: string): Promise<number> {
+      if (ids.length === 0) return 0;
+      const ligados = await db
+        .update(seoAdvisorAttachment)
+        .set({ threadId, messageId })
+        .where(and(eq(seoAdvisorAttachment.workspaceId, workspaceId), inArray(seoAdvisorAttachment.id, [...ids]), isNull(seoAdvisorAttachment.threadId)))
+        .returning({ id: seoAdvisorAttachment.id });
+      return ligados.length;
+    },
+
+    /** Adjuntos de una conversación, del más antiguo al más reciente: se pintan junto a su mensaje. */
+    async listAttachmentsByThread(threadId: string): Promise<AdvisorAttachmentSummary[]> {
+      return db
+        .select({ id: seoAdvisorAttachment.id, filename: seoAdvisorAttachment.filename, extension: seoAdvisorAttachment.extension, sizeBytes: seoAdvisorAttachment.sizeBytes, content: seoAdvisorAttachment.content, truncated: seoAdvisorAttachment.truncated, createdAt: seoAdvisorAttachment.createdAt, threadId: seoAdvisorAttachment.threadId, messageId: seoAdvisorAttachment.messageId })
+        .from(seoAdvisorAttachment)
+        .where(and(eq(seoAdvisorAttachment.workspaceId, workspaceId), eq(seoAdvisorAttachment.threadId, threadId)))
+        .orderBy(asc(seoAdvisorAttachment.createdAt));
     },
 
     /**

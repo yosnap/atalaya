@@ -26,6 +26,7 @@ import { Route as PanelIntegracionesDataforseoRouteImport } from './routes/_pane
 import { Route as PanelWebsIndexRouteImport } from './routes/_panel/webs/index'
 import { Route as PanelWebsWebIdRouteRouteImport } from './routes/_panel/webs/$webId/route'
 import { Route as PanelWebsNuevaRouteImport } from './routes/_panel/webs/nueva'
+import { Route as ApiAsesorAdjuntosRouteImport } from './routes/api/asesor/adjuntos'
 import { Route as ApiAsesorStreamRouteImport } from './routes/api/asesor/stream'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
@@ -155,6 +156,11 @@ const PanelWebsNuevaRoute = PanelWebsNuevaRouteImport.update({
   id: '/webs/nueva',
   path: '/webs/nueva',
   getParentRoute: () => PanelRoute,
+} as any)
+const ApiAsesorAdjuntosRoute = ApiAsesorAdjuntosRouteImport.update({
+  id: '/api/asesor/adjuntos',
+  path: '/api/asesor/adjuntos',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAsesorStreamRoute = ApiAsesorStreamRouteImport.update({
   id: '/api/asesor/stream',
@@ -416,6 +422,7 @@ export interface FileRoutesByFullPath {
   '/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
   '/webs/nueva': typeof PanelWebsNuevaRoute
+  '/api/asesor/adjuntos': typeof ApiAsesorAdjuntosRoute
   '/api/asesor/stream': typeof ApiAsesorStreamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
@@ -475,6 +482,7 @@ export interface FileRoutesByTo {
   '/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
   '/webs/nueva': typeof PanelWebsNuevaRoute
+  '/api/asesor/adjuntos': typeof ApiAsesorAdjuntosRoute
   '/api/asesor/stream': typeof ApiAsesorStreamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
@@ -534,6 +542,7 @@ export interface FileRoutesById {
   '/_panel/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/_panel/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
   '/_panel/webs/nueva': typeof PanelWebsNuevaRoute
+  '/api/asesor/adjuntos': typeof ApiAsesorAdjuntosRoute
   '/api/asesor/stream': typeof ApiAsesorStreamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
@@ -597,6 +606,7 @@ export interface FileRouteTypes {
     | '/integraciones/crmdev'
     | '/integraciones/dataforseo'
     | '/webs/nueva'
+    | '/api/asesor/adjuntos'
     | '/api/asesor/stream'
     | '/api/auth/$'
     | '/api/v1/$'
@@ -656,6 +666,7 @@ export interface FileRouteTypes {
     | '/integraciones/crmdev'
     | '/integraciones/dataforseo'
     | '/webs/nueva'
+    | '/api/asesor/adjuntos'
     | '/api/asesor/stream'
     | '/api/auth/$'
     | '/api/v1/$'
@@ -714,6 +725,7 @@ export interface FileRouteTypes {
     | '/_panel/integraciones/crmdev'
     | '/_panel/integraciones/dataforseo'
     | '/_panel/webs/nueva'
+    | '/api/asesor/adjuntos'
     | '/api/asesor/stream'
     | '/api/auth/$'
     | '/api/v1/$'
@@ -768,6 +780,7 @@ export interface RootRouteChildren {
   AccederRoute: typeof AccederRoute
   ApiMcpRoute: typeof ApiMcpRoute
   InvitacionTokenRoute: typeof InvitacionTokenRoute
+  ApiAsesorAdjuntosRoute: typeof ApiAsesorAdjuntosRoute
   ApiAsesorStreamRoute: typeof ApiAsesorStreamRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
@@ -901,6 +914,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/webs/nueva'
       preLoaderRoute: typeof PanelWebsNuevaRouteImport
       parentRoute: typeof PanelRoute
+    }
+    '/api/asesor/adjuntos': {
+      id: '/api/asesor/adjuntos'
+      path: '/api/asesor/adjuntos'
+      fullPath: '/api/asesor/adjuntos'
+      preLoaderRoute: typeof ApiAsesorAdjuntosRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/asesor/stream': {
       id: '/api/asesor/stream'
@@ -1383,6 +1403,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccederRoute: AccederRoute,
   ApiMcpRoute: ApiMcpRoute,
   InvitacionTokenRoute: InvitacionTokenRoute,
+  ApiAsesorAdjuntosRoute: ApiAsesorAdjuntosRoute,
   ApiAsesorStreamRoute: ApiAsesorStreamRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,

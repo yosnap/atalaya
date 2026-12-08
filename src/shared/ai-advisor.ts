@@ -32,6 +32,23 @@ export const AI_ADVISOR_CONTENT_MAX = 20_000;
 /** Tope de mensajes por conversación: más allá, la más antigua se descarta del contexto. */
 export const AI_ADVISOR_MESSAGES_MAX = 200;
 
+/**
+ * Adjuntos de texto del chat (D3 de la fase 9): solo CSV, TXT, MD y JSON. Las cifras acotan el gasto: el tope
+ * de llamadas no acota tokens, estas sí.
+ */
+export const ADJUNTOS_EXTENSIONES = ["csv", "txt", "md", "json"] as const;
+export type AdjuntoExtension = (typeof ADJUNTOS_EXTENSIONES)[number];
+/** Tamaño máximo de cada archivo subido, en bytes. */
+export const ADJUNTO_BYTES_MAX = 2 * 1024 * 1024;
+/** Máximo de adjuntos por mensaje. */
+export const ADJUNTOS_POR_MENSAJE_MAX = 3;
+/** Caracteres enviados al modelo por archivo; el resto se trunca y se avisa. */
+export const ADJUNTO_CARACTERES_MAX = 12_000;
+/** Caracteres enviados al modelo por mensaje (3 × 12 000). */
+export const ADJUNTOS_CARACTERES_MENSAJE_MAX = 36_000;
+/** Adjuntos subidos por espacio en las últimas 24 horas. */
+export const ADJUNTOS_POR_DIA = 20;
+
 export const aiAdvisorThreadSchema = z.object({
   siteId: z.uuid(),
   kind: z.enum(AI_ADVISOR_SURFACES),
