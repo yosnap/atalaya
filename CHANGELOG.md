@@ -2,6 +2,17 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.23.2] - 2026-12-08
+
+Los pasos de la clave pasan de bloque fijo a ayuda a demanda.
+
+### Cambiado
+
+- **Popover «¿Cómo obtengo la clave?»** en `/integraciones/google`: el disparador (icono + texto, 44 px) abre un
+  popover con los cinco pasos y sus enlaces a la consola de Google; el bloque fijo que ocupaba la página desaparece.
+  Es clic y no hover a propósito: los pasos llevan enlaces y un popover de hover se cerraría al mover el ratón
+  hacia ellos. Cierra con Escape y devuelve el foco al disparador; el popover abierto pasa axe (prueba e2e nueva).
+
 ## [0.23.1] - 2026-12-08
 
 La pantalla de Google en Integraciones no explicaba cómo conseguir la clave.
