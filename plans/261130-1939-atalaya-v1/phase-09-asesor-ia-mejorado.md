@@ -4,15 +4,15 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | **0.11.0** (pospuesta: la fase 10 «Panel SEO accionable» lleva la 0.10.0, decisión de Paulo del 05/12/2026) |
-| Rama | `feat/0.10.0-asesor-ia` — **se crea después de integrar la 0.9.0** (regla 2.13: un solo agente pesado a la vez) |
-| Estado | ⚪ Pendiente: plan red-teameado (aprobado con correcciones obligatorias, ya aplicadas); decisiones D1–D7 pendientes de Paulo |
+| Versión | **0.19.0** (la fase se abrió tarde: las fases 10–14 pasaron delante; la 0.11.0 se quedó sin usar) |
+| Rama | `feat/0.16.0-colaboraciones` (el trabajo de la fase 9 va sobre ella hasta integrar; regla 2.13: un solo agente pesado a la vez) |
+| Estado | 🟡 **En curso** (07/12/2026). D1–D7 tomadas en la opción recomendada (ver «Decisiones»). Tramos 1 y 2 cerrados en 0.18.0 y 0.19.0; siguiente: tramo 0 (spike de streaming) y tramo 3 |
 | Inicio | — |
 | Fin | — |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261205-1200-red-team-plan-fase-9.md) (05/12/2026: Alto 3, Medio 5, Bajo 6; correcciones aplicadas a este plan) |
 | Revisión de código | — |
-| Pendiente | Decisiones D1–D7; spike de factibilidad de streaming (R5) en el tramo 0; apertura de rama tras integrar la 0.9.0 |
+| Pendiente | Spike de factibilidad de streaming (R5); tramos 3 (streaming), 4 (chat), 5 (archivos) y 6 (e2e y cierre) |
 
 ## Contexto
 
@@ -232,6 +232,15 @@ Del plan (D1–D4) más las del red team (D5–D7). Las condiciones del red team
 
 ## Decisiones
 
+- 07/12/2026: **D1–D7 tomadas en la opción recomendada**, sin preguntar de nuevo a Paulo porque ya venían marcadas
+  como recomendadas y él pidió avanzar: D1 bloques estructurados y componentes React (sin HTML inyectado), D2
+  streaming con degradación, D3 solo texto con las cifras de R2, D4 página del plan solo en el panel, D5 POST +
+  `ReadableStream`, D6 familia de plan para las versiones, D7 descartar el parcial si el stream muere.
+- 07/12/2026: **tramo 1 hecho antes de tiempo** en la 0.18.0: prompt con Markdown acotado, saneador que conserva la
+  estructura (`sanitizeAsesorMarkdown`) y renderizador propio (`src/components/asesor/markdown.tsx`).
+- 07/12/2026: **tramo 2 cerrado** en la 0.19.0: `/webs/{web}/asesor/planes/{plan}` con formato, copiar enlace,
+  seguir en el chat y `getPlanAsesor` (un plan de otra web no existe). D6-a (familia de plan) queda para el tramo 3,
+  junto con la migración del índice único de generación viva (R10).
 - 05/12/2026: la fase se pospone a la **0.11.0**: Paulo priorizó la fase 10 («Panel SEO accionable»),
   que lleva la 0.10.0. Las decisiones D1–D7 siguen pendientes.
 - 05/12/2026: fase 9 creada a petición de Paulo tras el uso diario del asesor 0.6.0.
