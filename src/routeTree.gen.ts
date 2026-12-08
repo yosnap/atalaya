@@ -23,6 +23,7 @@ import { Route as PanelClavesDeApiNuevaRouteImport } from './routes/_panel/clave
 import { Route as PanelIntegracionesIndexRouteImport } from './routes/_panel/integraciones/index'
 import { Route as PanelIntegracionesCrmdevRouteImport } from './routes/_panel/integraciones/crmdev'
 import { Route as PanelIntegracionesDataforseoRouteImport } from './routes/_panel/integraciones/dataforseo'
+import { Route as PanelIntegracionesGoogleRouteImport } from './routes/_panel/integraciones/google'
 import { Route as PanelWebsIndexRouteImport } from './routes/_panel/webs/index'
 import { Route as PanelWebsWebIdRouteRouteImport } from './routes/_panel/webs/$webId/route'
 import { Route as PanelWebsNuevaRouteImport } from './routes/_panel/webs/nueva'
@@ -140,6 +141,12 @@ const PanelIntegracionesDataforseoRoute =
   PanelIntegracionesDataforseoRouteImport.update({
     id: '/dataforseo',
     path: '/dataforseo',
+    getParentRoute: () => PanelIntegracionesRouteRoute,
+  } as any)
+const PanelIntegracionesGoogleRoute =
+  PanelIntegracionesGoogleRouteImport.update({
+    id: '/google',
+    path: '/google',
     getParentRoute: () => PanelIntegracionesRouteRoute,
   } as any)
 const PanelWebsIndexRoute = PanelWebsIndexRouteImport.update({
@@ -421,6 +428,7 @@ export interface FileRoutesByFullPath {
   '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
   '/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
+  '/integraciones/google': typeof PanelIntegracionesGoogleRoute
   '/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/asesor/adjuntos': typeof ApiAsesorAdjuntosRoute
   '/api/asesor/stream': typeof ApiAsesorStreamRoute
@@ -481,6 +489,7 @@ export interface FileRoutesByTo {
   '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
   '/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
+  '/integraciones/google': typeof PanelIntegracionesGoogleRoute
   '/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/asesor/adjuntos': typeof ApiAsesorAdjuntosRoute
   '/api/asesor/stream': typeof ApiAsesorStreamRoute
@@ -541,6 +550,7 @@ export interface FileRoutesById {
   '/_panel/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
   '/_panel/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/_panel/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
+  '/_panel/integraciones/google': typeof PanelIntegracionesGoogleRoute
   '/_panel/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/asesor/adjuntos': typeof ApiAsesorAdjuntosRoute
   '/api/asesor/stream': typeof ApiAsesorStreamRoute
@@ -605,6 +615,7 @@ export interface FileRouteTypes {
     | '/claves-de-api/nueva'
     | '/integraciones/crmdev'
     | '/integraciones/dataforseo'
+    | '/integraciones/google'
     | '/webs/nueva'
     | '/api/asesor/adjuntos'
     | '/api/asesor/stream'
@@ -665,6 +676,7 @@ export interface FileRouteTypes {
     | '/claves-de-api/nueva'
     | '/integraciones/crmdev'
     | '/integraciones/dataforseo'
+    | '/integraciones/google'
     | '/webs/nueva'
     | '/api/asesor/adjuntos'
     | '/api/asesor/stream'
@@ -724,6 +736,7 @@ export interface FileRouteTypes {
     | '/_panel/claves-de-api/nueva'
     | '/_panel/integraciones/crmdev'
     | '/_panel/integraciones/dataforseo'
+    | '/_panel/integraciones/google'
     | '/_panel/webs/nueva'
     | '/api/asesor/adjuntos'
     | '/api/asesor/stream'
@@ -892,6 +905,13 @@ declare module '@tanstack/react-router' {
       path: '/dataforseo'
       fullPath: '/integraciones/dataforseo'
       preLoaderRoute: typeof PanelIntegracionesDataforseoRouteImport
+      parentRoute: typeof PanelIntegracionesRouteRoute
+    }
+    '/_panel/integraciones/google': {
+      id: '/_panel/integraciones/google'
+      path: '/google'
+      fullPath: '/integraciones/google'
+      preLoaderRoute: typeof PanelIntegracionesGoogleRouteImport
       parentRoute: typeof PanelIntegracionesRouteRoute
     }
     '/_panel/webs/': {
@@ -1229,6 +1249,7 @@ declare module '@tanstack/react-router' {
 interface PanelIntegracionesRouteRouteChildren {
   PanelIntegracionesCrmdevRoute: typeof PanelIntegracionesCrmdevRoute
   PanelIntegracionesDataforseoRoute: typeof PanelIntegracionesDataforseoRoute
+  PanelIntegracionesGoogleRoute: typeof PanelIntegracionesGoogleRoute
   PanelIntegracionesIndexRoute: typeof PanelIntegracionesIndexRoute
 }
 
@@ -1236,6 +1257,7 @@ const PanelIntegracionesRouteRouteChildren: PanelIntegracionesRouteRouteChildren
   {
     PanelIntegracionesCrmdevRoute: PanelIntegracionesCrmdevRoute,
     PanelIntegracionesDataforseoRoute: PanelIntegracionesDataforseoRoute,
+    PanelIntegracionesGoogleRoute: PanelIntegracionesGoogleRoute,
     PanelIntegracionesIndexRoute: PanelIntegracionesIndexRoute,
   }
 

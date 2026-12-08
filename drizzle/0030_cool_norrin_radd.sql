@@ -1,0 +1,2 @@
+ALTER TABLE "provider_account" DROP CONSTRAINT "provider_account_provider_ck";--> statement-breakpoint
+ALTER TABLE "provider_account" ADD CONSTRAINT "provider_account_provider_ck" CHECK ("provider_account"."provider" in ('google', 'google_public', 'crmdev', 'dataforseo', 'meta', 'tiktok', 'resend', 'anthropic', 'openai'));

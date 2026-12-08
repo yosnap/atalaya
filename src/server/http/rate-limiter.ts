@@ -27,6 +27,8 @@ export const ASESOR_STREAM_IP_LIMITS: readonly RateWindow[] = [{ seconds: 60, ma
 /** Subida de adjuntos del chat: no gastan tope de IA por sí solas, pero tampoco se dejan libre. */
 export const ASESOR_ADJUNTOS_USER_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 10 }];
 export const ASESOR_ADJUNTOS_IP_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 20 }];
+/** Guardar la clave de Google verifica contra CrUX: se limita para no spamear la API (D8 de la fase 15). */
+export const GOOGLE_PUBLIC_SAVE_USER_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 5 }];
 export const API_ANONYMOUS_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 30 }];
 
 /** Informes públicos: petición de código por IP y por enlace, verificación por IP y por enlace, y vista por IP. */
