@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.19.0** (la fase se abrió tarde: las fases 10–14 pasaron delante; la 0.11.0 se quedó sin usar) |
 | Rama | `feat/0.16.0-colaboraciones` (el trabajo de la fase 9 va sobre ella hasta integrar; regla 2.13: un solo agente pesado a la vez) |
-| Estado | 🟡 **En curso** (08/12/2026). D1–D7 tomadas en la opción recomendada. Tramos 0, 1, 2, 3, 4 y 5 cerrados (0.18.0 a 0.22.0); siguiente: tramo 6 (e2e y cierre) |
+| Estado | 🟢 **Cerrada** (08/12/2026). D1–D7 tomadas en la opción recomendada. Tramos 0–6 cerrados (0.18.0 a 0.22.1) |
 | Inicio | — |
-| Fin | — |
+| Fin | 08/12/2026 (cierre en la 0.22.1) |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261205-1200-red-team-plan-fase-9.md) (05/12/2026: Alto 3, Medio 5, Bajo 6; correcciones aplicadas a este plan) |
 | Revisión de código | — |
-| Pendiente | Tramo 6 (e2e y cierre); resto del tramo 3: streaming SSE en los proveedores HTTP (degradación prevista) |
+| Pendiente | Nada en esta fase. El resto del tramo 3 (streaming SSE en los proveedores HTTP) es la degradación prevista, no una tarea: la UI ya lo detecta por `estado.chatStream` |
 
 ## Contexto
 
@@ -176,7 +176,7 @@ Del plan (D1–D4) más las del red team (D5–D7). Las condiciones del red team
 | 3 | Streaming: `generateStream` opcional en los proveedores, ruta POST + `ReadableStream`, cliente con reader, cancelar y cerrar reserva, persistencia solo en `success` | 0 (D2, D5, D7) |
 | 4 | Chat en modo IA: barra lateral de hilos, títulos, respuestas con formato y streaming, `aria-live`, partir componentes | 1, 3 |
 | 5 | Archivos: server route de subida con body medido, validación Zod, extracción acotada, tabla `seo_advisor_attachment`, límites y canario | 0 (D3) |
-| 6 | e2e con axe, seguridad (XSS mid-stream, inyección por archivo, CSRF de la ruta de stream, límites con conteo), regresión de las suites 0.6.0 y cierre (CHANGELOG, README, PRD) | 1–5 |
+| 6 | e2e con axe, seguridad (XSS mid-stream, inyección por archivo, CSRF de la ruta de stream, límites con conteo), regresión de las suites 0.6.0 y cierre (CHANGELOG, README, PRD) — **cerrado en la 0.22.1** | 1–5 |
 
 ## Aceptación
 
@@ -232,6 +232,12 @@ Del plan (D1–D4) más las del red team (D5–D7). Las condiciones del red team
 
 ## Decisiones
 
+- 08/12/2026: **tramo 6 y cierre de la fase** en la **0.22.1**: doble del proveedor de IA para e2e
+  (`ATALAYA_E2E_AI_DOBLE=1`, solo contra la base `_test`, como el de CRMDev) y spec del chat en vivo contra un
+  servidor propio en el 3080: respuesta en vivo con axe, cancelación que libera la reserva, R10 (segunda
+  generación en el mismo hilo, 400 sin llamar al proveedor) y tope por minuto con 429. Canario de XSS en dos
+  capas: renderizador (prueba de unidad sobre el HTML servido) y saneado de la respuesta guardada. Regresión
+  verde: 1.539 unitarias y 162 e2e. **Fase 9 cerrada.**
 - 08/12/2026: **tramo 5 cerrado** en la **0.22.0**: adjuntos CSV/TXT/MD/JSON con las cifras de D3, ruta
   `POST /api/asesor/adjuntos` (misma protección que el stream, tope diario de 20 por espacio y limpieza de pendientes
   a la hora), tabla `seo_advisor_attachment` (migración `0029`) y adjuntos como dato delimitado en la petición al
@@ -282,10 +288,11 @@ hecho push de nada (pendiente de confirmación de Paulo).
 2. ~~**Tramo 5 · adjuntos de texto**~~: **cerrado en la 0.22.0** (CSV/TXT/MD/JSON con las cifras de D3, ruta
    `POST /api/asesor/adjuntos`, tabla `seo_advisor_attachment` (migración `0029`), canario de inyección con prueba y
    adjuntos visibles en el historial).
-3. **Tramo 3, resto**: streaming en los proveedores HTTP (`anthropic` y `openai`) con SSE. Hoy no lo implementan y la UI lo
-   detecta: es la degradación prevista, no un bug.
-4. **Tramo 6 · cierre**: e2e con axe del chat en vivo (hoy la ruta se prueba sin credenciales), XSS a mitad de stream,
-   fusión de las suites y CHANGELOG.
+3. ~~**Tramo 3, resto**~~: streaming en los proveedores HTTP (`anthropic` y `openai`) con SSE. Hoy no lo
+   implementan y la UI lo detecta por `estado.chatStream`: es la degradación prevista, no un bug. Queda como
+   mejora futura.
+4. ~~**Tramo 6 · cierre**~~: **cerrado en la 0.22.1** (doble del proveedor de IA para e2e, spec del chat en
+   vivo con axe, canario de XSS en render y en la respuesta guardada, R10 y 429 con conteo; regresión verde).
 
 **Cómo trabajar en este proyecto (comprobado en esta sesión)**:
 

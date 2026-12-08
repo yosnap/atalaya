@@ -2,6 +2,25 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.22.1] - 2026-12-08
+
+Cierre de la fase 9 (asesor IA mejorado): pruebas de extremo a extremo del chat en vivo y canarios de seguridad.
+
+### Añadido
+
+- **Doble del proveedor de IA para e2e** (`ATALAYA_E2E_AI_DOBLE=1`, activo solo contra la base `_test`, igual
+  que el doble de CRMDev): responde en trozos con Markdown y algo de HTML hostil a propósito. El servidor general
+  de pruebas sigue sin credenciales; el spec del chat en vivo levanta el suyo propio en el puerto 3080.
+- **Spec del chat en vivo** (`e2e/asesor-vivo.spec.ts`): la respuesta se ve mientras se escribe y se guarda con
+  formato (axe incluido), cancelar corta y libera la reserva, una segunda generación en el mismo hilo se rechaza
+  sin llamar al proveedor (R10) y el tope por minuto responde 429.
+
+### Seguridad
+
+- Canario de XSS en dos capas, con prueba: el renderizador pinta el HTML del modelo como texto escapado
+  (incluido un fragmento a mitad de stream) y el saneado de la respuesta guardada quita las etiquetas; en e2e se
+  comprueba que ningún `<script>` ni `<img>` hostil llega al DOM.
+
 ## [0.22.0] - 2026-12-08
 
 El chat del asesor acepta adjuntos de texto. Tramo 5 de la fase 9 (D3).
