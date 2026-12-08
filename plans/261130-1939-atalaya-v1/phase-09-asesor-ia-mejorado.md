@@ -6,13 +6,13 @@
 |---|---|
 | Versión | **0.19.0** (la fase se abrió tarde: las fases 10–14 pasaron delante; la 0.11.0 se quedó sin usar) |
 | Rama | `feat/0.16.0-colaboraciones` (el trabajo de la fase 9 va sobre ella hasta integrar; regla 2.13: un solo agente pesado a la vez) |
-| Estado | 🟡 **En curso** (08/12/2026). D1–D7 tomadas en la opción recomendada. Tramos 0, 1, 2 y 3 cerrados (0.18.0, 0.19.0 y 0.20.0); siguiente: tramo 4 (barra de hilos y `aria-live` fino) y tramo 5 (archivos) |
+| Estado | 🟡 **En curso** (08/12/2026). D1–D7 tomadas en la opción recomendada. Tramos 0, 1, 2, 3 y 4 cerrados (0.18.0, 0.19.0, 0.20.0 y 0.20.1); siguiente: tramo 5 (archivos) |
 | Inicio | — |
 | Fin | — |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261205-1200-red-team-plan-fase-9.md) (05/12/2026: Alto 3, Medio 5, Bajo 6; correcciones aplicadas a este plan) |
 | Revisión de código | — |
-| Pendiente | Spike de factibilidad de streaming (R5); tramos 3 (streaming), 4 (chat), 5 (archivos) y 6 (e2e y cierre) |
+| Pendiente | Tramos 5 (archivos) y 6 (e2e y cierre); resto del tramo 3: streaming SSE en los proveedores HTTP (degradación prevista) |
 
 ## Contexto
 
@@ -232,6 +232,13 @@ Del plan (D1–D4) más las del red team (D5–D7). Las condiciones del red team
 
 ## Decisiones
 
+- 08/12/2026: **tramo 4 cerrado** en la **0.20.1**: `asesor.tsx` partido en `src/components/asesor/` (barra de hilos,
+  conversación, planes guardados, frescura y lectura del stream); scroll del chat definido (al enviar y al terminar la
+  respuesta la vista va al final con transición; durante la escritura solo sigue si el usuario sigue ahí, y el listener
+  se ancla con *callback ref* sin `useEffect`); cursor de tipeo con `motion-safe:animate-pulse` y giroscopios con
+  `motion-reduce:animate-none`; la barra de hilos agrupa por fecha («Hoy», «Ayer», día); borrar conversación pasa a
+  acción destructiva (`peligro`); cambiar de hilo reinicia el formulario con `key`. Búsqueda en la barra de hilos
+  aplazada: `listThreads` tiene tope de 50. Regresión verde: 1.525 unitarias y 150 e2e con axe. Tag `v0.20.1`; push pendiente.
 - 07/12/2026: **D1–D7 tomadas en la opción recomendada**, sin preguntar de nuevo a Paulo porque ya venían marcadas
   como recomendadas y él pidió avanzar: D1 bloques estructurados y componentes React (sin HTML inyectado), D2
   streaming con degradación, D3 solo texto con las cifras de R2, D4 página del plan solo en el panel, D5 POST +
@@ -263,10 +270,8 @@ hecho push de nada (pendiente de confirmación de Paulo).
 
 **Lo que queda, por orden**:
 
-1. **Tramo 4 · chat en modo IA**: barra lateral de hilos ya existe en `src/components/seo/asesor.tsx` (falta pulido: agrupar
-   por fecha, buscar si crece) y `aria-live` fino del parcial ya puesto. Lo importante que falta: partir `asesor.tsx` en
-   componentes (tiene ~330 líneas y crece), comportamiento de scroll definido y `prefers-reduced-motion` si se añade
-   animación de tipeo.
+1. ~~**Tramo 4 · chat en modo IA**~~: **cerrado en la 0.20.1** (componentes partidos, scroll definido, cursor de tipeo con
+   `prefers-reduced-motion`, hilos agrupados por fecha).
 2. **Tramo 5 · adjuntos de texto** (CSV, TXT, MD, JSON) con las cifras de D3: 2 MB por archivo, 3 por mensaje, ≤ 12 000
    caracteres por archivo y ≤ 36 000 por mensaje, 20 adjuntos/día por espacio, tabla `seo_advisor_attachment`, validación de
    contenido (JSON parseado, sin caracteres de control ni `<<<`/`>>>`), canario de inyección. Requiere ruta de subida con

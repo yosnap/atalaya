@@ -2,6 +2,19 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.20.1] - 2026-12-08
+
+El chat del asesor queda partido en componentes y con el scroll definido. Tramo 4 de la fase 9. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.525 pruebas unitarias, 150 pruebas e2e con axe.
+
+### Cambiado
+
+- **`asesor.tsx` se parte** (de 391 a 94 líneas): la barra de hilos, la conversación, los planes guardados y la frescura viven ahora en `src/components/asesor/`, lejos del tope de 1000 líneas.
+- **Scroll del chat definido**: al enviar y al terminar la respuesta la vista va al final con transición; mientras el modelo escribe solo sigue si el usuario sigue ahí (si ha subido el scroll, no se le arrastra). El listener se ancla con un *callback ref*, sin `useEffect`.
+- **Cursor de tipeo** al final de la respuesta en vivo, con `motion-safe` y el recorte global de `prefers-reduced-motion`; los giroscopios de carga también.
+- **La barra de hilos agrupa por fecha** («Hoy», «Ayer» y el día), conservando el orden del servidor.
+- **Borrar una conversación es una acción destructiva** (botón rojo, `peligro`), como el resto de borrados del producto.
+- **Cambiar de hilo reinicia el formulario** con la clave del componente, sin efectos.
+
 ## [0.20.0] - 2026-12-08
 
 El asesor empieza a responder en vivo: el texto aparece mientras se genera y se puede cancelar. Tramo 3 de la fase 9. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.525 pruebas unitarias, 150 pruebas e2e con axe.
