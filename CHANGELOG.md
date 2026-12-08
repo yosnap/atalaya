@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.20.2] - 2026-12-08
+
+El Markdown del asesor se lee como guía. Corrección pedida por Paulo tras usar el chat.
+
+### Cambiado
+
+- **Títulos con jerarquía real**: los dos primeros niveles se pintan más grandes con línea debajo (anclas de la lectura), el tercero en cuerpo grande y el resto en semibold; cada nivel usa su elemento de encabezado (`h2`–`h6`) en lugar de todos `h4`.
+- **Negritas con peso propio** (`font-semibold`) y listas con más aire: viñetas algo mayores y números de las listas ordenadas con énfasis.
+- Nota: el formato solo llega a lo que se escribe a partir de la 0.18.0; las conversaciones y planes anteriores se guardaron como texto plano (el prompt viejo lo prohibía) y no pueden recuperarse sin regenerarlos.
+
 ## [0.20.1] - 2026-12-08
 
 El chat del asesor queda partido en componentes y con el scroll definido. Tramo 4 de la fase 9. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.525 pruebas unitarias, 150 pruebas e2e con axe.

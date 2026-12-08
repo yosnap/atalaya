@@ -148,7 +148,7 @@ export function enLinea(texto: string): ReactNode {
   const piezas = texto.split(EN_LINEA).filter((p) => p !== "");
   return piezas.map((pieza, i) => {
     const negrita = /^(\*\*|__)(.+)\1$/.exec(pieza);
-    if (negrita) return <strong key={i}>{negrita[2]}</strong>;
+    if (negrita) return <strong key={i} className="font-semibold">{negrita[2]}</strong>;
     if (pieza.startsWith("`") && pieza.endsWith("`") && pieza.length > 2) {
       return (
         <code key={i} className="rounded-sm bg-hover px-1 py-0.5 font-mono text-[0.8125rem]">
@@ -172,27 +172,34 @@ export function enLinea(texto: string): ReactNode {
   });
 }
 
-const TITULO_CLASE: Record<number, string> = {
-  1: "text-base font-semibold",
-  2: "text-base font-semibold",
-  3: "text-sm font-semibold",
-  4: "text-sm font-semibold",
-  5: "text-sm font-medium",
-  6: "text-sm font-medium",
-};
+/**
+ * Elemento de título para cada nivel de Markdown. La página ya lleva su encabezado, así que el contenido
+ * parte de `h2`: la guía de lectura queda dentro del documento, no compite con el título del panel.
+ */
+const TITULO_ELEMENTO: Record<number, "h2" | "h3" | "h4" | "h5" | "h6"> = { 1: "h2", 2: "h2", 3: "h3", 4: "h4", 5: "h5", 6: "h6" };
 
-/** Markdown del asesor ya pintado, con la tipografía y los tokens del panel. */
+/**
+ * Markdown del asesor ya pintado, con la tipografía y los tokens del panel. Los dos primeros niveles son
+ * las anclas de la lectura: más grandes y con línea debajo; el resto pesan por tamaño y semibold.
+ */
 export function MarkdownAsesor({ texto }: { texto: string }) {
   const bloques = parsearMarkdown(texto);
   return (
     <div className="flex flex-col gap-3">
       {bloques.map((bloque, i) => {
         if (bloque.tipo === "titulo") {
-          const clase = TITULO_CLASE[bloque.nivel] ?? "text-sm font-semibold";
+          const nivel = Math.min(6, Math.max(1, bloque.nivel));
+          const Etiqueta = TITULO_ELEMENTO[nivel] ?? "h6";
+          const clase =
+            nivel <= 2
+              ? "mt-2 border-b border-linea pb-2 text-lg leading-snug font-semibold first:mt-0"
+              : nivel === 3
+                ? "text-base leading-snug font-semibold"
+                : "text-sm font-semibold";
           return (
-            <h4 key={i} className={clase}>
+            <Etiqueta key={i} className={clase}>
               {enLinea(bloque.texto)}
-            </h4>
+            </Etiqueta>
           );
         }
         if (bloque.tipo === "separador") return <hr key={i} className="border-linea" />;
@@ -244,14 +251,14 @@ export function MarkdownAsesor({ texto }: { texto: string }) {
         if (bloque.tipo === "lista") {
           const Lista = bloque.ordenada ? "ol" : "ul";
           return (
-            <Lista key={i} className={`flex flex-col gap-1 ${bloque.ordenada ? "list-decimal pl-5" : "pl-1"}`}>
+            <Lista key={i} className={`flex flex-col gap-1.5 ${bloque.ordenada ? "list-decimal pl-6 marker:font-medium marker:text-tenue" : "pl-1"}`}>
               {bloque.items.map((item, j) => (
                 <li
                   key={j}
                   className="text-sm leading-relaxed break-words"
                   style={item.nivel > 0 && !bloque.ordenada ? { marginLeft: `${item.nivel * 0.9}rem` } : undefined}
                 >
-                  {bloque.ordenada ? null : <span aria-hidden="true" className="mr-2 inline-block size-1 rounded-full bg-tenue align-middle" />}
+                  {bloque.ordenada ? null : <span aria-hidden="true" className="mr-2 inline-block size-1.5 rounded-full bg-tenue align-middle" />}
                   {enLinea(item.texto)}
                 </li>
               ))}
