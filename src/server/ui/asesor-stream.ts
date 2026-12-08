@@ -2,6 +2,8 @@ import { createSummaryProvider } from "../connectors/ai/factory";
 import { getEnv } from "../env";
 import { getLogger } from "../logger";
 import { ASESOR_STREAM_IP_LIMITS, ASESOR_STREAM_USER_LIMITS, type RateLimiter } from "../http/rate-limiter";
+import { transportConfigFromEnv } from "../http/config";
+import { resolveRequestContext } from "../http/request-context";
 import { esGestorDeEspacio } from "../../shared/roles";
 import { entradaPreguntaAsesorSchema } from "../../shared/asesor-ui";
 import { getAsesorStreamRuntime, datosDelEspacio } from "./asesor-stream-runtime";
@@ -58,6 +60,8 @@ export async function handleAsesorStream(request: Request, deps: { limiter?: Rat
     }
   }
 
+  // B3 aceptado: el cuerpo se mide después de leerlo entero; el proxy de delante acota y una petición
+  // directa ya está autenticada (sesión + límite por usuario). Medir el stream antes de leerlo sería la corrección.
   const bruto = await request.text();
   if (bruto.length > CUERPO_MAX) {
     return new Response(JSON.stringify({ error: { code: "cuerpo_demasiado_grande", message: "La pregunta es demasiado larga." } }), {
@@ -101,7 +105,9 @@ export async function handleAsesorStream(request: Request, deps: { limiter?: Rat
       headers: JSON_HEADERS,
     });
   }
-  const porIp = await limiter.consume(`asesor-stream:ip:${request.headers.get("x-real-ip") ?? "desconocida"}`, ASESOR_STREAM_IP_LIMITS);
+  // La IP sale del contexto de transporte (proxy de confianza), no de una cabecera que el cliente forgea.
+  const ipCliente = resolveRequestContext(request, transportConfigFromEnv()).ip;
+  const porIp = await limiter.consume(`asesor-stream:ip:${ipCliente}`, ASESOR_STREAM_IP_LIMITS);
   if (!porIp.ok) {
     return new Response(JSON.stringify({ error: { code: "demasiadas_peticiones", message: "Demasiadas respuestas seguidas desde esta conexión. Espera un minuto." } }), {
       status: 429,

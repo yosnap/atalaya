@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { ADJUNTOS_POR_DIA, ADJUNTOS_POR_MENSAJE_MAX, ADJUNTO_BYTES_MAX } from "../../shared/ai-advisor";
 import { ASESOR_ADJUNTOS_IP_LIMITS, ASESOR_ADJUNTOS_USER_LIMITS, type RateLimiter } from "../http/rate-limiter";
+import { transportConfigFromEnv } from "../http/config";
+import { resolveRequestContext } from "../http/request-context";
 import { getLogger } from "../logger";
 import { analizarAdjunto } from "../seo/adjuntos";
 import { datosDelEspacio, getAsesorStreamRuntime } from "./asesor-stream-runtime";
@@ -60,7 +62,9 @@ export async function handleAsesorAdjuntos(request: Request, deps: { limiter?: R
   if (!porUsuario.ok) {
     return responder(429, { error: { code: "demasiadas_peticiones", message: "Demasiadas subidas seguidas. Espera un minuto y vuelve a intentarlo." } });
   }
-  const porIp = await limiter.consume(`asesor-adjuntos:ip:${request.headers.get("x-real-ip") ?? "desconocida"}`, ASESOR_ADJUNTOS_IP_LIMITS);
+  // La IP sale del contexto de transporte (proxy de confianza), no de una cabecera que el cliente forgea.
+  const ipCliente = resolveRequestContext(request, transportConfigFromEnv()).ip;
+  const porIp = await limiter.consume(`asesor-adjuntos:ip:${ipCliente}`, ASESOR_ADJUNTOS_IP_LIMITS);
   if (!porIp.ok) {
     return responder(429, { error: { code: "demasiadas_peticiones", message: "Demasiadas subidas desde esta conexión. Espera un minuto." } });
   }
@@ -116,38 +120,56 @@ export async function handleAsesorAdjuntos(request: Request, deps: { limiter?: R
   }
 
   // Tope diario de 20 adjuntos por espacio (D3): cuenta lo ya subido hoy, no lo que se va a enviar.
-  const subidosHoy = await espacio.advisor.countAttachmentsSince(new Date(Date.now() - 86_400_000));
-  if (subidosHoy + archivos.length > ADJUNTOS_POR_DIA) {
-    return responder(429, { error: { code: "tope_diario", message: `Has subido ${subidosHoy} de ${ADJUNTOS_POR_DIA} adjuntos de hoy. El tope se renueva cada 24 horas.` } });
-  }
-
-  // Limpieza de los que se subieron y nunca se enviaron, para no acumular basura ni contarlos doble.
-  await espacio.advisor.deletePendingAttachmentsOlderThan(new Date(Date.now() - PENDIENTES_VIDA_MS)).catch(() => 0);
-
-  const guardados: { id: string; nombre: string; extension: string; caracteres: number; truncado: boolean }[] = [];
-  for (const archivo of archivos) {
-    let bytes: Uint8Array;
-    try {
-      bytes = new Uint8Array(await archivo.arrayBuffer());
-    } catch {
-      return responder(400, { error: { code: "archivo_ilegible", message: `No se ha podido leer «${archivo.name}». Vuelve a subirlo.` } });
+  // El conteo y el guardado van juntos bajo el mismo manejo de errores: un fallo de base de datos no puede
+  // escaparse como un 500 genérico sin log (regla 2.7).
+  // B1 aceptado: el conteo no es atómico (dos subidas concurrentes podrían pasar de 20). Lo acotan los
+  // límites por minuto y el coste es basura temporal, no fuga; un cerrojo en la tabla sería la corrección.
+  try {
+    const subidosHoy = await espacio.advisor.countAttachmentsSince(new Date(Date.now() - 86_400_000));
+    if (subidosHoy + archivos.length > ADJUNTOS_POR_DIA) {
+      return responder(429, { error: { code: "tope_diario", message: `Has subido ${subidosHoy} de ${ADJUNTOS_POR_DIA} adjuntos de hoy. El tope se renueva cada 24 horas.` } });
     }
-    const analizado = analizarAdjunto(archivo.name, bytes);
-    if (!analizado.ok) {
-      logger.warn({ evento: "asesor.adjunto.rechazado", siteId, codigo: analizado.error.code }, "Un adjunto ha sido rechazado");
-      return responder(400, { error: analizado.error });
-    }
-    const fila = await espacio.advisor.saveAttachment({
-      siteId: web.id,
-      filename: analizado.adjunto.nombre,
-      extension: analizado.adjunto.extension,
-      sizeBytes: analizado.adjunto.sizeBytes,
-      content: analizado.adjunto.contenido,
-      truncated: analizado.adjunto.truncado,
-    });
-    guardados.push({ id: fila.id, nombre: fila.filename, extension: fila.extension, caracteres: fila.content.length, truncado: fila.truncated });
-  }
 
-  logger.info({ evento: "asesor.adjuntos.subidos", siteId, numero: guardados.length }, "Adjuntos del chat subidos");
-  return responder(200, { adjuntos: guardados });
+    // Limpieza de los que se subieron y nunca se enviaron, para no acumular basura ni contarlos doble.
+    await espacio.advisor
+      .deletePendingAttachmentsOlderThan(new Date(Date.now() - PENDIENTES_VIDA_MS))
+      .catch((error: unknown) => {
+        logger.warn(
+          { evento: "asesor.adjuntos.limpieza_fallida", siteId, codigo: error instanceof Error ? error.name : "desconocido" },
+          "La limpieza de adjuntos pendientes ha fallado",
+        );
+        return 0;
+      });
+
+    const guardados: { id: string; nombre: string; extension: string; caracteres: number; truncado: boolean }[] = [];
+    for (const archivo of archivos) {
+      let bytes: Uint8Array;
+      try {
+        bytes = new Uint8Array(await archivo.arrayBuffer());
+      } catch {
+        return responder(400, { error: { code: "archivo_ilegible", message: `No se ha podido leer «${archivo.name}». Vuelve a subirlo.` } });
+      }
+      const analizado = analizarAdjunto(archivo.name, bytes);
+      if (!analizado.ok) {
+        logger.warn({ evento: "asesor.adjunto.rechazado", siteId, codigo: analizado.error.code }, "Un adjunto ha sido rechazado");
+        return responder(400, { error: analizado.error });
+      }
+      const fila = await espacio.advisor.saveAttachment({
+        siteId: web.id,
+        filename: analizado.adjunto.nombre,
+        extension: analizado.adjunto.extension,
+        sizeBytes: analizado.adjunto.sizeBytes,
+        content: analizado.adjunto.contenido,
+        truncated: analizado.adjunto.truncado,
+      });
+      guardados.push({ id: fila.id, nombre: fila.filename, extension: fila.extension, caracteres: fila.content.length, truncado: fila.truncated });
+    }
+
+    logger.info({ evento: "asesor.adjuntos.subidos", siteId, numero: guardados.length }, "Adjuntos del chat subidos");
+    return responder(200, { adjuntos: guardados });
+  } catch (error) {
+    const { error: mapeado, nivel } = mapUiError(error);
+    logger[nivel]({ evento: "asesor.adjuntos.fallo", siteId, codigo: mapeado.code }, "La subida de adjuntos ha fallado");
+    return responder(500, { error: { code: "fallo_al_subir", message: "No se han podido guardar los adjuntos. Inténtalo de nuevo en un momento." } });
+  }
 }

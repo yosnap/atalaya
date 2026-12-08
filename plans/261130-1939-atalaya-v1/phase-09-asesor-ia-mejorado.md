@@ -11,7 +11,7 @@
 | Fin | 08/12/2026 (cierre en la 0.22.1) |
 | Commits | — |
 | Informes | [Red team del plan](../reports/261205-1200-red-team-plan-fase-9.md) (05/12/2026: Alto 3, Medio 5, Bajo 6; correcciones aplicadas a este plan) |
-| Revisión de código | — |
+| Revisión de código | [Informe](../reports/261208-1400-code-review-fase-9.md) (08/12/2026, diff `v0.18.3..HEAD`): 1 Alto, 6 Medios y 3 Bajos. Corregidos el Alto (reserva colgada tras fallo de preparación), M1 (carrera de cancelación), M2 (IP forgeable), M3 (caducidad de sesión en `fetch` crudo), M4/M5 (errores de BD sin log en la subida), M6 (reintento con adjuntos ligados) y B2; B1 y B3 aceptados con nota en el código. Regresión verde tras las correcciones: 1.540 unitarias y 162 e2e (0.22.2) |
 | Pendiente | Nada en esta fase. El resto del tramo 3 (streaming SSE en los proveedores HTTP) es la degradación prevista, no una tarea: la UI ya lo detecta por `estado.chatStream` |
 
 ## Contexto

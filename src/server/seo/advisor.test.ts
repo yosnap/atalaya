@@ -294,6 +294,22 @@ describe("respuesta en vivo", () => {
     expect(llamada).toMatchObject({ state: "cancelada" });
   });
 
+  it("si la preparación falla después de reservar, la reserva se cierra y el hilo no queda muerto (A1)", async () => {
+    const m = await montar();
+    const hilo = await m.data.advisor.createThread({ siteId: m.site.id, kind: "chat", title: "Prueba", createdBy: null });
+    // Se manda un adjunto que no está pendiente (otro id): la validación falla después de `reserveCall`.
+    await expect(
+      preguntarAlAsesorEnStream({ data: m.data, provider: proveedorConStream(["x"]) }, { ...pregunta(m.site.id, "¿Y ahora?", hilo.id), adjuntos: ["00000000-0000-0000-0000-000000000000"] }),
+    ).rejects.toBeTruthy();
+    const [llamada] = await m.data.advisor.listCalls(1);
+    expect(llamada).toMatchObject({ state: "error" });
+    // El hilo sigue vivo: la pregunta siguiente en el mismo hilo se sirve (ninguna reserva `reservada` colgada).
+    const r = await preguntarAlAsesorEnStream({ data: m.data, provider: proveedorConStream(["ok"]) }, pregunta(m.site.id, "¿Qué mejoro?", hilo.id));
+    for await (const _ of r.texto) void _;
+    const mensajes = await m.data.advisor.listMessages(hilo.id);
+    expect(mensajes.map((x) => x.role)).toEqual(["user", "user", "assistant"]);
+  });
+
   it("sin streaming en el proveedor responde igual, de una vez", async () => {
     const m = await montar();
     const { provider } = proveedor(["Respuesta entera"]);

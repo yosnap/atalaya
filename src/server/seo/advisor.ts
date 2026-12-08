@@ -159,33 +159,48 @@ async function prepararPregunta(deps: AsesorDeps, entrada: PreguntaAsesor): Prom
   });
 
   const pregunta = entrada.pregunta.slice(0, AI_ADVISOR_CONTENT_MAX);
-  const mensaje = await data.advisor.appendMessage({ threadId: hilo.id, role: "user", content: pregunta });
+  // Todo lo que va después de la reserva se cierra con la propia reserva: si falla algo (mensaje, adjuntos),
+  // la reserva queda como `error`. Sin esto, una reserva `reservada` huérfana mata el hilo para siempre
+  // (el índice único parcial de R10 rechaza toda generación futura) y consume el tope de 24 h.
+  try {
+    const mensaje = await data.advisor.appendMessage({ threadId: hilo.id, role: "user", content: pregunta });
 
-  // Adjuntos: se ligan al mensaje que los lleva y entran en la petición como datos delimitados.
-  let archivos: { nombre: string; contenido: string }[] = [];
-  const idsAdjuntos = entrada.adjuntos ?? [];
-  if (idsAdjuntos.length > 0) {
-    if (idsAdjuntos.length > ADJUNTOS_POR_MENSAJE_MAX) throw new SiteNotFoundError();
-    const pendientes = await data.advisor.listPendingAttachments(idsAdjuntos, web.id);
-    if (pendientes.length !== idsAdjuntos.length) throw new SiteNotFoundError();
-    await data.advisor.bindAttachments(
-      pendientes.map((p) => p.id),
-      hilo.id,
-      mensaje.id,
+    // Adjuntos: se ligan al mensaje que los lleva y entran en la petición como datos delimitados.
+    let archivos: { nombre: string; contenido: string }[] = [];
+    const idsAdjuntos = entrada.adjuntos ?? [];
+    if (idsAdjuntos.length > 0) {
+      if (idsAdjuntos.length > ADJUNTOS_POR_MENSAJE_MAX) throw new SiteNotFoundError();
+      const pendientes = await data.advisor.listPendingAttachments(idsAdjuntos, web.id);
+      if (pendientes.length !== idsAdjuntos.length) throw new SiteNotFoundError();
+      // Se comprueba cuántos ligó de verdad: dos mensajes concurrentes con el mismo archivo solo pueden
+      // ligarlo uno, y el otro no debe gastar la llamada con un adjunto que no es suyo.
+      const ligados = await data.advisor.bindAttachments(
+        pendientes.map((p) => p.id),
+        hilo.id,
+        mensaje.id,
+      );
+      if (ligados !== pendientes.length) throw new SiteNotFoundError();
+      archivos = pendientes.map((p) => ({ nombre: p.filename, contenido: p.content }));
+    }
+
+    return {
+      web,
+      hilo,
+      peticion: construirPeticion(contexto.bloque, pregunta, entrada.superficie, archivos),
+      historial,
+      reserva,
+      ajustes,
+      provider,
+      logger,
+    };
+  } catch (error) {
+    await data.advisor.finishCall(reserva.id, { state: "error" }).catch(() => undefined);
+    logger.warn(
+      { evento: "asesor.preparacion_fallida", siteId: web.id, threadId: hilo.id, codigo: error instanceof Error ? error.name : "desconocido" },
+      "La preparación del asesor falló después de reservar la llamada",
     );
-    archivos = pendientes.map((p) => ({ nombre: p.filename, contenido: p.content }));
+    throw error;
   }
-
-  return {
-    web,
-    hilo,
-    peticion: construirPeticion(contexto.bloque, pregunta, entrada.superficie, archivos),
-    historial,
-    reserva,
-    ajustes,
-    provider,
-    logger,
-  };
 }
 
 /** Guarda la respuesta ya completa y cierra la reserva como buena. Devuelve el texto saneado. */
@@ -285,6 +300,7 @@ export async function preguntarAlAsesorEnStream(deps: AsesorDeps, entrada: Pregu
 
   const generarStream = provider.generateStream;
   async function* trozos() {
+    let cerrado = false;
     try {
       const flujo = await generarStream({
         system: base.peticion.system,
@@ -305,9 +321,17 @@ export async function preguntarAlAsesorEnStream(deps: AsesorDeps, entrada: Pregu
       }
       if (!final) throw new SummaryProviderError("respuesta_no_valida");
       await cerrarBien(deps, base, final);
+      cerrado = true;
     } catch (error) {
+      cerrado = true;
       await cerrarMal(deps, base, error);
       throw error;
+    } finally {
+      // Si el consumidor abandona el iterador (la ruta corta el `for await` tras un abort y llama a
+      // `.return()` sobre el generador suspendido en un `yield`), el `catch` no corre y la reserva
+      // quedaría viva: el índice único parcial mataría el hilo. `finishCall` solo actúa sobre
+      // reservas vivas, así que reintentar el cierre aquí es seguro.
+      if (!cerrado) await cerrarMal(deps, base, Object.assign(new Error("El stream se cerró antes de terminar"), { name: "AbortError" }));
     }
   }
 

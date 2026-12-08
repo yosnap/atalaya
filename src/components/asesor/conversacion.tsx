@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useRef, useState } from "react";
 import { ClipboardCopy, Loader2, Paperclip, Send, Square, X } from "lucide-react";
 import { toast } from "sonner";
@@ -6,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/inline-notice";
 import { useEscrituraSeo } from "@/components/seo/use-escritura-seo";
 import { formatearFechaHora } from "@/lib/format";
+import { atenderSesionCaducada } from "@/lib/session-expiry";
 import { preguntarAsesor } from "@/server/ui/asesor-functions";
 import { AI_ADVISOR_CONTENT_MAX, ADJUNTOS_POR_MENSAJE_MAX } from "@/shared/ai-advisor";
 import type { AsesorUi } from "@/shared/asesor-ui";
@@ -151,6 +153,15 @@ function Preguntar({
 }) {
   const [pregunta, setPregunta] = useState("");
   const cliente = useQueryClient();
+  const navegar = useNavigate();
+  // Las rutas `fetch` de abajo no pasan por los cachés de consultas, así que atienden la caducidad con el mismo
+  // punto único (regla 2.3): limpia caché, avisa una vez y lleva al acceso conservando la ruta.
+  const sesionCaducada = () =>
+    atenderSesionCaducada(
+      cliente,
+      (destino) => void navegar({ href: destino }),
+      () => `${window.location.pathname}${window.location.search}`,
+    );
   const control = useRef<AbortController | null>(null);
   const [parcial, setParcial] = useState<string | null>(null);
   const [generando, setGenerando] = useState(false);
@@ -190,6 +201,10 @@ function Preguntar({
       formulario.set("siteId", siteId);
       for (const archivo of lista) formulario.append("archivos", archivo);
       const respuesta = await fetch("/api/asesor/adjuntos", { method: "POST", body: formulario });
+      if (respuesta.status === 401) {
+        sesionCaducada();
+        return;
+      }
       const cuerpo = (await respuesta.json().catch(() => null)) as { adjuntos?: { id: string; nombre: string; caracteres: number; truncado: boolean }[]; error?: { message?: string } } | null;
       const nuevos = cuerpo?.adjuntos;
       if (!respuesta.ok || !nuevos) {
@@ -218,6 +233,10 @@ function Preguntar({
         body: JSON.stringify({ siteId, threadId: threadId ?? undefined, pregunta, adjuntos: idsAdjuntos.length > 0 ? idsAdjuntos : undefined }),
         signal: mando.signal,
       });
+      if (respuesta.status === 401) {
+        sesionCaducada();
+        return;
+      }
       if (!respuesta.ok) {
         const cuerpo = (await respuesta.json().catch(() => null)) as { error?: { message?: string } } | null;
         throw new Error(cuerpo?.error?.message ?? "El asesor no ha podido responder.");
@@ -242,6 +261,9 @@ function Preguntar({
         toast.error(fallo instanceof Error ? fallo.message : "El asesor no ha podido responder.");
       }
     } finally {
+      // Los adjuntos se ligan al mensaje en el servidor antes de fallar la llamada: sus ids quedan consumidos
+      // se pase bien o mal el envío, y se limpian para que un reintento no intente ligarlos otra vez.
+      setAdjuntos([]);
       control.current = null;
       setGenerando(false);
       setParcial(null);

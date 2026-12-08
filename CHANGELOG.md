@@ -2,6 +2,30 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.22.2] - 2026-12-08
+
+Correcciones de la revisión de código de la fase 9 antes del cierre y el push.
+
+### Corregido
+
+- **Alto · reserva de IA colgada si la preparación fallaba después de reservar** (mensaje o adjuntos): la
+  reserva se cierra como `error` con log y se relanza. Antes, una reserva `reservada` huérfana dejaba el hilo
+  muerto para siempre (el índice único parcial de R10 rechazaba toda generación futura) y consumía la cota de
+  24 h. Con prueba nueva.
+- **Carrera de cancelación**: si el consumidor abandona el iterador del stream entre trozos (`.return()` sobre
+  el generador suspendido), el `catch` no corría y la reserva quedaba viva; un `finally` cierra lo que siga
+  abierto (idempotente: `finishCall` solo actúa sobre reservas vivas).
+- **Límite por IP forgeable** en las rutas nuevas: la IP sale del contexto de transporte (proxy de confianza),
+  no de la cabecera `x-real-ip`.
+- **Caducidad de sesión en las rutas `fetch` del chat** (stream y adjuntos): ahora pasan por el punto único
+  (regla 2.3) — limpian caché, avisan y llevan al acceso conservando la ruta.
+- **Errores de base de datos en la subida de adjuntos** ya no se escapan como 500 genérico sin log, y la
+  limpieza de pendientes registra sus fallos (regla 2.7).
+- **Reintento tras un stream caído**: los adjuntos se limpian pase lo que pase el envío (sus ids quedan
+  ligados en el servidor); un reintento ya no intenta ligarlos otra vez.
+- **Adjuntos concurrentes**: se comprueba cuántos ligó `bindAttachments` de verdad; dos mensajes con el
+  mismo archivo solo lo gastan uno.
+
 ## [0.22.1] - 2026-12-08
 
 Cierre de la fase 9 (asesor IA mejorado): pruebas de extremo a extremo del chat en vivo y canarios de seguridad.
