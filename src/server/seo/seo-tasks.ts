@@ -1,6 +1,7 @@
 import type { TaskPayload } from "../../shared/tag-check";
 import { dayInZone } from "../../shared/sync-schema";
 import { readCrux, CRUX_SOURCE, type CruxDeps } from "../sources/crux/reader";
+import { getGooglePublicKey } from "../sources/google-public/account";
 import { runPageSpeed } from "../sources/pagespeed/run";
 import { readSitemaps } from "../sources/search-console/sitemaps";
 import { inspectIssueUrls } from "../sources/search-console/inspection";
@@ -36,7 +37,10 @@ export async function runCruxTask(carga: TaskPayload, contexto: JobContext, now:
   try {
     await withSourceLock(contexto.db, `sync:${carga.workspaceId}:${carga.siteId}:${CRUX_SOURCE}`, async () => {
       if (!(await data.syncJobs.markStarted(carga.syncJobId))) return;
-      const deps: CruxDeps = { db: contexto.db, getData, transport: contexto.transport, apiKey: contexto.seo?.publicApiKey, logger, now };
+      // La clave de las APIs públicas se resuelve por espacio desde la cuenta de Integraciones (cifrada); sin
+      // cuenta, CrUX y PageSpeed quedan desactivados sin hacer ninguna petición.
+      const apiKey = await getGooglePublicKey({ db: contexto.db, getData, transport: contexto.transport }, carga.workspaceId);
+      const deps: CruxDeps = { db: contexto.db, getData, transport: contexto.transport, apiKey, logger, now };
       const ids = { workspaceId: carga.workspaceId, siteId: carga.siteId };
       const crux = await readCrux(deps, ids);
       let escritas = crux.written;

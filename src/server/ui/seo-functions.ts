@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getEnv } from "../env";
 import { dataforseoAccountInputSchema } from "../../shared/dataforseo-schema";
 import { esGestorDeEspacio } from "../../shared/roles";
 import type { SeccionUi } from "../../shared/alertas-ui";
@@ -32,10 +31,12 @@ import { codesPorTipo, planPorTipo } from "../reports/plan";
 import { construirContextoProblemas, type ProblemaContexto } from "../seo/plan-accion";
 import { cwvFreshness, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, type SeoSummary } from "../seo/read-model";
 import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
+import { getGoogleAccountState, googleAccountInputSchema, removeGoogleAccount, saveGoogleAccount, type GooglePublicDeps } from "../sources/google-public/account";
+import { createRateLimiter, GOOGLE_PUBLIC_SAVE_USER_LIMITS } from "../http/rate-limiter";
 import { requestSeoBackfill } from "../sources/search-console/backfill";
 import { runUi } from "./run-ui";
 import { exigirWeb, requireSesionConAlcance } from "./session";
-import { SeoModuloApagadoError, SeoPermissionError } from "./ui-errors";
+import { SeoModuloApagadoError, SeoPermissionError, LimitePeticionesError } from "./ui-errors";
 
 
 
@@ -89,8 +90,9 @@ export const getSeoResumen = createServerFn({ method: "GET" })
       const { siteId } = entradaWebSeo.parse(bruto);
       const sesion = await requireSesionConAlcance();
       const cuenta = await getDataforseoState(dataforseoDeps(), sesion.workspaceId);
+      const cuentaGoogle = await getGoogleAccountState(depsCuentaGoogle(), sesion.workspaceId);
       return lectura<{ resumen: SeoSummary | null; puedeRellenar: boolean }>(siteId, { resumen: null, puedeRellenar: false }, async ({ data }) => ({
-        resumen: await seoSummary(data, siteId, new Date(), { dataforseo: cuentaDataforseoLista(cuenta), googlePublicKey: Boolean(getEnv().GOOGLE_PUBLIC_DATA_API_KEY) }),
+        resumen: await seoSummary(data, siteId, new Date(), { dataforseo: cuentaDataforseoLista(cuenta), googlePublicKey: cuentaGoogle.configurada }),
         puedeRellenar: (await data.connections.list(siteId)).some((c) => c.source === "search_console" && c.status === "active"),
       }));
     }),
@@ -113,16 +115,18 @@ export const getSeoSearchConsole = createServerFn({ method: "GET" })
     }),
   );
 
-export type CwvSeoUi = SeccionUi & { frescura: Freshness | null; campo: Awaited<ReturnType<typeof latestCwv>>; laboratorio: Awaited<ReturnType<typeof latestPageSpeed>> };
+export type CwvSeoUi = SeccionUi & { frescura: Freshness | null; campo: Awaited<ReturnType<typeof latestCwv>>; laboratorio: Awaited<ReturnType<typeof latestPageSpeed>>; claveGoogle: boolean };
 export const getSeoCwv = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => entrada)
   .handler(({ data: bruto }) =>
     runUi<CwvSeoUi>("seo.cwv", {}, async () => {
       const { siteId } = entradaWebSeo.parse(bruto);
       const ahora = new Date();
-      return lectura<Omit<CwvSeoUi, keyof SeccionUi>>(siteId, { frescura: null, campo: [], laboratorio: [] }, async ({ data }) => {
-        const campo = await latestCwv(data, siteId, ahora);
-        return { frescura: await cwvFreshness(data, siteId, campo, ahora), campo, laboratorio: await latestPageSpeed(data, siteId, ahora) };
+      return lectura<Omit<CwvSeoUi, keyof SeccionUi>>(siteId, { frescura: null, campo: [], laboratorio: [], claveGoogle: false }, async (s) => {
+        // Sin clave de Google en Integraciones, CrUX y PageSpeed no se leen: la pestaña lo dice en vez de echar la culpa al tráfico.
+        const cuentaGoogle = await getGoogleAccountState(depsCuentaGoogle(), s.workspaceId);
+        const campo = await latestCwv(s.data, siteId, ahora);
+        return { frescura: await cwvFreshness(s.data, siteId, campo, ahora), campo, laboratorio: await latestPageSpeed(s.data, siteId, ahora), claveGoogle: cuentaGoogle.configurada };
       });
     }),
   );
@@ -477,6 +481,46 @@ export const quitarCuentaDataforseo = createServerFn({ method: "POST" }).handler
   runUi("seo.quitar-cuenta", {}, async () => {
     const sesion = await gestorDeEspacio();
     await removeDataforseoAccount(dataforseoDeps(), sesion.workspaceId);
+    return { quitada: true };
+  }),
+);
+
+/** Dependencias de la cuenta de las APIs públicas de Google: la misma base y transporte que las de OAuth. */
+function depsCuentaGoogle(): GooglePublicDeps {
+  const { oauth } = getGoogleDeps();
+  return { db: oauth.db, getData: oauth.getData, transport: oauth.transport };
+}
+
+let limiterCuentasGoogle: ReturnType<typeof createRateLimiter> | undefined;
+const limiterDeCuentasGoogle = () => (limiterCuentasGoogle ??= createRateLimiter({ db: getGoogleDeps().oauth.db }));
+
+/** Estado de la cuenta de Google en Integraciones: si hay clave y cuándo se verificó. Nunca la clave. */
+export const getEstadoCuentaGoogle = createServerFn({ method: "POST" }).handler(() =>
+  runUi("seo.google-estado", {}, async () => {
+    const sesion = await requireSesionConAlcance();
+    const estado = await getGoogleAccountState(depsCuentaGoogle(), sesion.workspaceId);
+    return { ...estado, puedeGestionar: esGestorDeEspacio(sesion.role) };
+  }),
+);
+
+/** Guarda la clave tras verificarla contra CrUX. Cada guardar gasta una verificación: lleva límite (D8). */
+export const guardarCuentaGoogle = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi("seo.google-guardar", {}, async () => {
+      const sesion = await gestorDeEspacio();
+      const decision = await limiterDeCuentasGoogle().consume(`google-public:usuario:${sesion.userId}`, GOOGLE_PUBLIC_SAVE_USER_LIMITS);
+      if (!decision.ok) throw new LimitePeticionesError(decision.retryAfterSeconds);
+      const datos = googleAccountInputSchema.parse(bruto);
+      const estado = await saveGoogleAccount(depsCuentaGoogle(), { workspaceId: sesion.workspaceId, userId: sesion.userId, apiKey: datos.apiKey });
+      return estado;
+    }),
+  );
+
+export const quitarCuentaGoogle = createServerFn({ method: "POST" }).handler(() =>
+  runUi("seo.google-quitar", {}, async () => {
+    const sesion = await gestorDeEspacio();
+    await removeGoogleAccount(depsCuentaGoogle(), sesion.workspaceId);
     return { quitada: true };
   }),
 );

@@ -95,8 +95,6 @@ const envSchema = z
     // Cliente OAuth de solo lectura de analíticas (GA4, GTM, Search Console); distinto del del acceso.
     GOOGLE_READ_CLIENT_ID: z.string().min(1).optional(),
     GOOGLE_READ_CLIENT_SECRET: z.string().min(1).optional(),
-    // Clave de API para los datos públicos de Google (CrUX y PageSpeed). Opcional: sin ella, esas dos fuentes quedan desactivadas.
-    GOOGLE_PUBLIC_DATA_API_KEY: z.string().min(1).optional(),
     // Plataformas de anuncios (módulo campañas). Sin las variables de una plataforma, esa plataforma queda desactivada.
     GOOGLE_ADS_DEVELOPER_TOKEN: z.string().min(1).optional(),
     GOOGLE_ADS_LOGIN_CUSTOMER_ID: z

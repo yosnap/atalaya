@@ -28,7 +28,8 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 12 | [Problemas II: detalle en panel, medidor de gravedades, selección global y plan técnico/contenido](phase-12-problemas-ii.md) | 0.14.0 | `feat/0.13.0-problemas-ii` | ✅ Integrada y tag `v0.14.0` (06/12/2026); push a origin pendiente. Renumerada desde 0.13.0 porque la 0.13.1 se publicó antes | 10 |
 | 12.1 | [Panel de inicio: la portada que dice qué ha cambiado](phase-12-1-panel-de-inicio.md) | 0.13.1 | `feat/0.13.1-panel-de-inicio` | ✅ Integrada y tag `v0.13.1` (06/12/2026); push a origin pendiente | 12 |
 | 13 | [Informes II: bloques elegibles, vista previa e informe interno de acciones](phase-13-informes-ii.md) | 0.15.0 | `feat/0.15.0-informes-ii` | ✅ Integrada y tag `v0.15.0` (06/12/2026); push a origin pendiente | 8, 12 |
-| 14 | [Colaboraciones: invitaciones y roles por web](phase-14-colaboraciones.md) | 0.16.0 | `feat/0.16.0-colaboraciones` | 🟡 Tramos 1–2 cerrados (06/12): datos, permisos de base y sesión acotada. D1–D8 confirmadas. Siguiente: tramo 3 (invitación) | 0, 2, 15 |
+| 14 | [Colaboraciones: invitaciones y roles por web](phase-14-colaboraciones.md) | 0.16.0 | `feat/0.16.0-colaboraciones` | ✅ Terminada e integrada (07/12/2026, 0.16.0 y la corrección 0.16.1) | 0 |
+| 15 | [Clave de Google (CrUX) en Integraciones](phase-15-clave-google-en-integraciones.md) | 0.23.0 | `feat/0.23.0-clave-google-integraciones` | 🟡 En curso (08/12/2026): la credencial de CrUX pasa de variable global a cuenta cifrada por espacio, con verificación al guardar | 0 |
 
 Correcciones como PATCH. La 1.0.0 se decide aparte.
 

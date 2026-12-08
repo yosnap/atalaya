@@ -20,7 +20,7 @@ import { getHistorialWeb } from "@/server/ui/historial-functions";
 import type { EstadoHistorial } from "@/shared/historial-schema";
 import { listColaboradores } from "@/server/ui/colaboradores-functions";
 import { getInicio } from "@/server/ui/inicio-functions";
-import { getAuditoriaDetalle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
+import { getAuditoriaDetalle, getEstadoCuentaGoogle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
 
 export const espacioQuery = () =>
   queryOptions({
@@ -156,6 +156,9 @@ export const historialQuery = (siteId: string, filtros: { estado?: EstadoHistori
 export const marcaQuery = () => queryOptions({ queryKey: ["marca"], queryFn: async () => unwrap(await getMarca()) });
 export const resumenesIaQuery = () => queryOptions({ queryKey: ["resumenes-ia"], queryFn: async () => unwrap(await getResumenesIa()) });
 export const seoCuentaQuery = () => queryOptions({ queryKey: ["seo-cuenta"], queryFn: async () => unwrap(await getSeoCuenta()) });
+
+/** Estado de la cuenta de Google (APIs públicas) en Integraciones: si hay clave y cuándo se verificó. */
+export const googleCuentaQuery = () => queryOptions({ queryKey: ["integraciones", "google"], queryFn: async () => unwrap(await getEstadoCuentaGoogle()) });
 
 /** Pantallas de campañas de una web: todas cuelgan de `["campanas", siteId]` para invalidarlas juntas. */
 export const campanasResumenQuery = (siteId: string, rango: RangoCampanas | undefined, plataforma: AdPlatform | undefined, orden: string | undefined, pagina: number | undefined) =>
