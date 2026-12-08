@@ -97,36 +97,36 @@ function NombreWeb({ web, className }: { web: FilaWeb; className?: string }) {
 export function TablaWebs({ webs, compacta = false }: { webs: FilaWeb[]; compacta?: boolean }) {
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-md border border-linea bg-panel md:block">
-        <table className="w-full border-collapse text-left">
+      <div className="hidden overflow-x-auto md:block">
+        <table className="tabla-densa border-collapse text-left">
           <caption className="sr-only">{compacta ? "Webs con el último cambio más reciente" : "Webs ordenadas por último cambio"}</caption>
           <thead>
-            <tr className="h-9 text-xs font-medium text-tenue">
-              <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Web</th>
-              {compacta ? null : <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Dominio</th>}
-              {compacta ? null : <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Módulos</th>}
-              <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Última lectura</th>
-              <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Lectura</th>
-              {compacta ? null : <th scope="col" className="border-b border-linea px-3 whitespace-nowrap">Cambio</th>}
+            <tr>
+              <th scope="col" className="whitespace-nowrap">Web</th>
+              {compacta ? null : <th scope="col" className="whitespace-nowrap">Dominio</th>}
+              {compacta ? null : <th scope="col" className="whitespace-nowrap">Módulos</th>}
+              <th scope="col" className="whitespace-nowrap">Última lectura</th>
+              <th scope="col" className="whitespace-nowrap">Lectura</th>
+              {compacta ? null : <th scope="col" className="whitespace-nowrap">Cambio</th>}
             </tr>
           </thead>
           <tbody>
             {webs.map((web) => (
-              <tr key={web.id} className="fila-web h-11">
-                <th scope="row" className="px-3 font-semibold whitespace-nowrap">
+              <tr key={web.id} className="fila-web">
+                <th scope="row" className="font-semibold whitespace-nowrap">
                   <NombreWeb web={web} />
                 </th>
                 {compacta ? null : (
-                  <td className="px-3 font-mono text-sm whitespace-nowrap">
+                  <td className="font-mono whitespace-nowrap">
                     <span className="block max-w-36 truncate xl:max-w-60" title={web.domain}>{web.domain}</span>
                   </td>
                 )}
                 {compacta ? null : (
-                  <td className="px-3"><ModuleChips modules={web.modules} enUnaLinea /></td>
+                  <td><ModuleChips modules={web.modules} enUnaLinea /></td>
                 )}
-                <td className="px-3 whitespace-nowrap"><UltimaLectura web={web} /></td>
-                <td className="px-3 whitespace-nowrap"><Lectura web={web} /></td>
-                {compacta ? null : <td className="px-3 whitespace-nowrap"><Cambio web={web} /></td>}
+                <td className="whitespace-nowrap"><UltimaLectura web={web} /></td>
+                <td className="whitespace-nowrap"><Lectura web={web} /></td>
+                {compacta ? null : <td className="whitespace-nowrap"><Cambio web={web} /></td>}
               </tr>
             ))}
           </tbody>

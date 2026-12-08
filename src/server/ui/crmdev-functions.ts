@@ -8,7 +8,7 @@ import { linkCrmdevProject, unlinkCrmdevProject, vinculoDe } from "../connectors
 import { crmdevListCache } from "../connectors/crmdev/list-cache";
 import { getCrmdevDeps } from "../connectors/crmdev/runtime";
 import { runUi } from "./run-ui";
-import { requireSesionDePanel } from "./session";
+import { exigirWeb, requireSesionConAlcance } from "./session";
 import { ConexionPermissionError } from "./ui-errors";
 
 const entradaWeb = z.object({ siteId: z.uuid() });
@@ -16,7 +16,7 @@ const entradaVinculo = entradaWeb.extend({ projectId: z.string().trim().min(1, "
 const entradaApagado = z.object({ enabled: z.boolean() });
 
 async function gestorDeEspacio() {
-  const sesion = await requireSesionDePanel();
+  const sesion = await requireSesionConAlcance();
   if (!esGestorDeEspacio(sesion.role)) throw new ConexionPermissionError();
   return sesion;
 }
@@ -32,7 +32,7 @@ const aEstadoUi = (e: Awaited<ReturnType<typeof getCrmdevState>>, puedeGestionar
 /** Estado de la cuenta de CRMDev del espacio. La clave nunca sale del servidor. */
 export const getCrmdevEstado = createServerFn({ method: "GET" }).handler(() =>
   runUi<CrmdevEstadoUi>("crmdev.estado", {}, async () => {
-    const sesion = await requireSesionDePanel();
+    const sesion = await requireSesionConAlcance();
     return aEstadoUi(await getCrmdevState(await getCrmdevDeps(), sesion.workspaceId), esGestorDeEspacio(sesion.role));
   }),
 );
@@ -68,7 +68,7 @@ export const cambiarCrmdev = createServerFn({ method: "POST" })
 /** Clientes y proyectos de CRMDev para los selectores. Datos de fuera: solo se muestran, nunca se interpretan. */
 export const listarCrmdev = createServerFn({ method: "GET" }).handler(() =>
   runUi<CrmdevListadoUi>("crmdev.listar", {}, async () => {
-    const sesion = await requireSesionDePanel();
+    const sesion = await requireSesionConAlcance();
     const deps = await getCrmdevDeps();
     // Una sola petición en vuelo por espacio y resultado reutilizado 60 s mientras la versión de la cuenta no cambie.
     const cargar = async (): Promise<CrmdevListadoUi> => {
@@ -88,8 +88,9 @@ export const getVinculoCrmdev = createServerFn({ method: "GET" })
   .handler(({ data: bruto }) =>
     runUi<CrmdevVinculoUi | null>("crmdev.vinculo", {}, async () => {
       const entrada = entradaWeb.parse(bruto);
-      const { data } = await requireSesionDePanel();
-      const web = await data.sites.get(entrada.siteId);
+      const sesion = await requireSesionConAlcance();
+      await exigirWeb(sesion, entrada.siteId);
+      const web = await sesion.data.sites.get(entrada.siteId);
       return web ? vinculoDe(web.externalRefs) : null;
     }),
   );
@@ -97,7 +98,7 @@ export const getVinculoCrmdev = createServerFn({ method: "GET" })
 /** Webs del espacio ya vinculadas a un proyecto de CRMDev: sale de lo guardado, no consulta a CRMDev. */
 export const getProyectosVinculadosCrmdev = createServerFn({ method: "GET" }).handler(() =>
   runUi<CrmdevProyectoVinculadoUi[]>("crmdev.proyectos-vinculados", {}, async () => {
-    const { data } = await requireSesionDePanel();
+    const { data } = await requireSesionConAlcance();
     const webs = await data.sites.list();
     return webs.flatMap((w) => {
       const vinculo = vinculoDe(w.externalRefs);
@@ -126,6 +127,7 @@ export const refrescarVinculoCrmdev = createServerFn({ method: "POST" })
     runUi<CrmdevVinculoUi>("crmdev.refrescar", {}, async () => {
       const sesion = await gestorDeEspacio();
       const { siteId } = entradaWeb.parse(data);
+      await exigirWeb(sesion, siteId);
       const web = await sesion.data.sites.get(siteId);
       const vinculo = web ? vinculoDe(web.externalRefs) : null;
       // El botón solo sale con vínculo guardado; si no lo hubiera (estado viejo de la pantalla), se registra y no se toca nada.

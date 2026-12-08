@@ -1,121 +1,21 @@
-import { useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { ClipboardCopy, Loader2, MessageSquarePlus, Send, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Confirmar } from "@/components/alertas/confirmar";
 import { InlineNotice } from "@/components/inline-notice";
+import { useEscrituraSeo } from "@/components/seo/use-escritura-seo";
+import { generarPlanAsesorFn, guardarChatComoPlanFn, seguirPlanEnChatFn } from "@/server/ui/asesor-functions";
 import { MENSAJE_MOTIVO, type AsesorUi } from "@/shared/asesor-ui";
-import { AI_ADVISOR_CONTENT_MAX } from "@/shared/ai-advisor";
-import { borrarHiloAsesor, generarPlanAsesorFn, guardarChatComoPlanFn, preguntarAsesor, seguirPlanEnChatFn } from "@/server/ui/asesor-functions";
-import { formatearFechaHora } from "@/lib/format";
-import { useEscrituraSeo } from "./use-escritura-seo";
-import { TextoPlano } from "@/components/asesor/texto-plano";
+import { BarraHilos } from "@/components/asesor/barra-hilos";
+import { Conversacion } from "@/components/asesor/conversacion";
+import { FrescuraAsesor } from "@/components/asesor/frescura-asesor";
+import { PlanesGuardados } from "@/components/asesor/planes-guardados";
 
-const ETIQUETA_FUENTE: Record<string, string> = {
-  search_console: "Search Console",
-  posiciones: "Posiciones",
-  core_web_vitals: "Core Web Vitals",
-};
-
-const ETIQUETA_ESTADO: Record<string, string> = {
-  al_dia: "Al día",
-  desfasado: "Con retraso",
-  error: "Con error",
-  sin_datos: "Sin datos",
-};
-
-/** Aviso de frescura: si un dato va con retraso se dice antes de preguntar, no después. */
-function Frescura({ fuentes, periodo }: { fuentes: AsesorUi["fuentes"]; periodo: AsesorUi["periodo"] }) {
-  const conRetraso = fuentes.filter((f) => f.estado !== "al_dia");
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm text-tenue">
-        Datos del {periodo.from} al {periodo.to}, y frescura de cada fuente:
-      </p>
-      <ul className="flex flex-wrap gap-2">
-        {fuentes.map((f) => (
-          <li key={f.nombre} className="rounded-md bg-hover px-2 py-1 text-sm">
-            {ETIQUETA_FUENTE[f.nombre] ?? f.nombre}: {ETIQUETA_ESTADO[f.estado] ?? f.estado}
-            {f.ultimoDia ? <span className="text-tenue"> · último día {f.ultimoDia}</span> : null}
-          </li>
-        ))}
-      </ul>
-      {conRetraso.length > 0 ? (
-        <InlineNotice nivel="aviso" title="Hay fuentes que no están al día">
-          <p>El asesor trabajará con lo último leído y lo dirá en su respuesta. No se presenta un dato viejo como actual.</p>
-        </InlineNotice>
-      ) : null}
-    </div>
-  );
-}
-
-/** Formulario de pregunta, compartido por el chat y la pregunta de continuación. */
-function Preguntar({ siteId, threadId, deshabilitado, alPreguntar }: { siteId: string; threadId: string | null; deshabilitado: boolean; alPreguntar: (threadId: string) => void }) {
-  const [pregunta, setPregunta] = useState("");
-  const { mutacion, error } = useEscrituraSeo(
-    siteId,
-    (valores: { siteId: string; threadId?: string; pregunta: string }) => preguntarAsesor({ data: valores }),
-    "El asesor ha respondido.",
-    "No hemos podido obtener respuesta del asesor. Inténtalo de nuevo.",
-    (r) => {
-      setPregunta("");
-      alPreguntar(r.threadId);
-    },
-  );
-  const errorPregunta = error.campos.pregunta?.[0] ?? (Object.keys(error.campos).length === 0 ? error.general : undefined);
-  return (
-    <form
-      noValidate
-      aria-label="Preguntar al asesor"
-      className="flex flex-col gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        mutacion.mutate({ siteId, threadId: threadId ?? undefined, pregunta });
-      }}
-    >
-      <label htmlFor="pregunta-asesor" className="font-medium">
-        {threadId ? "Sigue la conversación" : "Tu pregunta"}
-      </label>
-      <textarea
-        id="pregunta-asesor"
-        name="pregunta"
-        className="min-h-24 w-full rounded-md border border-borde bg-fondo px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento disabled:cursor-not-allowed disabled:opacity-60"
-        value={pregunta}
-        maxLength={AI_ADVISOR_CONTENT_MAX}
-        disabled={deshabilitado || mutacion.isPending}
-        aria-invalid={errorPregunta ? true : undefined}
-        aria-describedby={errorPregunta ? "error-pregunta-asesor" : undefined}
-        placeholder="Por ejemplo: ¿qué tres páginas debería mejorar primero y por qué?"
-        onChange={(e) => setPregunta(e.target.value)}
-      />
-      {errorPregunta ? (
-        <p id="error-pregunta-asesor" role="alert" className="text-sm text-error">
-          {errorPregunta}
-        </p>
-      ) : null}
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={deshabilitado || mutacion.isPending || pregunta.trim().length < 3}>
-          {mutacion.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
-          {mutacion.isPending ? "Pensando" : "Preguntar"}
-        </Button>
-        <p className="text-sm text-tenue">Cada pregunta gasta una llamada del tope diario del espacio.</p>
-      </div>
-    </form>
-  );
-}
-
-/** Asesor SEO con IA: conversaciones guardadas y plan a demanda, sobre los datos ya leídos. */
+/**
+ * Asesor SEO con IA: conversaciones guardadas y plan a demanda, sobre los datos ya leídos. El contenedor decide
+ * qué se muestra y el hilo abierto va en la URL (`?hilo=`); cada pieza vive en `src/components/asesor/`.
+ */
 export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: AsesorUi; hiloAbierto: (id: string | undefined) => void }) {
   const sinPermiso = !datos.puedeGestionar;
   const apagado = !datos.estado.chat && !datos.estado.plan;
-  const { mutacion: borrar, error: errorBorrar } = useEscrituraSeo(
-    siteId,
-    (valores: { siteId: string; threadId: string }) => borrarHiloAsesor({ data: valores }),
-    "Conversación borrada.",
-    "No hemos podido borrar la conversación.",
-    () => hiloAbierto(undefined),
-  );
   const { mutacion: seguir } = useEscrituraSeo(
     siteId,
     (valores: { siteId: string; planId: string }) => seguirPlanEnChatFn({ data: valores }),
@@ -141,11 +41,11 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-tenue">
-          Llamadas usadas hoy: <strong>{datos.consumo.usadas}</strong> de {datos.consumo.tope}
+          Tus llamadas de hoy: <strong>{datos.consumo.usadas}</strong> de {datos.consumo.tope}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="secondary" disabled={sinPermiso || !datos.estado.plan || plan.isPending} onClick={() => plan.mutate({ siteId })}>
-            {plan.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+            {plan.isPending ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> : null}
             Generar plan SEO
           </Button>
           <Button
@@ -154,52 +54,20 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
             disabled={sinPermiso || !datos.hilo || datos.hilo.superficie !== "chat" || datos.hilo.mensajes.length === 0 || congelar.isPending}
             onClick={() => datos.hilo && congelar.mutate({ siteId, threadId: datos.hilo.id })}
           >
-            {congelar.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+            {congelar.isPending ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> : null}
             Guardar este chat como plan
           </Button>
         </div>
       </div>
 
-      {datos.planes.length > 0 ? (
-        <section aria-label="Planes guardados" className="flex flex-col gap-2">
-          <p className="font-medium">Planes guardados</p>
-          <ul className="flex flex-col gap-2">
-            {datos.planes.map((p) => (
-              <li key={p.id} className="rounded-md border border-borde">
-                <details>
-                  <summary className="cursor-pointer px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento">
-                    <span className="text-sm leading-snug line-clamp-2">{p.extracto}</span>
-                    <span className="block text-xs text-tenue">{formatearFechaHora(p.fecha)}</span>
-                  </summary>
-                  <div className="flex flex-col gap-2 px-3 pb-3">
-                    <TextoPlano texto={p.contenido} />
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => {
-                          void globalThis.navigator.clipboard
-                            .writeText(p.contenido)
-                            .then(() => toast.success("Plan copiado al portapapeles."))
-                            .catch(() => toast.error("No se ha podido copiar. Selecciona el texto y cópialo a mano."));
-                        }}
-                      >
-                        <ClipboardCopy className="size-4" aria-hidden />
-                        Copiar
-                      </Button>
-                      <Button type="button" variant="secondary" size="sm" disabled={sinPermiso || !datos.estado.chat || seguir.isPending} onClick={() => seguir.mutate({ siteId, planId: p.id })}>
-                        <MessageSquarePlus className="size-4" aria-hidden />
-                        Seguir en el chat
-                      </Button>
-                    </div>
-                  </div>
-                </details>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <PlanesGuardados
+        siteId={siteId}
+        planes={datos.planes}
+        sinPermiso={sinPermiso}
+        chatActivo={datos.estado.chat}
+        siguiendoPendiente={seguir.isPending}
+        alSeguir={(planId) => seguir.mutate({ siteId, planId })}
+      />
 
       {apagado ? (
         <InlineNotice nivel="aviso" title="El asesor no puede responder ahora">
@@ -207,70 +75,21 @@ export function Asesor({ siteId, datos, hiloAbierto }: { siteId: string; datos: 
           <p>El historial y los planes guardados siguen disponibles para consulta.</p>
         </InlineNotice>
       ) : null}
-      {datos.fuentes.length > 0 ? <Frescura fuentes={datos.fuentes} periodo={datos.periodo} /> : null}
+      {datos.fuentes.length > 0 ? <FrescuraAsesor fuentes={datos.fuentes} periodo={datos.periodo} /> : null}
 
-          <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
-            <nav aria-label="Conversaciones del asesor" className="flex flex-col gap-2">
-              <p className="font-medium">Conversaciones</p>
-              {datos.hilos.length === 0 ? (
-                <p className="text-sm text-tenue">Todavía no hay ninguna. Haz la primera pregunta.</p>
-              ) : (
-                <ul className="flex flex-col gap-1">
-                  {datos.hilos.map((h) => (
-                    <li key={h.id} className="flex min-w-0 items-center gap-1">
-                      <Link
-                        to="/webs/$webId/seo/asesor"
-                        params={{ webId: siteId }}
-                        search={{ hilo: h.id }}
-                        className="min-h-11 min-w-0 flex-1 cursor-pointer rounded-md px-3 py-2 text-left hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco aria-[current=page]:bg-hover"
-                        activeOptions={{ exact: true }}
-                      >
-                        <span className="block truncate text-sm">{h.titulo}</span>
-                        <span className="block text-xs text-tenue">
-                          {h.superficie === "plan" ? "Plan" : "Chat"} · {h.mensajes} mensajes
-                        </span>
-                      </Link>
-                      <Confirmar
-                        etiqueta=""
-                        ariaLabel={`Borrar la conversación ${h.titulo}`}
-                        icono={<Trash2 className="size-4" aria-hidden />}
-                        titulo="Borrar esta conversación"
-                        descripcion="Se borran la pregunta, las respuestas y los planes guardados de esta conversación. No se puede deshacer."
-                        accion="Borrar"
-                        pendiente={sinPermiso || borrar.isPending}
-                        onConfirmar={() => borrar.mutate({ siteId, threadId: h.id })}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {errorBorrar.general || errorBorrar.campos.threadId ? (
-                <p role="alert" className="text-sm text-error">
-                  {errorBorrar.general ?? errorBorrar.campos.threadId?.[0]}
-                </p>
-              ) : null}
-            </nav>
-
-            <section aria-label="Conversación" className="flex min-w-0 flex-col gap-4">
-              {datos.hilo && datos.hilo.mensajes.length > 0 ? (
-                <ol className="flex flex-col gap-3">
-                  {datos.hilo.mensajes.map((m) => (
-                    <li key={m.id} className={m.rol === "user" ? "rounded-md bg-hover p-3" : "rounded-md border border-borde p-3"}>
-                      <p className="text-xs text-tenue">{m.rol === "user" ? "Tú" : "Asesor"} · {formatearFechaHora(m.fecha)}</p>
-                      {m.rol === "user" ? <p className="break-words">{m.texto}</p> : <TextoPlano texto={m.texto} />}
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="text-sm text-tenue">El asesor responde con los datos de esta web: Search Console, posiciones, problemas, Core Web Vitals y conversiones.</p>
-              )}
-              {datos.estado.chat ? (
-                <Preguntar siteId={siteId} threadId={datos.hilo?.id ?? null} deshabilitado={sinPermiso} alPreguntar={hiloAbierto} />
-              ) : (
-                <InlineNotice nivel="info">El chat está apagado en este espacio. El plan a demanda sigue disponible si está encendido.</InlineNotice>
-              )}
-            </section>
-          </div>
+      <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+        <BarraHilos siteId={siteId} hilos={datos.hilos} sinPermiso={sinPermiso} alBorrar={hiloAbierto} />
+        {/* La clave reinicia el formulario al cambiar de hilo (regla de reset con `key`, sin efectos). */}
+        <Conversacion
+          key={datos.hilo?.id ?? "sin-hilo"}
+          siteId={siteId}
+          hilo={datos.hilo}
+          chatActivo={datos.estado.chat}
+          enVivo={datos.estado.chatStream}
+          sinPermiso={sinPermiso}
+          hiloAbierto={hiloAbierto}
+        />
+      </div>
     </div>
   );
 }

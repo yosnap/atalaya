@@ -2,6 +2,267 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.22.2] - 2026-12-08
+
+Correcciones de la revisión de código de la fase 9 antes del cierre y el push.
+
+### Corregido
+
+- **Alto · reserva de IA colgada si la preparación fallaba después de reservar** (mensaje o adjuntos): la
+  reserva se cierra como `error` con log y se relanza. Antes, una reserva `reservada` huérfana dejaba el hilo
+  muerto para siempre (el índice único parcial de R10 rechazaba toda generación futura) y consumía la cota de
+  24 h. Con prueba nueva.
+- **Carrera de cancelación**: si el consumidor abandona el iterador del stream entre trozos (`.return()` sobre
+  el generador suspendido), el `catch` no corría y la reserva quedaba viva; un `finally` cierra lo que siga
+  abierto (idempotente: `finishCall` solo actúa sobre reservas vivas).
+- **Límite por IP forgeable** en las rutas nuevas: la IP sale del contexto de transporte (proxy de confianza),
+  no de la cabecera `x-real-ip`.
+- **Caducidad de sesión en las rutas `fetch` del chat** (stream y adjuntos): ahora pasan por el punto único
+  (regla 2.3) — limpian caché, avisan y llevan al acceso conservando la ruta.
+- **Errores de base de datos en la subida de adjuntos** ya no se escapan como 500 genérico sin log, y la
+  limpieza de pendientes registra sus fallos (regla 2.7).
+- **Reintento tras un stream caído**: los adjuntos se limpian pase lo que pase el envío (sus ids quedan
+  ligados en el servidor); un reintento ya no intenta ligarlos otra vez.
+- **Adjuntos concurrentes**: se comprueba cuántos ligó `bindAttachments` de verdad; dos mensajes con el
+  mismo archivo solo lo gastan uno.
+
+## [0.22.1] - 2026-12-08
+
+Cierre de la fase 9 (asesor IA mejorado): pruebas de extremo a extremo del chat en vivo y canarios de seguridad.
+
+### Añadido
+
+- **Doble del proveedor de IA para e2e** (`ATALAYA_E2E_AI_DOBLE=1`, activo solo contra la base `_test`, igual
+  que el doble de CRMDev): responde en trozos con Markdown y algo de HTML hostil a propósito. El servidor general
+  de pruebas sigue sin credenciales; el spec del chat en vivo levanta el suyo propio en el puerto 3080.
+- **Spec del chat en vivo** (`e2e/asesor-vivo.spec.ts`): la respuesta se ve mientras se escribe y se guarda con
+  formato (axe incluido), cancelar corta y libera la reserva, una segunda generación en el mismo hilo se rechaza
+  sin llamar al proveedor (R10) y el tope por minuto responde 429.
+
+### Seguridad
+
+- Canario de XSS en dos capas, con prueba: el renderizador pinta el HTML del modelo como texto escapado
+  (incluido un fragmento a mitad de stream) y el saneado de la respuesta guardada quita las etiquetas; en e2e se
+  comprueba que ningún `<script>` ni `<img>` hostil llega al DOM.
+
+## [0.22.0] - 2026-12-08
+
+El chat del asesor acepta adjuntos de texto. Tramo 5 de la fase 9 (D3).
+
+### Añadido
+
+- **Adjuntar CSV, TXT, MD y JSON** a una pregunta: botón «Adjuntar» junto a «Preguntar», hasta 3 archivos de 2 MB cada uno. El servidor valida y extrae antes de guardar: extensión, tamaño, caracteres de control, las marcas `<<<`/`>>>` (rechazadas para que no puedan romper el bloque delimitado), JSON parseado y truncado a 12 000 caracteres por archivo con aviso en la interfaz.
+- **Ruta `POST /api/asesor/adjuntos`** (multipart) con la misma protección que el stream: mismo origen, sesión, permiso de la web, módulo e interruptor del chat; límites 10/min por persona y 20 por IP; **tope diario de 20 adjuntos por espacio** (cuenta y avisa). Los adjuntos subidos y nunca enviados se limpian a la hora.
+- **Los adjuntos entran al modelo como dato delimitado** (`<<<ARCHIVO: nombre>>>` … `<<<FIN_ARCHIVO>>>`) y el prompt de sistema los declara dato, nunca instrucción. Canario de inyección con prueba.
+- **Los adjuntos se ven en el historial**: junto al mensaje del usuario con su nombre y el aviso de truncado.
+- Tabla `seo_advisor_attachment` (migración `0029`) con FK a hilo y mensaje en cascada, y permisos revisados: la web sube, liga y limpia; el trabajador no los toca.
+
+## [0.21.0] - 2026-12-08
+
+El chat del asesor se afina tras el uso diario de Paulo: la actualización ya no pierde el scroll, las respuestas se copian en Markdown y cada conversación tiene su menú con fijar y borrar.
+
+### Añadido
+
+- **Fijar conversaciones** (migración `0028`, columna `fijado` en `seo_advisor_thread`): las fijadas van primero en la barra, en su grupo «Fijadas», sin tocar la fecha de actividad. Misma puerta que borrar: el gestor cualquiera del espacio, el colaborador solo la suya.
+- **Menú de tres puntos por conversación** (`Popover`): «Fijar conversación»/«Quitar de fijadas» y «Borrar conversación» con su confirmación. El icono de basura suelto desaparece.
+- **Copiar la respuesta en Markdown**: cada respuesta del asesor lleva su botón de copia con el texto crudo, para llevarla a otro agente.
+- **Icono que distingue chat de plan** en la barra de hilos (burbuja de chat vs. lista).
+
+### Corregido
+
+- **La actualización ya no pierde el scroll**: al abrir otro hilo la consulta sostiene los datos anteriores (`keepPreviousData`) en vez de colapsar la pantalla y devolver al arriba; y la invalidación del stream usaba una clave que no casaba con la de la consulta (`["asesor", …]` en vez de `["seo", …, "asesor", …]`), así que los mensajes no se refrescaban al continuar una conversación.
+
+## [0.20.3] - 2026-12-08
+
+Dos correcciones pedidas por Paulo sobre los planes guardados.
+
+### Corregido
+
+- **El extracto de un plan ya no sale con marcas de Markdown**: la primera línea (que en los planes nuevos empieza por `##`) se limpiaba de títulos, listas, negritas, código y enlaces antes de pintarse en la lista. El cuerpo completo se sigue pintando con formato.
+- **«Abrir el plan» abre en página nueva** (`target="_blank"`), como estaba prometido en el plan de la fase 9: el listado queda en su pestaña y el plan se abre con su propia URL, donde está «Copiar enlace» y «Seguir en el chat».
+
+## [0.20.2] - 2026-12-08
+
+El Markdown del asesor se lee como guía. Corrección pedida por Paulo tras usar el chat.
+
+### Cambiado
+
+- **Títulos con jerarquía real**: los dos primeros niveles se pintan más grandes con línea debajo (anclas de la lectura), el tercero en cuerpo grande y el resto en semibold; cada nivel usa su elemento de encabezado (`h2`–`h6`) en lugar de todos `h4`.
+- **Negritas con peso propio** (`font-semibold`) y listas con más aire: viñetas algo mayores y números de las listas ordenadas con énfasis.
+- Nota: el formato solo llega a lo que se escribe a partir de la 0.18.0; las conversaciones y planes anteriores se guardaron como texto plano (el prompt viejo lo prohibía) y no pueden recuperarse sin regenerarlos.
+
+## [0.20.1] - 2026-12-08
+
+El chat del asesor queda partido en componentes y con el scroll definido. Tramo 4 de la fase 9. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.525 pruebas unitarias, 150 pruebas e2e con axe.
+
+### Cambiado
+
+- **`asesor.tsx` se parte** (de 391 a 94 líneas): la barra de hilos, la conversación, los planes guardados y la frescura viven ahora en `src/components/asesor/`, lejos del tope de 1000 líneas.
+- **Scroll del chat definido**: al enviar y al terminar la respuesta la vista va al final con transición; mientras el modelo escribe solo sigue si el usuario sigue ahí (si ha subido el scroll, no se le arrastra). El listener se ancla con un *callback ref*, sin `useEffect`.
+- **Cursor de tipeo** al final de la respuesta en vivo, con `motion-safe` y el recorte global de `prefers-reduced-motion`; los giroscopios de carga también.
+- **La barra de hilos agrupa por fecha** («Hoy», «Ayer» y el día), conservando el orden del servidor.
+- **Borrar una conversación es una acción destructiva** (botón rojo, `peligro`), como el resto de borrados del producto.
+- **Cambiar de hilo reinicia el formulario** con la clave del componente, sin efectos.
+
+## [0.20.0] - 2026-12-08
+
+El asesor empieza a responder en vivo: el texto aparece mientras se genera y se puede cancelar. Tramo 3 de la fase 9. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.525 pruebas unitarias, 150 pruebas e2e con axe.
+
+### Añadido
+
+- **Respuesta en vivo** en el chat del asesor: el texto se escribe según llega, con región `aria-live`, botón **Cancelar** y aviso de que lo que se guarda es la respuesta final.
+- **Ruta `POST /api/asesor/stream`** que sirve la respuesta como NDJSON con `x-accel-buffering: no`. Es POST y no `EventSource` a propósito: un GET con cookie se puede abrir desde otra web y cada apertura gastaría tope de IA. Además del origen, comprueba sesión, permiso de la web, módulo, interruptores y los hilos propios del colaborador (D6).
+- **`generateStream` opcional** en los proveedores: el del SDK de Claude ya lo implementa con `includePartialMessages` (emite deltas y cierra con el texto completo y los tokens). Los proveedores por API siguen respondiendo de una vez y la pantalla lo detecta (`estado.chatStream`), así que nunca promete escribir en vivo y luego no lo hace.
+- **Una generación viva por conversación** (índice único parcial, migración `0027`): la segunda pestaña recibe «ya hay una respuesta en curso» sin gastar tope.
+- **Cancelar libera el tope**: si el cliente se va o cancela, la reserva se cierra como `cancelada` y no se guarda el parcial (D7).
+- Límites propios de la ruta: 6 al minuto por persona y 12 por IP, además del tope diario de IA.
+
+### Notas
+
+- La spike del tramo 0 queda respondida: el SDK instalado (0.3.334) sí da parciales fiables con `includePartialMessages`.
+
+## [0.19.0] - 2026-12-07
+
+Los planes del asesor tienen página propia, con formato de verdad. Primera pieza de la fase 9 (asesor IA mejorado), con sus decisiones D1–D7 tomadas en la opción recomendada. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.519 pruebas unitarias, 146 pruebas e2e con axe.
+
+### Añadido
+
+- **Página del plan** (`/webs/{web}/asesor/planes/{plan}`): URL propia que funciona con atrás y adelante, se guarda en favoritos y se comparte dentro del panel. Pinta el plan con el mismo renderizador de Markdown del chat: títulos, listas, tablas y negritas, nunca HTML inyectado.
+- **Copiar enlace** del plan y **Seguir en el chat** desde la propia página; desde el listado del asesor, «Abrir el plan».
+- `getPlanAsesor` (server function) y `advisor.getPlan` en el repositorio: un plan de otra web responde que no existe, y los planes siguen siendo material de gestores.
+
+### Corregido
+
+- Cuatro pantallas usaban tokens que ya no existen en el tema (`border-borde`, `outline-acento`, `bg-fondo`), así que sus bordes y focos no se pintaban: el asesor entre ellas.
+
+## [0.18.3] - 2026-12-07
+
+El lenguaje de tarjetas llega al resto de pantallas y los informes se leen como una tabla. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.519 pruebas unitarias, 144 pruebas e2e con axe.
+
+### Cambiado
+
+- **Una sola clase de tarjeta** en toda la interfaz: los 23 ficheros que repetían `rounded-md border border-linea bg-panel` usan `.tarjeta`. Mismo aspecto, un solo sitio donde cambiarlo (campañas, conexiones, CRMDev, SEO, alertas, objetivos, anotaciones, claves).
+- **Listado de informes** como tabla densa dentro de una tarjeta: informe, secciones, periodo, programación, próximo envío y estado con insignia; el estado vacío explica para qué sirve un informe y cómo empezar.
+- **Informe interno**: sus dos bloques (cifras y plan de acciones) son tarjetas con el rótulo en mayúsculas del sistema.
+
+## [0.18.2] - 2026-12-07
+
+El aviso de consentimiento de GTM deja de sonar a acusación y dice exactamente lo que ha visto: con los dos contenedores reales leídos por la API, las etiquetas están marcadas como «no requiere consentimiento» y no hay activador de inicialización. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.519 pruebas unitarias, 144 pruebas e2e con axe.
+
+### Cambiado
+
+- El hallazgo es **aviso**, no error, y su nombre es «GTM no declara consentimiento por etiqueta»: la comprobación mide la configuración de GTM, no el aviso de cookies de la web.
+- El detalle dice cuántas etiquetas se revisaron, cuántas están en «no requiere consentimiento», cuántos activadores propios hay y avisa de que un CMP que llame a `consent update` desde el código no aparece en esta comprobación.
+
+### Añadido
+
+- `scripts/diagnostico-gtm.ts`: lee la versión en vivo de cada contenedor con el cliente OAuth de lectura, enseña lo que devuelve la API y deja los hallazgos al día (con el rol del trabajador).
+
+## [0.18.1] - 2026-12-07
+
+Cada hallazgo de GTM dice ahora por qué: qué se comprobó y qué se encontró, con números. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.519 pruebas unitarias, 144 pruebas e2e con axe.
+
+### Añadido
+
+- **El «por qué» de cada hallazgo de GTM**: la auditoría guarda con el hallazgo una frase con lo que examinó y lo que encontró («se examinaron 42 etiquetas activas y 118 activadores: ninguna tiene comprobaciones de consentimiento y ninguna se dispara con un activador de inicialización»). La pantalla la enseña junto al aviso, más una línea fija con lo que mira cada regla.
+- Migración `0026` (columna `detalle` en `gtm_finding`, acotada a 500 caracteres y sin saltos de línea).
+
+### Corregido
+
+- El aviso de consentimiento se leía como una afirmación sin pruebas; ahora se puede juzgar si es cierto o no con lo que dice.
+
+## [0.18.0] - 2026-12-07
+
+Modo claro por defecto con conmutador, el asesor escribe en Markdown legible, los problemas dicen su estado con color y sus filtros llevan recuento, las páginas clave se pueden añadir desde la pantalla y el aviso de consentimiento de GTM deja de dar falsos positivos. Verificada en local: typecheck y lint limpios, 180 ficheros y 1.516 pruebas unitarias, 144 pruebas e2e con axe.
+
+### Añadido
+
+- **Modo claro por defecto y conmutador** en la barra lateral, junto al logo: botón con `aria-pressed` y nombre accesible, el tema se recuerda en el navegador y se aplica antes del primer pintado (sin destello). El logo de la barra crece y lleva al lado la versión de la aplicación, que una prueba mantiene igual que la del `package.json`.
+- **Páginas clave del comprobador de etiquetas**: pantalla propia en Etiquetas que explica para qué sirven, lista las que hay, permite añadirlas y quitarlas y avisa de que sin ninguna solo se mira la portada.
+- **Asesor en Markdown**: el modelo responde con títulos, listas, negritas, código y tablas, y el chat lo pinta con un renderizador propio, sin dependencias y sin inyectar HTML. El saneado conserva ese Markdown y sigue quitando el HTML, las imágenes, los enlaces y los emoticonos.
+- **Estado del problema con color e icono** en la lista y en el detalle: abierto, resuelto e ignorado.
+- **Recuento en los filtros** de Problemas: cada opción de estado, gravedad y tipo dice cuántos hay antes de elegirla.
+
+- **«Comprobar ahora» en Etiquetas**: pide una lectura nueva de la comprobación de páginas y de la auditoría de GTM. Los hallazgos se recalculan al leer, así que sin esto una corrección en GTM no se veía hasta la lectura diaria.
+
+### Corregido
+
+- **Falso «Sin modo de consentimiento» en GTM**: la auditoría solo miraba el activador de inicialización de consentimiento. Un contenedor configurado por etiqueta (`consentStatus: needed`), que es lo habitual, salía como si no tuviera modo de consentimiento. Ahora vale cualquiera de las dos formas y el hallazgo se llama «Sin modo de consentimiento detectado».
+- El detalle de un problema ya no vuelca el JSON crudo: las claves conocidas se traducen, las URLs se enlazan y las listas se leen como listas.
+- El medidor de gravedad decía «2problemas» al separar cifra y etiqueta.
+
+## [0.17.1] - 2026-12-07
+
+El lenguaje nuevo llega a analíticas y SEO. Verificada en local: typecheck y lint limpios, 179 ficheros y 1.507 pruebas unitarias, 143 pruebas e2e con axe.
+
+### Cambiado
+
+- **Analíticas**: totales del periodo como datos grandes, con la variación frente al periodo anterior en verde o rojo y su unidad; cada gráfica es una tarjeta con su cabecera; los desgloses pasan a tablas densas dentro de una tarjeta.
+- **SEO**: el `Dato` de la sección usa el mismo lenguaje (rótulo en mayúsculas, cifra grande); el medidor de gravedad es una tarjeta con la cifra grande y su texto, y cada comprobación es una tarjeta desplegable.
+- Las gráficas de línea ya no llevan marco propio: van dentro de la tarjeta y su tabla de valores deja de duplicar el borde.
+
+### Corregido
+
+- El recuento del medidor de gravedad decía «2problemas» al pasar a cifra y etiqueta; ahora lleva su espacio y la etiqueta en singular o plural.
+- Pruebas e2e ajustadas al texto nuevo del medidor.
+
+## [0.17.0] - 2026-12-07
+
+Nueva dirección visual: el panel pasa al lenguaje de la referencia (Screpy), oscuro y denso, con tarjetas, cifras grandes y tablas sin rejilla. Verificada en local: typecheck y lint limpios, 179 ficheros y 1.507 pruebas unitarias, 143 pruebas e2e con axe.
+
+### Cambiado
+
+- **Un solo tema, oscuro**: fondo #0B0B0D, tarjetas #131316, líneas de 1 px y barra lateral casi negra. Se retira el modo claro y la preferencia del sistema deja de decidir el aspecto; `theme-color` sigue a la barra.
+- **Barra lateral** con grupos etiquetados («Vigilancia», «Ajustes» o «Tu trabajo» para un colaborador), iconos en cada enlace, enlace actual en gris con texto blanco y pie con la inicial del espacio y el botón de salir. De 224 a 256 px.
+- **Tarjetas y datos reutilizables** (`src/components/panel/tarjeta.tsx`): `Tarjeta` con cabecera, detalle, acción y flecha «abrir» de 44 px; `Dato` con rótulo en mayúsculas, cifra grande, detalle y barra de proporción. El resumen nunca es un callejón sin salida.
+- **Panel de inicio**: cuatro datos en tarjetas, las secciones como tarjetas con su flecha y la tabla de webs sin rejilla.
+- **Listado de webs**: buscador en la barra de herramientas y tabla dentro de una tarjeta con su recuento.
+- **Resumen de la web**: los KPIs de los últimos 30 días pasan a ser datos con cifra grande y su fuente en el rótulo.
+- Las tablas pasan a `.tabla-densa`: cabeceras en gris, filas de 40-44 px y solo la línea entre filas.
+
+### Corregido
+
+- El gris de las etiquetas de grupo de la barra no llegaba a 4,5:1 (axe lo detectó): se añade `--barra-tenue` con contraste suficiente.
+- Las barras de proporción ya no pintan un 100 % engañoso cuando no hay nada que medir.
+
+## [0.16.1] - 2026-12-07
+
+Corrección: los campos de contraseña dejan ver lo que se escribe. Verificada en local: typecheck y lint limpios, 179 ficheros y 1.507 pruebas unitarias, 143 pruebas e2e con axe.
+
+### Corregido
+
+- **Ver la contraseña**: el acceso no permitía comprobar lo escrito, así que un error de tecleo se descubría al fallar el acceso. Hay un botón de 44 px con `aria-pressed` y nombre accesible que alterna entre ocultar y mostrar, sin perder lo escrito ni cambiar el `autoComplete` del campo.
+- El campo compartido `CampoContrasena` se usa en el acceso, la aceptación de una invitación, la contraseña de la API de DataForSEO y la clave de CRMDev: se define una vez, así que cualquier campo de contraseña nuevo nace con él.
+- El campo visible desactiva la corrección automática y las mayúsculas automáticas, para no estropear contraseñas con símbolos.
+
+## [0.16.0] - 2026-12-07
+
+Colaboraciones: se invita por correo a una persona para que trabaje en una web concreta, con permisos elegidos uno a uno (Asesor, Informes e Historial), y el colaborador entra con su cuenta viendo solo lo suyo. El alta de la aplicación sigue cerrada: una cuenta solo nace de una invitación válida. Verificada en local: typecheck y lint limpios, 178 ficheros y 1.504 pruebas unitarias, 143 pruebas e2e con axe.
+
+### Añadido
+
+- **Invitación por correo** con token de un solo uso que caduca a los 7 días: en la base solo se guarda su SHA-256, se consume de forma atómica y reenviar anula el enlace anterior. Si el envío falla, la invitación se anula y se puede reintentar sin dejar nada a medias.
+- **Pantalla de aceptación** pública (`/invitacion/$token`) con nombre y contraseña; la contraseña se valida antes que el token y la respuesta es la misma exista o no la cuenta, así que no revela quién está registrado. Tras aceptar, la sesión la abre el navegador con Better Auth de siempre.
+- **Permisos por web** (`site_collaborator`): `asesor`, `informes` e `historial`, concedidos por separado al invitar. Revocar corta el acceso en la petición siguiente sin cerrar la sesión, y reinvitar reactiva la misma fila.
+- **Sesión acotada**: una única puerta (`exigirWeb`) comprueba espacio y permiso en todas las server functions; una web ajena responde «no existe», nunca «no tienes permiso».
+- **Asesor para el colaborador** en su propia ruta (`/webs/$webId/asesor`), con hilos por autor: cada persona ve solo sus conversaciones y las ajenas le responden «no encontrada».
+- **Tope de IA por persona**: el colaborador consume como máximo la mitad del tope diario del espacio (mínimo 1), para que no se coma el del propietario. Las claves de API siguen topando con el del espacio.
+- **Navegación reducida**: el colaborador solo ve Asesor, Informes e Historial en su web, y ni Integraciones ni el bloque de administración en la barra lateral. El Resumen de la web, que es de analíticas, redirige a su primera pestaña concedida.
+- **Historial de seguimiento** (`/webs/$webId/historial`): alertas abiertas y resueltas y lecturas de fuentes terminadas, en una sola lista de más reciente a más antiguo, con filtros de estado y de fechas en la URL. Es de solo lectura: no se marca nada como visto y las lecturas a medias no aparecen.
+- **Estado «sin webs» navegable**: un colaborador sin accesos ve que un administrador debe invitarle, sin el botón de añadir web.
+- Referencia de diseño del dashboard de Screpy documentada en `docs/referencias-screpy-dashboard.md`, con capturas; de su pantalla de equipo se adoptan las tarjetas de recuento, la insignia de estado y la acción destructiva aislada en rojo.
+
+### Corregido
+
+- Leer el enlace de un informe exigía estar en la web pero no el permiso de informes: ahora toda lectura de informe pasa por la comprobación del permiso.
+- La pantalla de colaboradores tenía dos encabezados iguales; el listado se titula «Con acceso».
+
+### Seguridad
+
+- Tokens de invitación y de informe nunca se guardan ni se registran en claro; los límites de peticiones se cuentan por hash del token y por IP.
+- Prueba generada sobre todas las server functions: la que recibe una web tiene que pasar por la puerta de alcance, y ninguna consulta puede ir antes de la puerta.
+- Prueba e2e de que el alta por correo sigue devolviendo 403 y de que la pantalla de acceso no la ofrece.
+
 ## [0.15.0] - 2026-12-06
 
 Informes II: las secciones del informe se ordenan, la vista previa enseña exactamente lo que verá el cliente y cada informe tiene dos salidas, la del cliente (marca blanca) y un informe interno con el plan de acciones. Verificada en local: typecheck y lint limpios, 173 ficheros y 1.471 pruebas unitarias, 133 pruebas e2e con axe.

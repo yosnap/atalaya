@@ -1,4 +1,5 @@
 import type { DesgloseUi, SerieMetricaUi } from "./analiticas";
+import type { CollaboratorPermission } from "./collaborators";
 import type { ConnectionSource } from "./connection-sources";
 import type { Scope } from "./scopes";
 import type { SeoIssueSeverity } from "./seo";
@@ -9,6 +10,10 @@ export type ModuloWeb = "seo" | "analiticas" | "campanas";
 export type CodigoErrorUi =
   | "sesion_caducada"
   | "sin_permiso"
+  | "invitacion_no_valida"
+  | "credenciales_invalidas"
+  | "correo_no_enviado"
+  | "demasiadas_peticiones"
   | "validacion"
   | "dominio_duplicado"
   | "referencia_duplicada"
@@ -42,6 +47,31 @@ export interface EspacioUi {
   workspaceId: string;
   workspaceName: string;
   userName: string;
+  /** Si es gestor del espacio: la barra lateral y las secciones de gestión solo existen para ellos. */
+  esGestor: boolean;
+}
+
+/** Un evento del historial de seguimiento: una alerta o una lectura de fuente terminada. */
+export interface EventoHistorialUi {
+  id: string;
+  tipo: "alerta" | "lectura";
+  /** Texto en claro del suceso (la etiqueta de la alerta o «Lectura de …»). */
+  titulo: string;
+  /** Fuente afectada (la de la alerta o la leída); null si no aplica. */
+  fuente: string | null;
+  /** Instante en ISO 8601 (UTC). */
+  fecha: string;
+  estado: "abierta" | "resuelta" | "correcta" | "error";
+  detalle: string | null;
+}
+
+export interface HistorialUi {
+  web: { id: string; name: string; domain: string };
+  /** Máximo 200 eventos, del más reciente al más antiguo. */
+  eventos: EventoHistorialUi[];
+  estado: "todas" | "abiertas" | "resueltas";
+  desde: string | null;
+  hasta: string | null;
 }
 
 export interface CrmdevWebUi {
@@ -66,6 +96,47 @@ export interface WebUi {
   alertasSinVer: number;
   /** Vínculo con CRMDev si lo tiene; null si no. Sale de lo guardado, sin consulta a CRMDev. */
   crmdev: CrmdevWebUi | null;
+}
+
+/** Colaborador de una web: la persona, sus permisos y el estado de su acceso. */
+/** Filtros del historial en la URL (2.14): estado de las alertas y rango de fechas AAAA-MM-DD. */
+export interface FiltrosHistorialUi {
+  estado: "todas" | "abiertas" | "resueltas";
+  desde: string | null;
+  hasta: string | null;
+}
+
+export interface ColaboradorUi {
+  id: string;
+  userId: string;
+  nombre: string;
+  email: string;
+  permisos: CollaboratorPermission[];
+  state: "activo" | "revocado";
+  invitedAt: string | null;
+  revokedAt: string | null;
+}
+
+/** Invitación pendiente de una web: a quién se envió, con qué permisos y cuándo caduca. */
+export interface InvitacionPendienteUi {
+  id: string;
+  email: string;
+  permisos: CollaboratorPermission[];
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface ColaboradoresUi {
+  colaboradores: ColaboradorUi[];
+  pendientes: InvitacionPendienteUi[];
+}
+
+/** Datos mínimos de la invitación que ve quien abre el enlace (página pública). */
+export interface InvitacionPublicaUi {
+  web: string;
+  email: string;
+  permisos: CollaboratorPermission[];
+  expiresAt: string;
 }
 
 export type EstadoFuenteUi = "al_dia" | "desfasado" | "sin_datos" | "error" | "desconectada";
@@ -154,6 +225,8 @@ export interface FichaWebUi {
   kpis: KpiUi[];
   alertas: AlertaUi[];
   puedeGestionar: boolean;
+  /** Permisos de colaborador en esta web; `null` para un gestor (ve toda la web). */
+  permisos: string[] | null;
 }
 
 export interface ConexionUi {

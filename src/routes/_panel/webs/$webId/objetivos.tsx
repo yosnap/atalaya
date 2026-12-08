@@ -48,7 +48,7 @@ function Objetivos() {
               {d.objetivos.length === 0 ? (
                 <p className="mt-3 text-tenue">Todavía no hay objetivos.</p>
               ) : (
-                <ul className="mt-3 divide-y divide-linea rounded-md border border-linea bg-panel">
+                <ul className="mt-3 divide-y divide-linea tarjeta">
                   {d.objetivos.map((o) => {
                     const nombre = CATALOGO[o.source]?.metricas.find((m) => m.metric === o.metric)?.nombre ?? o.metric;
                     const archivado = o.state === "archivado";

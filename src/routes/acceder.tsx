@@ -6,6 +6,7 @@ import { FormField } from "@/components/form-field";
 import { InlineNotice } from "@/components/inline-notice";
 import { LogoAtalaya } from "@/components/logo-atalaya";
 import { Button } from "@/components/ui/button";
+import { CampoContrasena } from "@/components/ui/campo-contrasena";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 import { reiniciarAvisoDeSesion } from "@/lib/session-expiry";
@@ -83,7 +84,7 @@ function Acceder() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm rounded-md border border-linea bg-panel p-6">
+      <div className="w-full max-w-sm tarjeta p-6">
         <p className="text-lg font-semibold"><LogoAtalaya /></p>
         <h1 className="mt-1 text-2xl leading-tight font-semibold">Acceder</h1>
 
@@ -134,10 +135,9 @@ function Acceder() {
           </FormField>
           <FormField id="password" label="Contraseña">
             {(a) => (
-              <Input
+              <CampoContrasena
                 {...a}
                 name="password"
-                type="password"
                 autoComplete="current-password"
                 required
                 aria-invalid={fallo?.campo === "password"}

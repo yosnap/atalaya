@@ -61,8 +61,8 @@ export function InformeInterno({ siteId, reportId }: { siteId: string; reportId:
         </p>
       </div>
 
-      <section aria-labelledby="interno-kpis" className="rounded-md border border-linea bg-panel p-4">
-        <h4 id="interno-kpis" className="text-sm font-semibold">Cifras del periodo</h4>
+      <section aria-labelledby="interno-kpis" className="tarjeta p-4">
+        <h4 id="interno-kpis" className="dato-rotulo">Cifras del periodo</h4>
         {kpis.length === 0 ? (
           <p className="mt-2 text-sm text-tenue">El informe no incluye la sección de analíticas o no hay datos en el periodo.</p>
         ) : (
@@ -82,7 +82,7 @@ export function InformeInterno({ siteId, reportId }: { siteId: string; reportId:
         )}
       </section>
 
-      <section aria-labelledby="interno-plan" className="flex flex-col gap-3 rounded-md border border-linea bg-panel p-4">
+      <section aria-labelledby="interno-plan" className="tarjeta flex flex-col gap-3 p-4">
         <div>
           <h4 id="interno-plan" className="text-sm font-semibold">Plan de acciones</h4>
           <p className="mt-1 text-sm text-tenue">Los problemas abiertos de la web, separados por quién los arregla.</p>

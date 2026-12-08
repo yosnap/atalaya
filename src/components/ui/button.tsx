@@ -12,6 +12,8 @@ export const buttonVariants = cva(
         primary: "border-texto bg-texto text-fondo hover:opacity-90 active:opacity-80",
         secondary: "border-linea-fuerte bg-panel text-texto hover:bg-hover active:bg-linea",
         ghost: "border-transparent bg-transparent text-texto hover:bg-hover active:bg-linea",
+        // Acción destructiva: el color de error, nunca el del texto normal, para que no se pulse por error.
+        peligro: "border-error bg-transparent text-error hover:bg-error/10 active:bg-error/20",
       },
       size: {
         default: "min-h-11 px-5 py-2",

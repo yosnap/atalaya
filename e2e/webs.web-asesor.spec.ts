@@ -37,7 +37,7 @@ test.beforeAll(async () => {
 });
 
 test("sin credenciales: aviso que dice qué falta, sin formulario", async ({ page }) => {
-  await page.goto(`/webs/${webId}/seo/asesor`);
+  await page.goto(`/webs/${webId}/asesor`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const aviso = page.getByText("El asesor no puede responder ahora");
   await expect(aviso).toBeVisible();
@@ -47,7 +47,7 @@ test("sin credenciales: aviso que dice qué falta, sin formulario", async ({ pag
 });
 
 test("el historial y los planes se consultan aunque no haya proveedor", async ({ page }) => {
-  await page.goto(`/webs/${webId}/seo/asesor`);
+  await page.goto(`/webs/${webId}/asesor`);
   await expect(page.getByRole("navigation", { name: "Conversaciones del asesor" })).toBeVisible();
   await page.getByRole("link", { name: /Keywords que me faltan/ }).click();
   await expect(page).toHaveURL(new RegExp(`hilo=${hiloId}`));
@@ -56,24 +56,26 @@ test("el historial y los planes se consultan aunque no haya proveedor", async ({
 
   const planes = page.getByRole("region", { name: "Planes guardados" });
   await expect(planes).toBeVisible();
-  await planes.getByText("1. Cursos de programación").first().click();
-  await expect(planes.getByText("2. Bootcamp intensivo")).toBeVisible();
+  // El extracto de la lista sale en texto plano: el marcador «1.» se quita y lo que queda es el título del paso.
+  await planes.getByText("Cursos de programación").first().click();
+  // El plan se pinta como lista: el número lo pone la lista, así que el texto es el del elemento.
+  await expect(planes.getByText("Bootcamp intensivo")).toBeVisible();
 });
 
 test("el hilo de la URL se abre directamente y se anuncia como actual", async ({ page }) => {
-  await page.goto(`/webs/${webId}/seo/asesor?hilo=${hiloId}`);
+  await page.goto(`/webs/${webId}/asesor?hilo=${hiloId}`);
   const enlace = page.getByRole("link", { name: /Keywords que me faltan/ });
   await expect(enlace).toHaveAttribute("aria-current", "page");
 });
 
 test("un hilo que no existe no rompe la pantalla", async ({ page }) => {
-  await page.goto("/webs/" + webId + "/seo/asesor?hilo=00000000-0000-4000-8000-000000000000");
+  await page.goto("/webs/" + webId + "/asesor?hilo=00000000-0000-4000-8000-000000000000");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByText("El asesor no puede responder ahora")).toBeVisible();
 });
 
 test("el HTML no lleva el prompt del sistema ni el bloque de datos", async ({ page }) => {
-  await page.goto(`/webs/${webId}/seo/asesor?hilo=${hiloId}`);
+  await page.goto(`/webs/${webId}/asesor?hilo=${hiloId}`);
   const html = await page.content();
   expect(html).not.toContain("<<<DATOS>>>");
   expect(html).not.toContain("<<<FIN_DATOS>>>");
@@ -83,8 +85,13 @@ test("el HTML no lleva el prompt del sistema ni el bloque de datos", async ({ pa
 });
 
 test("teclado: se llega a la conversación y al plan con el foco visible", async ({ page }) => {
-  await page.goto(`/webs/${webId}/seo/asesor`);
-  for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
+  await page.goto(`/webs/${webId}/asesor`);
+  // Se tabula hasta entrar en el contenido: el número de paradas de la barra lateral cambia con sus enlaces.
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    const dentro = await page.evaluate(() => document.activeElement !== null && document.activeElement.closest("main") !== null);
+    if (dentro) break;
+  }
   const foco = await page.evaluate(() => {
     const el = document.activeElement as HTMLElement | null;
     if (!el || el === document.body) return null;
@@ -93,4 +100,53 @@ test("teclado: se llega a la conversación y al plan con el foco visible", async
   });
   expect(foco?.visible).toBe(true);
   expect(foco?.contorno).toBe(true);
+});
+
+test("el plan tiene página propia, con formato, enlace copiable y vuelta al asesor", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(`/webs/${webId}/asesor/planes/${planId}`);
+  await expect(page).toHaveTitle(/Plan del asesor/);
+  await expect(page.getByRole("heading", { level: 2, name: "Plan SEO" })).toBeVisible();
+  // El plan se pinta con formato: dos pasos como lista numerada, no un bloque de texto.
+  await expect(page.getByRole("list").getByText("Cursos de programación")).toBeVisible();
+  await expect(page.getByRole("list").getByText("Bootcamp intensivo")).toBeVisible();
+
+  await page.getByRole("button", { name: "Copiar enlace" }).click();
+  const copiado = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copiado).toContain(`/webs/${webId}/asesor/planes/${planId}`);
+
+  await sinErroresDeAccesibilidad(page);
+
+  // Vuelve al asesor por el botón, que es el camino de ida y vuelta.
+  await page.getByRole("link", { name: /volver al asesor/i }).click();
+  await expect(page).toHaveURL(new RegExp(`/webs/${webId}/asesor$`));
+});
+
+test("un plan de otra web no existe para esta sesión", async ({ page }) => {
+  const ajeno = "00000000-0000-4000-8000-000000000000";
+  await page.goto(`/webs/${webId}/asesor/planes/${ajeno}`);
+  await expect(page.getByRole("alert")).toContainText(/ya no existe o es de otra web/i);
+});
+
+test("el menú del hilo fija y suelta la conversación, y la respuesta se copia en Markdown", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(`/webs/${webId}/asesor?hilo=${hiloId}`);
+
+  // La respuesta del asesor se copia en Markdown crudo, para llevarla a otro sitio.
+  await page.getByRole("button", { name: "Copiar la respuesta en Markdown" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Tres: cursos, bootcamp y academia.");
+
+  // El menú de tres puntos fija la conversación y la agrupa bajo «Fijadas».
+  await page.getByRole("button", { name: /Opciones de la conversación Keywords que me faltan/ }).click();
+  await page.getByRole("button", { name: "Fijar conversación" }).click();
+  await expect(page.getByText("Conversación fijada.")).toBeVisible();
+  await expect(page.getByText("Fijadas")).toBeVisible();
+
+  // Y se suelta: el grupo desaparece y vuelve al grupo de fecha.
+  await page.getByRole("button", { name: /Opciones de la conversación Keywords que me faltan/ }).click();
+  await page.getByRole("button", { name: "Quitar de fijadas" }).click();
+  await expect(page.getByText("Conversación soltada de fijadas.")).toBeVisible();
+  await expect(page.getByText("Fijadas")).toHaveCount(0);
+
+  await sinErroresDeAccesibilidad(page);
 });

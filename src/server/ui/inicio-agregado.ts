@@ -170,13 +170,20 @@ export function construirInicio(entrada: EntradaInicio): InicioUi {
  * Lee y agrega la portada. El número de consultas es fijo (dos tandas en paralelo) y no depende de cuántas
  * webs haya: la frescura va batcheada y el SEO se agrupa por web en una sola consulta.
  */
-export async function leerInicio(data: WorkspaceData, rol: string, ahora = new Date()): Promise<InicioUi> {
-  const [webs, modulosPorWeb, modulosEspacio, sinVerPorWeb] = await Promise.all([
+export async function leerInicio(
+  data: WorkspaceData,
+  rol: string,
+  ahora = new Date(),
+  permitidas: Map<string, Set<string>> | null = null,
+): Promise<InicioUi> {
+  const [todas, modulosPorWeb, modulosEspacio, sinVerPorWeb] = await Promise.all([
     data.sites.list(),
     data.modules.listActiveBySite(),
     data.modules.listEnabledForWorkspace(),
     data.alerts.events.countUnseenBySite(),
   ]);
+  // Con alcance de colaborador, la portada se construye solo con sus webs.
+  const webs = permitidas ? todas.filter((w) => permitidas.has(w.id)) : todas;
   const siteIds = webs.map((w) => w.id);
   const [frescura, seo, cambios, informes, lecturas] = await Promise.all([
     getSitesFreshness(data, siteIds, ahora),

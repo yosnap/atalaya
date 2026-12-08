@@ -66,6 +66,8 @@ export const PERMISOS_WEB: MapaDePermisos = {
   seo_advisor_thread: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   seo_advisor_message: ["SELECT", "INSERT"],
   seo_advisor_plan: ["SELECT", "INSERT"],
+  // Adjuntos del chat: la web los sube, los liga al mensaje y limpia los que quedaron pendientes; el trabajador no los toca.
+  seo_advisor_attachment: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   ai_call: ["SELECT", "INSERT", "UPDATE"],
   // Escrituras con confirmación: la web previsualiza, aplica y apunta la auditoría. Sin DELETE: caducar es un estado
   // y la auditoría no se toca ni se borra.
@@ -88,6 +90,9 @@ export const PERMISOS_WEB: MapaDePermisos = {
   report_ai_summary: ["SELECT"],
   // PDF temporal: la web pide (INSERT) y sirve (SELECT); el trabajador lo genera y purga los caducados.
   report_pdf: ["SELECT", "INSERT", "UPDATE"],
+  // Colaboradores: la web invita y revoca. Sin DELETE: revocar es un estado y la invitación usada se marca.
+  site_collaborator: ["SELECT", "INSERT", "UPDATE"],
+  collaborator_invitation: ["SELECT", "INSERT", "UPDATE"],
 };
 
 export const PERMISOS_TRABAJADOR: MapaDePermisos = {

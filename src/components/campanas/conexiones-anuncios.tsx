@@ -43,7 +43,7 @@ function Plataforma({ siteId, plataforma, datos, alCambiar }: { siteId: string; 
   const volver = encodeURIComponent(`/webs/${siteId}/campanas/cuentas`);
   const enlace = plataforma === "google_ads" ? `/api/conexiones/google-ads/iniciar?volver=${volver}` : `/api/conexiones/tiktok/iniciar?volver=${volver}`;
   return (
-    <section aria-labelledby={`ads-${plataforma}`} className="rounded-md border border-linea bg-panel p-4">
+    <section aria-labelledby={`ads-${plataforma}`} className="tarjeta p-4">
       <h3 id={`ads-${plataforma}`} className="text-lg font-semibold">{nombre}</h3>
       {!datos.configurado[plataforma] ? <p className="mt-2 text-tenue">Desactivado en este servidor: faltan las credenciales de la aplicación.</p> : null}
       {vivos.length === 0 && datos.configurado[plataforma] ? <p className="mt-2 text-tenue">Sin conectar.</p> : null}

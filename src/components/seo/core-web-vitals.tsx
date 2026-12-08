@@ -38,7 +38,7 @@ export function CoreWebVitalsSeo({ datos }: { datos: CwvSeoUi }) {
         {datos.campo.length === 0 ? <p className="text-tenue">Google no tiene datos de campo de este origen todavía.</p> : null}
         <div className="grid gap-4 lg:grid-cols-2">
           {datos.campo.map((c) => (
-            <div key={c.device} className="rounded-md border border-linea bg-panel p-4">
+            <div key={c.device} className="tarjeta p-4">
               <p className="font-semibold">{ETIQUETA_DISPOSITIVO[c.device] ?? c.device}</p>
               <p className="text-tenue">Última lectura: {formatearDia(c.date)}</p>
               <dl className="mt-3 grid gap-3 sm:grid-cols-3">

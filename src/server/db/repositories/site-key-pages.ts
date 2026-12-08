@@ -29,6 +29,15 @@ export function createSiteKeyPagesRepository(db: Database, workspaceId: string) 
         .limit(MAX_KEY_PAGES);
     },
 
+    /** Quita una página clave por su ruta ya guardada. */
+    async remove(siteId: string, url: string): Promise<boolean> {
+      const borradas = await db
+        .delete(siteKeyPage)
+        .where(and(eq(siteKeyPage.workspaceId, workspaceId), eq(siteKeyPage.siteId, siteId), eq(siteKeyPage.url, url)))
+        .returning({ id: siteKeyPage.id });
+      return borradas.length > 0;
+    },
+
     /** Añade una página clave (ruta o URL de la propia web). Repetir una existente devuelve la que ya estaba. */
     async add(input: z.input<typeof entrada>): Promise<SiteKeyPageSummary> {
       const valido = entrada.parse(input);

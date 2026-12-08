@@ -11,7 +11,7 @@ import { campaignAccounts, campaignAlerts, campaignDetail, campaignsGa4Cross, ca
 import { cambiarEstadoReglaDeCampanas, crearReglaDeCampanas } from "../campaigns/umbrales";
 import { SiteNotFoundError, type WorkspaceData } from "../db";
 import { runUi } from "./run-ui";
-import { requireSesionDePanel } from "./session";
+import { exigirWeb, requireSesionConAlcance } from "./session";
 import { CampanasModuloApagadoError, CampanasPermissionError } from "./ui-errors";
 
 const MS_DIA = 86_400_000;
@@ -25,8 +25,8 @@ export function rangoDeUrl(rango: (typeof RANGOS_CAMPANAS)[number] | undefined) 
 }
 
 async function seccion(siteId: string): Promise<{ data: WorkspaceData; comun: SeccionUi }> {
-  const sesion = await requireSesionDePanel();
-  const web = await sesion.data.sites.get(siteId);
+  const sesion = await requireSesionConAlcance();
+  const web = await exigirWeb(sesion, siteId);
   if (!web) throw new SiteNotFoundError();
   return {
     data: sesion.data,

@@ -5,13 +5,14 @@ import { esGestorDeEspacio } from "@/shared/roles";
 import { leerInicio } from "./inicio-agregado";
 import { runUi } from "./run-ui";
 import { AnaliticasPermissionError } from "./ui-errors";
-import { requireSesionDePanel } from "./session";
+import { requireSesionConAlcance } from "./session";
 
 /** Portada de inicio: una sola llamada con todo lo que la pantalla necesita. */
 export const getInicio = createServerFn({ method: "GET" }).handler(() =>
   runUi<InicioUi>("inicio.leer", {}, async () => {
-    const sesion = await requireSesionDePanel();
-    return leerInicio(sesion.data, sesion.role);
+    const sesion = await requireSesionConAlcance();
+    // Un colaborador solo ve sus webs también en la portada.
+    return leerInicio(sesion.data, sesion.role, new Date(), sesion.permisosPorWeb);
   }),
 );
 
@@ -20,7 +21,7 @@ export const marcarAlertasVistas = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => z.object({ ids: z.array(z.uuid()).max(500).optional() }).parse(entrada ?? {}))
   .handler(({ data: entrada }) =>
     runUi<{ actualizadas: number }>("inicio.marcar_alertas_vistas", {}, async () => {
-      const sesion = await requireSesionDePanel();
+      const sesion = await requireSesionConAlcance();
       if (!esGestorDeEspacio(sesion.role)) throw new AnaliticasPermissionError();
       const actualizadas = await sesion.data.alerts.events.markSeenByWorkspace(entrada.ids);
       return { actualizadas };

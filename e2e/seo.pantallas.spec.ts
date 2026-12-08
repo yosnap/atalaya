@@ -33,7 +33,7 @@ const PANTALLAS = [
   { nombre: "palabras-clave", ruta: () => `/webs/${webId}/seo/palabras-clave` },
   { nombre: "auditoria", ruta: () => `/webs/${webId}/seo/auditoria` },
   { nombre: "problemas", ruta: () => `/webs/${webId}/seo/problemas` },
-  { nombre: "asesor", ruta: () => `/webs/${webId}/seo/asesor` },
+  { nombre: "asesor", ruta: () => `/webs/${webId}/asesor` },
   { nombre: "dataforseo", ruta: () => "/integraciones/dataforseo" },
 ];
 

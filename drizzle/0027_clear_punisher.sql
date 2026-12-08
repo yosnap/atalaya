@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "ai_call_thread_reservada_uq" ON "ai_call" USING btree ("thread_id") WHERE "ai_call"."state" = 'reservada' and "ai_call"."thread_id" is not null;

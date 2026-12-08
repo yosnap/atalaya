@@ -1,4 +1,6 @@
-import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, check, foreignKey, index, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { site } from "./core";
 
 /**
  * Tablas de Better Auth (usuario, sesión, cuenta, verificación, organización
@@ -107,5 +109,69 @@ export const member = pgTable(
   (tabla) => [
     index("member_organization_id_idx").on(tabla.organizationId),
     index("member_user_id_idx").on(tabla.userId),
+    // Una persona es miembro una sola vez de cada espacio: invitar, revocar y volver a invitar no acumula filas.
+    unique("member_org_user_uq").on(tabla.organizationId, tabla.userId),
+  ],
+);
+
+/**
+ * Acceso de un colaborador a una web concreta, con los permisos que le dio quien le invitó. Revocar es un estado,
+ * no un borrado: el acceso se decide aquí, no en `member`, para que revocar corte al instante sin cerrar sesión.
+ */
+export const siteCollaborator = pgTable(
+  "site_collaborator",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    siteId: uuid("site_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Permisos concedidos (`COLLABORATOR_PERMISSIONS`); cerrado por CHECK. */
+    permissions: text("permissions").array().notNull(),
+    state: text("state").notNull().default("activo"),
+    invitedBy: text("invited_by"),
+    createdAt: fecha("created_at").defaultNow().notNull(),
+    revokedAt: fecha("revoked_at"),
+  },
+  (tabla) => [
+    foreignKey({ name: "site_collaborator_site_fk", columns: [tabla.siteId, tabla.workspaceId], foreignColumns: [site.id, site.workspaceId] }).onDelete("cascade"),
+    unique("site_collaborator_scope_uq").on(tabla.siteId, tabla.userId),
+    index("site_collaborator_user_idx").on(tabla.userId, tabla.state),
+    check("site_collaborator_permissions_ck", sql`${tabla.permissions} <@ array['asesor','informes','historial']::text[] and array_length(${tabla.permissions}, 1) between 1 and 3`),
+    check("site_collaborator_state_ck", sql`${tabla.state} in ('activo','revocado')`),
+    check("site_collaborator_revoked_ck", sql`(${tabla.state} = 'revocado') = (${tabla.revokedAt} is not null)`),
+  ],
+);
+
+/**
+ * Invitación a colaborar en una web. El token no se guarda: solo su SHA-256, como en los enlaces de informe.
+ * Un solo uso (`accepted_at`) y caducidad corta.
+ */
+export const collaboratorInvitation = pgTable(
+  "collaborator_invitation",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    siteId: uuid("site_id").notNull(),
+    email: text("email").notNull(),
+    permissions: text("permissions").array().notNull(),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: fecha("expires_at").notNull(),
+    acceptedAt: fecha("accepted_at"),
+    revokedAt: fecha("revoked_at"),
+    invitedBy: text("invited_by"),
+    createdAt: fecha("created_at").defaultNow().notNull(),
+  },
+  (tabla) => [
+    foreignKey({ name: "collaborator_invitation_site_fk", columns: [tabla.siteId, tabla.workspaceId], foreignColumns: [site.id, site.workspaceId] }).onDelete("cascade"),
+    unique("collaborator_invitation_token_uq").on(tabla.tokenHash),
+    index("collaborator_invitation_site_idx").on(tabla.workspaceId, tabla.siteId, tabla.createdAt),
+    check("collaborator_invitation_permissions_ck", sql`${tabla.permissions} <@ array['asesor','informes','historial']::text[] and array_length(${tabla.permissions}, 1) between 1 and 3`),
+    check("collaborator_invitation_email_ck", sql`${tabla.email} ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'`),
   ],
 );

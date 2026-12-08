@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, CircleAlert, Copy, Download, Info, OctagonX, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleSlash, Copy, Download, Info, OctagonX, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Confirmar } from "@/components/alertas/confirmar";
+import { DetalleTecnico } from "@/components/detalle-tecnico";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
@@ -43,6 +44,26 @@ export function InsigniaGravedad({ severity }: { severity: string }) {
   );
 }
 
+/**
+ * Estado del problema con color e icono: abierto (reclama acción), resuelto (ya está) e ignorado (se ha decidido no
+ * tocarlo). El color refuerza; el texto siempre está.
+ */
+export function InsigniaEstado({ estado, compacta = false }: { estado: string; compacta?: boolean }) {
+  const estilo =
+    estado === "resuelto"
+      ? { clase: "border-positivo text-positivo", Icono: CircleCheck }
+      : estado === "ignorado"
+        ? { clase: "border-linea-fuerte text-tenue", Icono: CircleSlash }
+        : { clase: "border-error text-error", Icono: CircleAlert };
+  const Icono = estilo.Icono;
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-sm border px-2 py-0.5 text-xs font-medium ${estilo.clase}`}>
+      <Icono className="size-3.5" aria-hidden="true" />
+      {compacta ? null : (ETIQUETA_ESTADO_UNO[estado] ?? estado)}
+    </span>
+  );
+}
+
 /** Tipo de problema: contenido (lo arregla quien escribe) o técnico (lo arregla el código). Texto, no solo color. */
 export function InsigniaTipo({ tipo }: { tipo: string }) {
   return (
@@ -73,6 +94,18 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }:
     setSeleccion(new Set());
     onFiltro(cambio);
   };
+  // Contadores de cada filtro: se ven antes de elegir, como en la referencia.
+  const conCuenta = (opciones: { value: string; label: string }[], cuenta: (valor: string) => number) =>
+    opciones.map((o) => ({ ...o, label: `${o.label} (${cuenta(o.value)})` }));
+  const cuentaEstado = (valor: string) =>
+    datos.grupos.reduce((n, g) => n + (valor === TODOS ? g.total : valor === "resuelto" ? g.resuelto : valor === "ignorado" ? g.ignorado : g.abierto), 0);
+  const cuentaGravedad = (valor: string) =>
+    datos.grupos.reduce((n, g) => n + (valor === TODOS || g.severity === valor ? g.total : 0), 0);
+  const cuentaTipo = (valor: string) =>
+    datos.grupos.reduce((n, g) => n + (valor === TODOS || g.tipo === valor ? g.total : 0), 0);
+  const estados = conCuenta(ESTADOS, cuentaEstado);
+  const gravedades = conCuenta(GRAVEDADES, cuentaGravedad);
+  const tipos = conCuenta(TIPOS, cuentaTipo);
   const alternar = (id: string) =>
     setSeleccion((actual) => {
       const siguiente = new Set(actual);
@@ -85,13 +118,13 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }:
       <MedidorGravedades abiertos={datos.abiertos} />
       <div className="flex flex-wrap gap-3">
         <div className="w-60">
-          <Select aria-label="Filtrar por estado" value={estado} onValueChange={(v) => { if (esFiltroEstado(v)) cambiarFiltro({ estado: v }); }} options={ESTADOS} />
+          <Select aria-label="Filtrar por estado" value={estado} onValueChange={(v) => { if (esFiltroEstado(v)) cambiarFiltro({ estado: v }); }} options={estados} />
         </div>
         <div className="w-60">
-          <Select aria-label="Filtrar por gravedad" value={gravedad} onValueChange={(v) => { if (esFiltroGravedad(v)) cambiarFiltro({ gravedad: v }); }} options={GRAVEDADES} />
+          <Select aria-label="Filtrar por gravedad" value={gravedad} onValueChange={(v) => { if (esFiltroGravedad(v)) cambiarFiltro({ gravedad: v }); }} options={gravedades} />
         </div>
         <div className="w-60">
-          <Select aria-label="Filtrar por tipo" value={tipo} onValueChange={(v) => { if (esFiltroTipo(v)) cambiarFiltro({ tipo: v }); }} options={TIPOS} />
+          <Select aria-label="Filtrar por tipo" value={tipo} onValueChange={(v) => { if (esFiltroTipo(v)) cambiarFiltro({ tipo: v }); }} options={tipos} />
         </div>
         <div className="self-center">
           <BotonPlanAccion webId={webId} />
@@ -189,7 +222,7 @@ function BarraSeleccion({
   });
 
   return (
-    <section aria-label="Selección de problemas" className="sticky top-0 z-10 rounded-md border border-linea bg-panel p-3 shadow-none">
+    <section aria-label="Selección de problemas" className="sticky top-0 z-10 tarjeta p-3 shadow-none">
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-40 flex-1 text-sm text-tenue" role="status">
           {cuantos === 0 ? "Ningún problema seleccionado." : `${cuantos} ${cuantos === 1 ? "problema seleccionado" : "problemas seleccionados"}.`}
@@ -242,13 +275,14 @@ function BarraSeleccion({
 function MedidorGravedades({ abiertos }: { abiertos: Record<string, number> }) {
   const total = SEO_ISSUE_SEVERITIES.reduce((n, g) => n + (abiertos[g] ?? 0), 0);
   return (
-    <section aria-labelledby="medidor-gravedad" className="rounded-md border border-linea bg-panel p-4">
+    <section aria-labelledby="medidor-gravedad" className="tarjeta p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id="medidor-gravedad" className="text-sm font-semibold">
+        <h2 id="medidor-gravedad" className="dato-rotulo">
           Abiertos ahora
         </h2>
-        <p className="text-sm text-tenue tabular-nums">
-          {formatearEntero(total)} {total === 1 ? "problema" : "problemas"}
+        <p className="dato-cifra tabular-nums">
+          {formatearEntero(total)}{" "}
+          <span className="align-middle text-xs font-normal text-tenue">{total === 1 ? "problema abierto" : "problemas abiertos"}</span>
         </p>
       </div>
       {total === 0 ? (
@@ -314,7 +348,7 @@ function GrupoProblemas({
   const conteo = conteoGrupo(grupo, estado);
 
   return (
-    <div className="rounded-md border border-linea bg-panel">
+    <div className="tarjeta overflow-hidden">
       <h3 className="m-0">
         <button
           type="button"
@@ -605,9 +639,7 @@ function PanelDetalle({
             <div className="flex flex-wrap gap-2">
               <InsigniaGravedad severity={grupo.severity} />
               <InsigniaTipo tipo={grupo.tipo} />
-              <span className="inline-flex items-center rounded-sm border border-linea-fuerte px-2 py-0.5 text-xs font-medium text-tenue">
-                {ETIQUETA_ESTADO_UNO[problema.status] ?? problema.status}
-              </span>
+              <InsigniaEstado estado={problema.status} />
             </div>
 
             <div>
@@ -628,9 +660,11 @@ function PanelDetalle({
             ) : null}
 
             {problema.datosExternos.detail && problema.datosExternos.detail !== "{}" ? (
-              <details>
-                <summary className="cursor-pointer text-sm text-tenue">Ver el detalle de la auditoría</summary>
-                <code className="mt-2 block overflow-x-auto rounded-sm bg-hover p-2 text-xs break-all whitespace-pre-wrap">{problema.datosExternos.detail}</code>
+              <details open={false}>
+                <summary className="cursor-pointer text-sm text-tenue">Ver el detalle técnico de la comprobación</summary>
+                <div className="mt-2 rounded-md border border-linea p-3">
+                  <DetalleTecnico texto={problema.datosExternos.detail} />
+                </div>
               </details>
             ) : null}
 

@@ -11,7 +11,7 @@ import { getSitesFreshness } from "../sync/freshness";
 import { vinculoDe } from "../connectors/crmdev/link";
 import { estadoDeWeb } from "./ficha-functions";
 import { runUi } from "./run-ui";
-import { requireSesionDePanel } from "./session";
+import { requireSesionConAlcance, requireSesionDePanel } from "./session";
 import { WebPermissionError } from "./ui-errors";
 
 const aIso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() : null);
@@ -28,20 +28,23 @@ function aClaveUi(clave: ApiKeySummary): ClaveUi {
   };
 }
 
-/** Nombre del espacio y de la persona para la barra del panel. */
+/** Nombre del espacio y de la persona para la barra del panel; `esGestor` acota la barra y las secciones de gestión. */
 export const getEspacio = createServerFn({ method: "GET" }).handler(() =>
   runUi<EspacioUi>("espacio.leer", {}, async () => {
     const sesion = await requireSesionDePanel();
-    return { workspaceId: sesion.workspaceId, workspaceName: sesion.workspaceName, userName: sesion.userName };
+    return { workspaceId: sesion.workspaceId, workspaceName: sesion.workspaceName, userName: sesion.userName, esGestor: esGestorDeEspacio(sesion.role) };
   }),
 );
 
 /** Webs del espacio con sus módulos activos y la última lectura, de la más reciente a la más antigua por cambio. */
 export const listWebs = createServerFn({ method: "GET" }).handler(() =>
   runUi<WebUi[]>("webs.listar", {}, async () => {
-    const { data } = await requireSesionDePanel();
+    const sesion = await requireSesionConAlcance();
+    const { data } = sesion;
     const ahora = new Date();
-    const [webs, modulos, lecturas] = await Promise.all([data.sites.list(), data.modules.listActiveBySite(), data.metrics.lastLoadedBySite()]);
+    const [todas, modulos, lecturas] = await Promise.all([data.sites.list(), data.modules.listActiveBySite(), data.metrics.lastLoadedBySite()]);
+    // Un colaborador solo ve sus webs: el alcance se aplica en el servidor, no en la vista.
+    const webs = sesion.permisosPorWeb ? todas.filter((w) => sesion.permisosPorWeb!.has(w.id)) : todas;
     // La frescura de todas las webs va en dos consultas, no en dos por web: crece sin coste con el número de webs.
     const [frescura, sinVerPorWeb] = await Promise.all([
       getSitesFreshness(data, webs.map((w) => w.id), ahora),
@@ -81,7 +84,9 @@ export const createWeb = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entradaWeb.parse(entrada))
   .handler(({ data: entrada }) =>
     runUi<{ id: string; domain: string }>("webs.crear", { dominio: entrada.domain }, async () => {
-      const { data } = await requireSesionDePanel();
+      const sesion = await requireSesionDePanel();
+      if (!esGestorDeEspacio(sesion.role)) throw new WebPermissionError();
+      const { data } = sesion;
       const web = await data.sites.create(siteInputSchema.parse({ name: entrada.name, domain: entrada.domain }));
       return { id: web.id, domain: web.domain };
     }),

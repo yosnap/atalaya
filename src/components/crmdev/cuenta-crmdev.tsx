@@ -9,6 +9,7 @@ import { unwrap } from "@/lib/app-error";
 import { crmdevEstadoQuery } from "@/lib/queries";
 import { cambiarCrmdev, guardarCrmdev } from "@/server/ui/crmdev-functions";
 import { aErrorDeFormulario, type ErrorDeFormulario } from "@/components/conexiones/errores";
+import { CampoContrasena } from "@/components/ui/campo-contrasena";
 
 const SIN_ERROR: ErrorDeFormulario = { campos: {}, general: undefined };
 
@@ -48,7 +49,7 @@ export function CuentaCrmdev() {
   const cambioDeUrl = estado.configurada && urlActual !== estado.url;
 
   return (
-    <section aria-labelledby="t-crmdev" className="rounded-md border border-linea bg-panel p-4">
+    <section aria-labelledby="t-crmdev" className="tarjeta p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="t-crmdev" className="text-lg font-semibold">CRMDev</h2>
@@ -84,7 +85,7 @@ export function CuentaCrmdev() {
             errors={error.campos.key}
           >
             {(a) => (
-              <Input {...a} name="crmdev-clave" type="password" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} className="font-mono" value={clave} onChange={(e) => setClave(e.target.value)} />
+              <CampoContrasena {...a} name="crmdev-clave" autoComplete="off" value={clave} onChange={(e) => setClave(e.target.value)} />
             )}
           </FormField>
           <div>

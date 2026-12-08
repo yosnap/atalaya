@@ -3,6 +3,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus, Search } from "lucide-react";
 import { useMemo } from "react";
 import { ErrorPanel } from "@/components/error-panel";
+import { Tarjeta } from "@/components/panel/tarjeta";
 import { TablaWebs } from "@/components/webs/tabla-webs";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,8 @@ function Webs() {
   const navigate = useNavigate({ from: Route.fullPath });
   const { data: espacio } = useQuery(espacioQuery());
   const workspaceId = espacio?.workspaceId ?? "";
+  // Sin webs el colaborador necesita un mensaje propio: no puede añadir webs ni ver las de CRMDev.
+  const esGestor = espacio?.esGestor ?? true;
   const consulta = useQuery({ ...websQuery(workspaceId), enabled: workspaceId !== "" });
 
   const filtradas = useMemo(() => {
@@ -35,18 +38,18 @@ function Webs() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl leading-tight font-semibold">Webs</h1>
-          <p className="mt-1 text-tenue">
-            Ordenado por último cambio{total !== undefined ? ` · ${total} ${total === 1 ? "web" : "webs"}` : ""}
-          </p>
+          <p className="mt-1 text-tenue">{total === undefined ? "Cargando…" : `${total} ${total === 1 ? "web vigilada" : "webs vigiladas"}`}</p>
         </div>
-        <Link to="/webs/nueva" className={buttonVariants({ variant: "primary" })}>
-          <Plus aria-hidden="true" />
-          Añadir web
-        </Link>
+        {esGestor ? (
+          <Link to="/webs/nueva" className={buttonVariants({ variant: "primary" })}>
+            <Plus aria-hidden="true" />
+            Añadir web
+          </Link>
+        ) : null}
       </div>
 
       {total !== undefined && total > 0 ? (
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="mt-5 flex flex-wrap items-center gap-3">
           <div className="relative w-full max-w-[340px]">
             <label htmlFor="buscar" className="sr-only">
               Buscar webs por nombre o dominio
@@ -68,7 +71,7 @@ function Webs() {
         </div>
       ) : null}
 
-      <div className="mt-6" aria-live="polite">
+      <div className="mt-3" aria-live="polite">
         {consulta.isPending ? (
           <div className="flex flex-col gap-2" role="status" aria-label="Cargando webs">
             {[0, 1, 2].map((i) => (
@@ -77,8 +80,8 @@ function Webs() {
           </div>
         ) : consulta.isError ? (
           <ErrorPanel error={consulta.error} onRetry={() => void consulta.refetch()} titulo="No se han podido cargar las webs" />
-        ) : total === 0 ? (
-          <div className="rounded-md border border-linea bg-panel p-8 text-center">
+        ) : total === 0 && esGestor ? (
+          <div className="tarjeta p-8 text-center">
             <p className="text-lg font-semibold">Todavía no hay webs</p>
             <p className="mt-1 text-tenue">Usa el botón «Añadir web» de la cabecera para empezar a leer sus datos.</p>
             <p className="mt-1 text-tenue">
@@ -86,8 +89,15 @@ function Webs() {
               <Link to="/integraciones/crmdev" className="underline underline-offset-4">ver proyectos de CRMDev</Link>.
             </p>
           </div>
+        ) : total === 0 ? (
+          <div className="tarjeta p-8 text-center">
+            <p className="text-lg font-semibold">No tienes ninguna web asignada</p>
+            <p className="mt-1 text-tenue">
+              Un administrador del espacio debe invitarte a colaborar en una web. Cuando lo haga, aparecerá aquí.
+            </p>
+          </div>
         ) : filtradas.length === 0 ? (
-          <div className="rounded-md border border-linea bg-panel p-8 text-center">
+          <div className="tarjeta p-8 text-center">
             <p className="text-lg font-semibold">Sin resultados</p>
             <p className="mt-1 text-tenue">Ninguna web coincide con «{buscar}». Prueba con otro nombre o dominio.</p>
             <Button variant="secondary" className="mt-4" onClick={() => void navigate({ search: { buscar: undefined } })}>
@@ -95,9 +105,9 @@ function Webs() {
             </Button>
           </div>
         ) : (
-          <>
+          <Tarjeta titulo={`${total} ${total === 1 ? "web" : "webs"}`} detalle="Ordenadas por último cambio">
             <TablaWebs webs={filtradas} />
-          </>
+          </Tarjeta>
         )}
       </div>
     </div>

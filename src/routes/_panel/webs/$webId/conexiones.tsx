@@ -65,7 +65,7 @@ function Conexiones() {
     const c = de(source);
     const activa = c?.status === "active";
     return (
-      <section key={source} aria-labelledby={`t-${source}`} className="rounded-md border border-linea bg-panel p-4">
+      <section key={source} aria-labelledby={`t-${source}`} className="tarjeta p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 id={`t-${source}`} className="text-lg font-semibold">{ETIQUETA_FUENTE[source]}</h3>
@@ -121,7 +121,7 @@ function Conexiones() {
         ) : null}
       </div>
 
-      <section aria-labelledby="t-crmdev-web" className="rounded-md border border-linea bg-panel p-4">
+      <section aria-labelledby="t-crmdev-web" className="tarjeta p-4">
         <h3 id="t-crmdev-web" className="text-lg font-semibold">Cliente y proyecto en CRMDev</h3>
         <VinculoCrmdev siteId={webId} puedeGestionar={puedeGestionar} />
       </section>

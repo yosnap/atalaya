@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { SCRIPT_TEMA } from "@/components/panel/tema";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "@/styles/app.css?url";
 
@@ -9,7 +10,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "color-scheme", content: "light dark" },
+      { name: "color-scheme", content: "light" },
       { title: "Atalaya" },
     ],
     links: [
@@ -36,8 +37,9 @@ function RootDocument({ children }: { children: ReactNode }) {
       <head>
         {/* El color de la barra del navegador sigue a la barra lateral (D1, fase 11). Van fuera de
             la configuración de metas del router porque esta deduplica por `name` y dejaría solo una. */}
-        <meta name="theme-color" content="#0f1f3a" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#0a1428" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#101012" />
+        {/* Antes del primer pintado: el tema guardado, para que abrir en oscuro no destelle en claro. */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
         <HeadContent />
       </head>
       <body>

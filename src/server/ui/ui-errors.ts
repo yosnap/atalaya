@@ -9,7 +9,7 @@ import { BudgetExceededError } from "../seo/budget";
 import { SeoAuditInProgressError, SeoKeywordInvalidError, SeoKeywordLimitError } from "../db/repositories/seo";
 import { DataforseoRejectedError } from "../sources/dataforseo/envelope";
 import { DataforseoAccountRequiredError } from "../sources/dataforseo/account";
-import { AiDailyLimitError, AsesorApagadoError } from "../seo/advisor-errors";
+import { AiDailyLimitError, AiGeneracionEnCursoError, AsesorApagadoError } from "../seo/advisor-errors";
 import { MENSAJE_MOTIVO } from "../../shared/asesor-ui";
 import { ClarityError } from "../sources/clarity/link";
 import { CloudflareError } from "../sources/cloudflare/zones";
@@ -20,6 +20,7 @@ import { AlertItemNotFoundError, ArchivedGoalRuleError, BuiltinRuleError, Campai
 import { fieldsFromZod } from "../http/api-error";
 import { AccountChangedError, PendingActionNotFoundError, SnapshotChangedError } from "../db/repositories/writes";
 import { TooManyPreviewsError, WriteDefinitivelyFailedError } from "../writes/service";
+import { ContrasenaInvalidaError, CredencialesInvalidasError, InvitacionInvalidaError } from "../invitations/invitations";
 import type { ErrorUi } from "../../shared/ui-contract";
 
 /** Falta una sesión válida o el usuario no pertenece a ningún espacio. */
@@ -38,11 +39,59 @@ export class ConexionPermissionError extends Error {
   }
 }
 
+/** La persona no tiene acceso a esta web (colaborador sin ese permiso). */
+export class SinPermisoError extends Error {
+  constructor() {
+    super("No tienes acceso a esta web.");
+    this.name = "SinPermisoError";
+  }
+}
+
 /** El rol del usuario no permite editar los datos de una web. */
 export class WebPermissionError extends Error {
   constructor() {
     super("Solo el propietario y los administradores pueden editar una web.");
     this.name = "WebPermissionError";
+  }
+}
+
+/** Solo los gestores del espacio gestionan colaboradores e invitaciones. */
+export class ColaboradoresPermissionError extends Error {
+  constructor() {
+    super("Solo el propietario y los administradores pueden gestionar los colaboradores.");
+    this.name = "ColaboradoresPermissionError";
+  }
+}
+
+/** La persona con ese correo ya es colaboradora activa de esa web. */
+export class ColaboradorYaActivoError extends Error {
+  constructor() {
+    super("Esa persona ya es colaboradora de esta web.");
+    this.name = "ColaboradorYaActivoError";
+  }
+}
+
+/** La invitación ya no está pendiente (usada, revocada o caducada). */
+export class InvitacionNoEncontradaError extends Error {
+  constructor() {
+    super("Esa invitación ya no está pendiente.");
+    this.name = "InvitacionNoEncontradaError";
+  }
+}
+
+/** El correo de invitación no se pudo enviar; la invitación queda anulada y se puede reintentar. */
+export class CorreoNoEnviadoError extends Error {
+  constructor() {
+    super("No se ha podido enviar el correo de invitación.");
+    this.name = "CorreoNoEnviadoError";
+  }
+}
+
+/** Se superó una ventana de límites en una ruta pública (aceptación de invitaciones). */
+export class LimitePeticionesError extends Error {
+  constructor(readonly retryAfterSeconds: number) {
+    super(`Has superado el límite de intentos. Vuelve a intentarlo en ${Math.ceil(retryAfterSeconds)} segundos.`);
+    this.name = "LimitePeticionesError";
   }
 }
 
@@ -87,6 +136,14 @@ export class SeoPermissionError extends Error {
 }
 
 /** El módulo SEO está apagado en la web: las lecturas salen vacías y no se escribe nada. */
+/** Un plan que no existe, o que es de otra web: para la sesión, no existe. */
+export class PlanNoEncontradoError extends Error {
+  constructor() {
+    super("El plan no existe o no es de esta web.");
+    this.name = "PlanNoEncontradoError";
+  }
+}
+
 export class SeoModuloApagadoError extends Error {
   constructor() {
     super("El módulo SEO está apagado.");
@@ -157,10 +214,21 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   if (error instanceof AsesorApagadoError) {
     return { nivel: "warn", error: { code: `asesor_${error.motivo}`, message: MENSAJE_MOTIVO[error.motivo] } };
   }
+  if (error instanceof AiGeneracionEnCursoError) {
+    return {
+      nivel: "warn",
+      error: { code: "validacion", message: "Ya hay una respuesta en curso en esta conversación. Espera a que termine o cancélala." },
+    };
+  }
   if (error instanceof AiDailyLimitError) {
     return {
       nivel: "warn",
-      error: { code: "asesor_tope", message: `Has usado las ${error.tope} preguntas de hoy del asesor. El tope se puede subir en Configuración.` },
+      error: {
+        code: "asesor_tope",
+        message: error.personal
+          ? `Has usado las ${error.tope} preguntas de hoy: es tu cota diaria, la mitad del tope del espacio. El tope se puede subir en Configuración.`
+          : `Has usado las ${error.tope} preguntas de hoy del asesor. El tope se puede subir en Configuración.`,
+      },
     };
   }
   if (error instanceof SiteDomainTakenError) {
@@ -188,6 +256,55 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
       },
     };
   }
+  if (error instanceof SinPermisoError) {
+    return { nivel: "warn", error: { code: "sin_permiso", message: "No tienes acceso a esta web." } };
+  }
+  if (error instanceof ColaboradoresPermissionError) {
+    return {
+      nivel: "warn",
+      error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden gestionar los colaboradores." },
+    };
+  }
+  if (error instanceof InvitacionInvalidaError) {
+    return {
+      nivel: "warn",
+      error: { code: "invitacion_no_valida", message: "El enlace de invitación no es válido, ya se ha usado o ha caducado. Pide una invitación nueva." },
+    };
+  }
+  if (error instanceof CredencialesInvalidasError) {
+    // Mensaje neutro a propósito (D7): no revela si el correo ya tiene cuenta.
+    return {
+      nivel: "warn",
+      error: {
+        code: "credenciales_invalidas",
+        message: "Revisa el correo o la contraseña e inténtalo de nuevo. Si no la recuerdas, pide al administrador que restablezca el acceso.",
+      },
+    };
+  }
+  if (error instanceof ContrasenaInvalidaError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message, fields: { password: [error.message] } } };
+  }
+  if (error instanceof CorreoNoEnviadoError) {
+    return {
+      nivel: "warn",
+      error: {
+        code: "correo_no_enviado",
+        message: "No se ha podido enviar el correo de invitación. La invitación queda anulada: vuelve a intentarlo en unos minutos.",
+      },
+    };
+  }
+  if (error instanceof LimitePeticionesError) {
+    return { nivel: "warn", error: { code: "demasiadas_peticiones", message: error.message } };
+  }
+  if (error instanceof ColaboradorYaActivoError) {
+    return {
+      nivel: "warn",
+      error: { code: "validacion", message: "Esa persona ya es colaboradora de esta web.", fields: { email: ["Ya tiene acceso a esta web. Revoca su acceso si quieres reinvitarla con otros permisos."] } },
+    };
+  }
+  if (error instanceof InvitacionNoEncontradaError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Esa invitación ya se ha usado, caducado o fue anulada. Recarga la lista para ver el estado actual." } };
+  }
   if (error instanceof WebPermissionError) {
     return {
       nivel: "warn",
@@ -214,6 +331,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof SeoPermissionError) {
     return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden cambiar el SEO." } };
+  }
+  if (error instanceof PlanNoEncontradoError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Ese plan ya no existe o es de otra web." } };
   }
   if (error instanceof SeoModuloApagadoError) {
     return { nivel: "warn", error: { code: "validacion", message: "El módulo SEO está apagado en esta web. Actívalo para guardar cambios." } };

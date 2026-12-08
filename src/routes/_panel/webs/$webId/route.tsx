@@ -24,6 +24,10 @@ function FichaLayout() {
   // Módulos encendidos de la web. `null` mientras carga o si la lectura falla: entonces se muestran todas las pestañas.
   const activos = modulos.data ? new Set(modulos.data.modulos.filter((m) => m.activo).map((m) => m.modulo)) : null;
   const veo = (modulo: ModuleName) => activos === null || activos.has(modulo);
+  // Navegación reducida: el colaborador solo ve Asesor, Informes e Historial, y solo lo que se le concedió.
+  const gestor = consulta.data?.puedeGestionar === true;
+  const permisos = new Set(consulta.data?.permisos ?? []);
+  const veHistorial = gestor || permisos.has("historial");
   return (
     <div>
       <Link to="/webs" search={{ buscar: undefined }} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-3" })}>
@@ -51,13 +55,17 @@ function FichaLayout() {
       {web ? (
         <>
           <nav aria-label="Secciones de la web" className="mt-4 flex flex-wrap gap-x-1 gap-y-1 border-b border-linea">
-            <Link to="/webs/$webId" params={{ webId }} search={{ fuente: undefined }} activeOptions={{ exact: true }} className={PESTANA}>
-              Resumen
-            </Link>
-            <Link to="/webs/$webId/conexiones" params={{ webId }} search={{ google: undefined }} className={PESTANA}>
-              Conexiones
-            </Link>
-            {veo("analiticas") ? (
+            {gestor ? (
+              <Link to="/webs/$webId" params={{ webId }} search={{ fuente: undefined }} activeOptions={{ exact: true }} className={PESTANA}>
+                Resumen
+              </Link>
+            ) : null}
+            {gestor ? (
+              <Link to="/webs/$webId/conexiones" params={{ webId }} search={{ google: undefined }} className={PESTANA}>
+                Conexiones
+              </Link>
+            ) : null}
+            {gestor && veo("analiticas") ? (
               <>
                 <Link to="/webs/$webId/analiticas" params={{ webId }} search={{ periodo: undefined, fuente: undefined, comparar: undefined }} className={PESTANA}>
                   Analíticas
@@ -70,12 +78,17 @@ function FichaLayout() {
                 </Link>
               </>
             ) : null}
-            {veo("seo") ? (
+            {gestor && veo("seo") ? (
               <Link to="/webs/$webId/seo" params={{ webId }} className={PESTANA}>
                 SEO
               </Link>
             ) : null}
-            {veo("campanas") ? (
+            {(gestor && veo("seo")) || permisos.has("asesor") ? (
+              <Link to="/webs/$webId/asesor" params={{ webId }} search={{ hilo: undefined }} className={PESTANA}>
+                Asesor
+              </Link>
+            ) : null}
+            {gestor && veo("campanas") ? (
               <Link to="/webs/$webId/campanas" params={{ webId }} search={{ rango: undefined, orden: undefined, pagina: undefined }} className={PESTANA}>
                 Campañas
               </Link>
@@ -83,7 +96,12 @@ function FichaLayout() {
             <Link to="/webs/$webId/informes" params={{ webId }} className={PESTANA}>
               Informes
             </Link>
-            {veo("analiticas") ? (
+            {veHistorial ? (
+              <Link to="/webs/$webId/historial" params={{ webId }} search={{ estado: undefined, desde: undefined, hasta: undefined }} className={PESTANA}>
+                Historial
+              </Link>
+            ) : null}
+            {gestor && veo("analiticas") ? (
               <>
                 <Link to="/webs/$webId/objetivos" params={{ webId }} className={PESTANA}>
                   Objetivos
@@ -93,9 +111,16 @@ function FichaLayout() {
                 </Link>
               </>
             ) : null}
-            <Link to="/webs/$webId/modulos" params={{ webId }} className={PESTANA}>
-              Módulos
-            </Link>
+            {gestor ? (
+              <Link to="/webs/$webId/modulos" params={{ webId }} className={PESTANA}>
+                Módulos
+              </Link>
+            ) : null}
+            {consulta.data?.puedeGestionar ? (
+              <Link to="/webs/$webId/colaboradores" params={{ webId }} className={PESTANA}>
+                Colaboradores
+              </Link>
+            ) : null}
           </nav>
           <div className="mt-6">
             <Outlet />

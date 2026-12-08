@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AI_ADVISOR_CONTENT_MAX, type AI_ADVISOR_SURFACES } from "./ai-advisor";
+import { AI_ADVISOR_CONTENT_MAX, ADJUNTOS_POR_MENSAJE_MAX, type AI_ADVISOR_SURFACES } from "./ai-advisor";
 
 /**
  * Contrato del asesor con IA para la interfaz. Los textos de datos externos (consultas, URLs) llegan marcados para
@@ -15,9 +15,12 @@ export const entradaPreguntaAsesorSchema = z.object({
   siteId: z.uuid(),
   threadId: z.uuid().optional(),
   pregunta: z.string().trim().min(3, "Escribe una pregunta").max(AI_ADVISOR_CONTENT_MAX, `Como máximo ${AI_ADVISOR_CONTENT_MAX} caracteres`),
+  /** Ids de adjuntos ya subidos por `/api/asesor/adjuntos`; se ligan al mensaje y entran como dato. */
+  adjuntos: z.array(z.uuid()).max(ADJUNTOS_POR_MENSAJE_MAX).optional(),
 });
 
 export const entradaHiloAsesorSchema = z.object({ siteId: z.uuid(), threadId: z.uuid() });
+export const entradaFijarHiloAsesorSchema = entradaHiloAsesorSchema.extend({ fijar: z.boolean() });
 export const entradaPlanAsesorSchema = z.object({ siteId: z.uuid(), planId: z.uuid() });
 
 /** Motivo por el que el asesor no está disponible; cada uno tiene su mensaje en la interfaz. */
@@ -26,6 +29,8 @@ export type AsesorMotivoUi = "modulo" | "interruptor" | "superficie" | "credenci
 export interface AsesorEstadoUi {
   chat: boolean;
   plan: boolean;
+  /** El proveedor configurado sabe escribir en vivo: solo entonces se ofrece y se pinta así. */
+  chatStream: boolean;
   motivo: AsesorMotivoUi | null;
 }
 
@@ -34,6 +39,8 @@ export interface HiloAsesorUi {
   titulo: string;
   superficie: (typeof AI_ADVISOR_SURFACES)[number];
   mensajes: number;
+  /** Fijada por el usuario: va primero en la barra, antes que las de fecha más reciente. */
+  fijado: boolean;
   actualizado: string;
 }
 
@@ -42,6 +49,8 @@ export interface MensajeAsesorUi {
   rol: "user" | "assistant";
   texto: string;
   fecha: string;
+  /** Archivos que el usuario adjuntó a este mensaje (solo los del usuario). */
+  adjuntos: { nombre: string; truncado: boolean }[];
 }
 
 export interface FuenteAsesorUi {

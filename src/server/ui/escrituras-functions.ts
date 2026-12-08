@@ -8,7 +8,7 @@ import { getGoogleDeps } from "../oauth/runtime";
 import { aplicarCambio, previsualizarCambio } from "../writes/service";
 import { registroDeEscrituras } from "../writes/runtime";
 import { runUi } from "./run-ui";
-import { requireSesionDePanel } from "./session";
+import { exigirWeb, requireSesionConAlcance } from "./session";
 import { SeoModuloApagadoError, SeoPermissionError } from "./ui-errors";
 
 const aIso = (fecha: Date): string => fecha.toISOString();
@@ -26,8 +26,8 @@ const entradaPrevia = z.object({
 const entradaAplicar = z.object({ siteId: z.uuid(), pendingId: z.uuid() });
 
 async function seccion(siteId: string) {
-  const sesion = await requireSesionDePanel();
-  const web = await sesion.data.sites.get(siteId);
+  const sesion = await requireSesionConAlcance();
+  const web = await exigirWeb(sesion, siteId);
   if (!web) throw new SiteNotFoundError();
   return { sesion, web, puedeGestionar: esGestorDeEspacio(sesion.role) };
 }

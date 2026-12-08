@@ -1,11 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { SiteNotFoundError } from "../db";
 import { getSiteFreshness } from "../sync/freshness";
 import { construirDesgloses, construirSeries, entradaAnaliticasSchema, FUENTE_INTERNA, rangosDePeriodo, type FilaMetrica } from "../../shared/analiticas";
 import { addDays, dayInZone, zoneOfDayBasis } from "../../shared/sync-schema";
 import type { AnaliticasUi, FuenteFichaUi } from "../../shared/ui-contract";
 import { runUi } from "./run-ui";
-import { requireSesionDePanel } from "./session";
+import { exigirWeb, requireSesionConAlcance } from "./session";
 
 const ZONA = "web:Europe/Madrid";
 const METRICAS = new Set(["ga4", "search_console", "cloudflare", "clarity"]);
@@ -19,9 +18,9 @@ export const getAnaliticasWeb = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => entradaAnaliticasSchema.parse(entrada))
   .handler(({ data: entrada }) =>
     runUi<AnaliticasUi>("analiticas.leer", { siteId: entrada.siteId, periodo: entrada.periodo, fuente: entrada.fuente }, async () => {
-      const { data } = await requireSesionDePanel();
-      const web = await data.sites.get(entrada.siteId);
-      if (!web) throw new SiteNotFoundError();
+      const sesion = await requireSesionConAlcance();
+      const { data } = sesion;
+      const web = await exigirWeb(sesion, entrada.siteId);
       const ahora = new Date();
       const hasta = addDays(dayInZone(ahora, ZONA), -1);
       const rango = rangosDePeriodo(hasta, entrada.periodo);

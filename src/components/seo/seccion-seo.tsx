@@ -18,7 +18,7 @@ export function SeccionSeo<T extends SeccionUi>({ consulta, cargando, error, hij
   if (consulta.isError) return <ErrorPanel error={consulta.error} onRetry={() => void consulta.refetch()} titulo={error} />;
   const datos = consulta.data;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {datos.moduloActivo ? null : (
         <InlineNotice nivel="aviso" title="El módulo SEO está apagado en esta web">
           <p>No se leen datos ni se pueden guardar cambios aquí. Actívalo para volver a usar esta pantalla.</p>
