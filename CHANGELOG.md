@@ -2,6 +2,17 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.23.1] - 2026-12-08
+
+La pantalla de Google en Integraciones no explicaba cómo conseguir la clave.
+
+### Añadido
+
+- **Pasos para obtener la clave** (`PasosClaveGoogle`) en `/integraciones/google`, justo antes del formulario:
+  crear proyecto, habilitar «Chrome UX Report API» y «PageSpeed Insights API», crear la clave en Credenciales
+  y restrigirla a esas dos APIs. Cada paso con su enlace directo a la consola de Google (pestaña nueva).
+  El README enlaza ya las dos APIs también.
+
 ## [0.23.0] - 2026-12-08
 
 La clave de las APIs públicas de Google (CrUX y PageSpeed, Core Web Vitals) deja de ser una variable de entorno global y pasa a configurarse por espacio en **Integraciones**, cifrada en reposo como las credenciales de DataForSEO.
