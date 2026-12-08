@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
-import { Loader2, Send, Square } from "lucide-react";
+import { ClipboardCopy, Loader2, Send, Square } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/inline-notice";
@@ -67,15 +67,39 @@ export function Conversacion({
     globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => irAlFinal()));
   };
 
+  const copiarRespuesta = async (texto: string) => {
+    try {
+      await globalThis.navigator.clipboard.writeText(texto);
+      toast.success("Respuesta copiada en Markdown.");
+    } catch {
+      toast.error("El navegador no ha dejado copiar. Selecciona el texto y cópialo a mano.");
+    }
+  };
+
   return (
     <section aria-label="Conversación" className="flex min-w-0 flex-col gap-4">
       {hilo && hilo.mensajes.length > 0 ? (
         <ol className="flex flex-col gap-3">
           {hilo.mensajes.map((m) => (
             <li key={m.id} className={m.rol === "user" ? "rounded-md bg-hover p-3" : "rounded-md border border-linea p-3"}>
-              <p className="text-xs text-tenue">
-                {m.rol === "user" ? "Tú" : "Asesor"} · {formatearFechaHora(m.fecha)}
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-tenue">
+                  {m.rol === "user" ? "Tú" : "Asesor"} · {formatearFechaHora(m.fecha)}
+                </p>
+                {m.rol === "assistant" ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label="Copiar la respuesta en Markdown"
+                    className="-my-1.5"
+                    onClick={() => void copiarRespuesta(m.texto)}
+                  >
+                    <ClipboardCopy className="size-4" aria-hidden />
+                    Copiar
+                  </Button>
+                ) : null}
+              </div>
               {m.rol === "user" ? <p className="break-words">{m.texto}</p> : <MarkdownAsesor texto={m.texto} />}
             </li>
           ))}
@@ -164,7 +188,7 @@ function Preguntar({
         (hilo) => {
           setPregunta("");
           alPreguntar(hilo);
-          void cliente.invalidateQueries({ queryKey: ["asesor", siteId] }).finally(alTerminar);
+          void cliente.invalidateQueries({ queryKey: ["seo", siteId, "asesor"] }).finally(alTerminar);
         },
       );
     } catch (fallo) {

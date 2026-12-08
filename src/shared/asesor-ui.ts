@@ -18,6 +18,7 @@ export const entradaPreguntaAsesorSchema = z.object({
 });
 
 export const entradaHiloAsesorSchema = z.object({ siteId: z.uuid(), threadId: z.uuid() });
+export const entradaFijarHiloAsesorSchema = entradaHiloAsesorSchema.extend({ fijar: z.boolean() });
 export const entradaPlanAsesorSchema = z.object({ siteId: z.uuid(), planId: z.uuid() });
 
 /** Motivo por el que el asesor no está disponible; cada uno tiene su mensaje en la interfaz. */
@@ -36,6 +37,8 @@ export interface HiloAsesorUi {
   titulo: string;
   superficie: (typeof AI_ADVISOR_SURFACES)[number];
   mensajes: number;
+  /** Fijada por el usuario: va primero en la barra, antes que las de fecha más reciente. */
+  fijado: boolean;
   actualizado: string;
 }
 

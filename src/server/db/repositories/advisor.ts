@@ -21,6 +21,8 @@ export interface AdvisorThreadSummary {
   createdAt: Date;
   updatedAt: Date;
   messages: number;
+  /** Fijada por el usuario: va primero en la barra, sin tocar la fecha de actividad. */
+  fijado: boolean;
   /** Quién abrió la conversación (`null` si la abrió una clave de API): los hilos son de su autor para quien no es gestor. */
   createdBy: string | null;
 }
@@ -50,6 +52,7 @@ const columnasThread = {
   siteId: seoAdvisorThread.siteId,
   kind: seoAdvisorThread.kind,
   title: seoAdvisorThread.title,
+  fijado: seoAdvisorThread.fijado,
   createdAt: seoAdvisorThread.createdAt,
   updatedAt: seoAdvisorThread.updatedAt,
   createdBy: seoAdvisorThread.createdBy,
@@ -78,7 +81,7 @@ export function createAdvisorRepository(db: Database, workspaceId: string) {
         .leftJoin(seoAdvisorMessage, and(eq(seoAdvisorMessage.threadId, seoAdvisorThread.id), eq(seoAdvisorMessage.workspaceId, workspaceId)))
         .where(and(eq(seoAdvisorThread.workspaceId, workspaceId), eq(seoAdvisorThread.siteId, siteId), opciones.kind ? eq(seoAdvisorThread.kind, opciones.kind) : undefined))
         .groupBy(seoAdvisorThread.id)
-        .orderBy(desc(seoAdvisorThread.updatedAt))
+        .orderBy(desc(seoAdvisorThread.fijado), desc(seoAdvisorThread.updatedAt))
         .limit(opciones.limit ?? 50);
       return filas.map((f) => ({ ...f, kind: f.kind as AiAdvisorSurface, messages: Number(f.messages) }));
     },
@@ -99,6 +102,16 @@ export function createAdvisorRepository(db: Database, workspaceId: string) {
       const filas = await db
         .update(seoAdvisorThread)
         .set({ title, updatedAt: new Date() })
+        .where(and(eq(seoAdvisorThread.workspaceId, workspaceId), eq(seoAdvisorThread.id, id)))
+        .returning({ id: seoAdvisorThread.id });
+      return filas.length > 0;
+    },
+
+    /** Fija o suelta una conversación. No toca la fecha de actividad: fijar no es actividad. */
+    async setFijado(id: string, fijado: boolean): Promise<boolean> {
+      const filas = await db
+        .update(seoAdvisorThread)
+        .set({ fijado })
         .where(and(eq(seoAdvisorThread.workspaceId, workspaceId), eq(seoAdvisorThread.id, id)))
         .returning({ id: seoAdvisorThread.id });
       return filas.length > 0;

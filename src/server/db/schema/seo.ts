@@ -235,6 +235,8 @@ export const seoAdvisorThread = pgTable(
     siteId: uuid("site_id").notNull(),
     kind: text("kind").notNull().default("chat"),
     title: text("title").notNull(),
+    /** Fijada por el usuario: las fijadas van primero en la barra, sin tocar la fecha de actividad. */
+    fijado: boolean("fijado").notNull().default(false),
     createdBy: text("created_by"),
     createdAt: fecha("created_at").defaultNow().notNull(),
     updatedAt: fecha("updated_at")

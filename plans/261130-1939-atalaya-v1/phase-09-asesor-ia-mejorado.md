@@ -271,7 +271,8 @@ hecho push de nada (pendiente de confirmación de Paulo).
 **Lo que queda, por orden**:
 
 1. ~~**Tramo 4 · chat en modo IA**~~: **cerrado en la 0.20.1** (componentes partidos, scroll definido, cursor de tipeo con
-   `prefers-reduced-motion`, hilos agrupados por fecha).
+   `prefers-reduced-motion`, hilos agrupados por fecha). El afino posterior tras el uso de Paulo (fijar, menú de tres
+   puntos, copiar respuesta en Markdown, scroll que no se perdía al cambiar de hilo) se publicó en la **0.21.0**.
 2. **Tramo 5 · adjuntos de texto** (CSV, TXT, MD, JSON) con las cifras de D3: 2 MB por archivo, 3 por mensaje, ≤ 12 000
    caracteres por archivo y ≤ 36 000 por mensaje, 20 adjuntos/día por espacio, tabla `seo_advisor_attachment`, validación de
    contenido (JSON parseado, sin caracteres de control ni `<<<`/`>>>`), canario de inyección. Requiere ruta de subida con
@@ -286,7 +287,7 @@ hecho push de nada (pendiente de confirmación de Paulo).
 - Servicios: web en `bun run dev` (puerto 3060, no parársela a Paulo sin avisar) y trabajador con `bun run worker` (usa
   `.output/scripts/worker.mjs`, hay que `bun run build` antes). El trabajador viejo del 5/12 estaba corriendo código
   antiguo: comprobar la fecha de arranque con `ps -o lstart= -p <pid>`.
-- e2e: con el servidor de desarrollo ocupando el 3060, lanzar `ATALAYA_E2E_PORT=3070 bunx playwright test`.
+- e2e: con el servidor de desarrollo ocupando el 3060, lanzar `ATALAYA_E2E_PORT=3070 bunx playwright test`. **Ojo: el 3070 sirve el build** (`.output/server/index.mjs`), no el dev: hace `bun run build` antes o se prueba código viejo (pasó con la 0.21.0).
 - Migraciones: `bun run build:scripts` antes de `bun run db:migrate`; `drizzle-kit generate` para crear la nueva.
 - `src/routeTree.gen.ts` se regenera solo con `bun run dev` arrancado.
 - Pruebas inestables conocidas (pasan al repetir solas): `compose.test.ts`, `engine.test.ts` (sync), `evaluate.test.ts`,

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { esGestorDeEspacio } from "../../shared/roles";
 import { topeDiarioPorPersona } from "../../shared/ai-advisor";
 import type { AsesorUi, RespuestaAsesorUi } from "../../shared/asesor-ui";
-import { entradaAsesorSchema, entradaHiloAsesorSchema, entradaPlanAsesorSchema, entradaPreguntaAsesorSchema } from "../../shared/asesor-ui";
+import { entradaAsesorSchema, entradaFijarHiloAsesorSchema, entradaHiloAsesorSchema, entradaPlanAsesorSchema, entradaPreguntaAsesorSchema } from "../../shared/asesor-ui";
 
 import { SiteNotFoundError, type WorkspaceData } from "../db";
 import { runUi } from "./run-ui";
@@ -42,6 +42,7 @@ export const getAsesor = createServerFn({ method: "GET" })
           titulo: h.title,
           superficie: h.kind,
           mensajes: h.messages,
+          fijado: h.fijado,
           actualizado: aIso(h.updatedAt),
         }));
       const candidato = entrada.threadId ? await data.advisor.getThread(entrada.threadId) : null;
@@ -104,6 +105,21 @@ export const generarPlanAsesorFn = createServerFn({ method: "POST" })
       );
       await data.advisor.savePlan({ threadId: resultado.threadId, content: resultado.respuesta, generatedBy: userId });
       return resultado;
+    }),
+  );
+
+/** Fija o suelta una conversación en la barra: el gestor cualquiera del espacio; el colaborador, solo la suya (D6). */
+export const fijarHiloAsesorFn = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entradaFijarHiloAsesorSchema.parse(entrada))
+  .handler(({ data: entrada }) =>
+    runUi<{ fijado: boolean }>("asesor.fijar", { siteId: entrada.siteId, threadId: entrada.threadId }, async () => {
+      const { data, userId, gestor } = await seccion(entrada.siteId);
+      const hilo = await data.advisor.getThread(entrada.threadId);
+      if (!hilo || hilo.siteId !== entrada.siteId) throw new SiteNotFoundError();
+      if (!gestor && hilo.createdBy !== userId) throw new SiteNotFoundError();
+      const fijado = await data.advisor.setFijado(entrada.threadId, entrada.fijar);
+      if (!fijado) throw new SiteNotFoundError();
+      return { fijado: entrada.fijar };
     }),
   );
 

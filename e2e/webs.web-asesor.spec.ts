@@ -56,7 +56,8 @@ test("el historial y los planes se consultan aunque no haya proveedor", async ({
 
   const planes = page.getByRole("region", { name: "Planes guardados" });
   await expect(planes).toBeVisible();
-  await planes.getByText("1. Cursos de programación").first().click();
+  // El extracto de la lista sale en texto plano: el marcador «1.» se quita y lo que queda es el título del paso.
+  await planes.getByText("Cursos de programación").first().click();
   // El plan se pinta como lista: el número lo pone la lista, así que el texto es el del elemento.
   await expect(planes.getByText("Bootcamp intensivo")).toBeVisible();
 });
@@ -125,4 +126,27 @@ test("un plan de otra web no existe para esta sesión", async ({ page }) => {
   const ajeno = "00000000-0000-4000-8000-000000000000";
   await page.goto(`/webs/${webId}/asesor/planes/${ajeno}`);
   await expect(page.getByRole("alert")).toContainText(/ya no existe o es de otra web/i);
+});
+
+test("el menú del hilo fija y suelta la conversación, y la respuesta se copia en Markdown", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(`/webs/${webId}/asesor?hilo=${hiloId}`);
+
+  // La respuesta del asesor se copia en Markdown crudo, para llevarla a otro sitio.
+  await page.getByRole("button", { name: "Copiar la respuesta en Markdown" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Tres: cursos, bootcamp y academia.");
+
+  // El menú de tres puntos fija la conversación y la agrupa bajo «Fijadas».
+  await page.getByRole("button", { name: /Opciones de la conversación Keywords que me faltan/ }).click();
+  await page.getByRole("button", { name: "Fijar conversación" }).click();
+  await expect(page.getByText("Conversación fijada.")).toBeVisible();
+  await expect(page.getByText("Fijadas")).toBeVisible();
+
+  // Y se suelta: el grupo desaparece y vuelve al grupo de fecha.
+  await page.getByRole("button", { name: /Opciones de la conversación Keywords que me faltan/ }).click();
+  await page.getByRole("button", { name: "Quitar de fijadas" }).click();
+  await expect(page.getByText("Conversación soltada de fijadas.")).toBeVisible();
+  await expect(page.getByText("Fijadas")).toHaveCount(0);
+
+  await sinErroresDeAccesibilidad(page);
 });

@@ -1,4 +1,4 @@
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { getMarca } from "@/server/ui/marca-functions";
 import { getAsesor, getPlanAsesor } from "@/server/ui/asesor-functions";
 import { getResumenesIa } from "@/server/ui/resumenes-ia-functions";
@@ -141,8 +141,12 @@ export const problemasGrupoQuery = (siteId: string, checkCode: string, estado: s
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (ultima) => ultima.siguiente ?? undefined,
   });
+/**
+ * El asesor de una web. Al abrir otro hilo la clave cambia; `keepPreviousData` sostiene los datos anteriores
+ * mientras llega el nuevo, así la pantalla no colapsa y el scroll no se pierde (pedida por Paulo, 08/12/2026).
+ */
 export const asesorQuery = (siteId: string, threadId: string | undefined) =>
-  queryOptions({ queryKey: ["seo", siteId, "asesor", threadId ?? null], queryFn: async () => unwrap(await getAsesor({ data: { siteId, threadId } })) });
+  queryOptions({ queryKey: ["seo", siteId, "asesor", threadId ?? null], queryFn: async () => unwrap(await getAsesor({ data: { siteId, threadId } })), placeholderData: keepPreviousData });
 /** Historial de seguimiento de una web con filtros en la URL. */
 export const historialQuery = (siteId: string, filtros: { estado?: EstadoHistorial; desde?: string; hasta?: string }) =>
   queryOptions({

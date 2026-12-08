@@ -2,6 +2,21 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.21.0] - 2026-12-08
+
+El chat del asesor se afina tras el uso diario de Paulo: la actualización ya no pierde el scroll, las respuestas se copian en Markdown y cada conversación tiene su menú con fijar y borrar.
+
+### Añadido
+
+- **Fijar conversaciones** (migración `0028`, columna `fijado` en `seo_advisor_thread`): las fijadas van primero en la barra, en su grupo «Fijadas», sin tocar la fecha de actividad. Misma puerta que borrar: el gestor cualquiera del espacio, el colaborador solo la suya.
+- **Menú de tres puntos por conversación** (`Popover`): «Fijar conversación»/«Quitar de fijadas» y «Borrar conversación» con su confirmación. El icono de basura suelto desaparece.
+- **Copiar la respuesta en Markdown**: cada respuesta del asesor lleva su botón de copia con el texto crudo, para llevarla a otro agente.
+- **Icono que distingue chat de plan** en la barra de hilos (burbuja de chat vs. lista).
+
+### Corregido
+
+- **La actualización ya no pierde el scroll**: al abrir otro hilo la consulta sostiene los datos anteriores (`keepPreviousData`) en vez de colapsar la pantalla y devolver al arriba; y la invalidación del stream usaba una clave que no casaba con la de la consulta (`["asesor", …]` en vez de `["seo", …, "asesor", …]`), así que los mensajes no se refrescaban al continuar una conversación.
+
 ## [0.20.3] - 2026-12-08
 
 Dos correcciones pedidas por Paulo sobre los planes guardados.
