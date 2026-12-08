@@ -13,6 +13,7 @@ import { formatearFechaHora } from "@/lib/format";
 import { googleCuentaQuery } from "@/lib/queries";
 import { unwrap } from "@/lib/app-error";
 import { guardarCuentaGoogle, quitarCuentaGoogle } from "@/server/ui/seo-functions";
+import { PasosClaveGoogle } from "./pasos-clave-google";
 
 /**
  * Cuenta de las APIs públicas de Google (CrUX y PageSpeed) del espacio. La clave se verifica contra CrUX al
@@ -80,6 +81,8 @@ export function CuentaGoogle() {
       </dl>
       {c.puedeGestionar ? (
         <>
+          {/* Sin estos pasos, «pega la clave» no es accionable: van justo antes del formulario al que invocan. */}
+          <PasosClaveGoogle />
           <form
             noValidate
             aria-label="Clave de las APIs públicas de Google"
