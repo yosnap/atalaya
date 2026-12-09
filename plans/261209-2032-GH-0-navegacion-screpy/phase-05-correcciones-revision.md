@@ -6,8 +6,8 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | 🟡 En curso. Sin commit propio |
-| Commit | — |
+| Estado | 🟡 En curso: A1, M1–M3, B1 y B2 corregidos; M4 parcial (quedan `as never`); B3 y B4 aceptados; pendiente el fallo de Intro del selector filtrado |
+| Commit | `a3ba915` (verificado: typecheck, 1.593 unitarias, build y 180 e2e con axe) |
 | Fecha | Inicio 10/12/2026 |
 | Verificación | Pendiente. Al cerrar: regresión completa (criterio 11) y prueba nueva para cada hallazgo |
 
