@@ -256,3 +256,17 @@ test("conexiones: una fuente activa se puede cambiar y CRMDev muestra cliente y 
   await expect(page.locator("section[aria-labelledby='t-ga4']").getByRole("button", { name: "Cargar la lista" })).toBeVisible();
   await sinErroresDeAccesibilidad(page);
 });
+
+test("las filas de la lista llevan su margen interior: el encabezado de fila no toca el borde de la tarjeta", async ({ page }) => {
+  await page.goto("/webs", { waitUntil: "networkidle" });
+  const relleno = await page.evaluate(() => {
+    const celda = document.querySelector<HTMLElement>("table.tabla-densa tbody th");
+    if (!celda) return null;
+    const estilo = getComputedStyle(celda);
+    return { izquierda: parseFloat(estilo.paddingLeft), derecha: parseFloat(estilo.paddingRight) };
+  });
+  // Sin la regla base de `.tabla-densa` para encabezados de fila, el nombre quedaba pegado al borde (relleno 0).
+  expect(relleno).not.toBeNull();
+  expect(relleno!.izquierda).toBeGreaterThanOrEqual(8);
+  expect(relleno!.derecha).toBeGreaterThanOrEqual(8);
+});

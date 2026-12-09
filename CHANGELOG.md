@@ -2,6 +2,19 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.23.3] - 2026-12-08
+
+Corregido el margen de las filas de tabla en `/webs` y en las demás tablas densas.
+
+### Corregido
+
+- **Los encabezados de fila (`<th scope="row">`) no llevaban relleno**: la regla base `.tabla-densa` solo
+  estilizaba `tbody td`, así que la primera columna —el nombre de la web— quedaba pegada al borde de la
+  tarjeta. Afectaba a la lista de `/webs`, a los desgloses de analíticas y a las tablas Markdown del asesor;
+  el resto de tablas (SEO, campañas, informes) llevaban su relleno por clase y no se veían afectadas.
+  La regla base ahora cubre `tbody :is(td, th)` con el mismo relleno, borde y hover para celdas y
+  encabezados de fila, y la prueba e2e comprueba el relleno real de la primera columna en `/webs`.
+
 ## [0.23.2] - 2026-12-08
 
 Los pasos de la clave pasan de bloque fijo a ayuda a demanda.
