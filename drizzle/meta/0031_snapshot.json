@@ -1,5 +1,5 @@
 {
-  "id": "af334060-34b6-4421-a9ca-faa60e1edd56",
+  "id": "db803264-e4b1-4790-9bd5-0343333ed2d5",
   "prevId": "9340a3d2-5df9-486c-ab02-226dc4e9c9ed",
   "version": "7",
   "dialect": "postgresql",
@@ -126,6 +126,161 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.collaborator_invitation": {
+      "name": "collaborator_invitation",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "site_id": {
+          "name": "site_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "permissions": {
+          "name": "permissions",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "accepted_at": {
+          "name": "accepted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "invited_by": {
+          "name": "invited_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "collaborator_invitation_site_idx": {
+          "name": "collaborator_invitation_site_idx",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "site_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "collaborator_invitation_workspace_id_organization_id_fk": {
+          "name": "collaborator_invitation_workspace_id_organization_id_fk",
+          "tableFrom": "collaborator_invitation",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "collaborator_invitation_site_fk": {
+          "name": "collaborator_invitation_site_fk",
+          "tableFrom": "collaborator_invitation",
+          "tableTo": "site",
+          "columnsFrom": [
+            "site_id",
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "collaborator_invitation_token_uq": {
+          "name": "collaborator_invitation_token_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "collaborator_invitation_permissions_ck": {
+          "name": "collaborator_invitation_permissions_ck",
+          "value": "\"collaborator_invitation\".\"permissions\" <@ array['asesor','informes','historial']::text[] and array_length(\"collaborator_invitation\".\"permissions\", 1) between 1 and 3"
+        },
+        "collaborator_invitation_email_ck": {
+          "name": "collaborator_invitation_email_ck",
+          "value": "\"collaborator_invitation\".\"email\" ~ '^[^@[:space:]]+@[^@[:space:]]+.[^@[:space:]]+$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.member": {
       "name": "member",
       "schema": "",
@@ -223,7 +378,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "member_org_user_uq": {
+          "name": "member_org_user_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "user_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -389,6 +553,162 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.site_collaborator": {
+      "name": "site_collaborator",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "site_id": {
+          "name": "site_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "permissions": {
+          "name": "permissions",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'activo'"
+        },
+        "invited_by": {
+          "name": "invited_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "site_collaborator_user_idx": {
+          "name": "site_collaborator_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "state",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "site_collaborator_workspace_id_organization_id_fk": {
+          "name": "site_collaborator_workspace_id_organization_id_fk",
+          "tableFrom": "site_collaborator",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "site_collaborator_user_id_user_id_fk": {
+          "name": "site_collaborator_user_id_user_id_fk",
+          "tableFrom": "site_collaborator",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "site_collaborator_site_fk": {
+          "name": "site_collaborator_site_fk",
+          "tableFrom": "site_collaborator",
+          "tableTo": "site",
+          "columnsFrom": [
+            "site_id",
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "site_collaborator_scope_uq": {
+          "name": "site_collaborator_scope_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "site_id",
+            "user_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "site_collaborator_permissions_ck": {
+          "name": "site_collaborator_permissions_ck",
+          "value": "\"site_collaborator\".\"permissions\" <@ array['asesor','informes','historial']::text[] and array_length(\"site_collaborator\".\"permissions\", 1) between 1 and 3"
+        },
+        "site_collaborator_state_ck": {
+          "name": "site_collaborator_state_ck",
+          "value": "\"site_collaborator\".\"state\" in ('activo','revocado')"
+        },
+        "site_collaborator_revoked_ck": {
+          "name": "site_collaborator_revoked_ck",
+          "value": "(\"site_collaborator\".\"state\" = 'revocado') = (\"site_collaborator\".\"revoked_at\" is not null)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.user": {
@@ -713,7 +1033,7 @@
       "checkConstraints": {
         "provider_account_provider_ck": {
           "name": "provider_account_provider_ck",
-          "value": "\"provider_account\".\"provider\" in ('google', 'crmdev', 'dataforseo', 'meta', 'tiktok', 'resend', 'anthropic', 'openai')"
+          "value": "\"provider_account\".\"provider\" in ('google', 'google_public', 'crmdev', 'dataforseo', 'meta', 'tiktok', 'resend', 'anthropic', 'openai')"
         },
         "provider_account_status_ck": {
           "name": "provider_account_status_ck",
@@ -1518,6 +1838,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "detalle": {
+          "name": "detalle",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "severity": {
           "name": "severity",
           "type": "text",
@@ -1657,6 +1983,10 @@
         "gtm_finding_name_ck": {
           "name": "gtm_finding_name_ck",
           "value": "\"gtm_finding\".\"element_name\" is null or (char_length(\"gtm_finding\".\"element_name\") <= 200 and \"gtm_finding\".\"element_name\" !~ '[\\r\\n]')"
+        },
+        "gtm_finding_detalle_ck": {
+          "name": "gtm_finding_detalle_ck",
+          "value": "\"gtm_finding\".\"detalle\" is null or (char_length(\"gtm_finding\".\"detalle\") <= 500 and \"gtm_finding\".\"detalle\" !~ '[\\r\\n]')"
         }
       },
       "isRLSEnabled": false
@@ -2757,6 +3087,28 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "alert_event_unseen_ws_idx": {
+          "name": "alert_event_unseen_ws_idx",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"alert_event\".\"seen_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -3598,6 +3950,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "ai_call_thread_reservada_uq": {
+          "name": "ai_call_thread_reservada_uq",
+          "columns": [
+            {
+              "expression": "thread_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"ai_call\".\"state\" = 'reservada' and \"ai_call\".\"thread_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -3660,6 +4028,192 @@
         "ai_call_tokens_ck": {
           "name": "ai_call_tokens_ck",
           "value": "(\"ai_call\".\"input_tokens\" is null or \"ai_call\".\"input_tokens\" >= 0) and (\"ai_call\".\"output_tokens\" is null or \"ai_call\".\"output_tokens\" >= 0)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.seo_advisor_attachment": {
+      "name": "seo_advisor_attachment",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "site_id": {
+          "name": "site_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "thread_id": {
+          "name": "thread_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "filename": {
+          "name": "filename",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extension": {
+          "name": "extension",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "size_bytes": {
+          "name": "size_bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "truncated": {
+          "name": "truncated",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "seo_advisor_attachment_ws_created_idx": {
+          "name": "seo_advisor_attachment_ws_created_idx",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "seo_advisor_attachment_thread_idx": {
+          "name": "seo_advisor_attachment_thread_idx",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "thread_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "seo_advisor_attachment_workspace_id_organization_id_fk": {
+          "name": "seo_advisor_attachment_workspace_id_organization_id_fk",
+          "tableFrom": "seo_advisor_attachment",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "seo_advisor_attachment_thread_fk": {
+          "name": "seo_advisor_attachment_thread_fk",
+          "tableFrom": "seo_advisor_attachment",
+          "tableTo": "seo_advisor_thread",
+          "columnsFrom": [
+            "thread_id",
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "seo_advisor_attachment_message_fk": {
+          "name": "seo_advisor_attachment_message_fk",
+          "tableFrom": "seo_advisor_attachment",
+          "tableTo": "seo_advisor_message",
+          "columnsFrom": [
+            "message_id",
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id",
+            "workspace_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "seo_advisor_attachment_extension_ck": {
+          "name": "seo_advisor_attachment_extension_ck",
+          "value": "\"seo_advisor_attachment\".\"extension\" in ('csv', 'txt', 'md', 'json')"
+        },
+        "seo_advisor_attachment_size_ck": {
+          "name": "seo_advisor_attachment_size_ck",
+          "value": "\"seo_advisor_attachment\".\"size_bytes\" between 1 and 2097152"
+        },
+        "seo_advisor_attachment_content_ck": {
+          "name": "seo_advisor_attachment_content_ck",
+          "value": "char_length(\"seo_advisor_attachment\".\"content\") between 1 and 12000"
+        },
+        "seo_advisor_attachment_binding_ck": {
+          "name": "seo_advisor_attachment_binding_ck",
+          "value": "(\"seo_advisor_attachment\".\"thread_id\" is null) = (\"seo_advisor_attachment\".\"message_id\" is null)"
         }
       },
       "isRLSEnabled": false
@@ -3767,7 +4321,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "seo_advisor_message_id_ws_uq": {
+          "name": "seo_advisor_message_id_ws_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "workspace_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "seo_advisor_message_role_ck": {
@@ -3929,6 +4492,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "fijado": {
+          "name": "fijado",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_by": {
           "name": "created_by",
@@ -4845,6 +5415,24 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "resolved_by": {
+          "name": "resolved_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ignored_by": {
+          "name": "ignored_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ignored_at": {
+          "name": "ignored_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -4894,6 +5482,32 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "seo_issue_resolved_by_user_id_fk": {
+          "name": "seo_issue_resolved_by_user_id_fk",
+          "tableFrom": "seo_issue",
+          "tableTo": "user",
+          "columnsFrom": [
+            "resolved_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "seo_issue_ignored_by_user_id_fk": {
+          "name": "seo_issue_ignored_by_user_id_fk",
+          "tableFrom": "seo_issue",
+          "tableTo": "user",
+          "columnsFrom": [
+            "ignored_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "seo_issue_site_fk": {
@@ -4968,7 +5582,7 @@
         },
         "seo_issue_status_ck": {
           "name": "seo_issue_status_ck",
-          "value": "\"seo_issue\".\"status\" in ('abierto', 'resuelto')"
+          "value": "\"seo_issue\".\"status\" in ('abierto', 'resuelto', 'ignorado')"
         },
         "seo_issue_public_id_ck": {
           "name": "seo_issue_public_id_ck",
