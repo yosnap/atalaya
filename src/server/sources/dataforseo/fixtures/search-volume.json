@@ -1,0 +1,42 @@
+{
+  "version": "0.1.20250526",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "cost": 0.09,
+  "tasks_count": 1,
+  "tasks": [
+    {
+      "id": "12011500-3333-0333-0333-000000000003",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "cost": 0.09,
+      "result_count": 4,
+      "result": [
+        {
+          "keyword": "fontanero zaragoza",
+          "search_volume": 1900,
+          "competition": 0.55,
+          "cpc": 2.1
+        },
+        {
+          "keyword": "fontanero de urgencias zaragoza",
+          "search_volume": 520,
+          "competition": 0.66,
+          "cpc": 2.55
+        },
+        {
+          "keyword": "avería fontanería zaragoza",
+          "search_volume": 170,
+          "competition": "LOW",
+          "cpc": 1.2
+        },
+        {
+          "keyword": "empresas de fontanería zaragoza",
+          "search_volume": 210,
+          "competition": 0.41,
+          "cpc": 1.75
+        }
+      ]
+    }
+  ]
+}

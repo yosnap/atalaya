@@ -1,0 +1,32 @@
+{
+  "version": "0.1.20250526",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "cost": 0.039,
+  "tasks_count": 1,
+  "tasks": [
+    {
+      "id": "12011500-2222-0222-0222-000000000002",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "cost": 0.039,
+      "result_count": 3,
+      "result": [
+        {
+          "keyword": "fontanero zaragoza",
+          "search_volume": 1200,
+          "competition": "MEDIUM",
+          "cpc": 1.9
+        },
+        {
+          "keyword": "empresas de fontanería zaragoza",
+          "competition": 0.35
+        },
+        {
+          "keyword": "",
+          "search_volume": 10
+        }
+      ]
+    }
+  ]
+}

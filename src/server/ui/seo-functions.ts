@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
+import { randomUUID } from "node:crypto";
 import { dataforseoAccountInputSchema } from "../../shared/dataforseo-schema";
 import { esGestorDeEspacio } from "../../shared/roles";
 import type { SeccionUi } from "../../shared/alertas-ui";
-import { SEO_AUDIT_HARD_MAX_PAGES, seoBudgetSchema, type SeoIssueTipo } from "../../shared/seo";
+import { SEO_AUDIT_HARD_MAX_PAGES, normalizeKeyword, seoBudgetSchema, type SeoIssueTipo } from "../../shared/seo";
 import type { Freshness } from "../seo/freshness";
 import type { SeoLineResult } from "../../shared/seo-schema";
 import {
@@ -13,6 +14,9 @@ import {
   entradaAjustesAuditoria,
   entradaContextoSeleccion,
   entradaIdsProblemas,
+  entradaInvestigar,
+  entradaInvestigacion,
+  entradaPromoverInvestigada,
   entradaAuditoriaDetalle,
   entradaConsultasSeo,
   entradaPalabras,
@@ -25,7 +29,8 @@ import {
   entradaWebSeo,
 } from "../../shared/seo-ui";
 import { SiteNotFoundError, type WorkspaceData } from "../db";
-import { seoSiteSettingSchema } from "../db/repositories/seo";
+import { SeoKeywordInvalidError, seoSiteSettingSchema } from "../db/repositories/seo";
+import { INVESTIGACION_RUNS_POR_PAGINA } from "../db/repositories/seo-research";
 import { getGoogleDeps } from "../oauth/runtime";
 import { createSeoBudget } from "../seo/budget";
 import { checkDefinition } from "../seo/checks";
@@ -33,12 +38,14 @@ import { codesPorTipo, planPorTipo } from "../reports/plan";
 import { construirContextoProblemas, type ProblemaContexto } from "../seo/plan-accion";
 import { cwvFreshness, consultasView, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, CONSULTAS_POR_PAGINA, type SeoSummary } from "../seo/read-model";
 import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
+import { createLabsClient } from "../sources/dataforseo/labs";
+import { redondearUsd } from "../seo/prices";
 import { getGoogleAccountState, googleAccountInputSchema, removeGoogleAccount, saveGoogleAccount, type GooglePublicDeps } from "../sources/google-public/account";
 import { createRateLimiter, GOOGLE_PUBLIC_SAVE_USER_LIMITS } from "../http/rate-limiter";
 import { requestSeoBackfill } from "../sources/search-console/backfill";
 import { runUi } from "./run-ui";
 import { exigirWeb, requireSesionConAlcance } from "./session";
-import { SeoModuloApagadoError, SeoPermissionError, LimitePeticionesError } from "./ui-errors";
+import { SeoModuloApagadoError, SeoPermissionError, LimitePeticionesError, InvestigacionFilaNoEncontradaError } from "./ui-errors";
 
 
 
@@ -142,6 +149,115 @@ export const seguirConsulta = createServerFn({ method: "POST" })
       const { data } = await escritura(q.siteId);
       const lineas = await data.seoKeywords.addMany(q.siteId, q.consulta);
       return { linea: lineas[0] ?? { line: 1, text: q.consulta, status: "invalida", message: "No se ha podido seguir la consulta." } };
+    }),
+  );
+
+// ── Investigación de palabras clave (fase 7, tramo B) ─────────────────────────────────────────────
+
+/** El día de Madrid como `AAAA-MM-DD`: la referencia de gasto de una investigación es por día natural. */
+function fechaMadrid(fecha: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(fecha);
+}
+
+export interface FilaInvestigadaUi {
+  id: string;
+  keyword: string;
+  volume: number | null;
+  competition: number | null;
+  cpc: number | null;
+  source: string;
+  promovida: boolean;
+}
+
+export type InvestigacionSeoUi = SeccionUi & {
+  runs: { runId: string; seed: string; researchedAt: string; filas: number }[];
+  totalRuns: number;
+  pagina: number;
+  porPagina: number;
+  run: string | null;
+  filas: FilaInvestigadaUi[];
+  cuentaDataforseo: boolean;
+};
+
+function serializeFilaInvestigada(fila: { id: string; keyword: string; volume: number | null; competition: string | null; cpc: string | null; source: string; promotedKeywordId: string | null }): FilaInvestigadaUi {
+  return {
+    id: fila.id,
+    keyword: fila.keyword,
+    volume: fila.volume,
+    competition: fila.competition === null ? null : Number(fila.competition),
+    cpc: fila.cpc === null ? null : Number(fila.cpc),
+    source: fila.source,
+    promovida: fila.promotedKeywordId !== null,
+  };
+}
+
+/** Histórico de investigaciones y filas de la investigación seleccionada, todo acotado a la web. */
+export const getSeoInvestigacion = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<InvestigacionSeoUi>("seo.investigacion", {}, async () => {
+      const q = entradaInvestigacion.parse(bruto);
+      const vacio: Omit<InvestigacionSeoUi, keyof SeccionUi> = { runs: [], totalRuns: 0, pagina: 1, porPagina: INVESTIGACION_RUNS_POR_PAGINA, run: null, filas: [], cuentaDataforseo: false };
+      return lectura(q.siteId, vacio, async (s) => {
+        const cuenta = await getDataforseoState(dataforseoDeps(), s.workspaceId);
+        const { runs, total } = await s.data.seoResearch.listarRuns(q.siteId, q.pagina);
+        const filas = q.run ? await s.data.seoResearch.listarFilas(q.run, q.siteId) : [];
+        return {
+          runs: runs.map((r) => ({ runId: r.runId, seed: r.seed, researchedAt: r.researchedAt.toISOString(), filas: r.filas })),
+          totalRuns: total,
+          pagina: q.pagina,
+          porPagina: INVESTIGACION_RUNS_POR_PAGINA,
+          run: q.run ?? null,
+          filas: filas.map(serializeFilaInvestigada),
+          cuentaDataforseo: cuentaDataforseoLista(cuenta),
+        };
+      });
+    }),
+  );
+
+/**
+ * Investigación a demanda: sugerencias y palabras relacionadas de Labs más volumen de Keywords Data.
+ * Solo el panel con permiso de escritura; REST y MCP no disparan gasto (decisión R1 del red team).
+ */
+export const investigarPalabrasClave = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<{ runId: string; filas: number; costeUsd: number }>("seo.investigar-palabras", {}, async () => {
+      const q = entradaInvestigar.parse(bruto);
+      const { data, workspaceId } = await escritura(q.siteId);
+      const semilla = normalizeKeyword(q.semilla);
+      if (semilla === null) throw new SeoKeywordInvalidError();
+      const cuenta = await getDataforseoState(dataforseoDeps(), workspaceId);
+      if (!cuentaDataforseoLista(cuenta)) throw new DataforseoAccountRequiredError();
+      const deps = dataforseoDeps();
+      const resultado = await createLabsClient(deps, createSeoBudget({ db: deps.db, workspaceId })).investigar({ workspaceId, siteId: q.siteId }, semilla, fechaMadrid(new Date()));
+      const runId = randomUUID();
+      await data.seoResearch.guardarInvestigacion({
+        siteId: q.siteId,
+        runId,
+        seed: semilla,
+        filas: resultado.filas.map((fila) => ({ keyword: fila.keyword, volume: fila.volume, competition: fila.competition, cpc: fila.cpc, source: fila.source })),
+      });
+      return { runId, filas: resultado.filas.length, costeUsd: redondearUsd(resultado.costeUsd) };
+    }),
+  );
+
+/** Pasa una palabra investigada al seguimiento: el alta la hace `addMany` (tope y duplicadas de siempre). */
+export const promoverPalabraInvestigada = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<{ linea: SeoLineResult }>("seo.promover-investigada", {}, async () => {
+      const q = entradaPromoverInvestigada.parse(bruto);
+      const { data } = await escritura(q.siteId);
+      const fila = await data.seoResearch.obtenerFila(q.filaId, q.siteId);
+      if (fila === null) throw new InvestigacionFilaNoEncontradaError();
+      const lineas = await data.seoKeywords.addMany(q.siteId, fila.keyword);
+      const linea = lineas[0] ?? { line: 1, text: fila.keyword, status: "invalida" as const, message: "No se ha podido seguir la palabra." };
+      if (linea.status === "añadida" || linea.status === "reactivada" || linea.status === "duplicada") {
+        const palabra = await data.seoKeywords.buscarPorKeyword(q.siteId, fila.keyword);
+        if (palabra) await data.seoResearch.marcarPromovida(q.filaId, palabra.id);
+      }
+      return { linea };
     }),
   );
 

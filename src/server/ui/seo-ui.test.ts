@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { busquedaConsultasSeoSchema, busquedaPosicionesSchema, busquedaProblemasSchema, entradaAccionGrupo, entradaAccionProblema, entradaAjustesAuditoria, entradaConsultasSeo, entradaPalabras, entradaProblemasGrupo, entradaSeguirConsulta } from "../../shared/seo-ui";
-import { SeoModuloApagadoError, SeoPermissionError, mapUiError } from "./ui-errors";
+import { busquedaConsultasSeoSchema, busquedaInvestigacionSchema, busquedaPosicionesSchema, busquedaProblemasSchema, entradaAccionGrupo, entradaAccionProblema, entradaAjustesAuditoria, entradaConsultasSeo, entradaInvestigar, entradaInvestigacion, entradaPalabras, entradaProblemasGrupo, entradaPromoverInvestigada, entradaSeguirConsulta } from "../../shared/seo-ui";
+import { DuplicateReservationError } from "../seo/budget";
+import { InvestigacionFilaNoEncontradaError, SeoModuloApagadoError, SeoPermissionError, mapUiError } from "./ui-errors";
 
 describe("errores de la interfaz de SEO", () => {
   it("un rol sin permiso recibe sin_permiso", () => {
@@ -11,6 +12,17 @@ describe("errores de la interfaz de SEO", () => {
     const { error } = mapUiError(new SeoModuloApagadoError());
     expect(error.code).toBe("validacion");
     expect(error.message).toMatch(/SEO/);
+  });
+
+  it("una investigación repetida el mismo día se explica sin tecnicismos", () => {
+    const { error } = mapUiError(new DuplicateReservationError("inv:x"));
+    expect(error.code).toBe("validacion");
+    expect(error.message).toMatch(/hoy|curso/i);
+  });
+
+  it("una palabra investigada que ya no está se explica como no encontrada", () => {
+    const { error } = mapUiError(new InvestigacionFilaNoEncontradaError());
+    expect(error.code).toBe("no_encontrada");
   });
 });
 
@@ -33,6 +45,20 @@ describe("estado de vista de SEO en la URL", () => {
       pagina: 1,
     });
   });
+
+  it("la búsqueda de investigaciones ignora runs inventados y páginas raras", () => {
+    expect(busquedaInvestigacionSchema.parse({ run: "no-es-uuid", pagina: "abc" })).toEqual({ run: undefined, pagina: undefined });
+    expect(entradaInvestigacion.parse({ siteId: "0b1f2a3c-4d5e-4f60-8a7b-9c0d1e2f3a4b" })).toEqual({
+      siteId: "0b1f2a3c-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+      run: undefined,
+      pagina: 1,
+    });
+    expect(entradaInvestigacion.parse({ siteId: "0b1f2a3c-4d5e-4f60-8a7b-9c0d1e2f3a4b", run: "0b1f2a3c-4d5e-4f60-8a7b-9c0d1e2f3a4c", pagina: "2" })).toEqual({
+      siteId: "0b1f2a3c-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+      run: "0b1f2a3c-4d5e-4f60-8a7b-9c0d1e2f3a4c",
+      pagina: 2,
+    });
+  });
 });
 
 describe("entradas de las server functions de SEO", () => {
@@ -47,6 +73,17 @@ describe("entradas de las server functions de SEO", () => {
     expect(entradaSeguirConsulta.safeParse({ siteId: id, consulta: "  " }).success).toBe(false);
     expect(entradaSeguirConsulta.safeParse({ siteId: id, consulta: "x".repeat(201) }).success).toBe(false);
     expect(entradaSeguirConsulta.parse({ siteId: id, consulta: "  zapatos de piel  " }).consulta).toBe("zapatos de piel");
+  });
+
+  it("investigar exige una semilla y recorta los espacios", () => {
+    expect(entradaInvestigar.safeParse({ siteId: id, semilla: "" }).success).toBe(false);
+    expect(entradaInvestigar.safeParse({ siteId: id, semilla: "x".repeat(201) }).success).toBe(false);
+    expect(entradaInvestigar.parse({ siteId: id, semilla: "  fontanero zaragoza  " }).semilla).toBe("fontanero zaragoza");
+  });
+
+  it("promover una palabra investigada exige web y fila", () => {
+    expect(entradaPromoverInvestigada.safeParse({ siteId: id }).success).toBe(false);
+    expect(entradaPromoverInvestigada.safeParse({ siteId: id, filaId: "no-es-uuid" }).success).toBe(false);
   });
 
   it("rechaza ajustes de auditoría con páginas no enteras o modo desconocido", () => {

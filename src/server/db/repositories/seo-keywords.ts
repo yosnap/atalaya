@@ -60,5 +60,15 @@ export function createSeoKeywordsRepository(db: Database, workspaceId: string) {
         return resultados;
       });
     },
+
+    /** La palabra activa de la web con ese texto normalizado; nula si no existe. La usa la promoción desde investigaciones. */
+    async buscarPorKeyword(siteId: string, keyword: string): Promise<{ id: string } | null> {
+      const [fila] = await db
+        .select({ id: seoKeyword.id })
+        .from(seoKeyword)
+        .where(and(eq(seoKeyword.workspaceId, workspaceId), eq(seoKeyword.siteId, siteId), eq(seoKeyword.keyword, keyword), eq(seoKeyword.active, true)))
+        .limit(1);
+      return fila ?? null;
+    },
   };
 }

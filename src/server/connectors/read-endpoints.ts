@@ -80,6 +80,10 @@ export const READ_ENDPOINTS: readonly ReadEndpoint[] = [
   // medido en una cuenta real a más de 64 KB el 05/12/2026; se acota como las demás de metadatos.
   endpoint("dataforseo.userData", "api.dataforseo.com", "GET", "/v3/appendix/user_data", "/v3/appendix/user_data", 20_000, 256 * KB),
   endpoint("dataforseo.serpLive", "api.dataforseo.com", "POST", "/v3/serp/google/organic/live/regular", "/v3/serp/google/organic/live/regular", 20_000, MB, true),
+  // Fase 7 · investigación de palabras clave (tramo B): Labs (sugerencias y relacionadas) y Keywords Data (volumen).
+  endpoint("dataforseo.keywordSuggestions", "api.dataforseo.com", "POST", "/v3/dataforseo_labs/google/keyword_suggestions/live", "/v3/dataforseo_labs/google/keyword_suggestions/live", 30_000, 4 * MB, true),
+  endpoint("dataforseo.keywordsForKeywords", "api.dataforseo.com", "POST", "/v3/dataforseo_labs/google/keywords_for_keywords/live", "/v3/dataforseo_labs/google/keywords_for_keywords/live", 30_000, 4 * MB, true),
+  endpoint("dataforseo.searchVolume", "api.dataforseo.com", "POST", "/v3/keywords_data/google_ads/search_volume/live", "/v3/keywords_data/google_ads/search_volume/live", 30_000, 2 * MB, true),
   endpoint("dataforseo.onPageTaskPost", "api.dataforseo.com", "POST", "/v3/on_page/task_post", "/v3/on_page/task_post", 20_000, 256 * KB, true),
   endpoint("dataforseo.onPageTasksReady", "api.dataforseo.com", "GET", "/v3/on_page/tasks_ready", "/v3/on_page/tasks_ready", 20_000, 256 * KB),
   endpoint("dataforseo.onPageSummary", "api.dataforseo.com", "GET", `/v3/on_page/summary/${SEG}`, "/v3/on_page/summary/00000000-0000-0000-0000-000000000000", 20_000, 512 * KB),

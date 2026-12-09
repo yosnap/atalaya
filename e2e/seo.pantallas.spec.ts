@@ -31,6 +31,7 @@ const PANTALLAS = [
   { nombre: "search-console", ruta: () => `/webs/${webId}/seo/search-console` },
   { nombre: "core-web-vitals", ruta: () => `/webs/${webId}/seo/core-web-vitals` },
   { nombre: "palabras-clave", ruta: () => `/webs/${webId}/seo/palabras-clave` },
+  { nombre: "investigacion", ruta: () => `/webs/${webId}/seo/investigacion` },
   { nombre: "auditoria", ruta: () => `/webs/${webId}/seo/auditoria` },
   { nombre: "problemas", ruta: () => `/webs/${webId}/seo/problemas` },
   { nombre: "asesor", ruta: () => `/webs/${webId}/asesor` },
@@ -177,4 +178,52 @@ test("la ayuda de la clave de Google se abre con clic, pasa axe y cierra con Esc
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Cómo obtener la clave" })).toHaveCount(0);
   await expect(disparador).toBeFocused();
+});
+
+test("la investigación de palabras clave muestra el histórico y permite seguir una palabra", async ({ page }) => {
+  const entorno = (config.webServer as { env?: Record<string, string> | undefined }).env ?? {};
+  Object.assign(globalThis.process["env"], entorno, { NODE_ENV: "test", LOG_LEVEL: "silent" });
+  const { closeDatabases, getAuthDatabase, getWorkspaceData } = await import("../src/server/db");
+  const { organization } = await import("../src/server/db/schema/auth");
+  const runId = crypto.randomUUID();
+  try {
+    const [espacio] = await getAuthDatabase().select({ id: organization.id }).from(organization).where(like(organization.name, "Espacio de %"));
+    if (!espacio) throw new Error("No hay espacio de pruebas.");
+    const data = getWorkspaceData(espacio.id);
+    await data.seoResearch.guardarInvestigacion({
+      siteId: webId,
+      runId,
+      seed: "fontanero zaragoza",
+      filas: [
+        { keyword: "fontanero zaragoza", volume: 1900, competition: 0.55, cpc: 2.1, source: "keywords_data.search_volume" },
+        { keyword: "empresas de fontanería zaragoza", volume: 210, competition: 0.41, cpc: 1.75, source: "labs.keyword_suggestions" },
+      ],
+    });
+  } finally {
+    await closeDatabases();
+  }
+
+  const externas = vigilarRed(page);
+  await page.goto(`/webs/${webId}/seo/investigacion`, { waitUntil: "networkidle" });
+
+  // Sin cuenta de DataForSEO la pantalla lo avisa y el formulario queda deshabilitado.
+  await expect(page.getByText("Falta la cuenta de DataForSEO")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Investigar" })).toBeDisabled();
+
+  // El histórico sale con la semilla y su recuento; «Abrir» selecciona la investigación en la URL.
+  await expect(page.getByRole("button", { name: /Abrir la investigación/ })).toBeVisible();
+  await page.getByRole("button", { name: /Abrir la investigación/ }).click();
+  await expect(page).toHaveURL(new RegExp(`run=${runId}`));
+
+  // Las filas muestran sus métricas y la palabra se puede seguir: aviso y badge «En seguimiento».
+  await expect(page.getByRole("button", { name: "Seguir la palabra fontanero zaragoza" })).toBeVisible();
+  await page.getByRole("button", { name: "Seguir la palabra fontanero zaragoza" }).click();
+  await expect(page.getByText("«fontanero zaragoza» añadida al seguimiento.")).toBeVisible();
+  const filaSeguida = page.locator("tr", { hasText: "fontanero zaragoza" }).first();
+  await expect(filaSeguida.getByText("En seguimiento")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Seguir la palabra fontanero zaragoza" })).toHaveCount(0);
+  await sinErroresDeAccesibilidad(page);
+
+  // Leer e investigar desde el panel no hace ninguna petición a una API externa.
+  expect(externas).toEqual([]);
 });

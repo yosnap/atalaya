@@ -20,7 +20,7 @@ import { getHistorialWeb } from "@/server/ui/historial-functions";
 import type { EstadoHistorial } from "@/shared/historial-schema";
 import { listColaboradores } from "@/server/ui/colaboradores-functions";
 import { getInicio } from "@/server/ui/inicio-functions";
-import { getAuditoriaDetalle, getEstadoCuentaGoogle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoConsultas, getSeoCwv, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
+import { getAuditoriaDetalle, getEstadoCuentaGoogle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoConsultas, getSeoCwv, getSeoInvestigacion, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
 
 export const espacioQuery = () =>
   queryOptions({
@@ -126,6 +126,12 @@ export const seoConsultasQuery = (siteId: string, busqueda: { filtro?: string; o
   queryOptions({
     queryKey: ["seo", siteId, "consultas", busqueda.filtro ?? "", busqueda.orden ?? "clics", busqueda.pagina ?? 1],
     queryFn: async () => unwrap(await getSeoConsultas({ data: { siteId, filtro: busqueda.filtro, orden: busqueda.orden, pagina: busqueda.pagina } })),
+    placeholderData: keepPreviousData,
+  });
+export const seoInvestigacionQuery = (siteId: string, busqueda: { run?: string; pagina?: number }) =>
+  queryOptions({
+    queryKey: ["seo", siteId, "investigacion", busqueda.run ?? "", busqueda.pagina ?? 1],
+    queryFn: async () => unwrap(await getSeoInvestigacion({ data: { siteId, run: busqueda.run, pagina: busqueda.pagina } })),
     placeholderData: keepPreviousData,
   });
 export const seoCwvQuery = (siteId: string) =>

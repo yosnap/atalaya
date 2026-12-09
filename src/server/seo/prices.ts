@@ -60,6 +60,20 @@ export function estimateResearchUsd(itemsPorLlamada: number): number {
   return redondearUsd(labs * MARGEN + DATAFORSEO_PRICES.keywordsDataLiveTaskUsd * MARGEN);
 }
 
+/**
+ * Estimación de una llamada Labs en vivo (tarea fija + ítems al precio por ítem, con margen).
+ * Se usa para reservar antes de la llamada; al confirmar se ajusta al coste real cobrado.
+ */
+export function estimateLabsCallUsd(items: number): number {
+  if (!Number.isInteger(items) || items < 0) throw new RangeError("El número de ítems debe ser un entero no negativo.");
+  return redondearUsd((DATAFORSEO_PRICES.labsTaskUsd + items * DATAFORSEO_PRICES.labsItemUsd) * MARGEN);
+}
+
+/** Estimación de una llamada de volumen de Keywords Data: tarea fija (cubre hasta 1.000 palabras), con margen. */
+export function estimateSearchVolumeUsd(): number {
+  return redondearUsd(DATAFORSEO_PRICES.keywordsDataLiveTaskUsd * MARGEN);
+}
+
 /** Estimación de una pasada de un competidor: una llamada a Labs con límite de `itemsPorCompetidor` palabras. */
 export function estimateCompetitorUsd(itemsPorCompetidor: number): number {
   if (!Number.isInteger(itemsPorCompetidor) || itemsPorCompetidor < 0) throw new RangeError("El número de palabras debe ser un entero no negativo.");
