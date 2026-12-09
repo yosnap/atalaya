@@ -6,12 +6,12 @@
 |---|---|
 | Versión | **0.24.0** (D-j; renumerada el 09/12/2026 desde 0.9.0, D-a) |
 | Rama | `feat/0.24.0-seo-avanzado` (desde el 09/12/2026). La rama antigua `feat/0.9.0-seo-avanzado` conserva los tramos 0–1 hasta el tramo B (D-j) |
-| Estado | 🟡 Reabierta el 09/12/2026 por el tramo A «Search Console → seguimiento» (D-k); pendiente de red team antes de implementar. Tramos 0 y 1 cerrados en la rama antigua; cuenta de DataForSEO conectada el 05/12 |
+| Estado | 🟡 Reabierta el 09/12/2026 por el tramo A «Search Console → seguimiento» (D-k). Red team del tramo A hecho (aprueba con correcciones); pendiente de las decisiones R1/R2 de Paulo antes de implementar. Tramos 0 y 1 cerrados en la rama antigua; cuenta de DataForSEO conectada el 05/12 |
 | Inicio | 04/12/2026 |
 | Fin | — |
 | Commits | `2dd69e8` (tramo 0), `7839a44` (tramo 1: esquema y migración 0023), `b34bf01` (docs tramo 1), `3797466` (fix: el login de la API no es un correo), `25f8386` (fix: límite de user_data 256 KB), `f7f79f4` (fix: TTL del rastreo y códigos de zona horaria) |
-| Informes | [Red team del plan](../reports/261204-2015-red-team-plan-fase-7.md) · [Tramo 0: precios e inventario](../reports/261204-2100-tramo0-precios-fase-7.md) |
-| Pendiente | **Tramo A** (SC → seguimiento): red team y, después, implementación. **P1 en curso**: cuenta de DataForSEO conectada el 05/12/2026 (el login de la API no era un correo, fix `3797466`); saldo recargándose por Paulo; verificación real (D-h) de los tramos B–D pendiente. **Migraciones**: `develop` llega a la `0030`; las migraciones `0023`/`0024` de la rama antigua se renumerarán a `0031`/`0032` al traer el código en el tramo B (D-j). El tramo A **no lleva migración**. |
+| Informes | [Red team del plan](../reports/261204-2015-red-team-plan-fase-7.md) · [Tramo 0: precios e inventario](../reports/261204-2100-tramo0-precios-fase-7.md) · [Red team del tramo A](../reports/261209-1145-red-team-plan-fase-7-tramo-a.md) |
+| Pendiente | **Tramo A**: red team hecho (aprueba con correcciones: 1 Alto, 4 Medios, 3 Bajos); correcciones R3–R8 aplicadas el 09/12/2026; **falta la decisión de Paulo sobre R1 (alcance de la lista de consultas) y R2 (posiciones por consulta)** antes de implementar. **P1 en curso**: cuenta de DataForSEO conectada el 05/12/2026 (el login de la API no era un correo, fix `3797466`); saldo recargándose por Paulo; verificación real (D-h) de los tramos B–D pendiente. **Migraciones**: `develop` llega a la `0030`; las migraciones `0023`/`0024` de la rama antigua se renumerarán a `0031`/`0032` al traer el código en el tramo B (D-j). El tramo A **no lleva migración**. |
 
 ## Contexto
 
@@ -73,8 +73,26 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
   Console y el coste de seguirlas lo es el trabajo diario de posiciones existente. El tramo A no reserva
   presupuesto ni añade clases a `seo_cost_ledger`.
 - **Sin migración**: `seo_keyword` ya existe con sus restricciones.
+- **Alcance de la lista (pendiente R1/R2 del red team del 09/12/2026)**: la pestaña de Search Console de
+  hoy solo muestra un top-10 por clics en 90 días, sin posición, filtros ni paginación. La decisión es
+  entre **(a) recomendado — lista completa de consultas del rango** (todas las distintas que hay en
+  `metric_daily` para el rango, con clics, impresiones, posición ponderada y estado seguida), paginada y
+  filtrable con search params tipados (patrón de `problemas.tsx`); y **(b) limitar el tramo al top-10**
+  actual con su acción. El techo del dato es el top-50 diario que guarda la lectura (consultas que no
+  entraron nunca en un top-50 no se pueden seguir).
+- **La lista y su estado viven en una server function propia del panel** (patrón `getSeoSearchConsole`);
+  `searchConsoleView` queda intacta para que la respuesta de `GET /sites/:id/seo/search-console` y la
+  herramienta MCP no cambien en este tramo (R3 del red team).
+- **La acción usa la puerta de siempre**: `escritura()` exige gestor del espacio y módulo encendido (los
+  colaboradores no ven SEO); el botón se renderiza solo con `puedeGestionar && moduloActivo` (R5).
+- **`seguirConsulta` (POST con sesión)** con esquema Zod `entradaSeguirConsulta` (`siteId` uuid y texto de
+  consulta de 1 a 200 caracteres, alineado con `SEO_KEYWORD_MAX_LENGTH`), que llama a `addMany` con una sola
+  línea y mapea sus estados a avisos junto a la fila: `añadida`/`reactivada` (éxito), `duplicada`
+  (informativo, sin error), `tope` (con el número) e `invalida` (supera 200 caracteres). El texto viaja del
+  cliente, igual que en `anadirPalabrasClave` hoy (el tope y el cerrojo lo acotan); sin rate-limit adicional:
+  el doble clic lo serializa el cerrojo advisory y la segunda pasada devuelve `duplicada` (R4).
 - Alta simple (una consulta por acción); los errores se registran con contexto (2.7); el interruptor del
-  módulo SEO sigue la puerta de siempre (apagado, la acción se rechaza).
+  módulo SEO sigue la puerta de siempre (apagado, la acción se rechaza antes de escribir).
 
 ### 1. Investigación de palabras clave
 
@@ -177,12 +195,16 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
 - **D-j. Versión 0.24.0 y migraciones renumeradas (09/12/2026).** La fase se reabre con los tags ya publicados
   hasta la 0.23.3, así que la versión pasa de 0.9.0 (D-a) a **0.24.0** y la rama a `feat/0.24.0-seo-avanzado`.
   El código de los tramos 0–1 se queda en la rama antigua `feat/0.9.0-seo-avanzado` hasta el tramo B: entonces
-  se rebasa sobre `develop` y sus migraciones `0023`/`0024` se renumeran a **`0031`/`0032`** (ficheros,
-  `_journal.json` y snapshots, cadena intacta), se reconcilia `drizzle.__drizzle_migrations` en las bases que
-  ya las aplicaron (o se recrea la base de desarrollo, descartable) y se verifica en base limpia y existente.
-  El tramo A no lleva migración.
+  se rebasa sobre `develop` y sus migraciones `0023`/`0024` se renumeran a **las dos siguientes libres en
+  `_journal.json` en ese momento** (hoy serían `0031`/`0032`; si antes se integra otra fase con migración,
+  cambian — R7 del red team del tramo A), con ficheros, `_journal.json` y snapshots (cadena intacta), se
+  reconcilia `drizzle.__drizzle_migrations` en las bases que ya las aplicaron (o se recrea la base de
+  desarrollo, descartable) y se verifica en base limpia y existente. El rebase preve conflictos esperados en
+  `src/server/db/schema/seo.ts`, `drizzle/meta/_journal.json` y `src/shared/seo.ts` (el defecto del
+  presupuesto: la rama antigua ya trae 40 y `develop` 15), resolviéndose a favor de `develop` salvo las
+  tablas y precios de la fase 7. El tramo A no lleva migración.
 - **D-k. Orden de tramos A→B→C→D (09/12/2026, roadmap de cierre de v1).** A: Search Console → seguimiento
-  (abre la fase). B: investigación de palabras clave (tramo 3 del plan original). C: competidores (tramo 4)
+  (abre la fase). B: investigación de palabras clave (tramos 2–3 del plan original). C: competidores (tramo 4)
   **+ backlinks de DataForSEO** (la decisión del 09/12 revisa D-b; el tráfico estimado de competidores sigue
   fuera salvo que R6 confirme endpoint y precio). D: GEO (tramo 5) con el tope de 3 modelos por web (R3);
   si sus números no encajan en presupuesto, se escinde como 0.24.1 como ya prevé el tramo 0.
@@ -201,9 +223,11 @@ A = SC → seguimiento · B = tramos 2–3 (investigación) · C = tramo 4 (comp
 D = tramo 5 (GEO). El tramo A se implementa en la rama nueva; el código de los tramos 0–1 llega con el
 tramo B (D-j).
 
-A. **Search Console → seguimiento** (nuevo el 09/12/2026, pendiente de red team): server function
-   `seguirConsulta` sobre `addMany`, estado seguida en la vista de Search Console y acción por fila;
-   sin gasto nuevo, sin migración y sin llamadas externas nuevas (criterios más abajo).
+A. **Search Console → seguimiento** (nuevo el 09/12/2026; red team hecho el 09/12/2026, correcciones
+   R3–R8 aplicadas; **bloqueado en las decisiones R1 y R2 de Paulo** antes de implementar):
+   server function `seguirConsulta` sobre `addMany`, lista de consultas con estado seguida en una server
+   function propia del panel y acción por fila; sin gasto nuevo, sin migración y sin llamadas externas
+   nuevas (criterios más abajo).
 0. **Precios, esquemas y cuenta de coste contra la documentación oficial** — ✅ **Hecho el 04/12/2026**, informe
    en `plans/reports/261204-2100-tramo0-precios-fase-7.md`: precios verificados en fuentes oficiales con fecha;
    inventario de endpoints corregido (GEO es `ai_optimization`, no `llm_tracking`); cuenta mensual por función con
@@ -252,6 +276,13 @@ A. **Search Console → seguimiento** (nuevo el 09/12/2026, pendiente de red tea
 - Al superar el tope de 100 activas, el error lleva el número concreto (mensaje de `addMany`), sin
   truncado silencioso.
 - La vista marca las consultas seguidas y la marca se quita al desactivar la palabra (acción existente).
+- **Solo gestor**: un no-gestor que llame `seguirConsulta` recibe el rechazo de permiso mapeado, y con el
+  módulo apagado la acción se rechaza antes de escribir.
+- **Consulta inválida** (> 200 caracteres): aviso `invalida` junto a la fila, sin insertar nada.
+- El enlace «ya seguida» lleva a la pestaña de palabras clave con la palabra preseleccionada (`?palabra=`).
+- **e2e con axe** de la vista y la acción (botón por fila con `aria-label` que incluya la consulta); la
+  caducidad de sesión se convierte en aviso por el punto único (regla 2.3, patrón `use-escritura-seo`).
+- **`GET /sites/:id/seo/search-console` y la herramienta MCP no cambian** en este tramo (R3).
 - **Cero peticiones a APIs externas al añadir** (prueba con contador en el transporte de prueba) y ninguna
   llamada con el módulo SEO apagado (prueba obligatoria, patrón del proyecto).
 - Sin migración y sin clases nuevas en `seo_cost_ledger` en este tramo.
@@ -288,4 +319,8 @@ A. **Search Console → seguimiento** (nuevo el 09/12/2026, pendiente de red tea
 - **Cambio del presupuesto por defecto a 40 USD**: webs existentes heredadas del defecto de 15 conservan su valor
   (el defecto solo afecta a espacios nuevos o a quien lo edite); se documenta en el changelog.
 - **Promoción al tope de 100 palabras**: error visible junto al control, nunca truncado silencioso.
+- **Bordes de la normalización en el tramo A** (R6): `normalizeKeyword` conserva la puntuación, así que el
+  «estado seguida» es casa-exacta por texto normalizado («corredor,» y «corredor» son claves distintas);
+  un «…» final de consulta truncada se acepta tal cual (DataForSEO lo tolera) y queda documentado; la regla
+  de comas solo aplica al formulario de palabras clave, no a esta acción.
 - **Cinco tablas nuevas**: migración con copia previa y revisión de permisos; nada de `push` contra base real.
