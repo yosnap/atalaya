@@ -1,0 +1,80 @@
+{
+  "_fuente": "Forma documentada en https://docs.dataforseo.com/v3/dataforseo_labs/google/keyword_suggestions/live/ (result[] con items[] y keyword_info); valores de ejemplo, no capturados.",
+  "version": "0.1.20250526",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "cost": 0.041,
+  "tasks_count": 1,
+  "tasks": [
+    {
+      "id": "12011500-1111-0111-0111-000000000001",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "cost": 0.041,
+      "result_count": 1,
+      "result": [
+        {
+          "se_type": "google",
+          "seed_keyword": "fontanero zaragoza",
+          "location_code": 2724,
+          "language_code": "es",
+          "total_count": 4,
+          "items_count": 4,
+          "offset": 0,
+          "offset_token": null,
+          "items": [
+            {
+              "se_type": "google",
+              "keyword": "fontanero zaragoza",
+              "location_code": 2724,
+              "language_code": "es",
+              "keyword_info": {
+                "se_type": "google",
+                "competition_level": "MEDIUM",
+                "competition": 0.42,
+                "cpc": 1.85,
+                "search_volume": 1300
+              }
+            },
+            {
+              "se_type": "google",
+              "keyword": "fontanero de urgencias zaragoza",
+              "location_code": 2724,
+              "language_code": "es",
+              "keyword_info": {
+                "se_type": "google",
+                "competition_level": "MEDIUM",
+                "competition": 0.61,
+                "cpc": 2.4,
+                "search_volume": 480
+              }
+            },
+            {
+              "se_type": "google",
+              "keyword": "avería fontanería zaragoza",
+              "location_code": 2724,
+              "language_code": "es",
+              "keyword_info": {
+                "se_type": "google",
+                "competition_level": "MEDIUM",
+                "competition": 0.2,
+                "search_volume": null
+              }
+            },
+            {
+              "se_type": "google",
+              "keyword": "",
+              "location_code": 2724,
+              "language_code": "es",
+              "keyword_info": {
+                "se_type": "google",
+                "competition_level": "MEDIUM",
+                "search_volume": 10
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

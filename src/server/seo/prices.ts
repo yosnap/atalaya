@@ -1,10 +1,16 @@
 import type { SeoCostKind } from "../../shared/seo";
 
 /**
- * Precios de DataForSEO comprobados en su documentación oficial (02/12/2026), en USD:
+ * Precios de DataForSEO comprobados en su documentación oficial, en USD:
  * - SERP orgánico en vivo, modo regular: 0,002 por SERP de 10 resultados; con profundidad 20 son 2 SERP, es decir 0,004 por palabra.
  * - On-Page: 0,000125 por página rastreada sin JavaScript y 0,00125 con JavaScript (renderizado).
  * - `user_data` (saldo) es gratuita.
+ * - Fase 7 (verificados el 04/12/2026 en dataforseo.com/pricing/*, informe
+ *   `plans/reports/261204-2100-tramo0-precios-fase-7.md`):
+ *   - Labs Google (cualquier endpoint vivo de `/dataforseo_labs/google/`, salvo las excepciones históricas no usadas): 0,012 por tarea + 0,00012 por ítem.
+ *   - Keywords Data Google Ads en vivo: 0,09 por tarea (hasta 1.000 palabras por tarea).
+ *   - AI Optimization · LLM Responses en cola estándar: 0,0002 por tarea + 0,01 de prepago que cubre la tarifa del LLM;
+ *     si la tarifa es menor que el prepago se devuelve la diferencia y si la tarea no termina en 72 h se devuelve el prepago.
  * Las estimaciones de abajo llevan un margen del 20 % sobre el precio de lista para que el coste real
  * no supere casi nunca lo reservado; lo que sobre se libera al confirmar con el coste real.
  */
@@ -12,6 +18,16 @@ export const DATAFORSEO_PRICES = {
   serpPerKeywordUsd: 0.004,
   onPagePerPageUsd: 0.000125,
   onPagePerPageJsUsd: 0.00125,
+  /** Labs Google: precio por tarea en vivo (cualquier endpoint salvo las excepciones históricas). */
+  labsTaskUsd: 0.012,
+  /** Labs Google: precio por ítem (fila) devuelta. */
+  labsItemUsd: 0.00012,
+  /** Keywords Data Google Ads en vivo, por tarea (hasta 1.000 palabras). */
+  keywordsDataLiveTaskUsd: 0.09,
+  /** LLM Responses cola estándar: precio por tarea. */
+  llmTaskUsd: 0.0002,
+  /** LLM Responses cola estándar: prepago que cubre la tarifa del LLM (se reconcilia con el coste real). */
+  llmPrepayUsd: 0.01,
 } as const;
 
 const MARGEN = 1.2;
@@ -34,7 +50,48 @@ export function estimateAuditUsd(maxPages: number, javascript: boolean): number 
   return redondearUsd(maxPages * porPagina * MARGEN + AUDIT_FIXED_USD);
 }
 
+/**
+ * Estimación de una pasada de investigación: dos llamadas a Labs (sugerencias y palabras relacionadas,
+ * cada una con `itemsPorLlamada` ítems) más una de volumen de Keywords Data (una tarea cubre hasta 1.000 palabras).
+ */
+export function estimateResearchUsd(itemsPorLlamada: number): number {
+  if (!Number.isInteger(itemsPorLlamada) || itemsPorLlamada < 0) throw new RangeError("El número de ítems debe ser un entero no negativo.");
+  const labs = 2 * (DATAFORSEO_PRICES.labsTaskUsd + itemsPorLlamada * DATAFORSEO_PRICES.labsItemUsd);
+  return redondearUsd(labs * MARGEN + DATAFORSEO_PRICES.keywordsDataLiveTaskUsd * MARGEN);
+}
+
+/**
+ * Estimación de una llamada Labs en vivo (tarea fija + ítems al precio por ítem, con margen).
+ * Se usa para reservar antes de la llamada; al confirmar se ajusta al coste real cobrado.
+ */
+export function estimateLabsCallUsd(items: number): number {
+  if (!Number.isInteger(items) || items < 0) throw new RangeError("El número de ítems debe ser un entero no negativo.");
+  return redondearUsd((DATAFORSEO_PRICES.labsTaskUsd + items * DATAFORSEO_PRICES.labsItemUsd) * MARGEN);
+}
+
+/** Estimación de una llamada de volumen de Keywords Data: tarea fija (cubre hasta 1.000 palabras), con margen. */
+export function estimateSearchVolumeUsd(): number {
+  return redondearUsd(DATAFORSEO_PRICES.keywordsDataLiveTaskUsd * MARGEN);
+}
+
+/** Estimación de una pasada de un competidor: una llamada a Labs con límite de `itemsPorCompetidor` palabras. */
+export function estimateCompetitorUsd(itemsPorCompetidor: number): number {
+  if (!Number.isInteger(itemsPorCompetidor) || itemsPorCompetidor < 0) throw new RangeError("El número de palabras debe ser un entero no negativo.");
+  return redondearUsd((DATAFORSEO_PRICES.labsTaskUsd + itemsPorCompetidor * DATAFORSEO_PRICES.labsItemUsd) * MARGEN);
+}
+
+/**
+ * Estimación de una tarea de GEO (una pregunta × familia × semana): precio de la tarea más el prepago,
+ * con margen. La tarifa real del LLM puede superar el prepago: se reconcilia al confirmar con el coste real.
+ */
+export function estimateLlmTaskUsd(): number {
+  return redondearUsd((DATAFORSEO_PRICES.llmTaskUsd + DATAFORSEO_PRICES.llmPrepayUsd) * MARGEN);
+}
+
 export const estimateUsd = {
   posiciones: (keywords: number) => estimateRanksUsd(keywords),
   auditoria: (maxPages: number, javascript: boolean) => estimateAuditUsd(maxPages, javascript),
-} satisfies Record<SeoCostKind, unknown>;
+  investigacion: (itemsPorLlamada: number) => estimateResearchUsd(itemsPorLlamada),
+  competidores: (itemsPorCompetidor: number) => estimateCompetitorUsd(itemsPorCompetidor),
+  llm: () => estimateLlmTaskUsd(),
+} satisfies Record<SeoCostKind, (...args: never[]) => number>;

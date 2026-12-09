@@ -4,21 +4,27 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | **0.9.0** (D-a) |
-| Rama | `feat/0.9.0-seo-avanzado` |
-| Estado | 🟡 En curso: tramos 0 y 1 cerrados; fixers surgidos al conectar la cuenta aplicados; pendiente tramo 2 (fuentes) y verificación real |
+| Versión | **0.24.0** (D-j; renumerada el 09/12/2026 desde 0.9.0, D-a) |
+| Rama | `feat/0.24.0-seo-avanzado` (desde el 09/12/2026). La rama antigua `feat/0.9.0-seo-avanzado` conserva los tramos 0–1 hasta el tramo B (D-j) |
+| Estado | 🟡 En curso: tramos A y B implementados y verificados en local (09/12/2026); pendientes tramos C–D y la verificación real de la cuenta (D-h). Tramos 0 y 1 cerrados en la rama antigua y rebasados a esta (D-j); cuenta de DataForSEO conectada el 05/12 |
 | Inicio | 04/12/2026 |
 | Fin | — |
-| Commits | `2dd69e8` (tramo 0), `7839a44` (tramo 1: esquema y migración 0023), `b34bf01` (docs tramo 1), `3797466` (fix: el login de la API no es un correo), `25f8386` (fix: límite de user_data 256 KB), `f7f79f4` (fix: TTL del rastreo y códigos de zona horaria) |
-| Informes | [Red team del plan](../reports/261204-2015-red-team-plan-fase-7.md) · [Tramo 0: precios e inventario](../reports/261204-2100-tramo0-precios-fase-7.md) |
-| Pendiente | **P1 en curso**: cuenta de DataForSEO conectada el 05/12/2026 (el login de la API no era un correo, fix `3797466`); saldo recargándose por Paulo. Pendientes: tramo 2 (fuentes `labs.ts` y `llm-tracking.ts`), tramos 3–7 y la pasada de verificación real (D-h) con saldo. **Migraciones**: la fase 10 sale de `develop` y ocupará el número `0023`; si se integra antes, al cerrar esta fase sus migraciones `0023`/`0024` se renumerarán a `0024`/`0025` (ficheros, `_journal.json` y snapshots, cadena intacta), **se reconciliará `drizzle.__drizzle_migrations` en las bases que ya las aplicaron** (o se recrea la base de desarrollo, descartable) y se verificará en base limpia y existente. La rama rebasada sobre la 10 integrada pasa typecheck y lint. Fase en pausa el 05/12/2026: la fase 10 («Panel SEO accionable», 0.10.0) se implementa primero por prioridad de Paulo. |
+| Commits | `2dd69e8` (tramo 0), `7839a44` (tramo 1: esquema y migración 0023), `b34bf01` (docs tramo 1), `3797466` (fix: el login de la API no es un correo), `25f8386` (fix: límite de user_data 256 KB), `f7f79f4` (fix: TTL del rastreo y códigos de zona horaria), `c204f6d` (norte y ruta, en `develop`), `57f8355` (red team del tramo A), `9e2bb2b` (tramo A implementado), `5129952`…`32b63b7` (rebase de los tramos 0–1 con migraciones renumeradas 0031/0032, D-j), `3b83fdf` (tramo B implementado) |
+| Informes | [Red team del plan](../reports/261204-2015-red-team-plan-fase-7.md) · [Tramo 0: precios e inventario](../reports/261204-2100-tramo0-precios-fase-7.md) · [Red team del tramo A](../reports/261209-1145-red-team-plan-fase-7-tramo-a.md) · [Red team del tramo C](../reports/261209-1942-red-team-plan-fase-7-tramo-c.md) · [Inventario de la API de Backlinks](../reports/261209-2000-backlinks-inventario-fase-7.md) |
+| Pendiente | **Tramos A y B ✅ implementados** (regresión verde tras B: 1.574 unitarias y 170 e2e con axe; D-m confirmada por Paulo el 09/12/2026). **Tramo C**: red team hecho (R2–R7 aplicadas), decisiones N1–N4 confirmadas por Paulo el 09/12/2026 e inventario de backlinks hecho (precio verificado, ≈ 0,23 USD/mes al tope): la mitad de competidores y la de backlinks son implementables. Queda también: **P1 en curso** (cuenta de DataForSEO conectada el 05/12; saldo recargándose por Paulo; verificación real (D-h) pendiente) y el tramo D. |
 
 ## Contexto
 
 La fase 2 dejó fuera la investigación de palabras clave, los competidores, los enlaces entrantes y la visibilidad
 en IA (decisión del 02/12/2026, anotada en `phase-02-seo.md`). El PRD (§7.2) los lista como flujos de open-seo
-con DataForSEO y la clave del usuario. Esta fase recoge tres de los cuatro: **investigación de palabras clave**,
-**competidores** y **GEO (visibilidad en IA)**. Los enlaces entrantes quedan fuera (D-b).
+con DataForSEO y la clave del usuario. Esta fase recoge **investigación de palabras clave**,
+**competidores** y **GEO (visibilidad en IA)**; los enlaces entrantes estaban fuera (D-b), pero la decisión
+del 09/12/2026 los trae a la fase en el tramo C (D-k).
+
+**Reapertura el 09/12/2026** (roadmap de cierre de v1, `plan.md`): la fase arranca por un tramo nuevo,
+**A · Search Console → añadir al seguimiento** (lo que Paulo pidió con nombre propio tras la revisión de
+Screpy, `docs/referencias-screpy-secciones.md`): alto valor y bajo riesgo, sin gasto nuevo y sin migración.
+Versión renumerada 0.9.0 → 0.24.0 y rama nueva (D-j).
 
 La base ya existe y esta fase la reutiliza entera:
 
@@ -51,6 +57,43 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
 
 ## Alcance
 
+### 0. Search Console → seguimiento (tramo A, nuevo el 09/12/2026)
+
+- En la pestaña de Search Console (`seo/search-console`), cada consulta de la lista lleva la acción
+  **«Añadir al seguimiento»**, y las ya seguidas se muestran como tales (con enlace a la pestaña de
+  palabras clave). Filtros y paginación de la vista viven en search params tipados (regla 2.14).
+- La acción reutiliza la maquinaria existente de palabras clave (`addMany` en
+  `src/server/db/repositories/seo-keywords.ts`): la misma normalización (`normalizeKeyword`), la semántica
+  de duplicada/reactivada, el tope de 100 activas con su mensaje concreto y el cerrojo advisory por web.
+  Se añade una server function `seguirConsulta` (POST con sesión) que alta una sola consulta; el alta por
+  bloques ya existe en la pestaña de palabras clave y no se duplica.
+- **Estado seguida**: la vista de Search Console marca las consultas cuyo texto normalizado casa con una
+  palabra clave activa de la web (lectura, sin escrituras).
+- **Sin gasto nuevo y sin llamadas nuevas**: las consultas ya llegan de la lectura diaria de Search
+  Console y el coste de seguirlas lo es el trabajo diario de posiciones existente. El tramo A no reserva
+  presupuesto ni añade clases a `seo_cost_ledger`.
+- **Sin migración**: `seo_keyword` ya existe con sus restricciones.
+- **Alcance de la lista (pendiente R1/R2 del red team del 09/12/2026)**: la pestaña de Search Console de
+  hoy solo muestra un top-10 por clics en 90 días, sin posición, filtros ni paginación. La decisión es
+  entre **(a) recomendado — lista completa de consultas del rango** (todas las distintas que hay en
+  `metric_daily` para el rango, con clics, impresiones, posición ponderada y estado seguida), paginada y
+  filtrable con search params tipados (patrón de `problemas.tsx`); y **(b) limitar el tramo al top-10**
+  actual con su acción. El techo del dato es el top-50 diario que guarda la lectura (consultas que no
+  entraron nunca en un top-50 no se pueden seguir).
+- **La lista y su estado viven en una server function propia del panel** (patrón `getSeoSearchConsole`);
+  `searchConsoleView` queda intacta para que la respuesta de `GET /sites/:id/seo/search-console` y la
+  herramienta MCP no cambien en este tramo (R3 del red team).
+- **La acción usa la puerta de siempre**: `escritura()` exige gestor del espacio y módulo encendido (los
+  colaboradores no ven SEO); el botón se renderiza solo con `puedeGestionar && moduloActivo` (R5).
+- **`seguirConsulta` (POST con sesión)** con esquema Zod `entradaSeguirConsulta` (`siteId` uuid y texto de
+  consulta de 1 a 200 caracteres, alineado con `SEO_KEYWORD_MAX_LENGTH`), que llama a `addMany` con una sola
+  línea y mapea sus estados a avisos junto a la fila: `añadida`/`reactivada` (éxito), `duplicada`
+  (informativo, sin error), `tope` (con el número) e `invalida` (supera 200 caracteres). El texto viaja del
+  cliente, igual que en `anadirPalabrasClave` hoy (el tope y el cerrojo lo acotan); sin rate-limit adicional:
+  el doble clic lo serializa el cerrojo advisory y la segunda pasada devuelve `duplicada` (R4).
+- Alta simple (una consulta por acción); los errores se registran con contexto (2.7); el interruptor del
+  módulo SEO sigue la puerta de siempre (apagado, la acción se rechaza antes de escribir).
+
 ### 1. Investigación de palabras clave
 
 - Por web, a demanda **solo desde el panel autenticado** (D-c): el usuario introduce una palabra semilla (o parte
@@ -82,6 +125,37 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
 - Coste: semanal × competidores × tope, siempre con reserva de presupuesto bajo referencia determinista
   (`comp:{competidorId}:{semanaISO}`). Si no cabe, el trabajo se salta esa semana y lo registra en `sync_job` como
   estado terminal (nunca falla en silencio ni reintenta gastando de más).
+- **Correcciones del red team del tramo C (09/12/2026, informe `261209-1942`) aplicadas al plan:**
+  - **Migración anunciada (R2)**: el tramo C lleva migración — `kind` nuevo de `sync_job` (p. ej. `semanal`) para
+    registrar el trabajo y su salto, y, si se confirma la mitad de backlinks, la clase de gasto `backlinks` y su(s)
+    tabla(s) con permisos de rol. Todo en una migración renombrada a las siguientes libres en `_journal.json`,
+    aplicada en local con copia previa (2.10) y verificada como no-op tras reconstruir los scripts (gotcha del
+    tramo 1). Criterio: aplicada en base limpia y en la de desarrollo.
+  - **Semana fijada en la carga y manejo por competidor (R3)**: la carga del trabajo lleva la semana (lunes ISO de
+    Madrid), como `seoSearchConsoleJob` lleva el día; un reintento cruzando la medianoche no calcula otra
+    referencia ni paga dos veces. El manejo por competidor sigue el contrato `presupuesto_agotado`/`gasto_previo`
+    de posiciones: `gasto_previo` → se salta ese competidor y continúa; `BudgetExceededError` a mitad → parar y
+    anotar el salto terminal en `sync_job`. El reemplazo de filas es una transacción por (competidor, semana) con
+    el DELETE del trabajador. El borde «gasto confirmado pero filas no escritas» se anota terminal con log (2.7),
+    no se reintenta gastando, y la UI muestra el hueco («sin datos esta semana») en vez de un dato viejo como
+    actual (capa 2, punto 9).
+  - **Lectura compartida y no-gasto (R4)**: las vistas de oportunidades y ventajas se implementan como modelos de
+    lectura compartidos (patrón `searchConsoleView`) y entran en el contrato de REST y MCP como cambio aditivo
+    anunciado (rutas `GET /sites/:id/seo/competitors…` y herramientas MCP de alcance `lectura`), con sus
+    serializadores y `datosExternos` para el texto externo. La entrada `dataforseo.rankedKeywords` entra en la
+    lista cerrada con `paid: true` y su prueba de enumeración. Criterio expreso: ninguna lectura de competidores
+    (pestaña, REST o MCP) hace ninguna llamada externa — leen base de datos (contador en el transporte de prueba).
+  - **Criterios de interfaz (R5)**: URL por vista con `validateSearch` (2.14), e2e con axe de la pestaña y del
+    formulario de dominios, formulario con 2.6 (`autoCapitalize="off"`, error junto al campo: dominio inválido,
+    duplicado tras normalizar, tope de 5 con su número), desactivar con `AlertDialog` (2.4, nunca `confirm()`),
+    botones solo-icono con `aria-label` que lleve el dominio y caducidad de sesión en aviso por el punto único
+    (2.3, patrón `use-escritura-seo`).
+  - **Estados de ciclo de vida (R6)**: competidor añadido o reactivado a mitad de semana muestra «aún sin datos,
+    primera lectura el lunes siguiente»; el histórico de un competidor desactivado se conserva pero sale de las
+    vistas (la UI lo dice para que no parezca borrado). El propio dominio de la web es admisible como competidor
+    (se documenta, sin rechazo).
+  - **IDN (R7, opción a)**: los dominios con acentos no se admiten (`normalizeDomain` y su CHECK son ASCII); se
+    documenta en Riesgos y el mensaje de error lo dice («usa la versión sin acentos»), sin código nuevo.
 
 ### 3. GEO · visibilidad en IA
 
@@ -109,7 +183,8 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
 
 ### Fuera de alcance
 
-- Enlaces entrantes (D-b): modelo de coste y datos distintos (API de Backlinks de DataForSEO); fase propia después.
+- Enlaces entrantes: **entran en la fase en el tramo C** (decisión del 09/12/2026, D-k, que revisa D-b);
+  su alcance, endpoints y precio se planifican en su tramo con cuenta de coste propia.
 - Escrituras hacia plataformas externas: todo lo de esta fase es lectura (crear tareas de consulta en DataForSEO
   no escribe nada en cuentas del usuario).
 - Frecuencias configurables por web para competidores y GEO: en esta fase son semanales y fijas (D-d).
@@ -147,7 +222,40 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
   Hasta entonces: implementado con dobles y pruebas, verificación real documentada como pendiente. La fase se puede
   integrar sin verificación real igual que las fases 2 y 3, declarándolo en el changelog. **Cuando P1 se resuelva,
   primera pasada real de las tres funciones con el coste real confirmado en `seo_cost_ledger` capturado como
-  evidencia**, antes del tag de 0.9.0 o inmediatamente después con issue abierta (R12).
+  evidencia**, antes del tag de la fase o inmediatamente después con issue abierta (R12).
+- **D-j. Versión 0.24.0 y migraciones renumeradas (09/12/2026).** La fase se reabre con los tags ya publicados
+  hasta la 0.23.3, así que la versión pasa de 0.9.0 (D-a) a **0.24.0** y la rama a `feat/0.24.0-seo-avanzado`.
+  El código de los tramos 0–1 se queda en la rama antigua `feat/0.9.0-seo-avanzado` hasta el tramo B: entonces
+  se rebasa sobre `develop` y sus migraciones `0023`/`0024` se renumeran a **las dos siguientes libres en
+  `_journal.json` en ese momento** (hoy serían `0031`/`0032`; si antes se integra otra fase con migración,
+  cambian — R7 del red team del tramo A), con ficheros, `_journal.json` y snapshots (cadena intacta), se
+  reconcilia `drizzle.__drizzle_migrations` en las bases que ya las aplicaron (o se recrea la base de
+  desarrollo, descartable) y se verifica en base limpia y existente. El rebase preve conflictos esperados en
+  `src/server/db/schema/seo.ts`, `drizzle/meta/_journal.json` y `src/shared/seo.ts` (el defecto del
+  presupuesto: la rama antigua ya trae 40 y `develop` 15), resolviéndose a favor de `develop` salvo las
+  tablas y precios de la fase 7. El tramo A no lleva migración.
+- **D-k. Orden de tramos A→B→C→D (09/12/2026, roadmap de cierre de v1).** A: Search Console → seguimiento
+  (abre la fase). B: investigación de palabras clave (tramos 2–3 del plan original). C: competidores (tramo 4)
+  **+ backlinks de DataForSEO** (la decisión del 09/12 revisa D-b; el tráfico estimado de competidores sigue
+  fuera salvo que R6 confirme endpoint y precio). D: GEO (tramo 5) con el tope de 3 modelos por web (R3);
+  si sus números no encajan en presupuesto, se escinde como 0.24.1 como ya prevé el tramo 0.
+- **D-l. Alcance del tramo A confirmado (09/12/2026, Paulo).** R1 opción (a): lista completa de consultas
+  del rango (todas las del top-50 diario guardado), paginada y filtrable, en server function propia del
+  panel; `searchConsoleView` queda intacta para REST y MCP. R2: la lista incluye la posición ponderada por
+  impresiones (el dato ya está en base; no añade llamadas).
+- **D-m. Idempotencia e histórico del tramo B (09/12/2026, confirmada por Paulo).** Dos
+  desviaciones respecto al texto del tramo B, ambas por evitar una migración o una tabla nueva:
+  **(1) Referencia de gasto**: en vez de «una sola investigación en curso por web con índice único» (el patrón
+  de auditorías necesita una fila de estado que `seo_keyword_research` no tiene), la idempotencia es por
+  **(web, semilla normalizada, día de Madrid y parte de la llamada)**: `inv:{web}:{hash}:{fecha}:{sug|rel|vol}`.
+  Un doble clic, un reintento o una segunda pasada con la misma semilla el mismo día chocan con la reserva viva
+  o confirmada y no pagan dos veces; una semilla distinta en la misma web sí puede investigarse en paralelo
+  (el botón se deshabilita mientras hay una viva, así que la UX cumple «una en curso»); el techo duro sigue
+  siendo el presupuesto mensual. **(2) Sin `sync_job`**: la investigación a demanda vive en el panel, no en el
+  trabajador, y el CHECK de `sync_job.kind` fija `diaria/relleno/foto` (ampliarlo exigiría migración). El
+  histórico lo lleva la propia tabla `seo_keyword_research` (run, semilla, fecha y fuente por fila) y todos los
+  errores se registran con contexto por `runUi` (2.7). **(3) REST y MCP** no ganan lectura de investigaciones en
+  este tramo (quedan solo en el panel, D-c); si el tramo C las necesita, llegan con su ruta de lectura.
 - **D-i. Presupuesto por defecto de SEO a 40 USD/mes** (R2, aprobado el 04/12/2026). Con 15 USD, las posiciones al
   tope ya comprometen el 96–99 % y las funciones nuevas nacen muertas por presupuesto; con los precios verificados
   del tramo 0, el caso completo (posiciones al tope + investigación + competidores + GEO al tope) reserva ≈ 20–27
@@ -156,8 +264,38 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
   se vea por qué algo se salta. Webs existentes heredadas del defecto de 15 conservan su valor; se documenta en el
   changelog.
 
+### Decisiones del tramo C (red team del 09/12/2026, informe `261209-1942`; **confirmadas por Paulo el 09/12/2026** en la opción recomendada)
+
+- **N1. Alcance y frecuencia de backlinks (R1, Alto) — confirmada la recomendación.** Inventario hecho:
+  [`261209-2000-backlinks-inventario-fase-7.md`](../reports/261209-2000-backlinks-inventario-fase-7.md). Precio
+  verificado el 09/12/2026 en la página oficial: **$0,024/tarea + $0,000036/fila** (máx. 1.000 filas, un solo POST
+  por petición) y el índice es **continuo** (rastreo continuo, no instantáneas periódicas: la premisa de
+  «pagar varias veces por el mismo dato» del red team no es exacta). Lectura **mensual** guardada, empezando por
+  resumen + top-100 dominios referidos por web y sus competidores activos; anchors, lost/broken y comparativa
+  después si el precio lo justifica. Cuentas al tope (5 competidores): ≈ 0,23 USD/mes por web; el caso completo
+  de la fase sigue en ≈ 20–27 USD contra los 40 de D-i, **sin escindir**. Los esquemas de respuesta siguen sin
+  verificar (D-h): laxos y se ajustan en la primera pasada real.
+- **N2. Backlinks fuera de REST/MCP en el tramo C (R4) — confirmada.** Solo pestaña del panel (patrón D-m); las
+  lecturas REST/MCP de backlinks, si se quieren, llegan en una pasada posterior.
+- **N3. Modelo de lectura de oportunidades/ventajas (R4) — confirmada.** Modelos compartidos con sus rutas REST y
+  herramientas MCP aditivas anunciadas (coherente con «API y MCP de lectura» del plan).
+- **N4. Migración del tramo C (R2) — confirmada.** Viaja con ella: `kind` nuevo de `sync_job` para el trabajo
+  semanal, clase de gasto `backlinks` y tabla(s) de backlinks con sus permisos, todo renombrado a las siguientes
+  libres en `_journal.json` y aplicado en local con copia previa (2.10).
+
 ## Tramos
 
+Orden de ejecución (D-k): **A → 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7**, con la correspondencia
+A = SC → seguimiento · B = tramos 2–3 (investigación) · C = tramo 4 (competidores + backlinks) ·
+D = tramo 5 (GEO). El tramo A se implementa en la rama nueva; el código de los tramos 0–1 llega con el
+tramo B (D-j).
+
+A. **Search Console → seguimiento** (nuevo el 09/12/2026; red team hecho, correcciones R3–R8 aplicadas y
+   decisiones R1-a y R2 confirmadas por Paulo; **implementado y verificado el 09/12/2026**, `9e2bb2b`):
+   lista completa de consultas con clics, impresiones, posición ponderada, filtro, orden y página en la URL
+   (`consultasView` + `getSeoConsultas`, solo del panel), y acción «Seguir» por fila (`seguirConsulta` sobre
+   `addMany`) con las ya seguidas enlazadas a palabras clave; sin gasto nuevo, sin migración y sin llamadas
+   externas nuevas (criterios más abajo).
 0. **Precios, esquemas y cuenta de coste contra la documentación oficial** — ✅ **Hecho el 04/12/2026**, informe
    en `plans/reports/261204-2100-tramo0-precios-fase-7.md`: precios verificados en fuentes oficiales con fecha;
    inventario de endpoints corregido (GEO es `ai_optimization`, no `llm_tracking`); cuenta mensual por función con
@@ -183,12 +321,26 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
    (`ai_optimization/*/llm_responses`: task_post → tasks_ready → task_get) con el peticionario vigilado, entradas
    en la lista de lectura, reservas con las referencias deterministas de D-g y clasificación de errores; trabajo de
    sondeo de GEO con `settleByReference`/`releaseByReference` como las auditorías; pruebas unitarias con fixtures.
+   **Parcial el 09/12/2026**: `labs.ts` trae las tres llamadas de investigación (sugerencias, relacionadas y
+   volumen, `3b83fdf`); `overview`/`ranked` llegan con el tramo C y `llm-tracking.ts` con el D.
 3. **Investigación de palabras clave**: servidor (funciones de UI, **sin ruta REST de gasto**, D-c), pestaña
    `seo/investigacion` con su URL y filtros/paginación en search params tipados (2.14), histórico en `sync_job`
    (2.7) y promoción a seguimiento con el tope de 100 activas.
+   ✅ **Hecho el 09/12/2026** (`3b83fdf`, con las dos desviaciones de D-m): pestaña con semilla, histórico
+   paginado (`?run=` y `?pagina=`), filas con volumen/competencia/CPC/fuente y acción «Seguir» por fila
+   (`promoverPalabraInvestigada` sobre `addMany`, marca `promotedKeywordId`); cliente Labs con reserva por
+   llamada y referencia determinista por (web, semilla, día); estimadores por llamada en `prices.ts`; tres
+   endpoints en la lista de lectura; pruebas de cliente (fusión, idempotencia, presupuesto, módulo apagado,
+   rechazos seguros y fallo ambiguo), repositorio (lote, poda a 500, promoción) y e2e con axe; sin cuenta de
+   DataForSEO la pestaña avisa y deshabilita el formulario. La verificación real (D-h) sigue pendiente de P1.
 4. **Competidores**: gestión de dominios, trabajo semanal en el trabajador con el mecanismo de D-d y salto por
-   presupuesto anotado en `sync_job` como estado terminal, modelo de lectura (oportunidades y ventajas, solo
-   competidores activos), pestaña `seo/competidores` con sus URLs, API y MCP de lectura.
+   presupuesto anotado en `sync_job` como estado terminal, modelo de lectura compartido (oportunidades y ventajas,
+   solo competidores activos) con sus rutas REST y herramientas MCP aditivas anunciadas (R4), pestaña
+   `seo/competidores` con sus URLs y los criterios de interfaz de R5, y migración anunciada en R2 (kind de
+   `sync_job`; la tabla(s) de backlinks y la clase de gasto `backlinks` solo si se confirma la mitad de backlinks).
+   La mitad de backlinks queda **bloqueada** hasta el inventario verificado de la API (R1): el tramo 0 no documentó
+   ni endpoints ni precios de esa API, D-g prohíbe fijar estimaciones sin precio verificado y no hay tabla donde
+   guardar. Paso previo: inventario al estilo del tramo 0 + las decisiones N1–N4 de abajo.
 5. **GEO**: gestión de preguntas (siembra → confirmación → activas, con URL por estado), trabajo semanal con su
    sondeo, modelo de lectura (menciones y evolución), pestaña `seo/visibilidad-ia`, API y MCP de lectura.
 6. **Presupuesto y operación**: los trabajos nuevos descartan con el módulo apagado, se saltan sin gasto si no
@@ -198,6 +350,26 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
    informe, correcciones y merge a `develop`.
 
 ## Criterios de aceptación
+
+**Tramo A** (Search Console → seguimiento):
+
+- Añadir una consulta desde Search Console la crea como palabra clave activa con la localización, idioma y
+  dispositivo por defecto; si ya existía desactivada, se reactiva; si ya estaba activa, se avisa sin error.
+- Al superar el tope de 100 activas, el error lleva el número concreto (mensaje de `addMany`), sin
+  truncado silencioso.
+- La vista marca las consultas seguidas y la marca se quita al desactivar la palabra (acción existente).
+- **Solo gestor**: un no-gestor que llame `seguirConsulta` recibe el rechazo de permiso mapeado, y con el
+  módulo apagado la acción se rechaza antes de escribir.
+- **Consulta inválida** (> 200 caracteres): aviso `invalida` junto a la fila, sin insertar nada.
+- El enlace «ya seguida» lleva a la pestaña de palabras clave con la palabra preseleccionada (`?palabra=`).
+- **e2e con axe** de la vista y la acción (botón por fila con `aria-label` que incluya la consulta); la
+  caducidad de sesión se convierte en aviso por el punto único (regla 2.3, patrón `use-escritura-seo`).
+- **`GET /sites/:id/seo/search-console` y la herramienta MCP no cambian** en este tramo (R3).
+- **Cero peticiones a APIs externas al añadir** (prueba con contador en el transporte de prueba) y ninguna
+  llamada con el módulo SEO apagado (prueba obligatoria, patrón del proyecto).
+- Sin migración y sin clases nuevas en `seo_cost_ledger` en este tramo.
+
+**Tramos B–D**:
 
 - Con cuenta de DataForSEO real (cuando P1 se resuelva): una investigación devuelve sugerencias con volumen y se
   puede promocionar a seguimiento; un competidor muestra oportunidades y ventajas; GEO muestra menciones por
@@ -226,7 +398,18 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
   sale «sin configurar» hasta confirmarlo en la verificación real (P1).
 - **Explosión de coste**: Labs factura por resultado; los topes de D-e, la frecuencia semanal y el tope de 3 modelos
   lo acotan, y el presupuesto es el techo duro.
+- **IDN en competidores (R7 del red team del tramo C)**: `normalizeDomain` y el CHECK de `seo_competitor` solo
+  aceptan ASCII; un competidor con acentos se rechaza con «dominio no válido» y el mensaje debe decir que se use
+  la versión sin acentos. Decisión tomada: documentar, no convertir a punycode (caso marginal en el mercado
+  español y más superficie de normalización).
+- **«Pagado sin filas» en el trabajo semanal (R3)**: si el gasto se confirma pero el reemplazo de filas falla, la
+  referencia bloquea el reintento de esa semana y el competidor queda sin datos hasta la siguiente; se anota
+  terminal con log y la UI muestra el hueco en vez de un dato viejo como actual.
 - **Cambio del presupuesto por defecto a 40 USD**: webs existentes heredadas del defecto de 15 conservan su valor
   (el defecto solo afecta a espacios nuevos o a quien lo edite); se documenta en el changelog.
 - **Promoción al tope de 100 palabras**: error visible junto al control, nunca truncado silencioso.
+- **Bordes de la normalización en el tramo A** (R6): `normalizeKeyword` conserva la puntuación, así que el
+  «estado seguida» es casa-exacta por texto normalizado («corredor,» y «corredor» son claves distintas);
+  un «…» final de consulta truncada se acepta tal cual (DataForSEO lo tolera) y queda documentado; la regla
+  de comas solo aplica al formulario de palabras clave, no a esta acción.
 - **Cinco tablas nuevas**: migración con copia previa y revisión de permisos; nada de `push` contra base real.

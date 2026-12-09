@@ -29,6 +29,8 @@ export const ASESOR_ADJUNTOS_USER_LIMITS: readonly RateWindow[] = [{ seconds: 60
 export const ASESOR_ADJUNTOS_IP_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 20 }];
 /** Guardar la clave de Google verifica contra CrUX: se limita para no spamear la API (D8 de la fase 15). */
 export const GOOGLE_PUBLIC_SAVE_USER_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 5 }];
+/** Cada investigación de palabras clave gasta unos 0,15 USD del presupuesto SEO: se limita por usuario. */
+export const SEO_RESEARCH_USER_LIMITS: readonly RateWindow[] = [{ seconds: 3600, max: 10 }];
 export const API_ANONYMOUS_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 30 }];
 
 /** Informes públicos: petición de código por IP y por enlace, verificación por IP y por enlace, y vista por IP. */

@@ -18,6 +18,8 @@ Atalaya mide y gestiona las webs de los clientes en un solo sitio, por cliente y
 
 Éxito: Paulo responde a «cómo va esta web y qué ha cambiado» en una sola pantalla, y el informe mensual de un cliente sale sin montarlo a mano.
 
+Norte (confirmado el 09/12/2026): **Atalaya es la herramienta completa — completa para el SEO, completa para las analíticas y completa para el marketing** (campañas de Google Ads, Meta y TikTok; sin otros canales en la versión completa). Los productos de referencia (Screpy) quedan solo como checklist de funciones: no se usan como producto ni se integran.
+
 ## Positioning
 
 - Un único modelo de métricas diarias para los tres módulos, de modo que los datos se cruzan: las conversiones de Analíticas llegan a SEO y a Campañas.
@@ -47,6 +49,19 @@ Atalaya mide y gestiona las webs de los clientes en un solo sitio, por cliente y
 - Términos del producto: espacio de trabajo, web, conexión, módulo, objetivo, alerta, anotación, informe, clave de API.
 - Decidido el 01/12/2026: el registro maestro de clientes y proyectos es CRMDev, que Atalaya lee por su MCP. Una web admite además vínculos a Central y a AgoraOne (`external_refs`).
 - Sin decidir: el detalle del acceso por enlace de los clientes finales (caducidad, revocación y qué datos incluye un informe compartido).
+
+## Roadmap de cierre de v1
+
+Ruta confirmada el 09/12/2026; el detalle operativo vive en `plans/261130-1939-atalaya-v1/plan.md`:
+
+1. **SEO avanzado (fase 7, 0.24.0)**: Search Console → añadir al seguimiento (tramo A), investigación de palabras clave (tramo B), competidores + backlinks de DataForSEO (tramo C) y visibilidad en IA con tope de 3 modelos de LLM por web (tramo D).
+2. **Analíticas más profundas**: vista de bots y tráfico de IA con Cloudflare, bloque «cambios en búsquedas» en el panel de inicio y Clarity en pantalla.
+3. **SEO restante**: uptime monitorizado en el trabajador y, en la auditoría, vista por página con comparativa entre rastreos.
+4. **Marketing completo**: verificación real de las escrituras (aprobación `ads_management` de Meta y alcances de edición de GTM) y publicación de la 0.7.0.
+
+No se adopta: generador de artículos, SEO local (cuadrícula de Maps) y SMTP por proyecto (Atalaya envía con Resend a nivel de plataforma).
+
+Además (09/12/2026): los **informes** deben reproducir literalmente el informe de Screpy, muy cercanos a su diseño («porque es profesional»). Antes de rediseñar la presentación del informe hay que capturar un informe real de Screpy (la sesión del 09/12 vio la sección Informes pero no tenía informes generados; de la página de funciones existe `docs/referencias/screpy-white-label-seo-reports.png`).
 
 ## Brand Commitments
 

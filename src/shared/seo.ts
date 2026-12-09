@@ -75,13 +75,16 @@ export type SeoIssueTipo = (typeof SEO_ISSUE_TIPOS)[number];
 export const SEO_ISSUE_STATUSES = ["abierto", "resuelto", "ignorado"] as const;
 export type SeoIssueStatus = (typeof SEO_ISSUE_STATUSES)[number];
 
-export const SEO_COST_KINDS = ["posiciones", "auditoria"] as const;
+export const SEO_COST_KINDS = ["posiciones", "auditoria", "investigacion", "competidores", "llm"] as const;
 export type SeoCostKind = (typeof SEO_COST_KINDS)[number];
 export const SEO_COST_STATUSES = ["reservado", "confirmado", "liberado"] as const;
 export type SeoCostStatus = (typeof SEO_COST_STATUSES)[number];
 
-/** Presupuesto mensual por defecto de DataForSEO por espacio, en USD (0 apaga todo gasto). */
-export const SEO_DEFAULT_MONTHLY_BUDGET_USD = 15;
+/** Presupuesto mensual por defecto de DataForSEO por espacio, en USD (0 apaga todo gasto).
+ *  40 USD desde el 04/12/2026 (D-i): con 15, las posiciones al tope ya comprometían el 96-99 % y las
+ *  funciones de la fase 7 (investigación, competidores, GEO) nacierían muertas por presupuesto.
+ *  Los espacios existentes conservan el valor que tengan guardado; el defecto solo afecta a los nuevos. */
+export const SEO_DEFAULT_MONTHLY_BUDGET_USD = 40;
 /** Presupuesto mensual editable: de 0 (apaga todo gasto) a un tope razonable, con céntimos. */
 export const seoBudgetSchema = z.number({ error: "Escribe un importe" }).finite("Escribe un importe").min(0, "El presupuesto no puede ser negativo").max(10_000, "El presupuesto es demasiado alto");
 
@@ -91,3 +94,43 @@ export function normalizeKeyword(texto: string): string | null {
   if (normalizada.length === 0 || normalizada.length > SEO_KEYWORD_MAX_LENGTH) return null;
   return normalizada;
 }
+
+/** Normaliza un dominio: minúsculas, sin `www.`, sin ruta ni puerto. `null` si no es un dominio válido. */
+export function normalizeDomain(texto: string): string | null {
+  let limpio = texto.trim().toLowerCase();
+  limpio = limpio.replace(/^[a-z][a-z0-9+.-]*:\/\//, ""); // quita el esquema si lo trae
+  limpio = limpio.split("/")[0]!.split("?")[0]!.split("#")[0]!;
+  if (limpio.startsWith("www.")) limpio = limpio.slice(4);
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(limpio)) return null;
+  if (limpio.length > 253) return null;
+  return limpio;
+}
+
+// ── Fase 7 (0.9.0): investigación, competidores y GEO ─────────────────────────────────────────────
+
+/** Investigación de palabras clave: tope de filas guardadas por web y tamaño máximo de lote de inserción. */
+export const SEO_RESEARCH_MAX_ROWS_PER_SITE = 500;
+export const SEO_RESEARCH_BATCH_MAX = 200;
+/** Ítems pedidos por llamada a Labs durante una investigación (sugerencias y palabras relacionadas). */
+export const SEO_RESEARCH_ITEMS_LIMIT = 100;
+
+/** Competidores: tope de dominios por web y palabras leídas por competidor en cada pasada. */
+export const SEO_MAX_COMPETITORS = 5;
+export const SEO_COMPETITOR_RANK_LIMIT = 100;
+export const SEO_COMPETITOR_DOMAIN_MAX = 253;
+
+/** GEO: preguntas activas por web, familias de modelo usadas y longitudes de texto. */
+export const SEO_MAX_LLM_QUESTIONS = 20;
+export const SEO_MAX_LLM_PROVIDERS = 3;
+/** Familias de modelo de la AI Optimization API de DataForSEO (verificadas el 04/12/2026). */
+export const SEO_LLM_PROVIDERS = ["chat_gpt", "claude", "gemini", "perplexity"] as const;
+export type SeoLlmProvider = (typeof SEO_LLM_PROVIDERS)[number];
+export const SEO_LLM_QUESTION_MAX_LENGTH = 500;
+/** Tope del texto de respuesta guardado (la respuesta completa puede ser más larga; se trunca al guardar). */
+export const SEO_LLM_ANSWER_MAX_LENGTH = 20_000;
+
+/** Estados del ciclo de vida de una tarea de GEO (una pregunta × familia × semana). */
+export const SEO_LLM_TASK_STATUSES = ["pendiente", "enviada", "terminada", "fallida", "cancelada"] as const;
+export type SeoLlmTaskStatus = (typeof SEO_LLM_TASK_STATUSES)[number];
+/** Estados en los que la tarea sigue en curso: no se lanza otra vez por esa (pregunta, familia, semana). */
+export const SEO_LLM_TASK_ACTIVE_STATUSES = ["pendiente", "enviada"] as const satisfies readonly SeoLlmTaskStatus[];

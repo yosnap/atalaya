@@ -22,10 +22,10 @@ function FormularioCredenciales({ cuenta }: { cuenta: CuentaSeoUi }) {
   return (
     <form noValidate aria-label="Cuenta de DataForSEO" className="flex max-w-xl flex-col gap-4" onSubmit={(e) => { e.preventDefault(); mutacion.mutate({ login, password: clave }); }}>
       {error.general ? <InlineNotice nivel="error" title="No se ha guardado la cuenta">{error.general}</InlineNotice> : null}
-      <FormField id="dfs-login" label="Correo de DataForSEO" errors={error.campos.login}>
-        {(a) => <Input {...a} name="login" type="email" autoComplete="off" autoCapitalize="off" autoCorrect="off" value={login} onChange={(e) => setLogin(e.target.value)} />}
+      <FormField id="dfs-login" label="API login de DataForSEO" hint="El que aparece en «API credentials» de tu panel de DataForSEO (app.dataforseo.com/api-access). No es tu correo." errors={error.campos.login}>
+        {(a) => <Input {...a} name="login" type="text" autoComplete="off" autoCapitalize="off" autoCorrect="off" value={login} onChange={(e) => setLogin(e.target.value)} />}
       </FormField>
-      <FormField id="dfs-password" label="Contraseña de la API" hint="Es la contraseña de la API que ves en tu panel de DataForSEO, no la de la web. Se cifra y no se vuelve a mostrar." errors={error.campos.password}>
+      <FormField id="dfs-password" label="Contraseña de la API" hint="La «API password» de esa misma página, en texto plano (pulsa el ojo para verla): no la cadena base 64 ni la contraseña de la web. Se cifra y no se vuelve a mostrar." errors={error.campos.password}>
         {(a) => <CampoContrasena {...a} name="password" autoComplete="new-password" value={clave} onChange={(e) => setClave(e.target.value)} />}
       </FormField>
       <div>

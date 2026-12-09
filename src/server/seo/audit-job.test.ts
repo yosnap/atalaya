@@ -73,6 +73,19 @@ describe("auditoría con DataForSEO On-Page", () => {
     expect((await s.audit()).errorCode).toBe("rastreo_caducado");
   });
 
+  it("solicitada hace días pero con el rastreo lanzado ahora no nace muerta", async () => {
+    // La TTL del rastreo se cuenta desde `crawlingSince`, no desde `requestedAt`: una auditoría encolada
+    // mientras el trabajador estaba parado se lanza al arrancar y no se cierra como caducada.
+    const s = await montar({}, () => ({ SUMMARY: "on-page-summary-progress.json" }));
+    await ownerDb().update(seoAudit).set({
+      status: "rastreando",
+      providerTaskId: s.carga.auditId,
+      crawlingSince: new Date(),
+      requestedAt: new Date(Date.now() - 3 * 24 * 3600 * 1000),
+    }).where(eq(seoAudit.id, s.carga.auditId));
+    expect(await runAuditStep(s.carga, s.contexto, () => new Date(Date.now() + 60_000))).toBe("esperar");
+  });
+
   it("presupuesto insuficiente deja cancelada_por_presupuesto sin salir", async () => {
     const s = await montar({ presupuesto: 0.001 });
     expect(await runAuditStep(s.carga, s.contexto)).toBe("cancelada_por_presupuesto");

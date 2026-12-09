@@ -11,6 +11,11 @@ import {
   SEO_DEVICES,
   SEO_ISSUE_SEVERITIES,
   SEO_ISSUE_STATUSES,
+  SEO_LLM_ANSWER_MAX_LENGTH,
+  SEO_LLM_PROVIDERS,
+  SEO_LLM_QUESTION_MAX_LENGTH,
+  SEO_LLM_TASK_STATUSES,
+  SEO_MAX_LLM_PROVIDERS,
 } from "../../../shared/seo";
 import {
   ADJUNTOS_EXTENSIONES,
@@ -45,7 +50,7 @@ const enLista = (columna: unknown, valores: readonly string[]) =>
 const fkWeb = (nombre: string, tabla: { siteId: never; workspaceId: never }) =>
   foreignKey({ name: nombre, columns: [tabla.siteId, tabla.workspaceId], foreignColumns: [site.id, site.workspaceId] }).onDelete("cascade");
 
-/** Ajustes SEO por web: auditoría a demanda o mensual, tope de páginas y renderizado de JavaScript. */
+/** Ajustes SEO por web: auditoría a demanda o mensual, tope de páginas, renderizado de JavaScript y familias de modelo de GEO. */
 export const seoSiteSetting = pgTable(
   "seo_site_setting",
   {
@@ -55,6 +60,8 @@ export const seoSiteSetting = pgTable(
     auditMaxPages: integer("audit_max_pages").notNull().default(SEO_AUDIT_DEFAULT_MAX_PAGES),
     /** Ejecutar el JavaScript de la web al rastrear (más caro): apagado por defecto. */
     auditJavascript: boolean("audit_javascript").notNull().default(false),
+    /** Familias de modelo de GEO elegidas para esta web (hasta `SEO_MAX_LLM_PROVIDERS`); vacía = GEO sin configurar. */
+    llmProviders: jsonb("llm_providers").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
     updatedAt: fecha("updated_at")
       .defaultNow()
       .$onUpdate(() => new Date())
@@ -64,6 +71,12 @@ export const seoSiteSetting = pgTable(
     fkWeb("seo_site_setting_site_fk", tabla as never),
     check("seo_site_setting_mode_ck", enLista(tabla.auditMode, SEO_AUDIT_MODES)),
     check("seo_site_setting_pages_ck", sql`${tabla.auditMaxPages} between 1 and ${sql.raw(String(SEO_AUDIT_HARD_MAX_PAGES))}`),
+    check(
+      "seo_site_setting_llm_providers_ck",
+      sql`jsonb_typeof(${tabla.llmProviders}) = 'array'
+          and jsonb_array_length(${tabla.llmProviders}) <= ${sql.raw(String(SEO_MAX_LLM_PROVIDERS))}
+          and ${tabla.llmProviders} <@ ${sql.raw(`'${JSON.stringify(SEO_LLM_PROVIDERS)}'::jsonb`)}`,
+    ),
   ],
 );
 
@@ -137,6 +150,9 @@ export const seoAudit = pgTable(
     costUsd: numeric("cost_usd", { precision: 12, scale: 6 }).notNull().default("0"),
     requestedBy: text("requested_by").references(() => user.id, { onDelete: "set null" }),
     requestedAt: fecha("requested_at").defaultNow().notNull(),
+    /** Momento en que el rastreo se lanzó de verdad (task_post). La TTL del rastreo se cuenta desde aquí y no
+     *  desde `requestedAt`: una auditoría encolada con el trabajador parado no nace muerta. Null hasta lanzar. */
+    crawlingSince: fecha("crawling_since"),
     finishedAt: fecha("finished_at"),
     errorCode: text("error_code"),
   },
@@ -364,5 +380,204 @@ export const aiCall = pgTable(
     uniqueIndex("ai_call_thread_reservada_uq")
       .on(tabla.threadId)
       .where(sql`${tabla.state} = 'reservada' and ${tabla.threadId} is not null`),
+  ],
+);
+
+// ── Fase 7 (0.9.0): investigación de palabras clave, competidores y GEO ────────────────────────────
+
+/**
+ * Filas de investigación de palabras clave a demanda (fase 7). Es un histórico: cada pasada añade filas
+ * agrupadas por `run_id` y no se pisan; al superar 500 filas por web se podan las más antiguas al insertar.
+ * `run_id` es el id de solicitud generado en servidor y también la referencia de la reserva de gasto.
+ */
+export const seoKeywordResearch = pgTable(
+  "seo_keyword_research",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    runId: uuid("run_id").notNull(),
+    /** Palabra semilla que introdujo el usuario (normalizada). */
+    seed: text("seed").notNull(),
+    keyword: text("keyword").notNull(),
+    volume: integer("volume"),
+    /** Competencia 0–1 (DataForSEO) o nula. */
+    competition: numeric("competition", { precision: 6, scale: 4 }),
+    cpc: numeric("cpc", { precision: 10, scale: 4 }),
+    /** Endpoint que dio la fila: la investigación conserva la fuente del dato. */
+    source: text("source").notNull(),
+    researchedAt: fecha("researched_at").defaultNow().notNull(),
+    /** Se cumple al promocionar la palabra a seguimiento; nula si no se promocionó. */
+    promotedKeywordId: uuid("promoted_keyword_id"),
+  },
+  (tabla) => [
+    fkWeb("seo_keyword_research_site_fk", tabla as never),
+    foreignKey({ name: "seo_keyword_research_promoted_fk", columns: [tabla.promotedKeywordId, tabla.workspaceId], foreignColumns: [seoKeyword.id, seoKeyword.workspaceId] }).onDelete("set null"),
+    unique("seo_keyword_research_id_workspace_uq").on(tabla.id, tabla.workspaceId),
+    index("seo_keyword_research_site_idx").on(tabla.workspaceId, tabla.siteId, tabla.researchedAt),
+    index("seo_keyword_research_run_idx").on(tabla.workspaceId, tabla.runId),
+    check("seo_keyword_research_seed_ck", sql`char_length(${tabla.seed}) between 1 and 200 and ${tabla.seed} !~ '[\r\n]'`),
+    check("seo_keyword_research_keyword_ck", sql`char_length(${tabla.keyword}) between 1 and 200 and ${tabla.keyword} !~ '[\r\n]'`),
+    check("seo_keyword_research_metrics_ck", sql`(${tabla.volume} is null or ${tabla.volume} >= 0) and (${tabla.competition} is null or ${tabla.competition} between 0 and 1) and (${tabla.cpc} is null or ${tabla.cpc} >= 0)`),
+  ],
+);
+
+/** Dominios competidores de una web (hasta 5, impuesto en código). Se desactivan, nunca se borran. */
+export const seoCompetitor = pgTable(
+  "seo_competitor",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    /** Normalizado: minúsculas, sin `www.` y sin ruta (máximo 253 caracteres). */
+    domain: text("domain").notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: fecha("created_at").defaultNow().notNull(),
+    updatedAt: fecha("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (tabla) => [
+    fkWeb("seo_competitor_site_fk", tabla as never),
+    unique("seo_competitor_id_workspace_uq").on(tabla.id, tabla.workspaceId),
+    unique("seo_competitor_domain_uq").on(tabla.siteId, tabla.domain),
+    index("seo_competitor_site_idx").on(tabla.workspaceId, tabla.siteId, tabla.active),
+    check("seo_competitor_domain_ck", sql`${tabla.domain} ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$' and char_length(${tabla.domain}) <= 253 and ${tabla.domain} !~ '^www\\.'`),
+  ],
+);
+
+/** Ranking semanal de las palabras mejor posicionadas de un competidor. Reloer la misma semana reemplaza sus filas. */
+export const seoCompetitorRanking = pgTable(
+  "seo_competitor_ranking",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    competitorId: uuid("competitor_id").notNull(),
+    keyword: text("keyword").notNull(),
+    /** Posición dentro del top de palabras del competidor (1–100). */
+    position: integer("position").notNull(),
+    volume: integer("volume"),
+    competition: numeric("competition", { precision: 6, scale: 4 }),
+    cpc: numeric("cpc", { precision: 10, scale: 4 }),
+    keywordDifficulty: integer("keyword_difficulty"),
+    /** Lunes de la semana ISO del snapshot (Europe/Madrid). */
+    weekStart: date("week_start", { mode: "string" }).notNull(),
+    checkedAt: fecha("checked_at").defaultNow().notNull(),
+  },
+  (tabla) => [
+    fkWeb("seo_competitor_ranking_site_fk", tabla as never),
+    foreignKey({ name: "seo_competitor_ranking_competitor_fk", columns: [tabla.competitorId, tabla.workspaceId], foreignColumns: [seoCompetitor.id, seoCompetitor.workspaceId] }).onDelete("cascade"),
+    unique("seo_competitor_ranking_id_workspace_uq").on(tabla.id, tabla.workspaceId),
+    index("seo_competitor_ranking_site_week_idx").on(tabla.workspaceId, tabla.siteId, tabla.weekStart),
+    unique("seo_competitor_ranking_uq").on(tabla.competitorId, tabla.weekStart, tabla.position),
+    check("seo_competitor_ranking_keyword_ck", sql`char_length(${tabla.keyword}) between 1 and 200 and ${tabla.keyword} !~ '[\r\n]'`),
+    check("seo_competitor_ranking_position_ck", sql`${tabla.position} between 1 and 100`),
+    check("seo_competitor_ranking_metrics_ck", sql`(${tabla.volume} is null or ${tabla.volume} >= 0) and (${tabla.competition} is null or ${tabla.competition} between 0 and 1) and (${tabla.cpc} is null or ${tabla.cpc} >= 0) and (${tabla.keywordDifficulty} is null or ${tabla.keywordDifficulty} between 0 and 100)`),
+  ],
+);
+
+/** Pregunta de GEO. Sembrada desde una palabra seguida o escrita a mano; solo se envía tras confirmarla. */
+export const seoLlmQuestion = pgTable(
+  "seo_llm_question",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    question: text("question").notNull(),
+    /** Palabra seguida de la que se sembró la pregunta, si viene de una siembra. */
+    keywordId: uuid("keyword_id"),
+    source: text("source").notNull(),
+    /** Las sembradas nacen sin confirmar: el usuario las revisa antes del primer envío. */
+    confirmada: boolean("confirmada").notNull().default(false),
+    confirmedAt: fecha("confirmed_at"),
+    active: boolean("active").notNull().default(true),
+    createdAt: fecha("created_at").defaultNow().notNull(),
+    updatedAt: fecha("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (tabla) => [
+    fkWeb("seo_llm_question_site_fk", tabla as never),
+    unique("seo_llm_question_id_workspace_uq").on(tabla.id, tabla.workspaceId),
+    foreignKey({ name: "seo_llm_question_keyword_fk", columns: [tabla.keywordId, tabla.workspaceId], foreignColumns: [seoKeyword.id, seoKeyword.workspaceId] }).onDelete("set null"),
+    unique("seo_llm_question_text_uq").on(tabla.siteId, tabla.question),
+    index("seo_llm_question_site_idx").on(tabla.workspaceId, tabla.siteId, tabla.active),
+    check("seo_llm_question_text_ck", sql`char_length(${tabla.question}) between 1 and ${sql.raw(String(SEO_LLM_QUESTION_MAX_LENGTH))} and ${tabla.question} !~ '[\r\n]'`),
+    check("seo_llm_question_source_ck", enLista(tabla.source, ["siembra", "manual"])),
+  ],
+);
+
+/**
+ * Tarea de GEO: una pregunta × familia de modelo × semana ISO. Flujo asíncrono con el proveedor
+ * (`task_post` → `tasks_ready` → `task_get`), igual que las auditorías de la fase 2.
+ */
+export const seoLlmTask = pgTable(
+  "seo_llm_task",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    questionId: uuid("question_id").notNull(),
+    provider: text("provider").notNull(),
+    /** Modelo concreto dentro de la familia; nulo hasta que el proveedor lo resuelve. */
+    model: text("model"),
+    weekStart: date("week_start", { mode: "string" }).notNull(),
+    /** Id de tarea del proveedor; nulo hasta que `task_post` responde. */
+    providerTaskId: text("provider_task_id"),
+    status: text("status").notNull().default("pendiente"),
+    costUsd: numeric("cost_usd", { precision: 12, scale: 6 }).notNull().default("0"),
+    /** Texto de la respuesta, truncado a `SEO_LLM_ANSWER_MAX_LENGTH`. */
+    answer: text("answer"),
+    errorCode: text("error_code"),
+    requestedAt: fecha("requested_at").defaultNow().notNull(),
+    finishedAt: fecha("finished_at"),
+  },
+  (tabla) => [
+    fkWeb("seo_llm_task_site_fk", tabla as never),
+    foreignKey({ name: "seo_llm_task_question_fk", columns: [tabla.questionId, tabla.workspaceId], foreignColumns: [seoLlmQuestion.id, seoLlmQuestion.workspaceId] }).onDelete("cascade"),
+    unique("seo_llm_task_id_workspace_uq").on(tabla.id, tabla.workspaceId),
+    unique("seo_llm_task_provider_task_uq").on(tabla.providerTaskId),
+    unique("seo_llm_task_uq").on(tabla.questionId, tabla.provider, tabla.weekStart),
+    index("seo_llm_task_site_week_idx").on(tabla.workspaceId, tabla.siteId, tabla.weekStart, tabla.status),
+    check("seo_llm_task_provider_ck", enLista(tabla.provider, SEO_LLM_PROVIDERS)),
+    check("seo_llm_task_status_ck", enLista(tabla.status, SEO_LLM_TASK_STATUSES)),
+    check("seo_llm_task_answer_ck", sql`${tabla.answer} is null or char_length(${tabla.answer}) <= ${sql.raw(String(SEO_LLM_ANSWER_MAX_LENGTH))}`),
+    check("seo_llm_task_model_ck", sql`${tabla.model} is null or char_length(${tabla.model}) <= 100`),
+    check("seo_llm_task_cost_ck", sql`${tabla.costUsd} >= 0`),
+  ],
+);
+
+/**
+ * Mención de GEO: si la marca o la web aparece en la respuesta de un modelo, detectada por
+ * (pregunta, familia, semana). Un reintento no duplica: el único por la terna lo impide.
+ */
+export const seoLlmMention = pgTable(
+  "seo_llm_mention",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    taskId: uuid("task_id").notNull(),
+    questionId: uuid("question_id").notNull(),
+    provider: text("provider").notNull(),
+    weekStart: date("week_start", { mode: "string" }).notNull(),
+    mentioned: boolean("mentioned").notNull(),
+    cited: boolean("cited").notNull(),
+    /** Posición de la mención dentro de la respuesta (1 = primera); nula si no hay mención. */
+    position: integer("position"),
+    detectedAt: fecha("detected_at").defaultNow().notNull(),
+  },
+  (tabla) => [
+    fkWeb("seo_llm_mention_site_fk", tabla as never),
+    foreignKey({ name: "seo_llm_mention_task_fk", columns: [tabla.taskId, tabla.workspaceId], foreignColumns: [seoLlmTask.id, seoLlmTask.workspaceId] }).onDelete("cascade"),
+    foreignKey({ name: "seo_llm_mention_question_fk", columns: [tabla.questionId, tabla.workspaceId], foreignColumns: [seoLlmQuestion.id, seoLlmQuestion.workspaceId] }).onDelete("cascade"),
+    unique("seo_llm_mention_task_uq").on(tabla.taskId),
+    unique("seo_llm_mention_uq").on(tabla.questionId, tabla.provider, tabla.weekStart),
+    index("seo_llm_mention_site_idx").on(tabla.workspaceId, tabla.siteId, tabla.weekStart),
+    check("seo_llm_mention_provider_ck", enLista(tabla.provider, SEO_LLM_PROVIDERS)),
+    check("seo_llm_mention_position_ck", sql`${tabla.position} is null or ${tabla.position} >= 1`),
   ],
 );

@@ -5,6 +5,10 @@ import { ChartLine } from "@/components/chart-line";
 import { Confirmar } from "@/components/alertas/confirmar";
 import { InlineNotice } from "@/components/inline-notice";
 import { rellenarSearchConsole, type SearchConsoleSeoUi } from "@/server/ui/seo-functions";
+import type { BusquedaConsultasSeo } from "@/shared/seo-ui";
+import type { UseQueryResult } from "@tanstack/react-query";
+import type { ConsultasSeoUi } from "@/server/ui/seo-functions";
+import { ConsultasSeccion } from "./consultas";
 import { Dato, EstadoVacio } from "./dato";
 import { formatearDecimal, formatearDia, formatearEntero } from "./formato";
 import { useEscrituraSeo } from "./use-escritura-seo";
@@ -38,8 +42,8 @@ function Tabla({ titulo, filas }: { titulo: string; filas: Fila[] }) {
   );
 }
 
-/** Search Console de los últimos 90 días, indexación y relleno de 16 meses. */
-export function SearchConsoleSeo({ siteId, datos }: { siteId: string; datos: SearchConsoleSeoUi }) {
+/** Search Console de los últimos 90 días, indexación y relleno de 16 meses. La lista de consultas trae filtro, orden y página de la URL. */
+export function SearchConsoleSeo({ siteId, datos, consultas, busqueda, onBuscar }: { siteId: string; datos: SearchConsoleSeoUi; consultas: UseQueryResult<ConsultasSeoUi>; busqueda: BusquedaConsultasSeo; onBuscar: (cambio: Partial<BusquedaConsultasSeo>) => void }) {
   const cliente = useQueryClient();
   const { mutacion } = useEscrituraSeo<void, { rangos: number }>(siteId, () => rellenarSearchConsole({ data: { siteId } }), (r) => (r.rangos > 0 ? `Lectura de 16 meses encolada (${r.rangos} tramos). Los datos irán apareciendo.` : "No hay una conexión activa de Search Console: no se ha encolado nada."), "No hemos podido pedir la lectura histórica. Inténtalo de nuevo.", () => void cliente.invalidateQueries({ queryKey: ["seo", siteId] }));
   const c = datos.consola;
@@ -68,10 +72,8 @@ export function SearchConsoleSeo({ siteId, datos }: { siteId: string; datos: Sea
           </dl>
           <ChartLine titulo="Clics por día" series={[serie("clicks", "Clics")]} altura={200} />
           <ChartLine titulo="Impresiones por día" series={[serie("impressions", "Impresiones")]} altura={200} />
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Tabla titulo="Mejores consultas" filas={c.topQueries} />
-            <Tabla titulo="Mejores páginas" filas={c.topPages} />
-          </div>
+          <ConsultasSeccion siteId={siteId} consulta={consultas} busqueda={busqueda} onBuscar={onBuscar} />
+          <Tabla titulo="Mejores páginas" filas={c.topPages} />
         </>
       )}
       <section aria-labelledby="titulo-indexacion" className="flex flex-col gap-3">
