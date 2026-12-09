@@ -61,6 +61,8 @@ Ruta confirmada el 09/12/2026; el detalle operativo vive en `plans/261130-1939-a
 
 No se adopta: generador de artículos, SEO local (cuadrícula de Maps) y SMTP por proyecto (Atalaya envía con Resend a nivel de plataforma).
 
+Además (09/12/2026): los **informes** deben reproducir literalmente el informe de Screpy, muy cercanos a su diseño («porque es profesional»). Antes de rediseñar la presentación del informe hay que capturar un informe real de Screpy (la sesión del 09/12 vio la sección Informes pero no tenía informes generados; de la página de funciones existe `docs/referencias/screpy-white-label-seo-reports.png`).
+
 ## Brand Commitments
 
 - Nombre: Atalaya.

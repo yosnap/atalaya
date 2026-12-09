@@ -10,8 +10,8 @@
 | Inicio | 04/12/2026 |
 | Fin | — |
 | Commits | `2dd69e8` (tramo 0), `7839a44` (tramo 1: esquema y migración 0023), `b34bf01` (docs tramo 1), `3797466` (fix: el login de la API no es un correo), `25f8386` (fix: límite de user_data 256 KB), `f7f79f4` (fix: TTL del rastreo y códigos de zona horaria), `c204f6d` (norte y ruta, en `develop`), `57f8355` (red team del tramo A), `9e2bb2b` (tramo A implementado), `5129952`…`32b63b7` (rebase de los tramos 0–1 con migraciones renumeradas 0031/0032, D-j), `3b83fdf` (tramo B implementado) |
-| Informes | [Red team del plan](../reports/261204-2015-red-team-plan-fase-7.md) · [Tramo 0: precios e inventario](../reports/261204-2100-tramo0-precios-fase-7.md) · [Red team del tramo A](../reports/261209-1145-red-team-plan-fase-7-tramo-a.md) · [Red team del tramo C](../reports/261209-1942-red-team-plan-fase-7-tramo-c.md) |
-| Pendiente | **Tramos A y B ✅ implementados** (regresión verde tras B: 1.574 unitarias y 170 e2e con axe; D-m confirmada por Paulo el 09/12/2026). **Tramo C**: red team hecho (aprueba con correcciones R2–R7 aplicadas al plan); la mitad de competidores es implementable y la de backlinks queda bloqueada hasta el inventario verificado (R1); faltan las decisiones N1–N4 de Paulo. Queda también: **P1 en curso** (cuenta de DataForSEO conectada el 05/12; saldo recargándose por Paulo; verificación real (D-h) pendiente de las tres funciones de investigación) y el tramo D. |
+| Informes | [Red team del plan](../reports/261204-2015-red-team-plan-fase-7.md) · [Tramo 0: precios e inventario](../reports/261204-2100-tramo0-precios-fase-7.md) · [Red team del tramo A](../reports/261209-1145-red-team-plan-fase-7-tramo-a.md) · [Red team del tramo C](../reports/261209-1942-red-team-plan-fase-7-tramo-c.md) · [Inventario de la API de Backlinks](../reports/261209-2000-backlinks-inventario-fase-7.md) |
+| Pendiente | **Tramos A y B ✅ implementados** (regresión verde tras B: 1.574 unitarias y 170 e2e con axe; D-m confirmada por Paulo el 09/12/2026). **Tramo C**: red team hecho (R2–R7 aplicadas), decisiones N1–N4 confirmadas por Paulo el 09/12/2026 e inventario de backlinks hecho (precio verificado, ≈ 0,23 USD/mes al tope): la mitad de competidores y la de backlinks son implementables. Queda también: **P1 en curso** (cuenta de DataForSEO conectada el 05/12; saldo recargándose por Paulo; verificación real (D-h) pendiente) y el tramo D. |
 
 ## Contexto
 
@@ -264,24 +264,24 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
   se vea por qué algo se salta. Webs existentes heredadas del defecto de 15 conservan su valor; se documenta en el
   changelog.
 
-### Decisiones pendientes del tramo C (red team del 09/12/2026, informe `261209-1942`)
+### Decisiones del tramo C (red team del 09/12/2026, informe `261209-1942`; **confirmadas por Paulo el 09/12/2026** en la opción recomendada)
 
-- **N1. Alcance y frecuencia de backlinks (R1, Alto).** La API de Backlinks de DataForSEO no está inventariada:
-  el tramo 0 no documentó ni endpoints ni precios, no hay tabla donde guardar y el índice de DataForSEO se
-  refresca periódicamente, de modo que una lectura semanal pagaría varias veces por el mismo dato. **Recomendación
-  de Paulo (pendiente de confirmación)**: paso previo de inventario al estilo del tramo 0 (endpoints oficiales,
-  precio por fila verificado con fecha, frecuencia de actualización del índice), lectura **mensual** guardada en
-  una tabla nueva con tope de filas, empezando por resumen y top-100 dominios referidos; anchors, lost/broken y
-  comparativa después si el precio lo justifica. Si los números no encajan en los 40 USD de D-i, se escinde como
-  GEO (0.24.1) en vez de recortar topes a ciegas.
-- **N2. Backlinks fuera de REST/MCP en el tramo C (R4).** **Recomendación**: solo pestaña del panel (patrón D-m de
-  la investigación); las lecturas REST/MCP de backlinks, si se quieren, llegan en una pasada posterior.
-- **N3. Modelo de lectura de oportunidades/ventajas (R4).** **Recomendación**: modelos compartidos con sus rutas
-  REST y herramientas MCP aditivas anunciadas (coherente con «API y MCP de lectura» del plan), en vez de server
-  functions solo de panel.
-- **N4. Migración del tramo C (R2).** Confirmar que viaja con ella: `kind` nuevo de `sync_job` para el trabajo
-  semanal, clase de gasto `backlinks` y tabla(s) si se confirma N1, todo renombrado a las siguientes libres en
-  `_journal.json` y aplicado en local con copia previa (2.10).
+- **N1. Alcance y frecuencia de backlinks (R1, Alto) — confirmada la recomendación.** Inventario hecho:
+  [`261209-2000-backlinks-inventario-fase-7.md`](../reports/261209-2000-backlinks-inventario-fase-7.md). Precio
+  verificado el 09/12/2026 en la página oficial: **$0,024/tarea + $0,000036/fila** (máx. 1.000 filas, un solo POST
+  por petición) y el índice es **continuo** (rastreo continuo, no instantáneas periódicas: la premisa de
+  «pagar varias veces por el mismo dato» del red team no es exacta). Lectura **mensual** guardada, empezando por
+  resumen + top-100 dominios referidos por web y sus competidores activos; anchors, lost/broken y comparativa
+  después si el precio lo justifica. Cuentas al tope (5 competidores): ≈ 0,23 USD/mes por web; el caso completo
+  de la fase sigue en ≈ 20–27 USD contra los 40 de D-i, **sin escindir**. Los esquemas de respuesta siguen sin
+  verificar (D-h): laxos y se ajustan en la primera pasada real.
+- **N2. Backlinks fuera de REST/MCP en el tramo C (R4) — confirmada.** Solo pestaña del panel (patrón D-m); las
+  lecturas REST/MCP de backlinks, si se quieren, llegan en una pasada posterior.
+- **N3. Modelo de lectura de oportunidades/ventajas (R4) — confirmada.** Modelos compartidos con sus rutas REST y
+  herramientas MCP aditivas anunciadas (coherente con «API y MCP de lectura» del plan).
+- **N4. Migración del tramo C (R2) — confirmada.** Viaja con ella: `kind` nuevo de `sync_job` para el trabajo
+  semanal, clase de gasto `backlinks` y tabla(s) de backlinks con sus permisos, todo renombrado a las siguientes
+  libres en `_journal.json` y aplicado en local con copia previa (2.10).
 
 ## Tramos
 

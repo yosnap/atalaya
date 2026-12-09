@@ -73,6 +73,13 @@ Ruta, en orden:
 No se adopta (decisión de Paulo, 09/12/2026): generador de artículos, SEO local (cuadrícula de Maps) y
 SMTP por proyecto (Atalaya envía con Resend a nivel de plataforma).
 
+**Además (09/12/2026)**: Paulo pide que los **informes** reproduzcan literalmente el informe de Screpy, muy
+cercano a su diseño («porque es profesional»). Pendiente antes de rediseñar la presentación del informe:
+capturar un informe real de Screpy — la pasada del 09/12 por su sesión vio la sección Informes (plantillas,
+crear, tabla `Título | Estado | Creado | PDF`) pero codeia.dev no tenía ningún informe generado, así que el
+interior de un informe renderizado no está capturado; de la página de funciones existe
+`docs/referencias/screpy-white-label-seo-reports.png`.
+
 ## Acuerdos de flujo (30/11/2026)
 
 - Rama principal `main` más `develop`. Cada fase sale de `develop` actualizado.
