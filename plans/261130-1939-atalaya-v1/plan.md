@@ -30,7 +30,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 13 | [Informes II: bloques elegibles, vista previa e informe interno de acciones](phase-13-informes-ii.md) | 0.15.0 | `feat/0.15.0-informes-ii` | ✅ Integrada y tag `v0.15.0` (06/12/2026); push a origin pendiente | 8, 12 |
 | 14 | [Colaboraciones: invitaciones y roles por web](phase-14-colaboraciones.md) | 0.16.0 | `feat/0.16.0-colaboraciones` | ✅ Terminada e integrada (07/12/2026, 0.16.0 y la corrección 0.16.1) | 0 |
 | 15 | [Clave de Google (CrUX) en Integraciones](phase-15-clave-google-en-integraciones.md) | 0.23.0 | `feat/0.23.0-clave-google-integraciones` | 🟡 En curso (08/12/2026): la credencial de CrUX pasa de variable global a cuenta cifrada por espacio, con verificación al guardar | 0 |
-| 16 | [Navegación al modelo de Screpy: barra contextual y selector de web](phase-16-navegacion-screpy.md) | 0.25.0 | `feat/0.25.0-navegacion` | 🟡 En curso (09–10/12/2026): tramos 0–4 implementados; revisión de código hecha con correcciones pendientes (A1, M1–M4, B1–B4) | 7 (tramos A y B) |
+| 16 | [Navegación al modelo de Screpy: barra contextual y selector de web](../261209-2032-GH-0-navegacion-screpy/plan.md) | 0.25.0 | `feat/0.25.0-navegacion` | 🟡 En curso (09–10/12/2026): tramos 0–4 implementados; revisión de código hecha con correcciones pendientes (A1, M1–M4, B1–B4) | 7 (tramos A y B) |
 
 Correcciones como PATCH. La 1.0.0 se decide aparte.
 
@@ -63,7 +63,7 @@ Ruta, en orden:
    Luego tramo B investigación de palabras clave, C competidores + backlinks de DataForSEO (la decisión
    del 09/12 revisa D-b: los enlaces entrantes entran en la fase) y D GEO con tope de 3 modelos de LLM
    por web (R3). Entre el tramo B y el C se intercala la navegación al modelo de Screpy, en la
-   [fase 16](phase-16-navegacion-screpy.md) (0.25.0, D-n1).
+   [fase 16](../261209-2032-GH-0-navegacion-screpy/plan.md) (0.25.0, D-n1).
 3. **Profundizar analíticas**: vista de bots y tráfico de IA con Cloudflare, bloque «cambios en búsquedas»
    en `/inicio` (consultas nuevas, entraron/salieron del top 10, mejorado/rechazado, cerca del top 10)
    y Clarity en pantalla.

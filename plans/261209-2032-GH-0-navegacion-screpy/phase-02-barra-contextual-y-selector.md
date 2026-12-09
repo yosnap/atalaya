@@ -1,6 +1,6 @@
-# Fase 16 · Tramo 2 · Barra contextual, pie, selector y cabeceras
+# Tramo 2 · Barra contextual, pie, selector y cabeceras
 
-Índice de la fase: [phase-16-navegacion-screpy.md](phase-16-navegacion-screpy.md)
+Índice del plan: [plan.md](plan.md)
 
 ## Seguimiento
 
@@ -16,7 +16,7 @@
 Sustituye las pestañas horizontales de la web (14 en `webs/$webId/route.tsx` y 7 en `seo/route.tsx`) por una barra
 lateral con grupos, un selector de web en la cabecera que conserva la sección y el pie de configuración.
 
-Decisiones que aplica: D-n1 y P1 (ver el índice de la fase). `/webs` sale de la barra y se conserva por URL.
+Decisiones que aplica: D-n1 y P1 (ver el índice del plan). `/webs` sale de la barra y se conserva por URL.
 
 ## Requisitos
 

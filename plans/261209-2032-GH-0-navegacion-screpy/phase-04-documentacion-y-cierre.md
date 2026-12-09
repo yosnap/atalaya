@@ -1,6 +1,6 @@
-# Fase 16 · Tramo 4 · Documentación y cierre
+# Tramo 4 · Documentación y cierre
 
-Índice de la fase: [phase-16-navegacion-screpy.md](phase-16-navegacion-screpy.md)
+Índice del plan: [plan.md](plan.md)
 
 ## Seguimiento
 
@@ -9,7 +9,7 @@
 | Estado | ✅ Implementado (documentación y versión 0.25.0). El cierre (merge, tag y push) está pendiente |
 | Commit | `0f886d6` (5 ficheros, +31 / −4 líneas) |
 | Fecha | 10/12/2026 |
-| Verificación | Revisión de texto contra el código del tramo 2. Regresión global de la 0.25.0 en el índice de la fase |
+| Verificación | Revisión de texto contra el código del tramo 2. Regresión global de la 0.25.0 en el índice del plan |
 
 ## Contexto
 

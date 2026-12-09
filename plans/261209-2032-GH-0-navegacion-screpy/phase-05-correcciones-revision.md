@@ -1,6 +1,6 @@
-# Fase 16 · Tramo 5 · Correcciones de la revisión
+# Tramo 5 · Correcciones de la revisión
 
-Índice de la fase: [phase-16-navegacion-screpy.md](phase-16-navegacion-screpy.md)
+Índice del plan: [plan.md](plan.md)
 
 ## Seguimiento
 

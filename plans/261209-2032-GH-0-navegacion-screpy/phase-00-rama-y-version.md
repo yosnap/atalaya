@@ -1,6 +1,6 @@
-# Fase 16 · Tramo 0 · Rama y versión
+# Tramo 0 · Rama y versión
 
-Índice de la fase: [phase-16-navegacion-screpy.md](phase-16-navegacion-screpy.md)
+Índice del plan: [plan.md](plan.md)
 
 ## Seguimiento
 
@@ -9,7 +9,7 @@
 | Estado | ✅ Hecho |
 | Commit | `0e3297a` (el tramo no tiene commit propio; la rama se creó antes del primer commit del tramo 1) |
 | Fecha | 09/12/2026 |
-| Verificación | Sin prueba propia. La regresión global de la 0.25.0 (1.592 unitarias y 176 e2e) está en el índice de la fase |
+| Verificación | Sin prueba propia. La regresión global de la 0.25.0 (1.592 unitarias y 176 e2e) está en el índice del plan |
 
 ## Contexto
 

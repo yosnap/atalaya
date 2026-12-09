@@ -1,6 +1,6 @@
-# Fase 16 · Tramo 3 · e2e y accesibilidad
+# Tramo 3 · e2e y accesibilidad
 
-Índice de la fase: [phase-16-navegacion-screpy.md](phase-16-navegacion-screpy.md)
+Índice del plan: [plan.md](plan.md)
 
 ## Seguimiento
 
@@ -23,7 +23,7 @@ dejan de encontrarlas. Este tramo cubre el flujo nuevo con e2e y repasa los spec
 - Colaborador: entradas concedidas y pie reducido.
 - Módulo apagado: ocultación de su grupo.
 - Specs que no prueban navegación usan `page.goto` a la URL.
-- Lista de specs afectados obtenida por `grep` reproducible del índice de la fase.
+- Lista de specs afectados obtenida por `grep` reproducible del índice del plan.
 
 ## Ficheros
 
