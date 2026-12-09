@@ -1,11 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Outlet, createFileRoute, redirect, useNavigate, useParams } from "@tanstack/react-router";
+import {
+  Outlet,
+  createFileRoute,
+  redirect,
+  useNavigate,
+  useParams,
+} from "@tanstack/react-router";
 import { Menu } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BarraLateral } from "@/components/panel/barra-lateral";
 import { SelectorWeb } from "@/components/panel/selector-web";
 import { LogoAtalaya } from "@/components/logo-atalaya";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { esSesionCaducada } from "@/lib/app-error";
 import { authClient } from "@/lib/auth-client";
 import { espacioQuery } from "@/lib/queries";
@@ -30,13 +41,18 @@ function Panel() {
   const navigate = useNavigate();
   const { webId } = useParams({ strict: false }) as { webId?: string };
   const [menuAbierto, setMenuAbierto] = useState(false);
+  // Tras navegar desde el cajón el foco va al contenido; con Escape sigue volviendo al disparador.
+  const irAContenido = useRef(false);
   const salir = useMutation({
     mutationFn: async () => {
       await authClient.signOut();
     },
     onSettled: () => {
       cliente.clear();
-      void navigate({ to: "/acceder", search: { volver: undefined, error: undefined } });
+      void navigate({
+        to: "/acceder",
+        search: { volver: undefined, error: undefined },
+      });
     },
   });
   const barra = (onNavegar?: () => void) => (
@@ -58,20 +74,39 @@ function Panel() {
       >
         Saltar al contenido
       </a>
-      <aside className="sticky top-0 hidden h-screen bg-barra md:block">{barra()}</aside>
+      <aside className="sticky top-0 hidden h-screen bg-barra md:block">
+        {barra()}
+      </aside>
       <div className="min-w-0">
-        <header className={`h-[60px] items-center gap-2 border-b border-linea bg-panel px-4 md:px-8 ${webId ? "flex" : "flex md:hidden"}`}>
+        <header
+          className={`h-[60px] items-center gap-2 border-b border-linea bg-panel px-4 md:px-8 ${webId ? "flex" : "flex md:hidden"}`}
+        >
           <div className="md:hidden">
-            <Sheet open={menuAbierto} onOpenChange={setMenuAbierto}>
+            <Sheet
+              open={menuAbierto}
+              onOpenChange={setMenuAbierto}
+              onOpenChangeComplete={(abierto) => {
+                // Tras navegar desde el cajón el foco va al contenido; con Escape vuelve al disparador (por defecto).
+                if (abierto || !irAContenido.current) return;
+                irAContenido.current = false;
+                document.getElementById("contenido")?.focus();
+              }}
+            >
               <SheetTrigger
                 aria-label="Abrir el menú"
                 className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md hover:bg-hover"
               >
                 <Menu className="size-5" aria-hidden="true" />
               </SheetTrigger>
-              <SheetContent aria-label="Menú principal" className="w-72 max-w-[85vw] bg-barra text-barra-texto">
+              <SheetContent
+                aria-label="Menú principal"
+                className="w-72 max-w-[85vw] bg-barra text-barra-texto"
+              >
                 <SheetTitle className="sr-only">Menú principal</SheetTitle>
-                {barra(() => setMenuAbierto(false))}
+                {barra(() => {
+                  irAContenido.current = true;
+                  setMenuAbierto(false);
+                })}
               </SheetContent>
             </Sheet>
           </div>
@@ -81,7 +116,11 @@ function Panel() {
             <LogoAtalaya className="text-lg font-semibold md:hidden" />
           )}
         </header>
-        <main id="contenido" tabIndex={-1} className="px-4 py-6 md:px-8 md:py-8">
+        <main
+          id="contenido"
+          tabIndex={-1}
+          className="px-4 py-6 md:px-8 md:py-8"
+        >
           <Outlet />
         </main>
       </div>

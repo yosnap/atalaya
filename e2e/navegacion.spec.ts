@@ -62,6 +62,7 @@ test("cambiar de web conserva la sección, sin recarga, y atrás y adelante func
   await expect(barra(page).getByRole("link", { name: "Problemas" })).toHaveAttribute("aria-current", "page");
   await page.goForward();
   await expect(page).toHaveURL(new RegExp(`/webs/${ids.b}/seo/problemas`));
+  await expect(barra(page).getByRole("link", { name: "Problemas" })).toHaveAttribute("aria-current", "page");
 });
 
 test("la subvista de campañas conserva la plataforma al cambiar de web", async ({ page }) => {
@@ -110,6 +111,20 @@ test("entradas, selector y pie miden 44 px, llevan cursor pointer y marcan la p�
     expect(m.alto).toBeGreaterThanOrEqual(44);
   }
   expect((await medidas(page.getByRole("button", { name: "Cerrar sesión" }))).cursor).toBe("pointer");
+  for (const control of [page.getByRole("button", { name: "Cerrar sesión" }), pie.getByRole("link").first(), selector(page)]) {
+    expect((await medidas(control)).ancho).toBeGreaterThanOrEqual(44);
+  }
+  // El campo es de texto (cursor de texto); el botón que despliega la lista es el clicable.
+  const desplegar = selector(page).locator("xpath=..").getByRole("button").first();
+  const md = await medidas(desplegar);
+  expect(md.cursor).toBe("pointer");
+  expect(md.alto).toBeGreaterThanOrEqual(44);
+  expect(md.ancho).toBeGreaterThanOrEqual(44);
+  const tema = page.getByRole("button", { name: /tema|claro|oscuro/i }).first();
+  const mt = await medidas(tema);
+  expect(mt.alto).toBeGreaterThanOrEqual(44);
+  expect(mt.ancho).toBeGreaterThanOrEqual(44);
+  expect(mt.cursor).toBe("pointer");
   await selector(page).click();
   const opcion = page.getByRole("option").first();
   expect((await medidas(opcion)).alto).toBeGreaterThanOrEqual(44);
@@ -138,5 +153,67 @@ test("cajón móvil: axe limpio, Escape devuelve el foco y navegar lo cierra", a
   await page.getByRole("dialog").getByRole("link", { name: "Palabras clave" }).click();
   await expect(page).toHaveURL(new RegExp(`/webs/${ids.a}/seo/palabras-clave`));
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("#contenido")).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("«Todas las webs» lleva a /inicio, sin grupos de web, y /webs sigue respondiendo", async ({ page }) => {
+  await page.goto(`/webs/${ids.a}/seo/problemas`);
+  await selector(page).click();
+  await page.getByRole("option", { name: "Todas las webs" }).click();
+  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page.getByRole("navigation", { name: "Secciones de la web" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Ver todas las webs" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Añadir web" }).first()).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
+  const respuesta = await page.goto("/webs");
+  expect(respuesta?.status()).toBe(200);
+  await expect(page).toHaveURL(/\/webs/);
+});
+
+test("el gestor recorre todas las entradas: URL propia y aria-current", async ({ page }) => {
+  await page.goto(`/webs/${ids.a}`);
+  const total = await barra(page).getByRole("link").count();
+  expect(total).toBe(17);
+  for (let i = 0; i < total; i++) {
+    const enlace = barra(page).getByRole("link").nth(i);
+    const etiqueta = (await enlace.innerText()).trim();
+    const href = await enlace.getAttribute("href");
+    expect(href, etiqueta).toContain(`/webs/${ids.a}`);
+    await enlace.click();
+    await expect(page, etiqueta).toHaveURL(new RegExp(`${href?.split("?")[0]}`));
+    await expect(barra(page).getByRole("link").nth(i), etiqueta).toHaveAttribute("aria-current", "page");
+  }
+  for (const [ruta, nombre] of [["colaboradores", "Configuración de la web"], ["modulos", "Configuración de la web"]] as const) {
+    await page.goto(`/webs/${ids.a}/${ruta}`);
+    await expect(page.getByRole("link", { name: nombre })).toHaveAttribute("aria-current", "page");
+  }
+  await page.goto("/ajustes/resumenes-ia");
+  await expect(page.getByRole("link", { name: "Ajustes del espacio" })).toHaveAttribute("aria-current", "page");
+});
+
+test("con teclado: el selector elige con flechas e Intro y el orden de Tab es selector, barra y pie", async ({ page }) => {
+  await page.goto(`/webs/${ids.a}/seo/problemas`);
+  await selector(page).focus();
+  await selector(page).press("ArrowDown");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  const destino = page.getByRole("option", { name: new RegExp(nombres.b) });
+  for (let i = 0; i < 60 && (await destino.getAttribute("data-highlighted")) === null; i++) await selector(page).press("ArrowDown");
+  await expect(destino).toHaveAttribute("data-highlighted", "");
+  await selector(page).press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/webs/${ids.b}/seo/problemas`));
+  await expect(selector(page)).toBeEnabled();
+
+  const orden = await page.evaluate(() => {
+    const posicion = (sel: string) => (document.querySelector(sel) as HTMLElement | null)?.getBoundingClientRect().top ?? -1;
+    return [posicion('[aria-label="Cambiar de web"]'), posicion('nav[aria-label="Secciones de la web"] a'), posicion('nav[aria-label="Configuración y ajustes"] a')];
+  });
+  expect(orden[1]).toBeGreaterThan(-1);
+  expect(orden[2]).toBeGreaterThan(orden[1] ?? 0);
+});
+
+test("axe limpio en una sección de SEO", async ({ page }) => {
+  await page.goto(`/webs/${ids.a}/seo/problemas`);
+  await expect(barra(page).getByRole("link", { name: "Problemas" })).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
 });

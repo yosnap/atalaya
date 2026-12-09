@@ -55,6 +55,21 @@ describe("entradasWeb", () => {
   });
 });
 
+describe("destinos de las entradas", () => {
+  it("cada `to` de entradasWeb, entradasConfiguracion y EQUIVALENCIAS existe en el árbol de rutas", () => {
+    const arbol = readFileSync(new URL("../../routeTree.gen.ts", import.meta.url), "utf8");
+    const bloque = arbol.slice(arbol.indexOf("export interface FileRoutesByTo"), arbol.indexOf("export interface FileRoutesById"));
+    const rutas = new Set([...bloque.matchAll(/^\s{2}'([^']+)':/gm)].map((m) => m[1]));
+    expect(rutas.size).toBeGreaterThan(25);
+    const destinos = [
+      ...entradasWeb({ ...gestor, activos: null }).flatMap((g) => g.entradas.map((e) => e.to)),
+      ...entradasConfiguracion({ gestor: true }).map((e) => e.to),
+      ...Object.values(EQUIVALENCIAS).map((e) => e.to),
+    ];
+    expect(destinos.filter((to) => !rutas.has(to))).toEqual([]);
+  });
+});
+
 describe("seccionEquivalente", () => {
   const visibles = destinosVisibles(gestor);
 

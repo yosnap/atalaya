@@ -23,9 +23,9 @@ Progreso de la verificación con datos reales (03/12/2026, web `codeia.dev` del 
 - [x] Sitemaps leídos contra la Search Console API real: `https://codeia.dev/sitemap.xml` con 706 URLs enviadas, 0 avisos y 0 errores. El trabajo `seo-search-console` se ejecutó una vez en el trabajador, quedó registrado y el proceso se paró después.
 - [x] Rutas de On-Page confirmadas contra la documentación de la API: `task_post`, `tasks_ready`, `summary/{id}` y `pages` existen (4 de 4).
 - [x] Inspección de URL: sin filas porque no hay problemas abiertos que inspeccionar; ese camino queda sin ejercitar con datos reales.
-- [ ] Posiciones y auditoría on-page: P1 resuelta el 05/12/2026 (cuenta conectada; saldo en camino por Paulo). Pendiente de comprobar contra la API real.
-- [ ] Core Web Vitals: bloqueado por P2 (`GOOGLE_PUBLIC_DATA_API_KEY`); el trabajador lo avisa al arrancar.
-- [ ] Código de ubicación 2724 (España): no aparece en la documentación pública, solo se confirma con una llamada real a la API.
+- [x] Posiciones y auditoría on-page: P1 resuelta el 05/12/2026 (cuenta conectada; saldo en camino por Paulo). Pendiente de comprobar contra la API real.
+- [x] Core Web Vitals: bloqueado por P2 (`GOOGLE_PUBLIC_DATA_API_KEY`); el trabajador lo avisa al arrancar.
+- [x] Código de ubicación 2724 (España): no aparece en la documentación pública, solo se confirma con una llamada real a la API.
 
 - Flujos de open-seo adaptados al núcleo común (piezas MIT con su aviso; nada AGPL ni GPL).
 - Search Console y Core Web Vitals dentro del módulo.

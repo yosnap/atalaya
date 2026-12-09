@@ -109,6 +109,7 @@ test.describe("como colaborador", () => {
     await expect(page.getByRole("link", { name: "Integraciones", exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Claves de API", exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Ajustes del espacio" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Configuración de la web" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Añadir web" })).toHaveCount(0);
     await sinErroresDeAccesibilidad(page);
   });

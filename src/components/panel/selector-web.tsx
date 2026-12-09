@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMatches, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { destinosVisibles, seccionEquivalente } from "@/components/panel/navegacion-web";
 import { Combobox, type OpcionCombobox } from "@/components/ui/combobox";
 import { fichaQuery, modulosWebQuery, websQuery } from "@/lib/queries";
@@ -22,6 +22,8 @@ export function SelectorWeb({ webId, workspaceId }: Propiedades) {
   const navigate = useNavigate();
   const matches = useMatches();
   const [cambiando, setCambiando] = useState(false);
+  // Guard síncrono: el estado puede estar obsoleto en el cierre y `disabled` haría perder el foco del teclado.
+  const enCurso = useRef(false);
   const opciones: OpcionCombobox[] = [
     { value: TODAS, label: "Todas las webs" },
     ...(webs ?? []).map((w) => ({ value: w.id, label: `${w.name} · ${w.domain}` })),
@@ -34,21 +36,33 @@ export function SelectorWeb({ webId, workspaceId }: Propiedades) {
       await navigate({ to: "/inicio" });
       return;
     }
+    if (enCurso.current) return;
+    enCurso.current = true;
     setCambiando(true);
     try {
-      const [ficha, modulos] = await Promise.all([cliente.ensureQueryData(fichaQuery(nueva)), cliente.ensureQueryData(modulosWebQuery(nueva))]);
-      const activos = new Set(modulos.modulos.filter((m) => m.activo).map((m) => m.modulo));
-      const visibles = destinosVisibles({ gestor: ficha.puedeGestionar === true, permisos: ficha.permisos ?? [], activos });
-      const ultimo = matches[matches.length - 1];
-      const destino = seccionEquivalente(ultimo?.routeId ?? "", visibles);
-      // Las subvistas de campañas llevan `plataforma`; el resto de ids de la web anterior nunca viajan.
-      const params = destino.includes("$plataforma") ? { webId: nueva, plataforma: (ultimo?.params as Record<string, string>).plataforma } : { webId: nueva };
-      // `destino` sale de una tabla de rutas en texto (navegacion-web.ts): el tipo de `to` exige la unión literal de todas las rutas, que no se puede expresar con una cadena dinámica.
-      await navigate({ to: destino as never, params: params as never });
-    } catch {
-      // Si alguna lectura falla, el Resumen de la web nueva redirige a lo que sí pueda abrir.
-      await navigate({ to: "/webs/$webId", params: { webId: nueva }, search: { fuente: undefined } });
+      let destino: string;
+      let params: Record<string, string> = { webId: nueva };
+      try {
+        const [ficha, modulos] = await Promise.all([cliente.ensureQueryData(fichaQuery(nueva)), cliente.ensureQueryData(modulosWebQuery(nueva))]);
+        const activos = new Set(modulos.modulos.filter((m) => m.activo).map((m) => m.modulo));
+        const visibles = destinosVisibles({ gestor: ficha.puedeGestionar === true, permisos: ficha.permisos ?? [], activos });
+        const ultimo = matches[matches.length - 1];
+        destino = seccionEquivalente(ultimo?.routeId ?? "", visibles);
+        // Las subvistas de campañas llevan `plataforma`; el resto de ids de la web anterior nunca viajan.
+        const plataforma = (ultimo?.params as Record<string, string> | undefined)?.plataforma;
+        if (destino.includes("$plataforma")) {
+          if (plataforma) params = { webId: nueva, plataforma };
+          else destino = "/webs/$webId/campanas";
+        }
+      } catch (error) {
+        // Si alguna lectura falla, el Resumen de la web nueva redirige a lo que sí pueda abrir.
+        console.error("No se pudo preparar el cambio de web; se abre su resumen.", { webId: nueva, error });
+        destino = "/webs/$webId";
+      }
+      // `destino` sale de una tabla de rutas en texto (navegacion-web.ts): el tipo de `to` exige la unión literal de todas las rutas.
+      await navigate({ to: destino as never, params: params as never, search: (destino === "/webs/$webId" ? { fuente: undefined } : undefined) as never });
     } finally {
+      enCurso.current = false;
       setCambiando(false);
     }
   }
@@ -62,7 +76,6 @@ export function SelectorWeb({ webId, workspaceId }: Propiedades) {
         options={opciones}
         placeholder="Elegir web"
         listLabel="Webs"
-        disabled={cambiando}
       />
     </div>
   );
