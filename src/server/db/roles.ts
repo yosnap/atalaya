@@ -60,7 +60,7 @@ export const PERMISOS_WEB: MapaDePermisos = {
   seo_rank: ["SELECT"],
   seo_audit: ["SELECT", "INSERT"],
   seo_issue: ["SELECT", "UPDATE"],
-  seo_cost_ledger: ["SELECT"],
+  seo_cost_ledger: ["INSERT", "SELECT", "UPDATE"],
   // Fase 7: la web gestiona investigación (con poda al insertar: DELETE solo para podar el histórico de 500 filas),
   // competidores y preguntas de GEO; los rankings, tareas y menciones los escribe el trabajador.
   // Competidores y preguntas se desactivan, nunca se borran: sin DELETE.
