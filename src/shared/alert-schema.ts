@@ -120,7 +120,7 @@ export type AnnotationInput = z.infer<typeof annotationInputSchema>;
 
 /** Valores que acompañan a un evento: números y códigos cortos, nunca texto libre.
  *  Admite `/` porque los códigos de zona horaria IANA (`Europe/Madrid`) lo llevan. */
-const CODIGO_VALOR = /^[a-z0-9_:.\/-]{1,64}$/i;
+const CODIGO_VALOR = /^[a-z0-9_:./-]{1,64}$/i;
 export const alertValuesSchema = z.record(z.string().regex(/^[a-z][a-zA-Z0-9]{0,31}$/), z.union([z.number().finite(), z.string().regex(CODIGO_VALOR)])).refine((v) => Object.keys(v).length <= 12, "Demasiados valores");
 export type AlertValues = z.infer<typeof alertValuesSchema>;
 

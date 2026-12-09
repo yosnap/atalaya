@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { closeDatabasesAfterAll, workerDb } from "../db/test/helpers";
+import type { MetricRowInput } from "../db/repositories/metrics";
 import { forWorkspace } from "../db/workspace-data";
 import { seedSpaceWithSite } from "../worker/test/helpers";
 import { CONSULTAS_POR_PAGINA, consultasView } from "./read-model";
@@ -8,9 +9,7 @@ closeDatabasesAfterAll();
 
 const RANGO = { from: "2026-11-01", to: "2026-11-30" };
 
-type Fila = Parameters<ReturnType<typeof seedSpaceWithSite> extends Promise<infer S> ? S["data"]["metrics"]["upsertMany"] : never>[0][number];
-
-const fila = (siteId: string, metric: "clics" | "impresiones" | "posicion", consulta: string, date: string, value: number): Fila =>
+const fila = (siteId: string, metric: "clics" | "impresiones" | "posicion", consulta: string, date: string, value: number): MetricRowInput =>
   ({ siteId, module: "seo", source: "search_console", metric, dimensionKey: "consulta", dimensionValue: consulta, date, value });
 
 async function semilla() {
