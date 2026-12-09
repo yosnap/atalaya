@@ -115,8 +115,14 @@ async function focoVisible(page: Page): Promise<void> {
   const foco = await page.evaluate(() => {
     const el = document.activeElement as HTMLElement | null;
     if (!el || el === document.body) return null;
-    const estilo = getComputedStyle(el);
-    return { visible: el.matches(":focus-visible"), contorno: estilo.outlineStyle !== "none" && parseFloat(estilo.outlineWidth) > 0, sombra: estilo.boxShadow !== "none" };
+    // El campo de un combobox no pinta el foco él mismo: lo pinta su grupo contenedor (`has-[:focus-visible]`).
+    const tiene = (nodo: HTMLElement) => {
+      const estilo = getComputedStyle(nodo);
+      return { contorno: estilo.outlineStyle !== "none" && parseFloat(estilo.outlineWidth) > 0, sombra: estilo.boxShadow !== "none" };
+    };
+    const propio = tiene(el);
+    const grupo = el.parentElement ? tiene(el.parentElement) : propio;
+    return { visible: el.matches(":focus-visible"), contorno: propio.contorno || grupo.contorno, sombra: propio.sombra || grupo.sombra };
   });
   expect(foco?.visible).toBe(true);
   expect(foco?.contorno || foco?.sombra).toBe(true);
@@ -265,7 +271,7 @@ test("solo con teclado: Tab y Enter recorren las pestañas y abren una campaña"
   await page.goto(`/webs/${conDatos}/campanas`, { waitUntil: "networkidle" });
   await expect(page.getByRole("table", { name: /Campañas de la web/ })).toBeVisible({ timeout: ESPERA });
   const alertas = page.getByRole("navigation", { name: "Secciones de campañas" }).getByRole("link", { name: "Alertas", exact: true });
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 90; i++) {
     await page.keyboard.press("Tab");
     await focoVisible(page);
     if (await alertas.evaluate((el) => el === document.activeElement)) break;

@@ -108,7 +108,7 @@ test.describe("como colaborador", () => {
     // Ni la integración ni el bloque de administración existen para quien no es gestor.
     await expect(page.getByRole("link", { name: "Integraciones", exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Claves de API", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Marca de los informes" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Ajustes del espacio" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Añadir web" })).toHaveCount(0);
     await sinErroresDeAccesibilidad(page);
   });
@@ -127,7 +127,7 @@ test.describe("como colaborador", () => {
     // El Resumen es analíticas: no es suyo y la aplicación lo lleva a su primera pestaña concedida.
     await expect(page).toHaveURL(new RegExp(`/webs/${webPermitida}/asesor$`));
     const pestanas = page.getByRole("navigation", { name: "Secciones de la web" });
-    await expect(pestanas.getByRole("link")).toHaveText(["Asesor", "Informes", "Historial"]);
+    await expect(pestanas.getByRole("link")).toHaveText(["Asesor", "Historial", "Informes"]);
     await sinErroresDeAccesibilidad(page);
   });
 
@@ -146,8 +146,8 @@ test.describe("como colaborador", () => {
     // Nada de marcar como visto: esa acción no existe para el colaborador.
     await expect(page.getByRole("button", { name: /marcar/i })).toHaveCount(0);
 
-    // Teclado: desde la pestaña activa, el tabulador entra en los filtros sin ratón.
-    await page.getByRole("link", { name: "Historial", exact: true }).focus();
+    // Teclado: desde el inicio del contenido, el tabulador entra en los filtros sin ratón.
+    await page.locator("#contenido").focus();
     await page.keyboard.press("Tab");
     await expect(page.getByLabel("Estado de las alertas")).toBeFocused();
   });
@@ -167,9 +167,10 @@ test.describe("como gestor", () => {
   test("el gestor sí ve las pestañas de gestión y la suya de Historial", async ({ page }) => {
     await page.goto(`/webs/${webPermitida}`);
     const pestanas = page.getByRole("navigation", { name: "Secciones de la web" });
-    await expect(pestanas.getByRole("link", { name: "Resumen" })).toBeVisible();
-    await expect(pestanas.getByRole("link", { name: "Colaboradores" })).toBeVisible();
+    await expect(pestanas.getByRole("link", { name: "Resumen", exact: true })).toBeVisible();
     await expect(pestanas.getByRole("link", { name: "Historial" })).toBeVisible();
+    await page.getByRole("link", { name: "Configuración de la web" }).click();
+    await expect(page.getByRole("navigation", { name: "Configuración de la web" }).getByRole("link", { name: "Colaboradores" })).toBeVisible();
     await sinErroresDeAccesibilidad(page);
   });
 

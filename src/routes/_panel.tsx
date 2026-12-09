@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Outlet, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { Outlet, createFileRoute, redirect, useNavigate, useParams } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
 import { useState } from "react";
 import { BarraLateral } from "@/components/panel/barra-lateral";
+import { SelectorWeb } from "@/components/panel/selector-web";
 import { LogoAtalaya } from "@/components/logo-atalaya";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { esSesionCaducada } from "@/lib/app-error";
@@ -27,6 +28,7 @@ function Panel() {
   const { data: espacio } = useQuery(espacioQuery());
   const cliente = useQueryClient();
   const navigate = useNavigate();
+  const { webId } = useParams({ strict: false }) as { webId?: string };
   const [menuAbierto, setMenuAbierto] = useState(false);
   const salir = useMutation({
     mutationFn: async () => {
@@ -44,6 +46,7 @@ function Panel() {
       onSalir={() => salir.mutate()}
       onNavegar={onNavegar}
       esGestor={espacio?.esGestor ?? true}
+      webId={webId}
     />
   );
 
@@ -57,20 +60,26 @@ function Panel() {
       </a>
       <aside className="sticky top-0 hidden h-screen bg-barra md:block">{barra()}</aside>
       <div className="min-w-0">
-        <header className="flex h-[60px] items-center gap-2 border-b border-linea bg-panel px-4 md:hidden">
-          <Sheet open={menuAbierto} onOpenChange={setMenuAbierto}>
-            <SheetTrigger
-              aria-label="Abrir el menú"
-              className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md hover:bg-hover"
-            >
-              <Menu className="size-5" aria-hidden="true" />
-            </SheetTrigger>
-            <SheetContent aria-label="Menú principal" className="w-72 max-w-[85vw] bg-barra text-barra-texto">
-              <SheetTitle className="sr-only">Menú principal</SheetTitle>
-              {barra(() => setMenuAbierto(false))}
-            </SheetContent>
-          </Sheet>
-          <LogoAtalaya className="text-lg font-semibold" />
+        <header className={`h-[60px] items-center gap-2 border-b border-linea bg-panel px-4 md:px-8 ${webId ? "flex" : "flex md:hidden"}`}>
+          <div className="md:hidden">
+            <Sheet open={menuAbierto} onOpenChange={setMenuAbierto}>
+              <SheetTrigger
+                aria-label="Abrir el menú"
+                className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md hover:bg-hover"
+              >
+                <Menu className="size-5" aria-hidden="true" />
+              </SheetTrigger>
+              <SheetContent aria-label="Menú principal" className="w-72 max-w-[85vw] bg-barra text-barra-texto">
+                <SheetTitle className="sr-only">Menú principal</SheetTitle>
+                {barra(() => setMenuAbierto(false))}
+              </SheetContent>
+            </Sheet>
+          </div>
+          {webId && espacio ? (
+            <SelectorWeb webId={webId} workspaceId={espacio.workspaceId} />
+          ) : (
+            <LogoAtalaya className="text-lg font-semibold md:hidden" />
+          )}
         </header>
         <main id="contenido" tabIndex={-1} className="px-4 py-6 md:px-8 md:py-8">
           <Outlet />
