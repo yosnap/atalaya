@@ -11,7 +11,7 @@
 | Fin | — |
 | Commits | `2dd69e8` (tramo 0), `7839a44` (tramo 1: esquema y migración 0023), `b34bf01` (docs tramo 1), `3797466` (fix: el login de la API no es un correo), `25f8386` (fix: límite de user_data 256 KB), `f7f79f4` (fix: TTL del rastreo y códigos de zona horaria), `c204f6d` (norte y ruta, en `develop`), `57f8355` (red team del tramo A), `9e2bb2b` (tramo A implementado), `5129952`…`32b63b7` (rebase de los tramos 0–1 con migraciones renumeradas 0031/0032, D-j), `3b83fdf` (tramo B implementado) |
 | Informes | [Red team del plan](../reports/261204-2015-red-team-plan-fase-7.md) · [Tramo 0: precios e inventario](../reports/261204-2100-tramo0-precios-fase-7.md) · [Red team del tramo A](../reports/261209-1145-red-team-plan-fase-7-tramo-a.md) |
-| Pendiente | **Tramos A y B ✅ implementados** (regresión verde tras B: 1.574 unitarias y 170 e2e con axe). Quedan: **P1 en curso** (cuenta de DataForSEO conectada el 05/12; saldo recargándose por Paulo; verificación real (D-h) pendiente de las tres funciones de investigación), los tramos C–D y la decisión D-m (referencia de idempotencia por (web, semilla, día) y sin `sync_job` en la investigación a demanda; propuesta el 09/12/2026, pendiente de confirmación de Paulo). |
+| Pendiente | **Tramos A y B ✅ implementados** (regresión verde tras B: 1.574 unitarias y 170 e2e con axe; D-m confirmada por Paulo el 09/12/2026). Quedan: **P1 en curso** (cuenta de DataForSEO conectada el 05/12; saldo recargándose por Paulo; verificación real (D-h) pendiente de las tres funciones de investigación) y los tramos C–D. |
 
 ## Contexto
 
@@ -212,7 +212,7 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
   del rango (todas las del top-50 diario guardado), paginada y filtrable, en server function propia del
   panel; `searchConsoleView` queda intacta para REST y MCP. R2: la lista incluye la posición ponderada por
   impresiones (el dato ya está en base; no añade llamadas).
-- **D-m. Idempotencia e histórico del tramo B (09/12/2026, propuesta pendiente de confirmación).** Dos
+- **D-m. Idempotencia e histórico del tramo B (09/12/2026, confirmada por Paulo).** Dos
   desviaciones respecto al texto del tramo B, ambas por evitar una migración o una tabla nueva:
   **(1) Referencia de gasto**: en vez de «una sola investigación en curso por web con índice único» (el patrón
   de auditorías necesita una fila de estado que `seo_keyword_research` no tiene), la idempotencia es por
