@@ -6,12 +6,12 @@
 |---|---|
 | Versión | **0.24.0** (D-j; renumerada el 09/12/2026 desde 0.9.0, D-a) |
 | Rama | `feat/0.24.0-seo-avanzado` (desde el 09/12/2026). La rama antigua `feat/0.9.0-seo-avanzado` conserva los tramos 0–1 hasta el tramo B (D-j) |
-| Estado | 🟡 Reabierta el 09/12/2026 por el tramo A «Search Console → seguimiento» (D-k). Red team del tramo A hecho (aprueba con correcciones); pendiente de las decisiones R1/R2 de Paulo antes de implementar. Tramos 0 y 1 cerrados en la rama antigua; cuenta de DataForSEO conectada el 05/12 |
+| Estado | 🟡 En curso: tramo A «Search Console → seguimiento» implementado y verificado en local (09/12/2026); pendientes tramos B–D. Tramos 0 y 1 cerrados en la rama antigua; cuenta de DataForSEO conectada el 05/12 |
 | Inicio | 04/12/2026 |
 | Fin | — |
-| Commits | `2dd69e8` (tramo 0), `7839a44` (tramo 1: esquema y migración 0023), `b34bf01` (docs tramo 1), `3797466` (fix: el login de la API no es un correo), `25f8386` (fix: límite de user_data 256 KB), `f7f79f4` (fix: TTL del rastreo y códigos de zona horaria) |
+| Commits | `2dd69e8` (tramo 0), `7839a44` (tramo 1: esquema y migración 0023), `b34bf01` (docs tramo 1), `3797466` (fix: el login de la API no es un correo), `25f8386` (fix: límite de user_data 256 KB), `f7f79f4` (fix: TTL del rastreo y códigos de zona horaria), `c204f6d` (norte y ruta, en `develop`), `57f8355` (red team del tramo A), `9e2bb2b` (tramo A implementado) |
 | Informes | [Red team del plan](../reports/261204-2015-red-team-plan-fase-7.md) · [Tramo 0: precios e inventario](../reports/261204-2100-tramo0-precios-fase-7.md) · [Red team del tramo A](../reports/261209-1145-red-team-plan-fase-7-tramo-a.md) |
-| Pendiente | **Tramo A**: red team hecho (aprueba con correcciones: 1 Alto, 4 Medios, 3 Bajos); correcciones R3–R8 aplicadas el 09/12/2026; **falta la decisión de Paulo sobre R1 (alcance de la lista de consultas) y R2 (posiciones por consulta)** antes de implementar. **P1 en curso**: cuenta de DataForSEO conectada el 05/12/2026 (el login de la API no era un correo, fix `3797466`); saldo recargándose por Paulo; verificación real (D-h) de los tramos B–D pendiente. **Migraciones**: `develop` llega a la `0030`; las migraciones `0023`/`0024` de la rama antigua se renumerarán a `0031`/`0032` al traer el código en el tramo B (D-j). El tramo A **no lleva migración**. |
+| Pendiente | **Tramo A ✅ implementado** (decisiones R1-a y R2 confirmadas por Paulo el 09/12/2026; regresión verde: 1.555 unitarias y 167 e2e con axe). Quedan los tramos B–D: **P1 en curso** (cuenta de DataForSEO conectada el 05/12; saldo recargándose por Paulo; verificación real (D-h) pendiente) y el rebase de la rama antigua con sus migraciones renumeradas (D-j). |
 
 ## Contexto
 
@@ -208,6 +208,10 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
   **+ backlinks de DataForSEO** (la decisión del 09/12 revisa D-b; el tráfico estimado de competidores sigue
   fuera salvo que R6 confirme endpoint y precio). D: GEO (tramo 5) con el tope de 3 modelos por web (R3);
   si sus números no encajan en presupuesto, se escinde como 0.24.1 como ya prevé el tramo 0.
+- **D-l. Alcance del tramo A confirmado (09/12/2026, Paulo).** R1 opción (a): lista completa de consultas
+  del rango (todas las del top-50 diario guardado), paginada y filtrable, en server function propia del
+  panel; `searchConsoleView` queda intacta para REST y MCP. R2: la lista incluye la posición ponderada por
+  impresiones (el dato ya está en base; no añade llamadas).
 - **D-i. Presupuesto por defecto de SEO a 40 USD/mes** (R2, aprobado el 04/12/2026). Con 15 USD, las posiciones al
   tope ya comprometen el 96–99 % y las funciones nuevas nacen muertas por presupuesto; con los precios verificados
   del tramo 0, el caso completo (posiciones al tope + investigación + competidores + GEO al tope) reserva ≈ 20–27
@@ -223,11 +227,12 @@ A = SC → seguimiento · B = tramos 2–3 (investigación) · C = tramo 4 (comp
 D = tramo 5 (GEO). El tramo A se implementa en la rama nueva; el código de los tramos 0–1 llega con el
 tramo B (D-j).
 
-A. **Search Console → seguimiento** (nuevo el 09/12/2026; red team hecho el 09/12/2026, correcciones
-   R3–R8 aplicadas; **bloqueado en las decisiones R1 y R2 de Paulo** antes de implementar):
-   server function `seguirConsulta` sobre `addMany`, lista de consultas con estado seguida en una server
-   function propia del panel y acción por fila; sin gasto nuevo, sin migración y sin llamadas externas
-   nuevas (criterios más abajo).
+A. **Search Console → seguimiento** (nuevo el 09/12/2026; red team hecho, correcciones R3–R8 aplicadas y
+   decisiones R1-a y R2 confirmadas por Paulo; **implementado y verificado el 09/12/2026**, `9e2bb2b`):
+   lista completa de consultas con clics, impresiones, posición ponderada, filtro, orden y página en la URL
+   (`consultasView` + `getSeoConsultas`, solo del panel), y acción «Seguir» por fila (`seguirConsulta` sobre
+   `addMany`) con las ya seguidas enlazadas a palabras clave; sin gasto nuevo, sin migración y sin llamadas
+   externas nuevas (criterios más abajo).
 0. **Precios, esquemas y cuenta de coste contra la documentación oficial** — ✅ **Hecho el 04/12/2026**, informe
    en `plans/reports/261204-2100-tramo0-precios-fase-7.md`: precios verificados en fuentes oficiales con fecha;
    inventario de endpoints corregido (GEO es `ai_optimization`, no `llm_tracking`); cuenta mensual por función con
