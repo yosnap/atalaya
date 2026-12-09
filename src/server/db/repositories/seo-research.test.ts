@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { montarSeo } from "../../sources/dataforseo/test-support";
 import { ownerDb } from "../test/helpers";
 import { seoKeywordResearch } from "../schema/seo";
-import { INVESTIGACION_MAX_FILAS, INVESTIGACION_MAX_FILAS_POR_WEB } from "./seo-research";
+import { SEO_RESEARCH_BATCH_MAX, SEO_RESEARCH_MAX_ROWS_PER_SITE } from "../../../shared/seo";
 
 const fila = (i: number) => ({ keyword: `palabra ${i}`, volume: i, competition: 0.5, cpc: 1.5, source: "labs.keyword_suggestions" });
 const filas = (desde: number, hasta: number) => Array.from({ length: hasta - desde }, (_, i) => fila(desde + i));
@@ -28,7 +28,7 @@ describe("repositorio de investigaciones", () => {
     const s = await montarSeo();
     await s.data.seoResearch.guardarInvestigacion({ siteId: s.site.id, runId: crypto.randomUUID(), seed: "x", filas: [] });
     expect((await s.data.seoResearch.listarRuns(s.site.id, 1)).total).toBe(0);
-    await expect(s.data.seoResearch.guardarInvestigacion({ siteId: s.site.id, runId: crypto.randomUUID(), seed: "x", filas: filas(0, INVESTIGACION_MAX_FILAS + 1) })).rejects.toThrow(RangeError);
+    await expect(s.data.seoResearch.guardarInvestigacion({ siteId: s.site.id, runId: crypto.randomUUID(), seed: "x", filas: filas(0, SEO_RESEARCH_BATCH_MAX + 1) })).rejects.toThrow(RangeError);
   });
 
   it("el histórico se poda a las 500 filas más recientes de la web", async () => {
@@ -47,7 +47,7 @@ describe("repositorio de investigaciones", () => {
     const todas = await s.data.seoResearch.listarRuns(s.site.id, 1);
     expect(todas.total).toBe(3);
     const filasWeb = await ownerDb().select().from(seoKeywordResearch).where(and(eq(seoKeywordResearch.siteId, s.site.id)));
-    expect(filasWeb).toHaveLength(INVESTIGACION_MAX_FILAS_POR_WEB);
+    expect(filasWeb).toHaveLength(SEO_RESEARCH_MAX_ROWS_PER_SITE);
     // Sobreviven las 500 más recientes: el lote 2 completo, el lote 1 completo y la mitad del lote 0.
     const porSemilla = new Map<string, number>();
     for (const f of filasWeb) porSemilla.set(f.seed, (porSemilla.get(f.seed) ?? 0) + 1);

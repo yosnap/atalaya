@@ -39,7 +39,7 @@ describe("investigación de palabras clave (Labs + Keywords Data)", () => {
     const { cliente } = clienteDe(s);
     const r = await cliente.investigar({ workspaceId: s.workspaceId, siteId: s.site.id }, SEMILLA, DIA);
     expect(s.rec.calls).toHaveLength(3);
-    // La keyword vacía de las relacionadas se descarta; quedan las 4 distintas.
+    // El ítem sin keyword de las sugerencias se descarta; quedan las 4 distintas.
     expect(r.filas.map((f) => f.keyword)).toEqual([
       "fontanero zaragoza",
       "fontanero de urgencias zaragoza",
@@ -61,9 +61,34 @@ describe("investigación de palabras clave (Labs + Keywords Data)", () => {
     expect(hashes).toEqual(esperados);
     // El cuerpo de las llamadas: semilla normalizada, ubicación y language por defecto de SEO.
     const cuerpoSug = JSON.parse(s.rec.calls[0]!.body!)[0];
-    expect(cuerpoSug).toMatchObject({ keyword: SEMILLA, location_code: 2724, language_code: "es" });
+    expect(cuerpoSug).toMatchObject({ keyword: SEMILLA, limit: 100, location_code: 2724, language_code: "es" });
+    const cuerpoRel = JSON.parse(s.rec.calls[1]!.body!)[0];
+    expect(cuerpoRel).toMatchObject({ keywords: [SEMILLA], limit: 100 });
     const cuerpoVol = JSON.parse(s.rec.calls[2]!.body!)[0];
-    expect(cuerpoVol.keyword_list).toHaveLength(4);
+    expect(cuerpoVol.keywords).toHaveLength(4);
+    expect(cuerpoVol.keyword_list).toBeUndefined();
+    expect(r.parcial).toEqual([]);
+  });
+
+  it("un fallo ambiguo en el volumen tras cobrar lo anterior no pierde lo pagado y se marca como parcial", async () => {
+    const s = await montarSeo({ fixtures: { ...tresFixtures, [VOLUMEN]: { status: 503, body: "{}" } } });
+    const { cliente } = clienteDe(s);
+    const r = await cliente.investigar({ workspaceId: s.workspaceId, siteId: s.site.id }, SEMILLA, DIA);
+    expect(r.parcial).toEqual(["volumen"]);
+    expect(r.filas.length).toBe(4);
+    expect(r.filas[0]).toMatchObject({ volume: 1300, source: "labs.keyword_suggestions" });
+    const gasto = await libro(s);
+    // La reserva de volumen queda viva (posible cobro) hasta conciliarla.
+    expect(gasto.find((f) => f.referenceId.endsWith(":vol"))!.status).toBe("reservado");
+    expect(gasto.filter((f) => f.status === "confirmado")).toHaveLength(2);
+  });
+
+  it("un fallo ambiguo en las relacionadas se marca como parcial y se continúa", async () => {
+    const s = await montarSeo({ fixtures: { ...tresFixtures, [RELACIONADAS]: { status: 503, body: "{}" } } });
+    const { cliente } = clienteDe(s);
+    const r = await cliente.investigar({ workspaceId: s.workspaceId, siteId: s.site.id }, SEMILLA, DIA);
+    expect(r.parcial).toEqual(["relacionadas"]);
+    expect(s.rec.calls).toHaveLength(3);
   });
 
   it("la misma semilla el mismo día no se paga dos veces", async () => {

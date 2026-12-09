@@ -41,7 +41,7 @@ import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoSta
 import { createLabsClient } from "../sources/dataforseo/labs";
 import { redondearUsd } from "../seo/prices";
 import { getGoogleAccountState, googleAccountInputSchema, removeGoogleAccount, saveGoogleAccount, type GooglePublicDeps } from "../sources/google-public/account";
-import { createRateLimiter, GOOGLE_PUBLIC_SAVE_USER_LIMITS } from "../http/rate-limiter";
+import { createRateLimiter, GOOGLE_PUBLIC_SAVE_USER_LIMITS, SEO_RESEARCH_USER_LIMITS } from "../http/rate-limiter";
 import { requestSeoBackfill } from "../sources/search-console/backfill";
 import { runUi } from "./run-ui";
 import { exigirWeb, requireSesionConAlcance } from "./session";
@@ -222,11 +222,13 @@ export const getSeoInvestigacion = createServerFn({ method: "GET" })
 export const investigarPalabrasClave = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entrada)
   .handler(({ data: bruto }) =>
-    runUi<{ runId: string; filas: number; costeUsd: number }>("seo.investigar-palabras", {}, async () => {
+    runUi<{ runId: string; filas: number; costeUsd: number; parcial: Array<"relacionadas" | "volumen"> }>("seo.investigar-palabras", {}, async () => {
       const q = entradaInvestigar.parse(bruto);
-      const { data, workspaceId } = await escritura(q.siteId);
+      const { data, workspaceId, userId } = await escritura(q.siteId);
       const semilla = normalizeKeyword(q.semilla);
       if (semilla === null) throw new SeoKeywordInvalidError();
+      const decision = await limiterDeCuentasGoogle().consume(`seo-investigacion:usuario:${userId}`, SEO_RESEARCH_USER_LIMITS);
+      if (!decision.ok) throw new LimitePeticionesError(decision.retryAfterSeconds);
       const cuenta = await getDataforseoState(dataforseoDeps(), workspaceId);
       if (!cuentaDataforseoLista(cuenta)) throw new DataforseoAccountRequiredError();
       const deps = dataforseoDeps();
@@ -238,7 +240,7 @@ export const investigarPalabrasClave = createServerFn({ method: "POST" })
         seed: semilla,
         filas: resultado.filas.map((fila) => ({ keyword: fila.keyword, volume: fila.volume, competition: fila.competition, cpc: fila.cpc, source: fila.source })),
       });
-      return { runId, filas: resultado.filas.length, costeUsd: redondearUsd(resultado.costeUsd) };
+      return { runId, filas: resultado.filas.length, costeUsd: redondearUsd(resultado.costeUsd), parcial: resultado.parcial };
     }),
   );
 
@@ -254,7 +256,7 @@ export const promoverPalabraInvestigada = createServerFn({ method: "POST" })
       const lineas = await data.seoKeywords.addMany(q.siteId, fila.keyword);
       const linea = lineas[0] ?? { line: 1, text: fila.keyword, status: "invalida" as const, message: "No se ha podido seguir la palabra." };
       if (linea.status === "añadida" || linea.status === "reactivada" || linea.status === "duplicada") {
-        const palabra = await data.seoKeywords.buscarPorKeyword(q.siteId, fila.keyword);
+        const palabra = await data.seoKeywords.buscarPorKeyword(q.siteId, normalizeKeyword(fila.keyword) ?? fila.keyword);
         if (palabra) await data.seoResearch.marcarPromovida(q.filaId, palabra.id);
       }
       return { linea };

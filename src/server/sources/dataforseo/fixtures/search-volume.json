@@ -1,4 +1,5 @@
 {
+  "_fuente": "Forma documentada en https://docs.dataforseo.com/v3/keywords_data/google_ads/search_volume/live/ (result[] plano; competition en texto y competition_index 0-100); valores de ejemplo, no capturados.",
   "version": "0.1.20250526",
   "status_code": 20000,
   "status_message": "Ok.",
@@ -14,27 +15,83 @@
       "result": [
         {
           "keyword": "fontanero zaragoza",
+          "spell": null,
+          "location_code": 2724,
+          "language_code": "es",
+          "search_partners": false,
+          "competition": "MEDIUM",
+          "competition_index": 55,
           "search_volume": 1900,
-          "competition": 0.55,
-          "cpc": 2.1
+          "low_top_of_page_bid": 0.5,
+          "high_top_of_page_bid": 2.0,
+          "cpc": 2.1,
+          "monthly_searches": [
+            {
+              "year": 2026,
+              "month": 11,
+              "search_volume": 1900
+            }
+          ]
         },
         {
           "keyword": "fontanero de urgencias zaragoza",
+          "spell": null,
+          "location_code": 2724,
+          "language_code": "es",
+          "search_partners": false,
+          "competition": "HIGH",
+          "competition_index": 66,
           "search_volume": 520,
-          "competition": 0.66,
-          "cpc": 2.55
+          "low_top_of_page_bid": 0.5,
+          "high_top_of_page_bid": 2.0,
+          "cpc": 2.55,
+          "monthly_searches": [
+            {
+              "year": 2026,
+              "month": 11,
+              "search_volume": 520
+            }
+          ]
         },
         {
           "keyword": "avería fontanería zaragoza",
-          "search_volume": 170,
+          "spell": null,
+          "location_code": 2724,
+          "language_code": "es",
+          "search_partners": false,
           "competition": "LOW",
-          "cpc": 1.2
+          "competition_index": 20,
+          "search_volume": 170,
+          "low_top_of_page_bid": 0.5,
+          "high_top_of_page_bid": 2.0,
+          "cpc": 1.2,
+          "monthly_searches": [
+            {
+              "year": 2026,
+              "month": 11,
+              "search_volume": 170
+            }
+          ]
         },
         {
           "keyword": "empresas de fontanería zaragoza",
+          "spell": null,
+          "location_code": 2724,
+          "language_code": "es",
+          "search_partners": false,
+          "competition": "MEDIUM",
+          "competition_index": 41,
           "search_volume": 210,
-          "competition": 0.41,
-          "cpc": 1.75
+          "low_top_of_page_bid": 0.5,
+          "high_top_of_page_bid": 2.0,
+          "cpc": 1.75,
+          "monthly_searches": [
+            {
+              "year": 2026,
+              "month": 11,
+              "search_volume": 210
+            }
+          ]
         }
       ]
     }

@@ -1,11 +1,8 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { Database } from "../connection";
+import { SEO_RESEARCH_BATCH_MAX, SEO_RESEARCH_MAX_ROWS_PER_SITE } from "../../../shared/seo";
 import { seoKeywordResearch } from "../schema/seo";
 
-/** Filas que se guardan por investigación: el lote nunca pasa de aquí (lo impone también el cliente Labs). */
-export const INVESTIGACION_MAX_FILAS = 200;
-/** Histórico de filas por web: al insertar se poda lo más antiguo hasta este total. */
-export const INVESTIGACION_MAX_FILAS_POR_WEB = 500;
 /** Investigaciones (runs) por página en el listado. */
 export const INVESTIGACION_RUNS_POR_PAGINA = 10;
 
@@ -31,7 +28,7 @@ export interface RunResumen {
 export function createSeoResearchRepository(db: Database, workspaceId: string) {
   /**
    * Guarda el lote de una investigación y poda el histórico de la web hasta
-   * `INVESTIGACION_MAX_FILAS_POR_WEB` filas. Lote vacío: no escribe nada.
+   * `SEO_RESEARCH_MAX_ROWS_PER_SITE` filas. Lote vacío: no escribe nada.
    */
   async function guardarInvestigacion(input: {
     siteId: string;
@@ -40,7 +37,7 @@ export function createSeoResearchRepository(db: Database, workspaceId: string) {
     researchedAt?: Date;
     filas: readonly FilaInvestigadaInput[];
   }): Promise<void> {
-    if (input.filas.length > INVESTIGACION_MAX_FILAS) throw new RangeError("El lote supera el máximo de filas por investigación.");
+    if (input.filas.length > SEO_RESEARCH_BATCH_MAX) throw new RangeError("El lote supera el máximo de filas por investigación.");
     if (input.filas.length === 0) return;
     const researchedAt = input.researchedAt ?? new Date();
     await db.transaction(async (tx) => {
@@ -70,7 +67,7 @@ export function createSeoResearchRepository(db: Database, workspaceId: string) {
             where ${seoKeywordResearch.workspaceId} = ${workspaceId}
               and ${seoKeywordResearch.siteId} = ${input.siteId}
             order by ${seoKeywordResearch.researchedAt} desc, ${seoKeywordResearch.id} desc
-            offset ${INVESTIGACION_MAX_FILAS_POR_WEB}
+            offset ${SEO_RESEARCH_MAX_ROWS_PER_SITE}
           )`);
     });
   }

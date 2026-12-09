@@ -136,7 +136,6 @@ export class SeoPermissionError extends Error {
   }
 }
 
-/** El módulo SEO está apagado en la web: las lecturas salen vacías y no se escribe nada. */
 /** La palabra investigada ya no está en el histórico de esta web (podada o de otra web). */
 export class InvestigacionFilaNoEncontradaError extends Error {
   constructor() {
@@ -144,6 +143,7 @@ export class InvestigacionFilaNoEncontradaError extends Error {
     this.name = "InvestigacionFilaNoEncontradaError";
   }
 }
+
 /** Un plan que no existe, o que es de otra web: para la sesión, no existe. */
 export class PlanNoEncontradoError extends Error {
   constructor() {
@@ -152,6 +152,7 @@ export class PlanNoEncontradoError extends Error {
   }
 }
 
+/** El módulo SEO está apagado en la web: las lecturas salen vacías y no se escribe nada. */
 export class SeoModuloApagadoError extends Error {
   constructor() {
     super("El módulo SEO está apagado.");
