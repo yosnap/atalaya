@@ -4,21 +4,27 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | **0.9.0** (D-a) |
-| Rama | `feat/0.9.0-seo-avanzado` |
-| Estado | 🟡 En curso: tramos 0 y 1 cerrados; fixers surgidos al conectar la cuenta aplicados; pendiente tramo 2 (fuentes) y verificación real |
+| Versión | **0.24.0** (D-j; renumerada el 09/12/2026 desde 0.9.0, D-a) |
+| Rama | `feat/0.24.0-seo-avanzado` (desde el 09/12/2026). La rama antigua `feat/0.9.0-seo-avanzado` conserva los tramos 0–1 hasta el tramo B (D-j) |
+| Estado | 🟡 Reabierta el 09/12/2026 por el tramo A «Search Console → seguimiento» (D-k); pendiente de red team antes de implementar. Tramos 0 y 1 cerrados en la rama antigua; cuenta de DataForSEO conectada el 05/12 |
 | Inicio | 04/12/2026 |
 | Fin | — |
 | Commits | `2dd69e8` (tramo 0), `7839a44` (tramo 1: esquema y migración 0023), `b34bf01` (docs tramo 1), `3797466` (fix: el login de la API no es un correo), `25f8386` (fix: límite de user_data 256 KB), `f7f79f4` (fix: TTL del rastreo y códigos de zona horaria) |
 | Informes | [Red team del plan](../reports/261204-2015-red-team-plan-fase-7.md) · [Tramo 0: precios e inventario](../reports/261204-2100-tramo0-precios-fase-7.md) |
-| Pendiente | **P1 en curso**: cuenta de DataForSEO conectada el 05/12/2026 (el login de la API no era un correo, fix `3797466`); saldo recargándose por Paulo. Pendientes: tramo 2 (fuentes `labs.ts` y `llm-tracking.ts`), tramos 3–7 y la pasada de verificación real (D-h) con saldo. **Migraciones**: la fase 10 sale de `develop` y ocupará el número `0023`; si se integra antes, al cerrar esta fase sus migraciones `0023`/`0024` se renumerarán a `0024`/`0025` (ficheros, `_journal.json` y snapshots, cadena intacta), **se reconciliará `drizzle.__drizzle_migrations` en las bases que ya las aplicaron** (o se recrea la base de desarrollo, descartable) y se verificará en base limpia y existente. La rama rebasada sobre la 10 integrada pasa typecheck y lint. Fase en pausa el 05/12/2026: la fase 10 («Panel SEO accionable», 0.10.0) se implementa primero por prioridad de Paulo. |
+| Pendiente | **Tramo A** (SC → seguimiento): red team y, después, implementación. **P1 en curso**: cuenta de DataForSEO conectada el 05/12/2026 (el login de la API no era un correo, fix `3797466`); saldo recargándose por Paulo; verificación real (D-h) de los tramos B–D pendiente. **Migraciones**: `develop` llega a la `0030`; las migraciones `0023`/`0024` de la rama antigua se renumerarán a `0031`/`0032` al traer el código en el tramo B (D-j). El tramo A **no lleva migración**. |
 
 ## Contexto
 
 La fase 2 dejó fuera la investigación de palabras clave, los competidores, los enlaces entrantes y la visibilidad
 en IA (decisión del 02/12/2026, anotada en `phase-02-seo.md`). El PRD (§7.2) los lista como flujos de open-seo
-con DataForSEO y la clave del usuario. Esta fase recoge tres de los cuatro: **investigación de palabras clave**,
-**competidores** y **GEO (visibilidad en IA)**. Los enlaces entrantes quedan fuera (D-b).
+con DataForSEO y la clave del usuario. Esta fase recoge **investigación de palabras clave**,
+**competidores** y **GEO (visibilidad en IA)**; los enlaces entrantes estaban fuera (D-b), pero la decisión
+del 09/12/2026 los trae a la fase en el tramo C (D-k).
+
+**Reapertura el 09/12/2026** (roadmap de cierre de v1, `plan.md`): la fase arranca por un tramo nuevo,
+**A · Search Console → añadir al seguimiento** (lo que Paulo pidió con nombre propio tras la revisión de
+Screpy, `docs/referencias-screpy-secciones.md`): alto valor y bajo riesgo, sin gasto nuevo y sin migración.
+Versión renumerada 0.9.0 → 0.24.0 y rama nueva (D-j).
 
 La base ya existe y esta fase la reutiliza entera:
 
@@ -50,6 +56,25 @@ funciones nuevas nacerían muertas por presupuesto en cualquier web seguida al t
 el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
 
 ## Alcance
+
+### 0. Search Console → seguimiento (tramo A, nuevo el 09/12/2026)
+
+- En la pestaña de Search Console (`seo/search-console`), cada consulta de la lista lleva la acción
+  **«Añadir al seguimiento»**, y las ya seguidas se muestran como tales (con enlace a la pestaña de
+  palabras clave). Filtros y paginación de la vista viven en search params tipados (regla 2.14).
+- La acción reutiliza la maquinaria existente de palabras clave (`addMany` en
+  `src/server/db/repositories/seo-keywords.ts`): la misma normalización (`normalizeKeyword`), la semántica
+  de duplicada/reactivada, el tope de 100 activas con su mensaje concreto y el cerrojo advisory por web.
+  Se añade una server function `seguirConsulta` (POST con sesión) que alta una sola consulta; el alta por
+  bloques ya existe en la pestaña de palabras clave y no se duplica.
+- **Estado seguida**: la vista de Search Console marca las consultas cuyo texto normalizado casa con una
+  palabra clave activa de la web (lectura, sin escrituras).
+- **Sin gasto nuevo y sin llamadas nuevas**: las consultas ya llegan de la lectura diaria de Search
+  Console y el coste de seguirlas lo es el trabajo diario de posiciones existente. El tramo A no reserva
+  presupuesto ni añade clases a `seo_cost_ledger`.
+- **Sin migración**: `seo_keyword` ya existe con sus restricciones.
+- Alta simple (una consulta por acción); los errores se registran con contexto (2.7); el interruptor del
+  módulo SEO sigue la puerta de siempre (apagado, la acción se rechaza).
 
 ### 1. Investigación de palabras clave
 
@@ -109,7 +134,8 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
 
 ### Fuera de alcance
 
-- Enlaces entrantes (D-b): modelo de coste y datos distintos (API de Backlinks de DataForSEO); fase propia después.
+- Enlaces entrantes: **entran en la fase en el tramo C** (decisión del 09/12/2026, D-k, que revisa D-b);
+  su alcance, endpoints y precio se planifican en su tramo con cuenta de coste propia.
 - Escrituras hacia plataformas externas: todo lo de esta fase es lectura (crear tareas de consulta en DataForSEO
   no escribe nada en cuentas del usuario).
 - Frecuencias configurables por web para competidores y GEO: en esta fase son semanales y fijas (D-d).
@@ -147,7 +173,19 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
   Hasta entonces: implementado con dobles y pruebas, verificación real documentada como pendiente. La fase se puede
   integrar sin verificación real igual que las fases 2 y 3, declarándolo en el changelog. **Cuando P1 se resuelva,
   primera pasada real de las tres funciones con el coste real confirmado en `seo_cost_ledger` capturado como
-  evidencia**, antes del tag de 0.9.0 o inmediatamente después con issue abierta (R12).
+  evidencia**, antes del tag de la fase o inmediatamente después con issue abierta (R12).
+- **D-j. Versión 0.24.0 y migraciones renumeradas (09/12/2026).** La fase se reabre con los tags ya publicados
+  hasta la 0.23.3, así que la versión pasa de 0.9.0 (D-a) a **0.24.0** y la rama a `feat/0.24.0-seo-avanzado`.
+  El código de los tramos 0–1 se queda en la rama antigua `feat/0.9.0-seo-avanzado` hasta el tramo B: entonces
+  se rebasa sobre `develop` y sus migraciones `0023`/`0024` se renumeran a **`0031`/`0032`** (ficheros,
+  `_journal.json` y snapshots, cadena intacta), se reconcilia `drizzle.__drizzle_migrations` en las bases que
+  ya las aplicaron (o se recrea la base de desarrollo, descartable) y se verifica en base limpia y existente.
+  El tramo A no lleva migración.
+- **D-k. Orden de tramos A→B→C→D (09/12/2026, roadmap de cierre de v1).** A: Search Console → seguimiento
+  (abre la fase). B: investigación de palabras clave (tramo 3 del plan original). C: competidores (tramo 4)
+  **+ backlinks de DataForSEO** (la decisión del 09/12 revisa D-b; el tráfico estimado de competidores sigue
+  fuera salvo que R6 confirme endpoint y precio). D: GEO (tramo 5) con el tope de 3 modelos por web (R3);
+  si sus números no encajan en presupuesto, se escinde como 0.24.1 como ya prevé el tramo 0.
 - **D-i. Presupuesto por defecto de SEO a 40 USD/mes** (R2, aprobado el 04/12/2026). Con 15 USD, las posiciones al
   tope ya comprometen el 96–99 % y las funciones nuevas nacen muertas por presupuesto; con los precios verificados
   del tramo 0, el caso completo (posiciones al tope + investigación + competidores + GEO al tope) reserva ≈ 20–27
@@ -158,6 +196,14 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
 
 ## Tramos
 
+Orden de ejecución (D-k): **A → 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7**, con la correspondencia
+A = SC → seguimiento · B = tramos 2–3 (investigación) · C = tramo 4 (competidores + backlinks) ·
+D = tramo 5 (GEO). El tramo A se implementa en la rama nueva; el código de los tramos 0–1 llega con el
+tramo B (D-j).
+
+A. **Search Console → seguimiento** (nuevo el 09/12/2026, pendiente de red team): server function
+   `seguirConsulta` sobre `addMany`, estado seguida en la vista de Search Console y acción por fila;
+   sin gasto nuevo, sin migración y sin llamadas externas nuevas (criterios más abajo).
 0. **Precios, esquemas y cuenta de coste contra la documentación oficial** — ✅ **Hecho el 04/12/2026**, informe
    en `plans/reports/261204-2100-tramo0-precios-fase-7.md`: precios verificados en fuentes oficiales con fecha;
    inventario de endpoints corregido (GEO es `ai_optimization`, no `llm_tracking`); cuenta mensual por función con
@@ -198,6 +244,19 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
    informe, correcciones y merge a `develop`.
 
 ## Criterios de aceptación
+
+**Tramo A** (Search Console → seguimiento):
+
+- Añadir una consulta desde Search Console la crea como palabra clave activa con la localización, idioma y
+  dispositivo por defecto; si ya existía desactivada, se reactiva; si ya estaba activa, se avisa sin error.
+- Al superar el tope de 100 activas, el error lleva el número concreto (mensaje de `addMany`), sin
+  truncado silencioso.
+- La vista marca las consultas seguidas y la marca se quita al desactivar la palabra (acción existente).
+- **Cero peticiones a APIs externas al añadir** (prueba con contador en el transporte de prueba) y ninguna
+  llamada con el módulo SEO apagado (prueba obligatoria, patrón del proyecto).
+- Sin migración y sin clases nuevas en `seo_cost_ledger` en este tramo.
+
+**Tramos B–D**:
 
 - Con cuenta de DataForSEO real (cuando P1 se resuelva): una investigación devuelve sugerencias con volumen y se
   puede promocionar a seguimiento; un competidor muestra oportunidades y ventajas; GEO muestra menciones por
