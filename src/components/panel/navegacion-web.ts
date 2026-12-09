@@ -1,0 +1,160 @@
+import type { ModuleName } from "@/shared/modules";
+
+/** Una entrada de la barra de la web. `to` es la ruta tipada de TanStack Router (sin parámetros resueltos). */
+export type EntradaWeb = {
+  clave: string;
+  etiqueta: string;
+  to: string;
+  /** Solo se marca activa con la ruta exacta (Resumen y Resumen SEO); el resto, por prefijo. */
+  exacta?: boolean;
+};
+
+export type GrupoWeb = { clave: string; titulo: string | null; entradas: EntradaWeb[] };
+
+export type EntradaConfiguracion = { clave: string; etiqueta: string; to: string };
+
+export type ReglasWeb = {
+  /** Gestor de la web (`puedeGestionar` de la ficha). */
+  gestor: boolean;
+  /** Permisos concedidos al colaborador (`asesor`, `informes`, `historial`). */
+  permisos: readonly string[];
+  /** Módulos encendidos de la web; `null` = todos visibles (solo con la ficha ya cargada). */
+  activos: ReadonlySet<ModuleName> | null;
+};
+
+const RESUMEN = "/webs/$webId";
+const SEO = "/webs/$webId/seo";
+const AUDITORIA = "/webs/$webId/seo/auditoria";
+const CAMPANAS = "/webs/$webId/campanas";
+const INFORMES = "/webs/$webId/informes";
+const ASESOR = "/webs/$webId/asesor";
+
+/** Cada grupo lleva la condición de visibilidad de sus entradas; las reglas viven aquí y solo aquí. */
+export function entradasWeb({ gestor, permisos, activos }: ReglasWeb): GrupoWeb[] {
+  const veo = (modulo: ModuleName) => activos === null || activos.has(modulo);
+  const tiene = (permiso: string) => permisos.includes(permiso);
+  const seo = gestor && veo("seo");
+  const analiticas = gestor && veo("analiticas");
+  const e = (clave: string, etiqueta: string, to: string, exacta?: boolean): EntradaWeb => (exacta ? { clave, etiqueta, to, exacta } : { clave, etiqueta, to });
+  const grupos: GrupoWeb[] = [
+    {
+      clave: "general",
+      titulo: null,
+      entradas: [
+        ...(gestor ? [e("resumen", "Resumen", RESUMEN, true)] : []),
+        ...(seo || tiene("asesor") ? [e("asesor", "Asesor", ASESOR)] : []),
+      ],
+    },
+    {
+      clave: "seo",
+      titulo: "SEO",
+      entradas: seo
+        ? [
+            e("seo-resumen", "Resumen SEO", SEO, true),
+            e("seo-problemas", "Problemas", `${SEO}/problemas`),
+            e("seo-auditoria", "Auditoría", AUDITORIA),
+            e("seo-palabras-clave", "Palabras clave", `${SEO}/palabras-clave`),
+            e("seo-investigacion", "Investigación", `${SEO}/investigacion`),
+            e("seo-search-console", "Search Console", `${SEO}/search-console`),
+            e("seo-core-web-vitals", "Core Web Vitals", `${SEO}/core-web-vitals`),
+          ]
+        : [],
+    },
+    {
+      clave: "analiticas",
+      titulo: "Analíticas",
+      entradas: analiticas ? [e("analiticas", "Analíticas", "/webs/$webId/analiticas"), e("etiquetas", "Etiquetas", "/webs/$webId/etiquetas")] : [],
+    },
+    {
+      clave: "marketing",
+      titulo: "Marketing",
+      entradas: gestor && veo("campanas") ? [e("campanas", "Campañas", CAMPANAS)] : [],
+    },
+    {
+      clave: "seguimiento",
+      titulo: "Seguimiento",
+      entradas: [
+        ...(analiticas
+          ? [e("alertas", "Alertas", "/webs/$webId/alertas"), e("objetivos", "Objetivos", "/webs/$webId/objetivos"), e("anotaciones", "Anotaciones", "/webs/$webId/anotaciones")]
+          : []),
+        ...(gestor || tiene("historial") ? [e("historial", "Historial", "/webs/$webId/historial")] : []),
+        ...(gestor || tiene("informes") ? [e("informes", "Informes", INFORMES)] : []),
+      ],
+    },
+  ];
+  return grupos.filter((g) => g.entradas.length > 0);
+}
+
+/** Pestañas de «Configuración de la web»: solo el gestor las ve (el servidor sigue siendo la barrera real). */
+export function entradasConfiguracion({ gestor }: Pick<ReglasWeb, "gestor">): EntradaConfiguracion[] {
+  if (!gestor) return [];
+  return [
+    { clave: "conexiones", etiqueta: "Conexiones", to: "/webs/$webId/conexiones" },
+    { clave: "modulos", etiqueta: "Módulos", to: "/webs/$webId/modulos" },
+    { clave: "colaboradores", etiqueta: "Colaboradores", to: "/webs/$webId/colaboradores" },
+  ];
+}
+
+/** Destinos (`to`) que la persona puede abrir en esta web: entradas de la barra más la configuración. */
+export function destinosVisibles(reglas: ReglasWeb): string[] {
+  return [...entradasWeb(reglas).flatMap((g) => g.entradas.map((x) => x.to)), ...entradasConfiguracion(reglas).map((x) => x.to)];
+}
+
+type Equivalencia = {
+  /** Ruta a la que se llega en la web nueva. Puede conservar `$plataforma` (el llamador pasa ese parámetro). */
+  to: string;
+  /** Entrada visible que da acceso a esta sección; si no es visible se cae en la primera visible. */
+  seccion: string;
+};
+
+const mismo = (to: string): Equivalencia => ({ to, seccion: to });
+const RAIZ = "/_panel/webs/$webId";
+
+/** `routeId` del último match -> sección equivalente. Una fila por cada ruta de `src/routes/_panel/webs/$webId/**`. */
+export const EQUIVALENCIAS: Readonly<Record<string, Equivalencia>> = {
+  [RAIZ]: mismo(RESUMEN),
+  [`${RAIZ}/`]: mismo(RESUMEN),
+  [`${RAIZ}/alertas`]: mismo("/webs/$webId/alertas"),
+  [`${RAIZ}/analiticas`]: mismo("/webs/$webId/analiticas"),
+  [`${RAIZ}/anotaciones`]: mismo("/webs/$webId/anotaciones"),
+  [`${RAIZ}/colaboradores`]: mismo("/webs/$webId/colaboradores"),
+  [`${RAIZ}/conexiones`]: mismo("/webs/$webId/conexiones"),
+  [`${RAIZ}/etiquetas`]: mismo("/webs/$webId/etiquetas"),
+  [`${RAIZ}/historial`]: mismo("/webs/$webId/historial"),
+  [`${RAIZ}/modulos`]: mismo("/webs/$webId/modulos"),
+  [`${RAIZ}/objetivos`]: mismo("/webs/$webId/objetivos"),
+  [`${RAIZ}/asesor/`]: mismo(ASESOR),
+  [`${RAIZ}/asesor/planes/$planId`]: mismo(ASESOR),
+  [`${RAIZ}/campanas`]: mismo(CAMPANAS),
+  [`${RAIZ}/campanas/`]: mismo(CAMPANAS),
+  [`${RAIZ}/campanas/$plataforma`]: { to: `${CAMPANAS}/$plataforma`, seccion: CAMPANAS },
+  [`${RAIZ}/campanas/alertas`]: { to: `${CAMPANAS}/alertas`, seccion: CAMPANAS },
+  [`${RAIZ}/campanas/cruce-ga4`]: { to: `${CAMPANAS}/cruce-ga4`, seccion: CAMPANAS },
+  [`${RAIZ}/campanas/cuentas`]: { to: `${CAMPANAS}/cuentas`, seccion: CAMPANAS },
+  [`${RAIZ}/campanas/campana/$plataforma/$campanaId`]: mismo(CAMPANAS),
+  [`${RAIZ}/informes`]: mismo(INFORMES),
+  [`${RAIZ}/informes/`]: mismo(INFORMES),
+  [`${RAIZ}/informes/$informeId`]: mismo(INFORMES),
+  [`${RAIZ}/informes/nuevo`]: mismo(INFORMES),
+  [`${RAIZ}/seo`]: mismo(SEO),
+  [`${RAIZ}/seo/`]: mismo(SEO),
+  [`${RAIZ}/seo/auditoria`]: mismo(AUDITORIA),
+  [`${RAIZ}/seo/auditoria/`]: mismo(AUDITORIA),
+  [`${RAIZ}/seo/auditoria/$auditId`]: mismo(AUDITORIA),
+  [`${RAIZ}/seo/core-web-vitals`]: mismo(`${SEO}/core-web-vitals`),
+  [`${RAIZ}/seo/investigacion`]: mismo(`${SEO}/investigacion`),
+  [`${RAIZ}/seo/palabras-clave`]: mismo(`${SEO}/palabras-clave`),
+  [`${RAIZ}/seo/problemas`]: mismo(`${SEO}/problemas`),
+  [`${RAIZ}/seo/search-console`]: mismo(`${SEO}/search-console`),
+};
+
+/**
+ * Sección de la web nueva equivalente a la ruta activa. Parte del `routeId` (nunca de la URL), de modo que ningún id de la
+ * web anterior viaja a la nueva y los search params se descartan. Si la sección no es visible en la web destino (o el
+ * `routeId` no está mapeado) cae en la primera entrada visible; sin ninguna, en el Resumen, cuyo `beforeLoad` redirige.
+ */
+export function seccionEquivalente(routeId: string, visibles: readonly string[]): string {
+  const equivalencia = EQUIVALENCIAS[routeId];
+  if (equivalencia && visibles.includes(equivalencia.seccion)) return equivalencia.to;
+  return visibles[0] ?? RESUMEN;
+}
