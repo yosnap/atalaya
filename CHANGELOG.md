@@ -2,6 +2,15 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.24.1] - 2026-12-09
+
+### Corregido
+
+- **Investigación de palabras clave desde el panel**: fallaba con `Failed query: insert into seo_cost_ledger` porque el
+  rol de base de datos de la web solo podía leer el libro de gasto de SEO. Ahora tiene `INSERT` y `UPDATE` (nunca
+  `DELETE`) para reservar, confirmar y liberar el gasto; se aplica con `migrate`, sin migración de esquema. Prueba
+  nueva con el rol web real.
+
 ## [0.24.0] - 2026-12-09
 
 SEO avanzado, tramos A y B: de Search Console al seguimiento y la investigación de palabras clave con DataForSEO.
