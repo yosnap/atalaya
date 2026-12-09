@@ -114,13 +114,14 @@ Estado de partida (verificado):
 
 ## Tramos
 
-| # | Tramo | Estado | Ficheros (propiedad exclusiva) |
-|---|---|---|---|
-| 0 | Rama y versión (D-n1) | ✅ Hecho | Rama `feat/0.25.0-navegacion` desde `feat/0.24.0-seo-avanzado` |
-| 1 | Módulo puro y pruebas unitarias | ✅ Implementado (`0e3297a`) | `navegacion-web.ts`, `navegacion-web.test.ts` |
-| 2 | Barra contextual, pie, selector y cabeceras | ✅ Implementado (`0c4e277`); ajustes de la revisión pendientes (A1, M1, M2, B1) | `barra-lateral.tsx` y partes nuevas, `selector-web.tsx`, `_panel.tsx`, `webs/$webId/route.tsx`, `seo/route.tsx`, `pestanas-configuracion.tsx`, `conexiones.tsx`, `modulos.tsx`, `colaboradores.tsx`, `ajustes/route.tsx` |
-| 3 | e2e y accesibilidad | ✅ Implementado (`4271f4b`); cobertura incompleta según la revisión (M3) | `e2e/navegacion.spec.ts`, `e2e/colaboradores.spec.ts`, `webs.spec.ts`, `portada.spec.ts` y specs que pulsan pestañas |
-| 4 | Documentación y registro | ✅ Implementado (`0f886d6`) | `DESIGN.md`, `CHANGELOG.md`, `AGENTS.md` (registro) |
+| # | Tramo | Estado | Commit | Fecha | Archivo |
+|---|---|---|---|---|---|
+| 0 | Rama y versión (D-n1) | ✅ Hecho | `0e3297a` (rama creada antes) | 09/12/2026 | [phase-16-0-rama-y-version.md](phase-16-0-rama-y-version.md) |
+| 1 | Módulo puro y pruebas unitarias | ✅ Implementado | `0e3297a` | 09/12/2026 | [phase-16-1-modulo-navegacion.md](phase-16-1-modulo-navegacion.md) |
+| 2 | Barra contextual, pie, selector y cabeceras | ✅ Implementado (A1, M1, M2 y B1 en el tramo 5) | `0c4e277` | 09/12/2026 | [phase-16-2-barra-contextual-y-selector.md](phase-16-2-barra-contextual-y-selector.md) |
+| 3 | e2e y accesibilidad | ✅ Implementado (M3 en el tramo 5) | `4271f4b` | 09/12/2026 | [phase-16-3-e2e-y-accesibilidad.md](phase-16-3-e2e-y-accesibilidad.md) |
+| 4 | Documentación y cierre | ✅ Implementado (cierre pendiente) | `0f886d6` | 10/12/2026 | [phase-16-4-documentacion-y-cierre.md](phase-16-4-documentacion-y-cierre.md) |
+| 5 | Correcciones de la revisión (A1, M1–M4, B1–B4) | 🟡 En curso | — | Inicio 10/12/2026 | [phase-16-5-correcciones-revision.md](phase-16-5-correcciones-revision.md) |
 
 Secuencial: un solo agente de código por tramo, porque el tramo 2 cambia el layout del que dependen todos los specs.
 
@@ -137,9 +138,8 @@ Secuencial: un solo agente de código por tramo, porque el tramo 2 cambia el lay
 
 ## Criterios de aceptación
 
-1. No queda ningún `nav aria-label="Secciones de la web"` ni `Secciones de SEO` (`grep` vacío en `src/`).
-   *Nota de redacción:* el `nav` nuevo de `barra-web.tsx` conserva el nombre «Secciones de la web» a propósito (lo
-   usan los e2e). La comprobación válida es que `webs/$webId/route.tsx` y `seo/route.tsx` ya no tengan `nav` de pestañas.
+1. No quedan pestañas horizontales de la web ni subnavegación de SEO: `webs/$webId/route.tsx` y `seo/route.tsx` no
+   tienen `nav` de pestañas. El nombre accesible «Secciones de la web» se conserva en la barra nueva.
 2. En `/webs/{web}/seo/problemas`, elegir otra web en el selector lleva a `/webs/{otra}/seo/problemas` sin recarga
    (e2e: `window.__sinRecarga = true` antes y sigue presente después); desde `/webs/{web}/asesor/planes/{id}` lleva a
    `/webs/{otra}/asesor`; si la otra web tiene SEO apagado, lleva a su primera entrada visible.
