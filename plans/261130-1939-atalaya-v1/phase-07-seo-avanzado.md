@@ -10,8 +10,8 @@
 | Inicio | 04/12/2026 |
 | Fin | — |
 | Commits | `2dd69e8` (tramo 0), `7839a44` (tramo 1: esquema y migración 0023), `b34bf01` (docs tramo 1), `3797466` (fix: el login de la API no es un correo), `25f8386` (fix: límite de user_data 256 KB), `f7f79f4` (fix: TTL del rastreo y códigos de zona horaria), `c204f6d` (norte y ruta, en `develop`), `57f8355` (red team del tramo A), `9e2bb2b` (tramo A implementado), `5129952`…`32b63b7` (rebase de los tramos 0–1 con migraciones renumeradas 0031/0032, D-j), `3b83fdf` (tramo B implementado) |
-| Informes | [Red team del plan](../reports/261204-2015-red-team-plan-fase-7.md) · [Tramo 0: precios e inventario](../reports/261204-2100-tramo0-precios-fase-7.md) · [Red team del tramo A](../reports/261209-1145-red-team-plan-fase-7-tramo-a.md) |
-| Pendiente | **Tramos A y B ✅ implementados** (regresión verde tras B: 1.574 unitarias y 170 e2e con axe; D-m confirmada por Paulo el 09/12/2026). Quedan: **P1 en curso** (cuenta de DataForSEO conectada el 05/12; saldo recargándose por Paulo; verificación real (D-h) pendiente de las tres funciones de investigación) y los tramos C–D. |
+| Informes | [Red team del plan](../reports/261204-2015-red-team-plan-fase-7.md) · [Tramo 0: precios e inventario](../reports/261204-2100-tramo0-precios-fase-7.md) · [Red team del tramo A](../reports/261209-1145-red-team-plan-fase-7-tramo-a.md) · [Red team del tramo C](../reports/261209-1942-red-team-plan-fase-7-tramo-c.md) |
+| Pendiente | **Tramos A y B ✅ implementados** (regresión verde tras B: 1.574 unitarias y 170 e2e con axe; D-m confirmada por Paulo el 09/12/2026). **Tramo C**: red team hecho (aprueba con correcciones R2–R7 aplicadas al plan); la mitad de competidores es implementable y la de backlinks queda bloqueada hasta el inventario verificado (R1); faltan las decisiones N1–N4 de Paulo. Queda también: **P1 en curso** (cuenta de DataForSEO conectada el 05/12; saldo recargándose por Paulo; verificación real (D-h) pendiente de las tres funciones de investigación) y el tramo D. |
 
 ## Contexto
 
@@ -125,6 +125,37 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
 - Coste: semanal × competidores × tope, siempre con reserva de presupuesto bajo referencia determinista
   (`comp:{competidorId}:{semanaISO}`). Si no cabe, el trabajo se salta esa semana y lo registra en `sync_job` como
   estado terminal (nunca falla en silencio ni reintenta gastando de más).
+- **Correcciones del red team del tramo C (09/12/2026, informe `261209-1942`) aplicadas al plan:**
+  - **Migración anunciada (R2)**: el tramo C lleva migración — `kind` nuevo de `sync_job` (p. ej. `semanal`) para
+    registrar el trabajo y su salto, y, si se confirma la mitad de backlinks, la clase de gasto `backlinks` y su(s)
+    tabla(s) con permisos de rol. Todo en una migración renombrada a las siguientes libres en `_journal.json`,
+    aplicada en local con copia previa (2.10) y verificada como no-op tras reconstruir los scripts (gotcha del
+    tramo 1). Criterio: aplicada en base limpia y en la de desarrollo.
+  - **Semana fijada en la carga y manejo por competidor (R3)**: la carga del trabajo lleva la semana (lunes ISO de
+    Madrid), como `seoSearchConsoleJob` lleva el día; un reintento cruzando la medianoche no calcula otra
+    referencia ni paga dos veces. El manejo por competidor sigue el contrato `presupuesto_agotado`/`gasto_previo`
+    de posiciones: `gasto_previo` → se salta ese competidor y continúa; `BudgetExceededError` a mitad → parar y
+    anotar el salto terminal en `sync_job`. El reemplazo de filas es una transacción por (competidor, semana) con
+    el DELETE del trabajador. El borde «gasto confirmado pero filas no escritas» se anota terminal con log (2.7),
+    no se reintenta gastando, y la UI muestra el hueco («sin datos esta semana») en vez de un dato viejo como
+    actual (capa 2, punto 9).
+  - **Lectura compartida y no-gasto (R4)**: las vistas de oportunidades y ventajas se implementan como modelos de
+    lectura compartidos (patrón `searchConsoleView`) y entran en el contrato de REST y MCP como cambio aditivo
+    anunciado (rutas `GET /sites/:id/seo/competitors…` y herramientas MCP de alcance `lectura`), con sus
+    serializadores y `datosExternos` para el texto externo. La entrada `dataforseo.rankedKeywords` entra en la
+    lista cerrada con `paid: true` y su prueba de enumeración. Criterio expreso: ninguna lectura de competidores
+    (pestaña, REST o MCP) hace ninguna llamada externa — leen base de datos (contador en el transporte de prueba).
+  - **Criterios de interfaz (R5)**: URL por vista con `validateSearch` (2.14), e2e con axe de la pestaña y del
+    formulario de dominios, formulario con 2.6 (`autoCapitalize="off"`, error junto al campo: dominio inválido,
+    duplicado tras normalizar, tope de 5 con su número), desactivar con `AlertDialog` (2.4, nunca `confirm()`),
+    botones solo-icono con `aria-label` que lleve el dominio y caducidad de sesión en aviso por el punto único
+    (2.3, patrón `use-escritura-seo`).
+  - **Estados de ciclo de vida (R6)**: competidor añadido o reactivado a mitad de semana muestra «aún sin datos,
+    primera lectura el lunes siguiente»; el histórico de un competidor desactivado se conserva pero sale de las
+    vistas (la UI lo dice para que no parezca borrado). El propio dominio de la web es admisible como competidor
+    (se documenta, sin rechazo).
+  - **IDN (R7, opción a)**: los dominios con acentos no se admiten (`normalizeDomain` y su CHECK son ASCII); se
+    documenta en Riesgos y el mensaje de error lo dice («usa la versión sin acentos»), sin código nuevo.
 
 ### 3. GEO · visibilidad en IA
 
@@ -233,6 +264,25 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
   se vea por qué algo se salta. Webs existentes heredadas del defecto de 15 conservan su valor; se documenta en el
   changelog.
 
+### Decisiones pendientes del tramo C (red team del 09/12/2026, informe `261209-1942`)
+
+- **N1. Alcance y frecuencia de backlinks (R1, Alto).** La API de Backlinks de DataForSEO no está inventariada:
+  el tramo 0 no documentó ni endpoints ni precios, no hay tabla donde guardar y el índice de DataForSEO se
+  refresca periódicamente, de modo que una lectura semanal pagaría varias veces por el mismo dato. **Recomendación
+  de Paulo (pendiente de confirmación)**: paso previo de inventario al estilo del tramo 0 (endpoints oficiales,
+  precio por fila verificado con fecha, frecuencia de actualización del índice), lectura **mensual** guardada en
+  una tabla nueva con tope de filas, empezando por resumen y top-100 dominios referidos; anchors, lost/broken y
+  comparativa después si el precio lo justifica. Si los números no encajan en los 40 USD de D-i, se escinde como
+  GEO (0.24.1) en vez de recortar topes a ciegas.
+- **N2. Backlinks fuera de REST/MCP en el tramo C (R4).** **Recomendación**: solo pestaña del panel (patrón D-m de
+  la investigación); las lecturas REST/MCP de backlinks, si se quieren, llegan en una pasada posterior.
+- **N3. Modelo de lectura de oportunidades/ventajas (R4).** **Recomendación**: modelos compartidos con sus rutas
+  REST y herramientas MCP aditivas anunciadas (coherente con «API y MCP de lectura» del plan), en vez de server
+  functions solo de panel.
+- **N4. Migración del tramo C (R2).** Confirmar que viaja con ella: `kind` nuevo de `sync_job` para el trabajo
+  semanal, clase de gasto `backlinks` y tabla(s) si se confirma N1, todo renombrado a las siguientes libres en
+  `_journal.json` y aplicado en local con copia previa (2.10).
+
 ## Tramos
 
 Orden de ejecución (D-k): **A → 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7**, con la correspondencia
@@ -284,8 +334,13 @@ A. **Search Console → seguimiento** (nuevo el 09/12/2026; red team hecho, corr
    rechazos seguros y fallo ambiguo), repositorio (lote, poda a 500, promoción) y e2e con axe; sin cuenta de
    DataForSEO la pestaña avisa y deshabilita el formulario. La verificación real (D-h) sigue pendiente de P1.
 4. **Competidores**: gestión de dominios, trabajo semanal en el trabajador con el mecanismo de D-d y salto por
-   presupuesto anotado en `sync_job` como estado terminal, modelo de lectura (oportunidades y ventajas, solo
-   competidores activos), pestaña `seo/competidores` con sus URLs, API y MCP de lectura.
+   presupuesto anotado en `sync_job` como estado terminal, modelo de lectura compartido (oportunidades y ventajas,
+   solo competidores activos) con sus rutas REST y herramientas MCP aditivas anunciadas (R4), pestaña
+   `seo/competidores` con sus URLs y los criterios de interfaz de R5, y migración anunciada en R2 (kind de
+   `sync_job`; la tabla(s) de backlinks y la clase de gasto `backlinks` solo si se confirma la mitad de backlinks).
+   La mitad de backlinks queda **bloqueada** hasta el inventario verificado de la API (R1): el tramo 0 no documentó
+   ni endpoints ni precios de esa API, D-g prohíbe fijar estimaciones sin precio verificado y no hay tabla donde
+   guardar. Paso previo: inventario al estilo del tramo 0 + las decisiones N1–N4 de abajo.
 5. **GEO**: gestión de preguntas (siembra → confirmación → activas, con URL por estado), trabajo semanal con su
    sondeo, modelo de lectura (menciones y evolución), pestaña `seo/visibilidad-ia`, API y MCP de lectura.
 6. **Presupuesto y operación**: los trabajos nuevos descartan con el módulo apagado, se saltan sin gasto si no
@@ -343,6 +398,13 @@ A. **Search Console → seguimiento** (nuevo el 09/12/2026; red team hecho, corr
   sale «sin configurar» hasta confirmarlo en la verificación real (P1).
 - **Explosión de coste**: Labs factura por resultado; los topes de D-e, la frecuencia semanal y el tope de 3 modelos
   lo acotan, y el presupuesto es el techo duro.
+- **IDN en competidores (R7 del red team del tramo C)**: `normalizeDomain` y el CHECK de `seo_competitor` solo
+  aceptan ASCII; un competidor con acentos se rechaza con «dominio no válido» y el mensaje debe decir que se use
+  la versión sin acentos. Decisión tomada: documentar, no convertir a punycode (caso marginal en el mercado
+  español y más superficie de normalización).
+- **«Pagado sin filas» en el trabajo semanal (R3)**: si el gasto se confirma pero el reemplazo de filas falla, la
+  referencia bloquea el reintento de esa semana y el competidor queda sin datos hasta la siguiente; se anota
+  terminal con log y la UI muestra el hueco en vez de un dato viejo como actual.
 - **Cambio del presupuesto por defecto a 40 USD**: webs existentes heredadas del defecto de 15 conservan su valor
   (el defecto solo afecta a espacios nuevos o a quien lo edite); se documenta en el changelog.
 - **Promoción al tope de 100 palabras**: error visible junto al control, nunca truncado silencioso.
