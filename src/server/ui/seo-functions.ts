@@ -14,12 +14,14 @@ import {
   entradaContextoSeleccion,
   entradaIdsProblemas,
   entradaAuditoriaDetalle,
+  entradaConsultasSeo,
   entradaPalabras,
   entradaPlanAccion,
   entradaPresupuesto,
   entradaProblemas,
   entradaProblemasGrupo,
   entradaQuitarPalabra,
+  entradaSeguirConsulta,
   entradaWebSeo,
 } from "../../shared/seo-ui";
 import { SiteNotFoundError, type WorkspaceData } from "../db";
@@ -29,7 +31,7 @@ import { createSeoBudget } from "../seo/budget";
 import { checkDefinition } from "../seo/checks";
 import { codesPorTipo, planPorTipo } from "../reports/plan";
 import { construirContextoProblemas, type ProblemaContexto } from "../seo/plan-accion";
-import { cwvFreshness, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, type SeoSummary } from "../seo/read-model";
+import { cwvFreshness, consultasView, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, CONSULTAS_POR_PAGINA, type SeoSummary } from "../seo/read-model";
 import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoState, removeDataforseoAccount, saveDataforseoAccount, type DataforseoDeps } from "../sources/dataforseo/account";
 import { getGoogleAccountState, googleAccountInputSchema, removeGoogleAccount, saveGoogleAccount, type GooglePublicDeps } from "../sources/google-public/account";
 import { createRateLimiter, GOOGLE_PUBLIC_SAVE_USER_LIMITS } from "../http/rate-limiter";
@@ -112,6 +114,34 @@ export const getSeoSearchConsole = createServerFn({ method: "GET" })
         indexacion: await indexingView(data, siteId, ahora),
         puedeRellenar: (await data.connections.list(siteId)).some((c) => c.source === "search_console" && c.status === "active"),
       }));
+    }),
+  );
+
+/**
+ * Lista completa de consultas de Search Console del rango (solo del panel: REST y MCP siguen con
+ * `searchConsoleView`, que no cambia). Con el módulo apagado no se lee nada y sale vacía.
+ */
+export type ConsultasSeoUi = SeccionUi & { rango: { from: string; to: string } } & Awaited<ReturnType<typeof consultasView>>;
+export const getSeoConsultas = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<ConsultasSeoUi>("seo.consultas", {}, async () => {
+      const q = entradaConsultasSeo.parse(bruto);
+      const rango = gscRange({}, new Date(), 90);
+      const vacio = { rango, filas: [], total: 0, pagina: 1, porPagina: CONSULTAS_POR_PAGINA, palabras: [] as { id: string; keyword: string }[] };
+      return lectura(q.siteId, vacio, async ({ data }) => ({ rango, ...(await consultasView(data, q.siteId, rango, q)) }));
+    }),
+  );
+
+/** Seguir una consulta de Search Console como palabra clave: la alta la hace `addMany` (tope, duplicadas y cerrojo incluidos). */
+export const seguirConsulta = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<{ linea: SeoLineResult }>("seo.seguir-consulta", {}, async () => {
+      const q = entradaSeguirConsulta.parse(bruto);
+      const { data } = await escritura(q.siteId);
+      const lineas = await data.seoKeywords.addMany(q.siteId, q.consulta);
+      return { linea: lineas[0] ?? { line: 1, text: q.consulta, status: "invalida", message: "No se ha podido seguir la consulta." } };
     }),
   );
 

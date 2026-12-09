@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SEO_AUDIT_MODES, seoBudgetSchema, SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES, SEO_ISSUE_TIPOS } from "./seo";
+import { SEO_AUDIT_MODES, SEO_KEYWORD_MAX_LENGTH, seoBudgetSchema, SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES, SEO_ISSUE_TIPOS } from "./seo";
 import type { SeccionUi } from "./alertas-ui";
 
 /** Estado de vista de las pantallas SEO: va en la URL con textos en español. */
@@ -103,6 +103,31 @@ export const entradaContextoSeleccion = z.object({
 export const entradaPlanAccion = z.object({ siteId: z.uuid() });
 export const entradaPalabras = z.object({ siteId: z.uuid(), texto: z.string().min(1, "Escribe al menos una palabra clave").max(40_000, "El texto es demasiado largo") });
 export const entradaQuitarPalabra = z.object({ siteId: z.uuid(), keywordId: z.uuid() });
+
+/** Seguir una consulta de Search Console como palabra clave (una por acción; el alta la hace `addMany`). */
+export const entradaSeguirConsulta = z.object({
+  siteId: z.uuid(),
+  consulta: z.string().trim().min(1, "Escribe la consulta a seguir").max(SEO_KEYWORD_MAX_LENGTH, `Como máximo ${SEO_KEYWORD_MAX_LENGTH} caracteres`),
+});
+
+/** Órdenes de la lista completa de consultas de Search Console. */
+export const CONSULTAS_ORDENES = ["clics", "impresiones", "posicion"] as const;
+
+/** Estado de vista de la lista de consultas: filtro de texto, orden y página, con valores por defecto sin error. */
+export const busquedaConsultasSeoSchema = z.object({
+  filtro: z.string().max(100).optional().catch(undefined),
+  orden: z.enum(CONSULTAS_ORDENES).optional().catch(undefined),
+  pagina: z.coerce.number().int().min(1).optional().catch(undefined),
+});
+export type BusquedaConsultasSeo = z.infer<typeof busquedaConsultasSeoSchema>;
+
+/** Entrada de la lectura de consultas: los valores de la URL con sus defectos ya aplicados. */
+export const entradaConsultasSeo = z.object({
+  siteId: z.uuid(),
+  filtro: z.string().max(100).catch(""),
+  orden: z.enum(CONSULTAS_ORDENES).catch("clics"),
+  pagina: z.coerce.number().int().min(1).catch(1),
+});
 export const entradaAjustesAuditoria = z.object({
   siteId: z.uuid(),
   auditMode: z.enum(SEO_AUDIT_MODES),

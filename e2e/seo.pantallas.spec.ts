@@ -116,6 +116,57 @@ test("las palabras clave se crean como etiqueta con la coma y se quitan con la �
   await expect(page.getByRole("button", { name: "Quitar zapatos" })).toHaveCount(0);
 });
 
+test("las consultas de Search Console se filtran y se siguen como palabras clave", async ({ page }) => {
+  const entorno = (config.webServer as { env?: Record<string, string> } | undefined)?.env ?? {};
+  Object.assign(globalThis.process["env"], entorno, { NODE_ENV: "test", LOG_LEVEL: "silent" });
+  const { closeDatabases, getAuthDatabase, getWorkspaceData } = await import("../src/server/db");
+  const { organization } = await import("../src/server/db/schema/auth");
+  try {
+    const [espacio] = await getAuthDatabase().select({ id: organization.id }).from(organization).where(like(organization.name, "Espacio de %"));
+    if (!espacio) throw new Error("No hay espacio de pruebas.");
+    const data = getWorkspaceData(espacio.id);
+    const fila = (metric: string, consulta: string, date: string, value: number) => ({ siteId: webId, module: "seo" as const, source: "search_console", metric, dimensionKey: consulta === "" ? "" : "consulta", dimensionValue: consulta, date, value });
+    await data.metrics.upsertMany([
+      // Totales del día (sin dimensión), como los escribe la lectura diaria.
+      fila("clics", "", "2026-12-01", 12),
+      fila("impresiones", "", "2026-12-01", 240),
+      fila("clics", "zapatos de piel", "2026-12-01", 10),
+      fila("impresiones", "zapatos de piel", "2026-12-01", 200),
+      fila("posicion", "zapatos de piel", "2026-12-01", 7),
+      fila("clics", "corredor", "2026-12-01", 2),
+      fila("impresiones", "corredor", "2026-12-01", 40),
+    ]);
+  } finally {
+    await closeDatabases();
+  }
+
+  const externas = vigilarRed(page);
+  await page.goto(`/webs/${webId}/seo/search-console`, { waitUntil: "networkidle" });
+  const filaConsulta = page.locator("tr", { hasText: "zapatos de piel" });
+  await expect(filaConsulta).toBeVisible();
+
+  // Seguir la consulta: aviso concreto, la fila pasa a «En seguimiento» y enlaza a la palabra clave.
+  await page.getByRole("button", { name: "Seguir la consulta zapatos de piel" }).click();
+  await expect(page.getByText("«zapatos de piel» añadida al seguimiento.")).toBeVisible();
+  await expect(filaConsulta.getByText("En seguimiento")).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
+
+  // El enlace lleva a la pestaña de palabras clave con la palabra preseleccionada.
+  await page.getByRole("link", { name: "Ver la evolución de zapatos de piel en palabras clave" }).click();
+  await expect(page).toHaveURL(/palabra=zapatos-de-piel/);
+
+  // El filtro vive en la URL y acota la lista.
+  await page.goto(`/webs/${webId}/seo/search-console`, { waitUntil: "networkidle" });
+  await page.getByLabel("Filtrar consultas por texto").fill("corred");
+  await page.getByRole("button", { name: "Filtrar" }).click();
+  await expect(page).toHaveURL(/filtro=corred/);
+  await expect(page.getByRole("button", { name: "Seguir la consulta corredor" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Seguir la consulta zapatos de piel" })).toHaveCount(0);
+
+  // Seguir una consulta no hace ninguna petición a una API externa.
+  expect(externas).toEqual([]);
+});
+
 test("la ayuda de la clave de Google se abre con clic, pasa axe y cierra con Escape devolviendo el foco", async ({ page }) => {
   await page.goto("/integraciones/google", { waitUntil: "networkidle" });
   const disparador = page.getByRole("button", { name: "¿Cómo obtengo la clave?" });
