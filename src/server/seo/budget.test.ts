@@ -6,7 +6,7 @@ import { createRecordingTransport } from "../connectors/recording-transport";
 import { withReadAllowlist } from "../connectors/read-endpoints";
 import { SpendPermitRequiredError, isIssuedSpendPermit } from "../connectors/spend-permit";
 import { seoCostLedger } from "../db/schema/seo";
-import { closeDatabasesAfterAll, ownerDb, workerDb } from "../db/test/helpers";
+import { closeDatabasesAfterAll, ownerDb, webDb, workerDb } from "../db/test/helpers";
 import { crearLogger } from "../logger";
 import { seedSpaceWithSite } from "../worker/test/helpers";
 import { BudgetExceededError, DuplicateReservationError, ReservationNotFoundError, STALE_RESERVATION_MS, createSeoBudget } from "./budget";
@@ -28,6 +28,18 @@ let contador = 0;
 const entrada = (siteId: string, estimatedUsd: number, referenceId = `lote-${++contador}`) => ({ siteId, kind: "posiciones" as const, referenceId, estimatedUsd });
 
 describe("presupuesto mensual de SEO", () => {
+  it("el rol de la web reserva, confirma y libera gasto (investigación desde el panel)", async () => {
+    const s = await seedSpaceWithSite();
+    await s.data.settings.setSeoMonthlyBudgetUsd(10);
+    const budget = createSeoBudget({ db: webDb(), workspaceId: s.workspaceId });
+    const permiso = await budget.reserveSpend(entrada(s.site.id, 2));
+    await budget.confirmSpend(permiso, 1);
+    expect((await budget.monthSummary()).committedUsd).toBe(1);
+    const otro = await budget.reserveSpend(entrada(s.site.id, 3));
+    await budget.releaseSpend(otro);
+    expect((await budget.monthSummary()).committedUsd).toBe(1);
+  });
+
   it("reserva, confirma con coste real distinto y libera lo sobrante", async () => {
     const { budget, site } = await setup(10);
     const permiso = await budget.reserveSpend(entrada(site.id, 4));
