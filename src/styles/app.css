@@ -292,17 +292,19 @@ html.tema-oscuro {
     border-bottom: 1px solid var(--linea);
   }
 
-  .tabla-densa tbody td {
+  /* Las celdas de cuerpo (td) y los encabezados de fila (th scope=row) llevan el mismo relleno: sin esto,
+     la primera columna de tablas como la de /webs queda pegada al borde de la tarjeta. */
+  .tabla-densa tbody :is(td, th) {
     padding: 0.625rem 0.75rem;
     border-bottom: 1px solid var(--linea);
     vertical-align: middle;
   }
 
-  .tabla-densa tbody tr:last-child td {
+  .tabla-densa tbody tr:last-child :is(td, th) {
     border-bottom-width: 0;
   }
 
-  .tabla-densa tbody tr:hover td {
+  .tabla-densa tbody tr:hover :is(td, th) {
     background: var(--hover);
   }
 
