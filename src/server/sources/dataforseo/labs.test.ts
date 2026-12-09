@@ -9,7 +9,7 @@ import { competenciaNumerica, createLabsClient, referenciaInvestigacion } from "
 import { montarSeo } from "./test-support";
 
 const SUGERENCIAS = "POST api.dataforseo.com/v3/dataforseo_labs/google/keyword_suggestions/live";
-const RELACIONADAS = "POST api.dataforseo.com/v3/dataforseo_labs/google/keywords_for_keywords/live";
+const RELACIONADAS = "POST api.dataforseo.com/v3/dataforseo_labs/google/related_keywords/live";
 const VOLUMEN = "POST api.dataforseo.com/v3/keywords_data/google_ads/search_volume/live";
 const fixture = (nombre: string) => readFileSync(new URL(`./fixtures/${nombre}`, import.meta.url), "utf8");
 const DIA = "2026-12-09";
@@ -17,7 +17,7 @@ const SEMILLA = "fontanero zaragoza";
 
 const tresFixtures = {
   [SUGERENCIAS]: { body: fixture("keyword-suggestions.json") },
-  [RELACIONADAS]: { body: fixture("keywords-for-keywords.json") },
+  [RELACIONADAS]: { body: fixture("related-keywords.json") },
   [VOLUMEN]: { body: fixture("search-volume.json") },
 };
 
@@ -63,7 +63,7 @@ describe("investigación de palabras clave (Labs + Keywords Data)", () => {
     const cuerpoSug = JSON.parse(s.rec.calls[0]!.body!)[0];
     expect(cuerpoSug).toMatchObject({ keyword: SEMILLA, limit: 100, location_code: 2724, language_code: "es" });
     const cuerpoRel = JSON.parse(s.rec.calls[1]!.body!)[0];
-    expect(cuerpoRel).toMatchObject({ keywords: [SEMILLA], limit: 100 });
+    expect(cuerpoRel).toMatchObject({ keyword: SEMILLA, depth: 2, limit: 100 });
     const cuerpoVol = JSON.parse(s.rec.calls[2]!.body!)[0];
     expect(cuerpoVol.keywords).toHaveLength(4);
     expect(cuerpoVol.keyword_list).toBeUndefined();

@@ -13,12 +13,18 @@ import { getDataforseoCredentials, type DataforseoDeps } from "./account";
 import { parseDataforseoResponse } from "./envelope";
 
 const SUGERENCIAS_URL = "https://api.dataforseo.com/v3/dataforseo_labs/google/keyword_suggestions/live";
-const RELACIONADAS_URL = "https://api.dataforseo.com/v3/dataforseo_labs/google/keywords_for_keywords/live";
+const RELACIONADAS_URL = "https://api.dataforseo.com/v3/dataforseo_labs/google/related_keywords/live";
 const VOLUMEN_URL = "https://api.dataforseo.com/v3/keywords_data/google_ads/search_volume/live";
 
 
+/**
+ * Profundidad de related_keywords: 2 devuelve hasta 72 ítems por semilla, que cabe bajo el `limit` de 100
+ * (el límite sigue siendo el tope de coste); 1 daría como mucho 8 y 3 hasta 584.
+ */
+const RELACIONADAS_DEPTH = 2;
+
 const fuenteSugerencias = "labs.keyword_suggestions";
-const fuenteRelacionadas = "labs.keywords_for_keywords";
+const fuenteRelacionadas = "labs.related_keywords";
 const fuenteVolumen = "keywords_data.search_volume";
 
 /** Métricas de un ítem (Labs las anida en `keyword_info`; Keywords Data las da en el primer nivel). */
@@ -74,7 +80,10 @@ interface Item {
   cpc?: number | null;
 }
 
-type Formato = "labs" | "volumen";
+type Formato = "labs" | "relacionadas" | "volumen";
+
+/** Ítem de related_keywords: los datos de la palabra van bajo `keyword_data` (https://docs.dataforseo.com/v3/dataforseo_labs/google/related_keywords/live/). */
+const itemRelacionadaSchema = z.looseObject({ keyword_data: itemLabsSchema.nullish() });
 
 /**
  * Ítems de una tarea en vivo. Labs responde `result[]` con objetos que traen `items[]` (el primero es el resumen
@@ -92,7 +101,8 @@ function filasDeTarea(result: unknown[], formato: Formato, log: ReturnType<typeo
       else log.debug({ evento: "seo.investigacion.item_ilegible" }, "Ítem de investigación sin keyword utilizable: se descarta");
       continue;
     }
-    const p = itemLabsSchema.safeParse(crudo);
+    const datos = formato === "relacionadas" ? itemRelacionadaSchema.safeParse(crudo).data?.keyword_data : crudo;
+    const p = itemLabsSchema.safeParse(datos);
     if (p.success && typeof p.data.keyword === "string" && p.data.keyword.trim().length > 0) filas.push({ keyword: p.data.keyword, ...(p.data.keyword_info ?? {}) });
     else log.debug({ evento: "seo.investigacion.item_ilegible" }, "Ítem de investigación sin keyword utilizable: se descarta");
   }
@@ -184,7 +194,7 @@ export function createLabsClient(deps: DataforseoDeps, budget: SeoBudget) {
       // Las relacionadas y el volumen son complementos: un rechazo seguro en ellos no aborta la pasada.
       let relacionadas: Item[] = [];
       try {
-        const rel = await llamar(RELACIONADAS_URL, "labs", referencia.rel, estimateLabsCallUsd(SEO_RESEARCH_ITEMS_LIMIT), { keywords: [semillaNormalizada], limit: SEO_RESEARCH_ITEMS_LIMIT, ...base });
+        const rel = await llamar(RELACIONADAS_URL, "relacionadas", referencia.rel, estimateLabsCallUsd(SEO_RESEARCH_ITEMS_LIMIT), { keyword: semillaNormalizada, depth: RELACIONADAS_DEPTH, limit: SEO_RESEARCH_ITEMS_LIMIT, ...base });
         relacionadas = rel.filas;
         costeUsd += rel.cost;
       } catch (error) {

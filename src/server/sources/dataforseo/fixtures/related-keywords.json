@@ -1,0 +1,62 @@
+{
+  "_fuente": "Forma documentada en https://docs.dataforseo.com/v3/dataforseo_labs/google/related_keywords/live/ (result[].items[] con keyword_data.keyword_info); valores de ejemplo, no capturados.",
+  "version": "0.1.20250526",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "cost": 0.039,
+  "tasks_count": 1,
+  "tasks": [
+    {
+      "id": "12011500-2222-0222-0222-000000000002",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "cost": 0.039,
+      "result_count": 1,
+      "result": [
+        {
+          "se_type": "google",
+          "seed_keyword": "fontanero zaragoza",
+          "location_code": 2724,
+          "language_code": "es",
+          "total_count": 2,
+          "items_count": 2,
+          "offset": 0,
+          "items": [
+            {
+              "se_type": "google",
+              "keyword_data": {
+                "se_type": "google",
+                "keyword": "fontanero zaragoza",
+                "location_code": 2724,
+                "language_code": "es",
+                "keyword_info": {
+                  "se_type": "google",
+                  "competition": 0.5,
+                  "cpc": 1.9,
+                  "search_volume": 1200
+                }
+              },
+              "depth": 0,
+              "related_keywords": []
+            },
+            {
+              "se_type": "google",
+              "keyword_data": {
+                "se_type": "google",
+                "keyword": "empresas de fontanería zaragoza",
+                "location_code": 2724,
+                "language_code": "es",
+                "keyword_info": {
+                  "se_type": "google",
+                  "competition": 0.35
+                }
+              },
+              "depth": 1,
+              "related_keywords": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

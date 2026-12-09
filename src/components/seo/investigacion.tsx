@@ -13,7 +13,7 @@ import { formatearDecimal, formatearEntero, formatearUsd } from "./formato";
 
 const ETIQUETAS_FUENTE: Record<string, string> = {
   "labs.keyword_suggestions": "Sugerencias",
-  "labs.keywords_for_keywords": "Relacionadas",
+  "labs.related_keywords": "Relacionadas",
   "keywords_data.search_volume": "Volumen",
 };
 
