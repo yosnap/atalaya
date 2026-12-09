@@ -2,6 +2,29 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.25.0] - 2026-12-10
+
+Navegación al modelo de Screpy: barra lateral contextual y selector de web en la cabecera.
+
+### Añadido
+
+- **Selector de web** en la cabecera (`Combobox` con búsqueda por nombre y dominio y «Todas las webs» hacia `/inicio`);
+  al cambiar de web se conserva la sección equivalente y atrás y adelante funcionan.
+- **Barra lateral contextual** con los cuadros de mando de la web activa en grupos (SEO, Analíticas, Marketing,
+  Seguimiento), con las reglas de visibilidad en un módulo puro con pruebas.
+- **Pie de la barra** con Configuración de la web, Integraciones, Ajustes del espacio, Claves de API, usuario, tema y
+  salir.
+- **Pantalla `/ajustes`** con pestañas (Marca de los informes y Resúmenes por IA) y pestañas de Configuración de la web
+  (conexiones, módulos y colaboradores).
+
+### Cambiado
+
+- Se retiran las pestañas horizontales de la web, las subpestañas de SEO y el enlace «Webs» de la barra; `/webs` se
+  conserva (alta, listado y búsqueda). Ninguna URL cambia.
+- Para el colaborador, Historial pasa antes que Informes en la barra, y deja de ofrecerse Informes si no tiene ese
+  permiso.
+- El conmutador de tema pasa del logo al pie de la barra.
+
 ## [0.24.1] - 2026-12-09
 
 ### Corregido
