@@ -43,6 +43,7 @@ export function SelectorWeb({ webId, workspaceId }: Propiedades) {
       const destino = seccionEquivalente(ultimo?.routeId ?? "", visibles);
       // Las subvistas de campañas llevan `plataforma`; el resto de ids de la web anterior nunca viajan.
       const params = destino.includes("$plataforma") ? { webId: nueva, plataforma: (ultimo?.params as Record<string, string>).plataforma } : { webId: nueva };
+      // `destino` sale de una tabla de rutas en texto (navegacion-web.ts): el tipo de `to` exige la unión literal de todas las rutas, que no se puede expresar con una cadena dinámica.
       await navigate({ to: destino as never, params: params as never });
     } catch {
       // Si alguna lectura falla, el Resumen de la web nueva redirige a lo que sí pueda abrir.

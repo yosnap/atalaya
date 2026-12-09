@@ -1,0 +1,142 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { like } from "drizzle-orm";
+import config from "../playwright.config";
+import { sinErroresDeAccesibilidad, sufijo } from "./support";
+
+/** Navegación contextual: selector de web, barra de la web, pie y cajón móvil. */
+
+type Marca = Window & { __sinRecarga?: boolean };
+
+const ids = { a: "", b: "", sinSeo: "" };
+const nombres = { a: "", b: "", sinSeo: "" };
+
+test.beforeAll(async () => {
+  const entorno = (config.webServer as { env?: Record<string, string> } | undefined)?.env ?? {};
+  Object.assign(globalThis.process["env"], entorno, { NODE_ENV: "test", LOG_LEVEL: "silent" });
+  const { closeDatabases, getAuthDatabase, getWorkspaceData } = await import("../src/server/db");
+  const { organization } = await import("../src/server/db/schema/auth");
+  try {
+    const [espacio] = await getAuthDatabase().select({ id: organization.id }).from(organization).where(like(organization.name, "Espacio de %"));
+    if (!espacio) throw new Error("No hay espacio de pruebas.");
+    const data = getWorkspaceData(espacio.id);
+    const marca = sufijo();
+    for (const modulo of ["seo", "analiticas", "campanas"] as const) await data.modules.setForWorkspace(modulo, true);
+    for (const [clave, seo] of [["a", true], ["b", true], ["sinSeo", false]] as const) {
+      nombres[clave] = `Nav ${clave} ${marca}`;
+      const web = await data.sites.create({ name: nombres[clave], domain: `nav-${clave.toLowerCase()}-${marca}.example.com` });
+      ids[clave] = web.id;
+      await data.modules.setForSite(web.id, "seo", seo);
+      await data.modules.setForSite(web.id, "analiticas", true);
+      await data.modules.setForSite(web.id, "campanas", true);
+    }
+  } finally {
+    await closeDatabases();
+  }
+});
+
+const barra = (page: Page) => page.getByRole("navigation", { name: "Secciones de la web" });
+const selector = (page: Page) => page.getByRole("combobox", { name: "Cambiar de web" });
+
+async function elegirWeb(page: Page, nombre: string) {
+  await selector(page).click();
+  await page.getByRole("option", { name: new RegExp(nombre) }).click();
+}
+
+async function medidas(el: Locator) {
+  const caja = await el.boundingBox();
+  const cursor = await el.evaluate((nodo) => getComputedStyle(nodo).cursor);
+  return { ancho: caja?.width ?? 0, alto: caja?.height ?? 0, cursor };
+}
+
+test("cambiar de web conserva la sección, sin recarga, y atrás y adelante funcionan", async ({ page }) => {
+  await page.goto(`/webs/${ids.a}/seo/problemas`);
+  await expect(barra(page).getByRole("link", { name: "Problemas" })).toBeVisible();
+  await page.evaluate(() => { (window as Marca).__sinRecarga = true; });
+
+  await elegirWeb(page, nombres.b);
+  await expect(page).toHaveURL(new RegExp(`/webs/${ids.b}/seo/problemas`));
+  expect(await page.evaluate(() => (window as Marca).__sinRecarga)).toBe(true);
+
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/webs/${ids.a}/seo/problemas`));
+  await expect(barra(page).getByRole("link", { name: "Problemas" })).toHaveAttribute("aria-current", "page");
+  await page.goForward();
+  await expect(page).toHaveURL(new RegExp(`/webs/${ids.b}/seo/problemas`));
+});
+
+test("la subvista de campañas conserva la plataforma al cambiar de web", async ({ page }) => {
+  await page.goto(`/webs/${ids.a}/campanas/google-ads`);
+  await expect(selector(page)).toBeVisible();
+  await elegirWeb(page, nombres.b);
+  await expect(page).toHaveURL(new RegExp(`/webs/${ids.b}/campanas/google-ads`));
+});
+
+test("si la sección no se ve en la web nueva se cae en su primera entrada visible", async ({ page }) => {
+  await page.goto(`/webs/${ids.a}/seo/problemas`);
+  await elegirWeb(page, nombres.sinSeo);
+  await expect(page).toHaveURL(new RegExp(`/webs/${ids.sinSeo}(\\?.*)?$`));
+  await expect(barra(page).getByRole("link", { name: "Resumen SEO" })).toHaveCount(0);
+  await expect(barra(page).getByRole("link", { name: "Resumen", exact: true })).toHaveAttribute("aria-current", "page");
+});
+
+test("el selector abre, filtra, se cierra con Escape y deja el foco en su campo", async ({ page }) => {
+  await page.goto(`/webs/${ids.a}`);
+  const campo = selector(page);
+  await campo.click();
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await campo.fill(nombres.b);
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(campo).toBeFocused();
+  await sinErroresDeAccesibilidad(page);
+});
+
+test("entradas, selector y pie miden 44 px, llevan cursor pointer y marcan la página actual", async ({ page }) => {
+  await page.goto(`/webs/${ids.a}/seo/problemas`);
+  await expect(barra(page).getByRole("link", { name: "Problemas" })).toHaveAttribute("aria-current", "page");
+  await expect(barra(page).getByRole("link", { name: "Resumen SEO" })).not.toHaveAttribute("aria-current", "page");
+
+  const pie = page.getByRole("navigation", { name: "Configuración y ajustes" });
+  const enlaces = [...(await barra(page).getByRole("link").all()), ...(await pie.getByRole("link").all())];
+  expect(enlaces.length).toBeGreaterThan(17);
+  for (const enlace of enlaces) {
+    const m = await medidas(enlace);
+    expect(m.alto, await enlace.innerText()).toBeGreaterThanOrEqual(44);
+    expect(m.cursor, await enlace.innerText()).toBe("pointer");
+  }
+  for (const boton of [page.getByRole("button", { name: "Cerrar sesión" }), selector(page).locator("xpath=..")]) {
+    const m = await medidas(boton);
+    expect(m.alto).toBeGreaterThanOrEqual(44);
+  }
+  expect((await medidas(page.getByRole("button", { name: "Cerrar sesión" }))).cursor).toBe("pointer");
+  await selector(page).click();
+  const opcion = page.getByRole("option").first();
+  expect((await medidas(opcion)).alto).toBeGreaterThanOrEqual(44);
+  expect((await medidas(opcion)).cursor).toBe("pointer");
+  await page.keyboard.press("Escape");
+
+  await page.goto(`/webs/${ids.a}/modulos`);
+  await expect(page.getByRole("link", { name: "Configuración de la web" })).toHaveAttribute("aria-current", "page");
+  await sinErroresDeAccesibilidad(page);
+});
+
+test("cajón móvil: axe limpio, Escape devuelve el foco y navegar lo cierra", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/webs/${ids.a}/seo/problemas`);
+  await expect(selector(page)).toHaveCount(1);
+  const abrir = page.getByRole("button", { name: "Abrir el menú" });
+  await abrir.click();
+  const cajon = page.getByRole("dialog");
+  await expect(cajon.getByRole("navigation", { name: "Secciones de la web" })).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
+  await page.keyboard.press("Escape");
+  await expect(cajon).toHaveCount(0);
+  await expect(abrir).toBeFocused();
+
+  await abrir.click();
+  await page.getByRole("dialog").getByRole("link", { name: "Palabras clave" }).click();
+  await expect(page).toHaveURL(new RegExp(`/webs/${ids.a}/seo/palabras-clave`));
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
