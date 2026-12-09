@@ -69,6 +69,9 @@ async function avanzarAuditoria(carga: { workspaceId: string; siteId: string; au
   };
   const hayReserva = () => budget.hasCommittedReference(auditId);
   const edad = now().getTime() - auditoria.requestedAt.getTime();
+  // La TTL del rastreo se cuenta desde que el rastreo se lanzó de verdad, no desde la solicitud: una auditoría
+  // encolada mientras el trabajador estaba parado no nace muerta al arrancar.
+  const edadRastreo = now().getTime() - (auditoria.crawlingSince ?? auditoria.requestedAt).getTime();
 
   if (!web) return cerrar("fallida", "web_inexistente");
   if (!(await isModuleActive(db, { workspaceId, siteId, module: "seo" }))) {
@@ -114,7 +117,7 @@ async function avanzarAuditoria(carga: { workspaceId: string; siteId: string; au
         throw error;
       }
     }
-    await db.update(seoAudit).set({ providerTaskId: taskId, status: "rastreando" }).where(donde);
+    await db.update(seoAudit).set({ providerTaskId: taskId, status: "rastreando", crawlingSince: now() }).where(donde);
     logger.info({ ...base, taskId }, "Auditoría lanzada");
     return "esperar";
   }
@@ -125,7 +128,7 @@ async function avanzarAuditoria(carga: { workspaceId: string; siteId: string; au
     const resumen = await cliente.summary(alcance, taskId);
     if (!resumen.finished) {
       // Pasado el tiempo máximo se da por caducado; el rastreo pudo cobrarse, así que se confirma lo reservado.
-      if (edad > AUDIT_CRAWL_TTL_MS) return cerrar("fallida", "rastreo_caducado", true);
+      if (edadRastreo > AUDIT_CRAWL_TTL_MS) return cerrar("fallida", "rastreo_caducado", true);
       return "esperar";
     }
     await db.update(seoAudit).set({ status: "procesando", pagesCrawled: resumen.pagesCrawled }).where(donde);

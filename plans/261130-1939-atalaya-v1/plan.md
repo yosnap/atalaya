@@ -20,7 +20,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 4 | [Informes](phase-04-informes.md) | 0.5.0 | `feat/0.5.0-informes` | ✅ Terminada e integrada (03/12/2026); 2 criterios de verificación real pendientes de credenciales | 1, 2, 3 |
 | 5 | [Escrituras con confirmación](phase-05-escrituras-confirmacion.md) | 0.7.0 | `feat/0.7.0-escrituras-confirmacion` | 🟡 Integrada en `develop` con las correcciones de la revisión; sin publicar hasta la verificación real (Meta y GTM) | 1, 3 |
 | 6 | [Asistente SEO con IA (chat y plan)](phase-06-asistente-seo-ia.md) | 0.6.0 | `feat/0.6.0-asistente-seo-ia` | ✅ Publicada (tag `v0.6.0`, 03/12/2026) | 2, 4 |
-| 7 | [SEO avanzado: investigación de palabras clave, competidores y GEO](phase-07-seo-avanzado.md) | 0.24.0 (renumerada desde 0.9.0, D-j) | `feat/0.24.0-seo-avanzado` | 🟡 Reabierta el 09/12/2026 por el tramo A «Search Console → seguimiento» (pendiente de red team antes de implementar). Tramos 0–1 cerrados en la rama antigua `feat/0.9.0-seo-avanzado`; cuenta de DataForSEO conectada el 05/12 | 2 |
+| 7 | [SEO avanzado: investigación de palabras clave, competidores y GEO](phase-07-seo-avanzado.md) | 0.24.0 (renumerada desde 0.9.0, D-j) | `feat/0.24.0-seo-avanzado` | 🟡 En curso: tramos A («Search Console → seguimiento») y B («investigación de palabras clave», con D-m propuesta) implementados y verificados (09/12/2026). Pendientes tramos C–D y verificación real con saldo; tramos 0–1 rebasados a esta rama con migraciones 0031/0032 | 2 |
 | 8 | [Informes mejorados: comparativa, objetivos y anotaciones](phase-08-informes-mejorados.md) | 0.8.0 | `feat/0.8.0-informes-mejorados` | ✅ Publicada (tag `v0.8.0`, 04/12/2026); viaja con el código 0.7.0, cuya verificación real sigue pendiente | 4, 5 |
 | 9 | [Asesor IA mejorado: planes legibles y chat potente](phase-09-asesor-ia-mejorado.md) | 0.19.0–0.22.2 | `feat/0.16.0-colaboraciones` | ✅ Terminada e integrada (08/12/2026). Tramos 0–6 cerrados; revisión de código (1 Alto, 6 Medios, 3 Bajos) corregida en la 0.22.2; push de rama, `develop`, `main` y tags hecho el 08/12/2026 | 0 |
 | 10 | [Panel SEO accionable: problemas, logo, palabras clave y auditorías](phase-10-panel-seo-accionable.md) | 0.10.0 | `feat/0.10.0-panel-seo-accionable` | ✅ Integrada y tag `v0.10.0` (06/12/2026); push a origin pendiente de confirmación | 2, 6 |
@@ -72,6 +72,13 @@ Ruta, en orden:
 
 No se adopta (decisión de Paulo, 09/12/2026): generador de artículos, SEO local (cuadrícula de Maps) y
 SMTP por proyecto (Atalaya envía con Resend a nivel de plataforma).
+
+**Además (09/12/2026)**: Paulo pide que los **informes** reproduzcan literalmente el informe de Screpy, muy
+cercano a su diseño («porque es profesional»). Pendiente antes de rediseñar la presentación del informe:
+capturar un informe real de Screpy — la pasada del 09/12 por su sesión vio la sección Informes (plantillas,
+crear, tabla `Título | Estado | Creado | PDF`) pero codeia.dev no tenía ningún informe generado, así que el
+interior de un informe renderizado no está capturado; de la página de funciones existe
+`docs/referencias/screpy-white-label-seo-reports.png`.
 
 ## Acuerdos de flujo (30/11/2026)
 

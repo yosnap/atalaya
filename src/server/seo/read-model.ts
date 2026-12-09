@@ -1,5 +1,5 @@
 import { externo } from "../../shared/analytics-api-schema";
-import { SEO_ISSUE_SEVERITIES, type SeoIssueSeverity } from "../../shared/seo";
+import { normalizeKeyword, SEO_ISSUE_SEVERITIES, type SeoIssueSeverity } from "../../shared/seo";
 import { addDays, dayInZone } from "../../shared/sync-schema";
 import type { WorkspaceData } from "../db";
 import type { SeoAuditSummary, SeoKeywordSummary } from "../db/repositories/seo";
@@ -10,7 +10,7 @@ import { CRUX_SOURCE } from "../sources/crux/reader";
 import { PAGESPEED_SOURCE } from "../sources/pagespeed/run";
 import { RANKS_SOURCE } from "../sources/dataforseo/ranks-job";
 import { INSPECTION_SOURCE } from "../sources/search-console/inspection";
-import { GSC_DELAY_DAYS, GSC_TIME_ZONE } from "../sources/search-console/queries";
+import { GSC_DELAY_DAYS, GSC_TIME_ZONE, OTHERS_LABEL } from "../sources/search-console/queries";
 import { SITEMAPS_SOURCE } from "../sources/search-console/sitemaps";
 import { sourceFreshness, type Freshness } from "./freshness";
 
@@ -186,6 +186,79 @@ export async function searchConsoleView(data: WorkspaceData, siteId: string, ran
     totals: dias.reduce((t, d) => ({ clicks: t.clicks + d.clicks, impressions: t.impressions + d.impressions }), { clicks: 0, impressions: 0 }),
     topQueries: mejores(consultas),
     topPages: mejores(paginas),
+  };
+}
+
+/** Filas por página de la lista completa de consultas. */
+export const CONSULTAS_POR_PAGINA = 25;
+
+export interface ConsultasViewOpciones {
+  filtro?: string;
+  orden?: "clics" | "impresiones" | "posicion";
+  pagina?: number;
+}
+
+/**
+ * Lista completa de consultas de Search Console del rango: todas las distintas que existen en el top-50 diario
+ * guardado, con clics, impresiones, posición ponderada por impresiones y si la web ya las sigue. Solo del panel:
+ * REST y MCP siguen con `searchConsoleView`, cuyo contrato no cambia. La posición es orientativa (top-50 diario).
+ */
+export async function consultasView(data: WorkspaceData, siteId: string, rango: { from: string; to: string }, opciones: ConsultasViewOpciones) {
+  const lectura = await data.metrics.query({ siteId, module: "seo", sharedSource: true, source: "search_console", from: rango.from, to: rango.to });
+  // Las impresiones de cada día hacen de peso de la posición: se leen antes de ponderar (como en el contexto del asesor).
+  const impresionesPorDia = new Map<string, number>();
+  for (const f of lectura.rows) {
+    if (f.dimensionKey === "consulta" && f.metric === "impresiones" && f.dimensionValue !== OTHERS_LABEL) impresionesPorDia.set(`${f.dimensionValue}|${f.date}`, f.value);
+  }
+  const consultas = new Map<string, AcumuladoGsc>();
+  for (const f of lectura.rows) {
+    if (f.dimensionKey !== "consulta" || f.dimensionValue === OTHERS_LABEL) continue;
+    const a = consultas.get(f.dimensionValue) ?? acumuladoVacio();
+    consultas.set(f.dimensionValue, a);
+    if (f.metric === "clics") a.clics += f.value;
+    else if (f.metric === "impresiones") a.impresiones += f.value;
+    else if (f.metric === "posicion") {
+      const peso = impresionesPorDia.get(`${f.dimensionValue}|${f.date}`) ?? 1;
+      a.posicionPonderada += f.value * peso;
+      a.pesoPosicion += peso;
+    }
+  }
+  const palabras = (await data.seo.listKeywords(siteId)).filter((k) => k.active);
+  const idSeguidaPorTexto = new Map(palabras.map((k) => [k.keyword, k.id]));
+  const filtro = (opciones.filtro ?? "").trim().toLowerCase();
+  const orden = opciones.orden ?? "clics";
+  let filas = [...consultas].map(([valor, a]) => {
+    const normalizada = normalizeKeyword(valor);
+    const idSeguida = (normalizada !== null ? idSeguidaPorTexto.get(normalizada) : undefined) ?? null;
+    return {
+      clics: a.clics,
+      impresiones: a.impresiones,
+      ctr: a.impresiones > 0 ? redondear(a.clics / a.impresiones, 4) : 0,
+      posicion: a.pesoPosicion > 0 ? redondear(a.posicionPonderada / a.pesoPosicion, 1) : null,
+      seguida: idSeguida !== null,
+      keywordSeguidaId: idSeguida,
+      ...externo({ value: valor }),
+    };
+  });
+  if (filtro !== "") filas = filas.filter((f) => f.datosExternos.value.toLowerCase().includes(filtro));
+  filas.sort((a, b) => {
+    if (orden === "posicion") {
+      const pa = a.posicion ?? Number.POSITIVE_INFINITY;
+      const pb = b.posicion ?? Number.POSITIVE_INFINITY;
+      return pa - pb || b.impresiones - a.impresiones || b.clics - a.clics;
+    }
+    const principal = orden === "impresiones" ? "impresiones" : "clics";
+    return b[principal] - a[principal] || b.impresiones - a.impresiones || b.clics - a.clics;
+  });
+  const total = filas.length;
+  const paginas = Math.max(1, Math.ceil(total / CONSULTAS_POR_PAGINA));
+  const pagina = Math.min(Math.max(1, opciones.pagina ?? 1), paginas);
+  return {
+    filas: filas.slice((pagina - 1) * CONSULTAS_POR_PAGINA, pagina * CONSULTAS_POR_PAGINA),
+    total,
+    pagina,
+    porPagina: CONSULTAS_POR_PAGINA,
+    palabras: palabras.map((p) => ({ id: p.id, keyword: p.keyword })),
   };
 }
 

@@ -17,7 +17,8 @@ import { getDataforseoCredentials, getDataforseoState, removeDataforseoAccount, 
 
 closeDatabasesAfterAll();
 
-const LOGIN = "paulo@ejemplo.com";
+// El login real de la API de DataForSEO es un identificador generado (app.dataforseo.com/api-access), no un correo.
+const LOGIN = "a2l8cikaajr312mmdn";
 const PASSWORD = "canario-contrasena-dfs-9f3a";
 const USER_DATA = "GET api.dataforseo.com/v3/appendix/user_data";
 const bien = { body: JSON.stringify({ status_code: 20000, cost: 0, tasks: [{ status_code: 20000, cost: 0, result: [{ money: { balance: 37.5 } }] }] }) };
@@ -56,9 +57,9 @@ describe("cuenta de DataForSEO", () => {
     expect(s.lineas.join("")).not.toContain(PASSWORD);
   });
 
-  it("rechaza login que no es un correo o contraseña vacía o demasiado larga sin salir a la red", async () => {
+  it("rechaza login o contraseña vacíos (o sólo espacios) o demasiado largos sin salir a la red", async () => {
     const s = await montar();
-    for (const [login, password] of [["no-es-correo", PASSWORD], [LOGIN, ""], [LOGIN, "x".repeat(201)]]) {
+    for (const [login, password] of [["", PASSWORD], ["   ", PASSWORD], [LOGIN, ""], [LOGIN, "  ".repeat(200)], [LOGIN, "x".repeat(201)]]) {
       await expect(saveDataforseoAccount(s.deps, { workspaceId: s.workspaceId, login: login!, password: password! })).rejects.toBeInstanceOf(ZodError);
     }
     expect(s.rec.count()).toBe(0);

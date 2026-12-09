@@ -6,7 +6,7 @@ import { CrmdevError } from "../connectors/crmdev/client";
 import { CrmdevSelectionError } from "../connectors/crmdev/link";
 import { GooglePublicKeyInvalidError, GooglePublicKeyTransientError } from "../sources/google-public/account";
 import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError } from "../connectors/source-reader";
-import { BudgetExceededError } from "../seo/budget";
+import { BudgetExceededError, DuplicateReservationError } from "../seo/budget";
 import { SeoAuditInProgressError, SeoKeywordInvalidError, SeoKeywordLimitError } from "../db/repositories/seo";
 import { DataforseoRejectedError } from "../sources/dataforseo/envelope";
 import { DataforseoAccountRequiredError } from "../sources/dataforseo/account";
@@ -136,7 +136,14 @@ export class SeoPermissionError extends Error {
   }
 }
 
-/** El módulo SEO está apagado en la web: las lecturas salen vacías y no se escribe nada. */
+/** La palabra investigada ya no está en el histórico de esta web (podada o de otra web). */
+export class InvestigacionFilaNoEncontradaError extends Error {
+  constructor() {
+    super("Esa palabra ya no está en el histórico de investigaciones.");
+    this.name = "InvestigacionFilaNoEncontradaError";
+  }
+}
+
 /** Un plan que no existe, o que es de otra web: para la sesión, no existe. */
 export class PlanNoEncontradoError extends Error {
   constructor() {
@@ -145,6 +152,7 @@ export class PlanNoEncontradoError extends Error {
   }
 }
 
+/** El módulo SEO está apagado en la web: las lecturas salen vacías y no se escribe nada. */
 export class SeoModuloApagadoError extends Error {
   constructor() {
     super("El módulo SEO está apagado.");
@@ -209,7 +217,7 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   if (error instanceof DataforseoAccountRequiredError) {
     return {
       nivel: "warn",
-      error: { code: "dataforseo_sin_cuenta", message: "Conecta la cuenta de DataForSEO en Integraciones antes de pedir una auditoría: sin ella se quedaría sin hacer." },
+      error: { code: "dataforseo_sin_cuenta", message: "Conecta la cuenta de DataForSEO en Integraciones antes de seguir: sin ella esta operación no se puede hacer." },
     };
   }
   if (error instanceof AsesorApagadoError) {
@@ -332,6 +340,12 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof SeoPermissionError) {
     return { nivel: "warn", error: { code: "sin_permiso", message: "Solo el propietario y los administradores del espacio pueden cambiar el SEO." } };
+  }
+  if (error instanceof DuplicateReservationError) {
+    return { nivel: "warn", error: { code: "validacion", message: "Esa palabra semilla ya se investigó hoy o hay una investigación en curso con ella. Espera a que termine, o prueba mañana o con otra semilla." } };
+  }
+  if (error instanceof InvestigacionFilaNoEncontradaError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Esa palabra ya no está en el histórico de investigaciones. Recarga la lista para ver el estado actual." } };
   }
   if (error instanceof PlanNoEncontradoError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Ese plan ya no existe o es de otra web." } };

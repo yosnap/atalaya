@@ -2,6 +2,35 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.24.0] - 2026-12-09
+
+SEO avanzado, tramos A y B: de Search Console al seguimiento y la investigación de palabras clave con DataForSEO.
+
+### Añadido
+
+- **Search Console → añadir al seguimiento (tramo A)**: lista completa de consultas del rango, paginada y filtrable,
+  en una server function propia del panel (`searchConsoleView` queda intacta para REST y MCP), con la posición
+  ponderada por impresiones, y acción para seguir cada consulta como palabra clave.
+- **Pestaña SEO «Investigación» (tramo B)** en `/webs/{web}/seo/investigacion`: una semilla lanza sugerencias y
+  palabras relacionadas de DataForSEO Labs más volumen, competencia y CPC de Keywords Data, cada llamada con su
+  reserva de gasto. Idempotencia por web, semilla y día, histórico paginado (poda a 500 por web) y promoción de
+  resultados al seguimiento respetando el tope de 100. Solo el panel con permiso de escritura puede lanzarla.
+- **Límite de 10 investigaciones por hora y usuario.**
+- **Migraciones 0031 y 0032**: esquema de la fase 7, que incluye las tablas de los tramos C (competidores y
+  backlinks) y D (GEO), todavía sin uso.
+
+### Corregido
+
+- **Forma real de la respuesta de Labs**: el parser de la investigación leía una estructura que no era la que
+  devuelve DataForSEO.
+- **Campos de la petición** de las tres llamadas corregidos, incluido el `limit`.
+- **Palabras relacionadas**: pasan a usar `related_keywords` de Labs, porque `keywords_for_keywords` no existe
+  en Labs.
+- **Resultado parcial**: si una de las llamadas falla después de haber cobrado, la investigación guarda lo
+  obtenido y lo indica en lugar de descartarlo.
+- El login de la API de DataForSEO ya no se valida como correo; el límite de `user_data` de los conectores sube
+  de 64 KB a 256 KB; la TTL del rastreo se cuenta desde el lanzamiento y los códigos admiten zonas horarias IANA.
+
 ## [0.23.3] - 2026-12-08
 
 Corregido el margen de las filas de tabla en `/webs` y en las demás tablas densas.

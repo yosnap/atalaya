@@ -1,0 +1,1 @@
+ALTER TABLE "seo_audit" ADD COLUMN "crawling_since" timestamp with time zone;

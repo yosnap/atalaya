@@ -20,7 +20,7 @@ import { getHistorialWeb } from "@/server/ui/historial-functions";
 import type { EstadoHistorial } from "@/shared/historial-schema";
 import { listColaboradores } from "@/server/ui/colaboradores-functions";
 import { getInicio } from "@/server/ui/inicio-functions";
-import { getAuditoriaDetalle, getEstadoCuentaGoogle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
+import { getAuditoriaDetalle, getEstadoCuentaGoogle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoConsultas, getSeoCwv, getSeoInvestigacion, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
 
 export const espacioQuery = () =>
   queryOptions({
@@ -121,6 +121,19 @@ export const seoResumenQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "resumen"], queryFn: async () => unwrap(await getSeoResumen({ data: { siteId } })) });
 export const seoSearchConsoleQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "search-console"], queryFn: async () => unwrap(await getSeoSearchConsole({ data: { siteId } })) });
+/** Lista completa de consultas de Search Console; el estado de vista (filtro, orden, página) va en la URL. */
+export const seoConsultasQuery = (siteId: string, busqueda: { filtro?: string; orden?: string; pagina?: number }) =>
+  queryOptions({
+    queryKey: ["seo", siteId, "consultas", busqueda.filtro ?? "", busqueda.orden ?? "clics", busqueda.pagina ?? 1],
+    queryFn: async () => unwrap(await getSeoConsultas({ data: { siteId, filtro: busqueda.filtro, orden: busqueda.orden, pagina: busqueda.pagina } })),
+    placeholderData: keepPreviousData,
+  });
+export const seoInvestigacionQuery = (siteId: string, busqueda: { run?: string; pagina?: number }) =>
+  queryOptions({
+    queryKey: ["seo", siteId, "investigacion", busqueda.run ?? "", busqueda.pagina ?? 1],
+    queryFn: async () => unwrap(await getSeoInvestigacion({ data: { siteId, run: busqueda.run, pagina: busqueda.pagina } })),
+    placeholderData: keepPreviousData,
+  });
 export const seoCwvQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "cwv"], queryFn: async () => unwrap(await getSeoCwv({ data: { siteId } })) });
 export const seoPalabrasQuery = (siteId: string) =>

@@ -64,6 +64,7 @@ import { Route as PanelWebsWebIdInformesNuevoRouteImport } from './routes/_panel
 import { Route as PanelWebsWebIdSeoIndexRouteImport } from './routes/_panel/webs/$webId/seo/index'
 import { Route as PanelWebsWebIdSeoAuditoriaRouteRouteImport } from './routes/_panel/webs/$webId/seo/auditoria/route'
 import { Route as PanelWebsWebIdSeoCoreWebVitalsRouteImport } from './routes/_panel/webs/$webId/seo/core-web-vitals'
+import { Route as PanelWebsWebIdSeoInvestigacionRouteImport } from './routes/_panel/webs/$webId/seo/investigacion'
 import { Route as PanelWebsWebIdSeoPalabrasClaveRouteImport } from './routes/_panel/webs/$webId/seo/palabras-clave'
 import { Route as PanelWebsWebIdSeoProblemasRouteImport } from './routes/_panel/webs/$webId/seo/problemas'
 import { Route as PanelWebsWebIdSeoSearchConsoleRouteImport } from './routes/_panel/webs/$webId/seo/search-console'
@@ -372,6 +373,12 @@ const PanelWebsWebIdSeoCoreWebVitalsRoute =
     path: '/core-web-vitals',
     getParentRoute: () => PanelWebsWebIdSeoRouteRoute,
   } as any)
+const PanelWebsWebIdSeoInvestigacionRoute =
+  PanelWebsWebIdSeoInvestigacionRouteImport.update({
+    id: '/investigacion',
+    path: '/investigacion',
+    getParentRoute: () => PanelWebsWebIdSeoRouteRoute,
+  } as any)
 const PanelWebsWebIdSeoPalabrasClaveRoute =
   PanelWebsWebIdSeoPalabrasClaveRouteImport.update({
     id: '/palabras-clave',
@@ -466,6 +473,7 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
+  '/webs/$webId/seo/investigacion': typeof PanelWebsWebIdSeoInvestigacionRoute
   '/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
   '/webs/$webId/seo/search-console': typeof PanelWebsWebIdSeoSearchConsoleRoute
@@ -523,6 +531,7 @@ export interface FileRoutesByTo {
   '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
+  '/webs/$webId/seo/investigacion': typeof PanelWebsWebIdSeoInvestigacionRoute
   '/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
   '/webs/$webId/seo/search-console': typeof PanelWebsWebIdSeoSearchConsoleRoute
@@ -588,6 +597,7 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/_panel/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/_panel/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
+  '/_panel/webs/$webId/seo/investigacion': typeof PanelWebsWebIdSeoInvestigacionRoute
   '/_panel/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/_panel/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
   '/_panel/webs/$webId/seo/search-console': typeof PanelWebsWebIdSeoSearchConsoleRoute
@@ -653,6 +663,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/informes/$informeId'
     | '/webs/$webId/informes/nuevo'
     | '/webs/$webId/seo/core-web-vitals'
+    | '/webs/$webId/seo/investigacion'
     | '/webs/$webId/seo/palabras-clave'
     | '/webs/$webId/seo/problemas'
     | '/webs/$webId/seo/search-console'
@@ -710,6 +721,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/informes/$informeId'
     | '/webs/$webId/informes/nuevo'
     | '/webs/$webId/seo/core-web-vitals'
+    | '/webs/$webId/seo/investigacion'
     | '/webs/$webId/seo/palabras-clave'
     | '/webs/$webId/seo/problemas'
     | '/webs/$webId/seo/search-console'
@@ -774,6 +786,7 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/informes/$informeId'
     | '/_panel/webs/$webId/informes/nuevo'
     | '/_panel/webs/$webId/seo/core-web-vitals'
+    | '/_panel/webs/$webId/seo/investigacion'
     | '/_panel/webs/$webId/seo/palabras-clave'
     | '/_panel/webs/$webId/seo/problemas'
     | '/_panel/webs/$webId/seo/search-console'
@@ -1194,6 +1207,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelWebsWebIdSeoCoreWebVitalsRouteImport
       parentRoute: typeof PanelWebsWebIdSeoRouteRoute
     }
+    '/_panel/webs/$webId/seo/investigacion': {
+      id: '/_panel/webs/$webId/seo/investigacion'
+      path: '/investigacion'
+      fullPath: '/webs/$webId/seo/investigacion'
+      preLoaderRoute: typeof PanelWebsWebIdSeoInvestigacionRouteImport
+      parentRoute: typeof PanelWebsWebIdSeoRouteRoute
+    }
     '/_panel/webs/$webId/seo/palabras-clave': {
       id: '/_panel/webs/$webId/seo/palabras-clave'
       path: '/palabras-clave'
@@ -1330,6 +1350,7 @@ const PanelWebsWebIdSeoAuditoriaRouteRouteWithChildren =
 interface PanelWebsWebIdSeoRouteRouteChildren {
   PanelWebsWebIdSeoAuditoriaRouteRoute: typeof PanelWebsWebIdSeoAuditoriaRouteRouteWithChildren
   PanelWebsWebIdSeoCoreWebVitalsRoute: typeof PanelWebsWebIdSeoCoreWebVitalsRoute
+  PanelWebsWebIdSeoInvestigacionRoute: typeof PanelWebsWebIdSeoInvestigacionRoute
   PanelWebsWebIdSeoPalabrasClaveRoute: typeof PanelWebsWebIdSeoPalabrasClaveRoute
   PanelWebsWebIdSeoProblemasRoute: typeof PanelWebsWebIdSeoProblemasRoute
   PanelWebsWebIdSeoSearchConsoleRoute: typeof PanelWebsWebIdSeoSearchConsoleRoute
@@ -1341,6 +1362,7 @@ const PanelWebsWebIdSeoRouteRouteChildren: PanelWebsWebIdSeoRouteRouteChildren =
     PanelWebsWebIdSeoAuditoriaRouteRoute:
       PanelWebsWebIdSeoAuditoriaRouteRouteWithChildren,
     PanelWebsWebIdSeoCoreWebVitalsRoute: PanelWebsWebIdSeoCoreWebVitalsRoute,
+    PanelWebsWebIdSeoInvestigacionRoute: PanelWebsWebIdSeoInvestigacionRoute,
     PanelWebsWebIdSeoPalabrasClaveRoute: PanelWebsWebIdSeoPalabrasClaveRoute,
     PanelWebsWebIdSeoProblemasRoute: PanelWebsWebIdSeoProblemasRoute,
     PanelWebsWebIdSeoSearchConsoleRoute: PanelWebsWebIdSeoSearchConsoleRoute,
