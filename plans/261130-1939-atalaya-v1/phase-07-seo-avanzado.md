@@ -6,12 +6,12 @@
 |---|---|
 | Versión | **0.24.0** (D-j; renumerada el 09/12/2026 desde 0.9.0, D-a) |
 | Rama | `feat/0.24.0-seo-avanzado` (desde el 09/12/2026). La rama antigua `feat/0.9.0-seo-avanzado` conserva los tramos 0–1 hasta el tramo B (D-j) |
-| Estado | 🟡 En curso: tramo A «Search Console → seguimiento» implementado y verificado en local (09/12/2026); pendientes tramos B–D. Tramos 0 y 1 cerrados en la rama antigua; cuenta de DataForSEO conectada el 05/12 |
+| Estado | 🟡 En curso: tramos A y B implementados y verificados en local (09/12/2026); pendientes tramos C–D y la verificación real de la cuenta (D-h). Tramos 0 y 1 cerrados en la rama antigua y rebasados a esta (D-j); cuenta de DataForSEO conectada el 05/12 |
 | Inicio | 04/12/2026 |
 | Fin | — |
-| Commits | `2dd69e8` (tramo 0), `7839a44` (tramo 1: esquema y migración 0023), `b34bf01` (docs tramo 1), `3797466` (fix: el login de la API no es un correo), `25f8386` (fix: límite de user_data 256 KB), `f7f79f4` (fix: TTL del rastreo y códigos de zona horaria), `c204f6d` (norte y ruta, en `develop`), `57f8355` (red team del tramo A), `9e2bb2b` (tramo A implementado) |
+| Commits | `2dd69e8` (tramo 0), `7839a44` (tramo 1: esquema y migración 0023), `b34bf01` (docs tramo 1), `3797466` (fix: el login de la API no es un correo), `25f8386` (fix: límite de user_data 256 KB), `f7f79f4` (fix: TTL del rastreo y códigos de zona horaria), `c204f6d` (norte y ruta, en `develop`), `57f8355` (red team del tramo A), `9e2bb2b` (tramo A implementado), `5129952`…`32b63b7` (rebase de los tramos 0–1 con migraciones renumeradas 0031/0032, D-j), `3b83fdf` (tramo B implementado) |
 | Informes | [Red team del plan](../reports/261204-2015-red-team-plan-fase-7.md) · [Tramo 0: precios e inventario](../reports/261204-2100-tramo0-precios-fase-7.md) · [Red team del tramo A](../reports/261209-1145-red-team-plan-fase-7-tramo-a.md) |
-| Pendiente | **Tramo A ✅ implementado** (decisiones R1-a y R2 confirmadas por Paulo el 09/12/2026; regresión verde: 1.555 unitarias y 167 e2e con axe). Quedan los tramos B–D: **P1 en curso** (cuenta de DataForSEO conectada el 05/12; saldo recargándose por Paulo; verificación real (D-h) pendiente) y el rebase de la rama antigua con sus migraciones renumeradas (D-j). |
+| Pendiente | **Tramos A y B ✅ implementados** (regresión verde tras B: 1.574 unitarias y 170 e2e con axe). Quedan: **P1 en curso** (cuenta de DataForSEO conectada el 05/12; saldo recargándose por Paulo; verificación real (D-h) pendiente de las tres funciones de investigación), los tramos C–D y la decisión D-m (referencia de idempotencia por (web, semilla, día) y sin `sync_job` en la investigación a demanda; propuesta el 09/12/2026, pendiente de confirmación de Paulo). |
 
 ## Contexto
 
@@ -212,6 +212,19 @@ el defecto a 40 USD) y la cuenta de coste como entregable del tramo 0.
   del rango (todas las del top-50 diario guardado), paginada y filtrable, en server function propia del
   panel; `searchConsoleView` queda intacta para REST y MCP. R2: la lista incluye la posición ponderada por
   impresiones (el dato ya está en base; no añade llamadas).
+- **D-m. Idempotencia e histórico del tramo B (09/12/2026, propuesta pendiente de confirmación).** Dos
+  desviaciones respecto al texto del tramo B, ambas por evitar una migración o una tabla nueva:
+  **(1) Referencia de gasto**: en vez de «una sola investigación en curso por web con índice único» (el patrón
+  de auditorías necesita una fila de estado que `seo_keyword_research` no tiene), la idempotencia es por
+  **(web, semilla normalizada, día de Madrid y parte de la llamada)**: `inv:{web}:{hash}:{fecha}:{sug|rel|vol}`.
+  Un doble clic, un reintento o una segunda pasada con la misma semilla el mismo día chocan con la reserva viva
+  o confirmada y no pagan dos veces; una semilla distinta en la misma web sí puede investigarse en paralelo
+  (el botón se deshabilita mientras hay una viva, así que la UX cumple «una en curso»); el techo duro sigue
+  siendo el presupuesto mensual. **(2) Sin `sync_job`**: la investigación a demanda vive en el panel, no en el
+  trabajador, y el CHECK de `sync_job.kind` fija `diaria/relleno/foto` (ampliarlo exigiría migración). El
+  histórico lo lleva la propia tabla `seo_keyword_research` (run, semilla, fecha y fuente por fila) y todos los
+  errores se registran con contexto por `runUi` (2.7). **(3) REST y MCP** no ganan lectura de investigaciones en
+  este tramo (quedan solo en el panel, D-c); si el tramo C las necesita, llegan con su ruta de lectura.
 - **D-i. Presupuesto por defecto de SEO a 40 USD/mes** (R2, aprobado el 04/12/2026). Con 15 USD, las posiciones al
   tope ya comprometen el 96–99 % y las funciones nuevas nacen muertas por presupuesto; con los precios verificados
   del tramo 0, el caso completo (posiciones al tope + investigación + competidores + GEO al tope) reserva ≈ 20–27
@@ -258,9 +271,18 @@ A. **Search Console → seguimiento** (nuevo el 09/12/2026; red team hecho, corr
    (`ai_optimization/*/llm_responses`: task_post → tasks_ready → task_get) con el peticionario vigilado, entradas
    en la lista de lectura, reservas con las referencias deterministas de D-g y clasificación de errores; trabajo de
    sondeo de GEO con `settleByReference`/`releaseByReference` como las auditorías; pruebas unitarias con fixtures.
+   **Parcial el 09/12/2026**: `labs.ts` trae las tres llamadas de investigación (sugerencias, relacionadas y
+   volumen, `3b83fdf`); `overview`/`ranked` llegan con el tramo C y `llm-tracking.ts` con el D.
 3. **Investigación de palabras clave**: servidor (funciones de UI, **sin ruta REST de gasto**, D-c), pestaña
    `seo/investigacion` con su URL y filtros/paginación en search params tipados (2.14), histórico en `sync_job`
    (2.7) y promoción a seguimiento con el tope de 100 activas.
+   ✅ **Hecho el 09/12/2026** (`3b83fdf`, con las dos desviaciones de D-m): pestaña con semilla, histórico
+   paginado (`?run=` y `?pagina=`), filas con volumen/competencia/CPC/fuente y acción «Seguir» por fila
+   (`promoverPalabraInvestigada` sobre `addMany`, marca `promotedKeywordId`); cliente Labs con reserva por
+   llamada y referencia determinista por (web, semilla, día); estimadores por llamada en `prices.ts`; tres
+   endpoints en la lista de lectura; pruebas de cliente (fusión, idempotencia, presupuesto, módulo apagado,
+   rechazos seguros y fallo ambiguo), repositorio (lote, poda a 500, promoción) y e2e con axe; sin cuenta de
+   DataForSEO la pestaña avisa y deshabilita el formulario. La verificación real (D-h) sigue pendiente de P1.
 4. **Competidores**: gestión de dominios, trabajo semanal en el trabajador con el mecanismo de D-d y salto por
    presupuesto anotado en `sync_job` como estado terminal, modelo de lectura (oportunidades y ventajas, solo
    competidores activos), pestaña `seo/competidores` con sus URLs, API y MCP de lectura.
