@@ -1,5 +1,5 @@
 /** Destino por defecto cuando no hay una ruta de retorno válida. */
-export const DESTINO_POR_DEFECTO = "/inicio";
+export const DESTINO_POR_DEFECTO = "/";
 
 /**
  * Valida el parámetro `volver`: solo se aceptan rutas internas de la propia aplicación.
@@ -23,6 +23,8 @@ export function normalizarVolver(valor: unknown): string | undefined {
     const interna = `${resuelta.pathname}${resuelta.search}${resuelta.hash}`;
     // Evita volver a la propia pantalla de acceso y crear un bucle.
     if (resuelta.pathname === "/acceder") return undefined;
+    // Pantallas retiradas (favoritos, retornos ya emitidos, OAuth en curso): se normalizan a la portada.
+    if (/^\/(webs|inicio)\/?$/.test(resuelta.pathname)) return "/";
     // Los segmentos `.` y `..` se colapsan al resolver y pueden dejar `//host` al principio.
     if (!interna.startsWith("/") || interna.startsWith("//") || interna.includes("\\")) return undefined;
     return interna;

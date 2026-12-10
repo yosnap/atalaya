@@ -62,7 +62,7 @@ function NuevaWeb() {
       await cliente.invalidateQueries({ queryKey: ["webs"] });
       toast.success(`Web ${web.domain} añadida.`);
       if (!web.vinculada) toast.warning("La web se ha guardado, pero no se ha podido vincular con CRMDev. Vincúlala después desde Conexiones.");
-      void navigate({ to: "/webs", search: { buscar: undefined } });
+      void navigate({ to: "/webs/$webId", params: { webId: web.id }, search: { fuente: undefined } });
     },
     onError: (error) => {
       // La sesión caducada la atiende el punto único; el borrador se conserva.
@@ -74,9 +74,9 @@ function NuevaWeb() {
 
   return (
     <div className="max-w-xl">
-      <Link to="/webs" search={{ buscar: undefined }} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-3" })}>
+      <Link to="/" className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-3" })}>
         <ArrowLeft aria-hidden="true" />
-        Webs
+        Volver
       </Link>
       <h1 className="mt-2 text-2xl leading-tight font-semibold">Añadir web</h1>
       <form
@@ -125,7 +125,7 @@ function NuevaWeb() {
           <Button type="submit" disabled={crear.isPending}>
             {crear.isPending ? "Guardando…" : "Guardar web"}
           </Button>
-          <Link to="/webs" search={{ buscar: undefined }} className={buttonVariants({ variant: "secondary" })}>
+          <Link to="/" className={buttonVariants({ variant: "secondary" })}>
             Cancelar
           </Link>
         </div>

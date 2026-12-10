@@ -47,7 +47,7 @@ async function montar(opciones: { modulo?: boolean; config?: GoogleOAuthConfig |
 const estadoDe = (url: string) => new URL(url).searchParams.get("state")!;
 
 async function conectar(s: Awaited<ReturnType<typeof montar>>) {
-  const inicio = await startGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/webs" });
+  const inicio = await startGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/ajustes" });
   if (!inicio.ok) throw new Error("no inició");
   const resultado = await completeGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, state: estadoDe(inicio.url), code: "codigo-1", error: null });
   const cuenta = (await s.data.providerAccounts.list("google"))[0];
@@ -64,7 +64,7 @@ async function volcadoDeBase(): Promise<string> {
 describe("inicio del consentimiento", () => {
   it("la URL solo pide alcances de lectura, con PKCE S256, acceso sin conexión y redirect_uri fijo", async () => {
     const s = await montar();
-    const inicio = await startGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/webs" });
+    const inicio = await startGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/ajustes" });
     if (!inicio.ok) throw new Error("no inició");
     const url = new URL(inicio.url);
     expect(url.origin + url.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
@@ -81,7 +81,7 @@ describe("inicio del consentimiento", () => {
 
   it("guarda solo la huella del state y el verificador cifrado", async () => {
     const s = await montar();
-    const inicio = await startGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/webs" });
+    const inicio = await startGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/ajustes" });
     if (!inicio.ok) throw new Error("no inició");
     const state = estadoDe(inicio.url);
     const [fila] = await ownerDb().select().from(oauthState).where(eq(oauthState.stateHash, hashState(state)));
@@ -91,15 +91,15 @@ describe("inicio del consentimiento", () => {
 
   it("sin cliente configurado o con el módulo apagado no hay URL ni estado", async () => {
     const sin = await montar({ config: undefined });
-    expect(await startGoogleConnection(sin.oauth, { userId: sin.userId, workspaceId: sin.workspaceId, returnTo: "/webs" })).toEqual({ ok: false, result: "no_configurado" });
+    expect(await startGoogleConnection(sin.oauth, { userId: sin.userId, workspaceId: sin.workspaceId, returnTo: "/ajustes" })).toEqual({ ok: false, result: "no_configurado" });
     const apagado = await montar({ modulo: false });
-    expect(await startGoogleConnection(apagado.oauth, { userId: apagado.userId, workspaceId: apagado.workspaceId, returnTo: "/webs" })).toEqual({ ok: false, result: "modulo_apagado" });
+    expect(await startGoogleConnection(apagado.oauth, { userId: apagado.userId, workspaceId: apagado.workspaceId, returnTo: "/ajustes" })).toEqual({ ok: false, result: "modulo_apagado" });
   });
 
   it("con una cuenta ya conectada no repite el consentimiento", async () => {
     const s = await montar();
     await conectar(s);
-    const inicio = await startGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/webs" });
+    const inicio = await startGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/ajustes" });
     if (!inicio.ok) throw new Error("no inició");
     expect(new URL(inicio.url).searchParams.get("prompt")).toBe("select_account");
   });
@@ -110,7 +110,7 @@ describe("vuelta de Google", () => {
     const s = await montar();
     const { resultado, cuenta } = await conectar(s);
     expect(resultado.result).toBe("conectada");
-    expect(resultado.returnTo).toBe("/webs");
+    expect(resultado.returnTo).toBe("/ajustes");
     expect(cuenta).toMatchObject({ status: "activa", accountEmail: "paulo@ejemplo.com", hasCredentials: true });
     const volcado = await volcadoDeBase();
     expect(volcado).not.toContain(ACCESS);
@@ -128,7 +128,7 @@ describe("vuelta de Google", () => {
 
   it("un state repetido, desconocido, ajeno o caducado se rechaza, se registra y no sale ninguna petición", async () => {
     const s = await montar();
-    const inicio = await startGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/webs" });
+    const inicio = await startGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/ajustes" });
     if (!inicio.ok) throw new Error("no inició");
     const state = estadoDe(inicio.url);
     const base = { userId: s.userId, workspaceId: s.workspaceId, code: "c", error: null };
@@ -143,7 +143,7 @@ describe("vuelta de Google", () => {
     const repetido = await completeGoogleConnection(s.oauth, { ...base, state });
     expect(repetido.result).toBe("error");
 
-    const caducable = await startGoogleConnection({ ...s.oauth, now: () => new Date(Date.now() - 3_600_000) }, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/webs" });
+    const caducable = await startGoogleConnection({ ...s.oauth, now: () => new Date(Date.now() - 3_600_000) }, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/ajustes" });
     if (!caducable.ok) throw new Error("no inició");
     expect((await completeGoogleConnection(s.oauth, { ...base, state: estadoDe(caducable.url) })).result).toBe("error");
 
@@ -164,7 +164,7 @@ describe("vuelta de Google", () => {
 
   it("con el módulo apagado a mitad del flujo no se intercambia nada", async () => {
     const s = await montar();
-    const inicio = await startGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/webs" });
+    const inicio = await startGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/ajustes" });
     if (!inicio.ok) throw new Error("no inició");
     await s.data.modules.setForWorkspace("analiticas", false);
     const r = await completeGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, state: estadoDe(inicio.url), code: "c", error: null });
@@ -328,7 +328,7 @@ describe("rutas HTTP", () => {
 
   it("redirige a Google; redirect_uri no depende de Host ni de cabeceras reenviadas", async () => {
     const { endpoint, pedir, ip } = await ruta();
-    const r = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/webs", true, { host: "malo.example", "x-forwarded-host": "malo.example" }), endpoint, ip);
+    const r = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/ajustes", true, { host: "malo.example", "x-forwarded-host": "malo.example" }), endpoint, ip);
     expect(r.status).toBe(302);
     const destino = new URL(r.headers.get("location")!);
     expect(destino.host).toBe("accounts.google.com");
@@ -341,7 +341,7 @@ describe("rutas HTTP", () => {
       const inicio = await handleGoogleStart(pedir(`/api/conexiones/google/iniciar?volver=${encodeURIComponent(malo)}`), endpoint, uniqueIp());
       const state = estadoDe(inicio.headers.get("location")!);
       const [fila] = await ownerDb().select().from(oauthState).where(eq(oauthState.stateHash, hashState(state)));
-      expect(fila?.returnTo).toBe("/inicio");
+      expect(fila?.returnTo).toBe("/");
     }
     expect(ip).toBeTruthy();
     expect(s.workspaceId).toBeTruthy();
@@ -349,23 +349,23 @@ describe("rutas HTTP", () => {
 
   it("el callback vuelve a la ruta guardada con el resultado y no filtra tokens en la respuesta", async () => {
     const { endpoint, pedir } = await ruta();
-    const inicio = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/webs/ajustes"), endpoint, uniqueIp());
+    const inicio = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/ajustes"), endpoint, uniqueIp());
     const state = estadoDe(inicio.headers.get("location")!);
     const r = await handleGoogleCallback(pedir(`/api/conexiones/google/callback?state=${state}&code=abc`), endpoint, uniqueIp());
     expect(r.status).toBe(302);
-    expect(r.headers.get("location")).toBe("/webs/ajustes?google=conectada");
+    expect(r.headers.get("location")).toBe("/ajustes?google=conectada");
     expect(JSON.stringify([...r.headers])).not.toContain("CANARIO");
-    const denegada = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/webs"), endpoint, uniqueIp());
+    const denegada = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/ajustes"), endpoint, uniqueIp());
     const d = await handleGoogleCallback(pedir(`/api/conexiones/google/callback?state=${estadoDe(denegada.headers.get("location")!)}&error=access_denied`), endpoint, uniqueIp());
-    expect(d.headers.get("location")).toBe("/webs?google=denegada");
+    expect(d.headers.get("location")).toBe("/ajustes?google=denegada");
   });
 
   it("sin sesión redirige al acceso conservando la ruta; un rol sin permiso recibe 403 sin crear estado", async () => {
     const { s, endpoint, pedir } = await ruta("member");
-    const sinSesion = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/webs", false), endpoint, uniqueIp());
+    const sinSesion = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/ajustes", false), endpoint, uniqueIp());
     expect(sinSesion.status).toBe(302);
-    expect(sinSesion.headers.get("location")).toBe(`/acceder?volver=${encodeURIComponent("/api/conexiones/google/iniciar?volver=/webs")}`);
-    const prohibido = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/webs"), endpoint, uniqueIp());
+    expect(sinSesion.headers.get("location")).toBe(`/acceder?volver=${encodeURIComponent("/api/conexiones/google/iniciar?volver=/ajustes")}`);
+    const prohibido = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/ajustes"), endpoint, uniqueIp());
     expect(prohibido.status).toBe(403);
     expect(await ownerDb().select().from(oauthState).where(eq(oauthState.workspaceId, s.workspaceId))).toHaveLength(0);
     const cb = await handleGoogleCallback(pedir("/api/conexiones/google/callback?state=x&code=y"), endpoint, uniqueIp());
@@ -393,7 +393,7 @@ describe("rutas HTTP", () => {
 describe("rotación de la clave maestra", () => {
   it("re-cifra también el verificador de un flujo en curso", async () => {
     const s = await montar();
-    const inicio = await startGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/webs" });
+    const inicio = await startGoogleConnection(s.oauth, { userId: s.userId, workspaceId: s.workspaceId, returnTo: "/ajustes" });
     if (!inicio.ok) throw new Error("no inició");
     const antigua = testKeyring();
     const nueva = new Keyring(new Map([[1, antigua.get(1)!], [2, randomBytes(32)]]), 2);

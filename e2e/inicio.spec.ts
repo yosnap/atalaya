@@ -10,17 +10,17 @@ test.beforeEach(async () => {
 
 test("sin sesión, la raíz lleva al acceso conservando el destino", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/acceder\?volver=%2Finicio$/);
+  await expect(page).toHaveURL(/\/acceder(\?volver=%2F)?$/);
   await expect(page.getByRole("heading", { level: 1, name: "Acceder" })).toBeVisible();
 });
 
-test("sin sesión, la raíz vuelve al inicio después de identificarse", async ({ page }) => {
+test("sin sesión, la raíz vuelve a la última web después de identificarse", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Correo electrónico").fill(CORREO_ADMIN);
   await page.getByLabel("Contraseña", { exact: true }).fill(CLAVE_ADMIN);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page).toHaveURL(/\/inicio$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();
+  await expect(page).not.toHaveURL(/\/(acceder|inicio)/);
+  await expect(page.getByTestId("selector-web")).toBeVisible();
 });
 
 test("sin sesión, una pantalla del panel lleva al acceso conservando la ruta de retorno", async ({ page }) => {

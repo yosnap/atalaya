@@ -94,7 +94,7 @@ export function handleGoogleCallback(request: Request, deps: GoogleEndpointDeps,
       code: url.searchParams.get("code"),
       error: url.searchParams.get("error"),
     });
-    return redirigir(conResultado(returnTo ?? DESTINO_POR_DEFECTO, result), deps.config, requestId);
+    return redirigir(conResultado(destinoDeVolver(returnTo ?? DESTINO_POR_DEFECTO), result), deps.config, requestId);
   });
 }
 
@@ -119,6 +119,6 @@ export function handleGoogleAdsCallback(request: Request, deps: GoogleEndpointDe
       code: url.searchParams.get("code"),
       error: url.searchParams.get("error"),
     });
-    return redirigir(conResultado(returnTo ?? DESTINO_POR_DEFECTO, result), deps.config, requestId);
+    return redirigir(conResultado(destinoDeVolver(returnTo ?? DESTINO_POR_DEFECTO), result), deps.config, requestId);
   });
 }
