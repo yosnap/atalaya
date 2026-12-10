@@ -55,12 +55,12 @@ describe("normalizarVolver", () => {
 
 describe("destinoDeVolver", () => {
   it("usa el destino por defecto cuando no hay ruta válida", () => {
-    expect(DESTINO_POR_DEFECTO).toBe("/inicio");
-    expect(destinoDeVolver(undefined)).toBe("/inicio");
-    expect(destinoDeVolver("//malo.example")).toBe("/inicio");
-    expect(destinoDeVolver("/.//malo.example")).toBe("/inicio");
-    expect(destinoDeVolver("/a/..//malo.example")).toBe("/inicio");
-    expect(destinoDeVolver("/%2e//malo.example")).toBe("/inicio");
+    expect(DESTINO_POR_DEFECTO).toBe("/");
+    expect(destinoDeVolver(undefined)).toBe("/");
+    expect(destinoDeVolver("//malo.example")).toBe("/");
+    expect(destinoDeVolver("/.//malo.example")).toBe("/");
+    expect(destinoDeVolver("/a/..//malo.example")).toBe("/");
+    expect(destinoDeVolver("/%2e//malo.example")).toBe("/");
   });
 
   it("conserva la ruta válida", () => {

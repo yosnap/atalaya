@@ -1,0 +1,42 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { unwrap } from "@/lib/app-error";
+import { espacioQuery } from "@/lib/queries";
+import { getWebInicial } from "@/server/ui/ultima-web-functions";
+
+/**
+ * Portada: abre la última web abierta (o la primera accesible). La URL de destino es la de la propia web, de modo
+ * que su Resumen, su barra lateral y los permisos de colaborador son exactamente los de siempre. Sin ninguna web
+ * accesible se queda aquí y explica cómo empezar.
+ */
+export const Route = createFileRoute("/_panel/")({
+  beforeLoad: async () => {
+    const { webId } = unwrap(await getWebInicial());
+    if (webId) throw redirect({ to: "/webs/$webId", params: { webId }, search: { fuente: undefined } });
+  },
+  head: () => ({ meta: [{ title: "Atalaya" }] }),
+  component: SinWebs,
+});
+
+function SinWebs() {
+  const { data: espacio } = useQuery(espacioQuery());
+  const gestor = espacio?.esGestor ?? true;
+  return (
+    <div className="mx-auto max-w-xl tarjeta p-8 text-center">
+      <h1 className="text-2xl leading-tight font-semibold">{gestor ? "Todavía no hay webs" : "No tienes ninguna web asignada"}</h1>
+      <p className="mt-2 text-tenue">
+        {gestor
+          ? "Añade la primera web y aquí aparecerá lo que cambie cada día."
+          : "Un administrador del espacio debe invitarte a colaborar en una web. Cuando lo haga, se abrirá aquí."}
+      </p>
+      {gestor ? (
+        <Link to="/webs/nueva" search={{ cliente: undefined, proyecto: undefined }} className={buttonVariants({ variant: "primary", className: "mt-5" })}>
+          <Plus aria-hidden="true" />
+          Añadir web
+        </Link>
+      ) : null}
+    </div>
+  );
+}

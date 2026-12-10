@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, notFound, redirect, useNavigate } from "@tanstack/react-router";
 import { BellRing, Plug } from "lucide-react";
 import { ErrorPanel } from "@/components/error-panel";
 import { ColumnaFuentes } from "@/components/escrutinio/barra-escrutado";
@@ -21,13 +21,13 @@ export const Route = createFileRoute("/_panel/webs/$webId/")({
     const ficha = await context.queryClient.fetchQuery(fichaQuery(params.webId));
     if (ficha.puedeGestionar) return;
     const permisos = new Set(ficha.permisos ?? []);
+    // Sin ningún permiso concedido no hay a dónde llevarle: llevarle a `/` volvería aquí en bucle.
+    if (!["asesor", "informes", "historial"].some((p) => permisos.has(p))) throw notFound();
     const destino = permisos.has("asesor")
       ? "/webs/$webId/asesor"
       : permisos.has("informes")
         ? "/webs/$webId/informes"
-        : permisos.has("historial")
-          ? "/webs/$webId/historial"
-          : "/webs";
+        : "/webs/$webId/historial";
     throw redirect({ to: destino, params: { webId: params.webId } });
   },
   head: () => ({ meta: [{ title: "Resumen de la web · Atalaya" }] }),
@@ -51,6 +51,7 @@ function Resumen() {
 
   return (
     <div className="flex flex-col gap-6">
+      <h1 className="sr-only">Resumen de {ficha.web.name}</h1>
       {vinculo.data ? (
         <div className="flex items-center gap-2 text-tenue" data-testid="ficha-crmdev">
           <p>

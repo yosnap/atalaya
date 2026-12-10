@@ -19,20 +19,12 @@ import { getEspacio, listClaves, listWebs } from "@/server/ui/ui-functions";
 import { getHistorialWeb } from "@/server/ui/historial-functions";
 import type { EstadoHistorial } from "@/shared/historial-schema";
 import { listColaboradores } from "@/server/ui/colaboradores-functions";
-import { getInicio } from "@/server/ui/inicio-functions";
 import { getAuditoriaDetalle, getEstadoCuentaGoogle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoConsultas, getSeoCwv, getSeoInvestigacion, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
 
 export const espacioQuery = () =>
   queryOptions({
     queryKey: ["espacio"],
     queryFn: async () => unwrap(await getEspacio()),
-    staleTime: 20_000,
-  });
-
-export const inicioQuery = () =>
-  queryOptions({
-    queryKey: ["inicio"],
-    queryFn: async () => unwrap(await getInicio()),
     staleTime: 20_000,
   });
 

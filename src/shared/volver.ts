@@ -1,5 +1,5 @@
 /** Destino por defecto cuando no hay una ruta de retorno válida. */
-export const DESTINO_POR_DEFECTO = "/inicio";
+export const DESTINO_POR_DEFECTO = "/";
 
 /**
  * Valida el parámetro `volver`: solo se aceptan rutas internas de la propia aplicación.

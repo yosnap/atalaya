@@ -1,22 +1,28 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMatches, useNavigate } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { destinosVisibles, seccionEquivalente } from "@/components/panel/navegacion-web";
 import { Combobox, type OpcionCombobox } from "@/components/ui/combobox";
+import { LogoWeb } from "@/components/webs/logo-web";
 import { fichaQuery, modulosWebQuery, websQuery } from "@/lib/queries";
 
-const TODAS = "__todas__";
+const ALTA = "__alta__";
 
 interface Propiedades {
-  webId: string;
+  /** Web activa; sin ella (pantallas del espacio) el selector se muestra sin selección. */
+  webId?: string;
   workspaceId: string;
+  /** Solo los gestores pueden añadir webs. */
+  esGestor: boolean;
 }
 
 /**
- * Selector de web de la cabecera. Cambiar de web conserva la sección: precarga ficha y módulos de la web destino para
+ * Único selector de la cabecera: busca, cambia y añade webs, con el logo de cada una (la inicial si no tiene).
+ * Es siempre el selector de proyectos; no hay otro ni un título con el nombre de la web. Cambiar de web conserva la sección: precarga ficha y módulos de la web destino para
  * calcular las secciones que allí se ven y hace una sola navegación con historia nueva (atrás y adelante funcionan).
  */
-export function SelectorWeb({ webId, workspaceId }: Propiedades) {
+export function SelectorWeb({ webId, workspaceId, esGestor }: Propiedades) {
   const { data: webs } = useQuery(websQuery(workspaceId));
   const cliente = useQueryClient();
   const navigate = useNavigate();
@@ -25,15 +31,19 @@ export function SelectorWeb({ webId, workspaceId }: Propiedades) {
   // Guard síncrono: el estado puede estar obsoleto en el cierre y `disabled` haría perder el foco del teclado.
   const enCurso = useRef(false);
   const opciones: OpcionCombobox[] = [
-    { value: TODAS, label: "Todas las webs" },
-    ...(webs ?? []).map((w) => ({ value: w.id, label: `${w.name} · ${w.domain}` })),
+    ...(webs ?? []).map((w) => ({
+      value: w.id,
+      label: `${w.name} · ${w.domain}`,
+      icono: <LogoWeb decorativo logo={w.crmdev?.logo ?? null} nombre={w.name} className="size-6" />,
+    })),
+    ...(esGestor ? [{ value: ALTA, label: "Añadir web", icono: <Plus className="size-4" aria-hidden="true" /> }] : []),
   ];
-  const valor = webs?.some((w) => w.id === webId) ? webId : null;
+  const valor = webId && webs?.some((w) => w.id === webId) ? webId : null;
 
   async function elegir(nueva: string | null) {
     if (!nueva || nueva === webId) return;
-    if (nueva === TODAS) {
-      await navigate({ to: "/inicio" });
+    if (nueva === ALTA) {
+      await navigate({ to: "/webs/nueva", search: { cliente: undefined, proyecto: undefined } });
       return;
     }
     if (enCurso.current) return;
@@ -68,7 +78,7 @@ export function SelectorWeb({ webId, workspaceId }: Propiedades) {
   }
 
   return (
-    <div aria-busy={cambiando} className="w-full max-w-sm">
+    <div aria-busy={cambiando} className="w-full max-w-sm" data-testid="selector-web">
       <Combobox
         aria-label="Cambiar de web"
         value={valor}

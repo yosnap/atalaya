@@ -1,51 +1,54 @@
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
 import { EditarWeb } from "@/components/webs/editar-web";
-import { LogoWeb } from "@/components/webs/logo-web";
 import { ErrorPanel } from "@/components/error-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PestanasConfiguracion } from "@/components/webs/pestanas-configuracion";
-import { crmdevVinculoQuery, fichaQuery } from "@/lib/queries";
+import { unwrap } from "@/lib/app-error";
+import { fichaQuery } from "@/lib/queries";
+import { recordarUltimaWeb } from "@/server/ui/ultima-web-functions";
+
+/** Última web ya registrada en esta pestaña: evita una llamada al servidor en cada cambio de sección. */
+let ultimaRegistrada: string | undefined;
 
 export const Route = createFileRoute("/_panel/webs/$webId")({
+  beforeLoad: async ({ params }) => {
+    // En servidor no hay memoria entre peticiones: allí se registra siempre (el estado de módulo es de todos los usuarios).
+    if (typeof window !== "undefined" && ultimaRegistrada === params.webId) return;
+    try {
+      unwrap(await recordarUltimaWeb({ data: { siteId: params.webId } }));
+      if (typeof window !== "undefined") ultimaRegistrada = params.webId;
+    } catch (error) {
+      // Recordar la web es una comodidad: si falla, la web se abre igual.
+      console.error("No se pudo recordar la última web.", { webId: params.webId, error });
+    }
+  },
   component: FichaLayout,
 });
 
 function FichaLayout() {
   const { webId } = Route.useParams();
   const consulta = useQuery(fichaQuery(webId));
-  const vinculo = useQuery(crmdevVinculoQuery(webId));
   const web = consulta.data?.web;
   const gestor = consulta.data?.puedeGestionar === true;
   const enConfiguracion = useRouterState({ select: (st) => /\/(conexiones|modulos|colaboradores)\/?$/.test(st.location.pathname) });
   return (
     <div>
       {web ? (
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <LogoWeb logo={vinculo.data?.logo ?? null} nombre={vinculo.data?.clientName ?? vinculo.data?.projectName ?? web.name} className="size-10" />
-            <div className="min-w-0">
-              <h1 className="text-2xl leading-tight font-semibold">{web.name}</h1>
-              <p className="font-mono text-tenue">{web.domain}</p>
-            </div>
-          </div>
-          {consulta.data?.puedeGestionar ? <EditarWeb web={web} /> : null}
-        </div>
-      ) : consulta.isError ? (
-        <div className="mt-4">
-          <ErrorPanel error={consulta.error} onRetry={() => void consulta.refetch()} titulo="No se ha podido cargar la web" />
-        </div>
-      ) : (
-        <Skeleton className="mt-3 h-14 w-72" role="status" aria-label="Cargando la web" />
-      )}
-      {web ? (
         <>
+          {enConfiguracion ? (
+            <div className="mb-4 flex flex-wrap items-center justify-end gap-3">
+              {gestor ? <EditarWeb web={web} /> : null}
+            </div>
+          ) : null}
           {enConfiguracion ? <PestanasConfiguracion webId={webId} gestor={gestor} /> : null}
-          <div className="mt-6">
-            <Outlet />
-          </div>
+          <Outlet />
         </>
-      ) : null}
+      ) : consulta.isError ? (
+        <ErrorPanel error={consulta.error} onRetry={() => void consulta.refetch()} titulo="No se ha podido cargar la web" />
+      ) : (
+        <Skeleton className="h-14 w-72" role="status" aria-label="Cargando la web" />
+      )}
     </div>
   );
 }

@@ -1,10 +1,13 @@
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { Check, ChevronDown } from "lucide-react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export interface OpcionCombobox {
   value: string;
   label: string;
+  /** Icono o logo decorativo delante de la opción (y del campo cuando está seleccionada). */
+  icono?: ReactNode;
 }
 
 interface Propiedades {
@@ -57,12 +60,13 @@ export function Combobox({
           className,
         )}
       >
+        {seleccionada?.icono ? <span className="ml-3 flex shrink-0 items-center">{seleccionada.icono}</span> : null}
         <BaseCombobox.Input
           id={id}
           placeholder={placeholder}
           disabled={disabled}
           {...aria}
-          className="h-full min-w-0 flex-1 rounded-md bg-transparent px-3.5 text-texto outline-none placeholder:text-tenue disabled:cursor-not-allowed"
+          className={cn("h-full min-w-0 flex-1 rounded-md bg-transparent text-texto outline-none placeholder:text-tenue disabled:cursor-not-allowed", seleccionada?.icono ? "px-2.5" : "px-3.5")}
         />
         <BaseCombobox.Trigger
           aria-label="Abrir lista"
@@ -85,7 +89,10 @@ export function Combobox({
                   <BaseCombobox.ItemIndicator className="col-start-1">
                     <Check className="size-4" aria-hidden="true" />
                   </BaseCombobox.ItemIndicator>
-                  <span className="col-start-2 truncate">{opcion.label}</span>
+                  <span className="col-start-2 flex min-w-0 items-center gap-2">
+                    {opcion.icono}
+                    <span className="truncate">{opcion.label}</span>
+                  </span>
                 </BaseCombobox.Item>
               )}
             </BaseCombobox.List>

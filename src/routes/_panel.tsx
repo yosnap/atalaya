@@ -10,7 +10,6 @@ import { Menu } from "lucide-react";
 import { useRef, useState } from "react";
 import { BarraLateral } from "@/components/panel/barra-lateral";
 import { SelectorWeb } from "@/components/panel/selector-web";
-import { LogoAtalaya } from "@/components/logo-atalaya";
 import {
   Sheet,
   SheetContent,
@@ -79,7 +78,7 @@ function Panel() {
       </aside>
       <div className="min-w-0">
         <header
-          className={`h-[60px] items-center gap-2 border-b border-linea bg-panel px-4 md:px-8 ${webId ? "flex" : "flex md:hidden"}`}
+          className="flex h-[60px] items-center gap-2 border-b border-linea bg-panel px-4 md:px-8"
         >
           <div className="md:hidden">
             <Sheet
@@ -110,11 +109,7 @@ function Panel() {
               </SheetContent>
             </Sheet>
           </div>
-          {webId && espacio ? (
-            <SelectorWeb webId={webId} workspaceId={espacio.workspaceId} />
-          ) : (
-            <LogoAtalaya className="text-lg font-semibold md:hidden" />
-          )}
+          {espacio ? <SelectorWeb webId={webId} workspaceId={espacio.workspaceId} esGestor={espacio.esGestor} /> : null}
         </header>
         <main
           id="contenido"
