@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: completed
 version: 0.26.0
 branch: feat/0.26.0-proyectos-screpy
 priority: P1
@@ -16,11 +16,11 @@ effort: 1d
 | Rama | `feat/0.26.0-proyectos-screpy` (desde `develop`, con la 0.25.0 ya integrada) |
 | Estado | En curso |
 | Inicio | 10/12/2026 |
-| Fin | — |
-| Commits | Se anotan en cada fase |
+| Fin | 10/12/2026 |
+| Commits | `ff21e91` (código) y el de cierre (e2e, documentación y versión) |
 | Informes | — |
-| Revisión de código | Pendiente |
-| Pendiente | Todo; sin merge, sin tag y sin push hasta confirmación de Paulo |
+| Revisión de código | Pendiente (la hace el orquestador) |
+| Pendiente | Merge, tag y push; sin merge, sin tag y sin push hasta confirmación de Paulo |
 
 ## Contexto
 
@@ -66,9 +66,9 @@ Decisiones de implementación (mías, justificadas):
 
 | Fase | Archivo | Estado |
 |---|---|---|
-| 0 · Rama y versión | [phase-00-rama-y-version.md](phase-00-rama-y-version.md) | Pendiente |
-| 1 · Selector único con logos y alta | [phase-01-selector-unico.md](phase-01-selector-unico.md) | Pendiente |
-| 2 · Última web y página principal | [phase-02-ultima-web-y-principal.md](phase-02-ultima-web-y-principal.md) | Pendiente |
-| 3 · Retirada de `/webs` e `/inicio` | [phase-03-retirada-webs-e-inicio.md](phase-03-retirada-webs-e-inicio.md) | Pendiente |
-| 4 · e2e y accesibilidad | [phase-04-e2e-y-accesibilidad.md](phase-04-e2e-y-accesibilidad.md) | Pendiente |
-| 5 · Documentación y cierre | [phase-05-documentacion-y-cierre.md](phase-05-documentacion-y-cierre.md) | Pendiente |
+| 0 · Rama y versión | [phase-00-rama-y-version.md](phase-00-rama-y-version.md) | Hecha |
+| 1 · Selector único con logos y alta | [phase-01-selector-unico.md](phase-01-selector-unico.md) | Hecha |
+| 2 · Última web y página principal | [phase-02-ultima-web-y-principal.md](phase-02-ultima-web-y-principal.md) | Hecha |
+| 3 · Retirada de `/webs` e `/inicio` | [phase-03-retirada-webs-e-inicio.md](phase-03-retirada-webs-e-inicio.md) | Hecha |
+| 4 · e2e y accesibilidad | [phase-04-e2e-y-accesibilidad.md](phase-04-e2e-y-accesibilidad.md) | Hecha |
+| 5 · Documentación y cierre | [phase-05-documentacion-y-cierre.md](phase-05-documentacion-y-cierre.md) | Hecha |

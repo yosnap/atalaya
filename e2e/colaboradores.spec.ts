@@ -102,25 +102,25 @@ test.describe("como colaborador", () => {
     await context.addCookies(cookiesColaborador);
   });
 
-  test("la sesión del colaborador abre su panel sin las pantallas de gestión", async ({ page }) => {
-    await page.goto("/inicio");
-    await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();
+  test("la sesión del colaborador abre en su web, sin las pantallas de gestión", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/webs\/[0-9a-f-]{36}/);
+    await expect(page.getByTestId("selector-web")).toBeVisible();
     // Ni la integración ni el bloque de administración existen para quien no es gestor.
     await expect(page.getByRole("link", { name: "Integraciones", exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Claves de API", exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Ajustes del espacio" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Configuración de la web" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Añadir web" })).toHaveCount(0);
     await sinErroresDeAccesibilidad(page);
   });
 
-  test("en webs ve solo la suya y no puede añadir más", async ({ page }) => {
-    await page.goto("/webs");
-    await expect(page.getByRole("heading", { level: 1, name: "Webs" })).toBeVisible();
-    await expect(page.getByRole("link", { name: nombrePermitida })).toBeVisible();
-    await expect(page.getByText("Web que no es suya")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Añadir web" })).toHaveCount(0);
+  test("en el selector ve solo su web y no puede añadir más", async ({ page }) => {
+    await page.goto("/");
     await sinErroresDeAccesibilidad(page);
+    await page.getByRole("combobox", { name: "Cambiar de web" }).click();
+    await expect(page.getByRole("option", { name: nombrePermitida })).toBeVisible();
+    await expect(page.getByRole("option", { name: /Web que no es suya/ })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: /Añadir web/ })).toHaveCount(0);
   });
 
   test("la ficha de su web solo enseña Asesor, Informes e Historial", async ({ page }) => {
@@ -226,5 +226,5 @@ test("el administrador entra con su cuenta de siempre: nada de esto ha tocado el
   await page.getByLabel("Correo electrónico").fill(CORREO_ADMIN);
   await page.getByLabel("Contraseña", { exact: true }).fill(CLAVE_ADMIN);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).not.toHaveURL(/\/(acceder|inicio)/);
 });

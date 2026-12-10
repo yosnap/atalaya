@@ -51,7 +51,6 @@ function Resumen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="sr-only">Resumen de {ficha.web.name}</h1>
       {vinculo.data ? (
         <div className="flex items-center gap-2 text-tenue" data-testid="ficha-crmdev">
           <p>

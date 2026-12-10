@@ -68,12 +68,21 @@ for (const tamano of TAMANOS) {
         expect(desborda, "desbordamiento horizontal de la página").toBe(false);
 
         // Teclado: el foco llega a un elemento interactivo con indicador visible.
-        for (let i = 0; i < 4; i++) await page.keyboard.press("Tab");
+        // Saltar al contenido, menú y selector de web: las paradas fijas de la cabecera.
+        for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
         const foco = await page.evaluate(() => {
           const el = document.activeElement as HTMLElement | null;
           if (!el || el === document.body) return null;
-          const estilo = getComputedStyle(el);
-          return { visible: el.matches(":focus-visible"), contorno: estilo.outlineStyle !== "none" && parseFloat(estilo.outlineWidth) > 0, sombra: estilo.boxShadow !== "none" };
+          // El indicador puede pintarlo el propio elemento o su contenedor (el selector lo dibuja en el grupo).
+          const conIndicador = (n: HTMLElement | null) => {
+            for (let i = 0; n && i < 3; i++, n = n.parentElement) {
+              const e = getComputedStyle(n);
+              if ((e.outlineStyle !== "none" && parseFloat(e.outlineWidth) > 0) || e.boxShadow !== "none") return true;
+            }
+            return false;
+          };
+          const indicador = conIndicador(el);
+          return { visible: el.matches(":focus-visible"), contorno: indicador, sombra: indicador };
         });
         expect(foco?.visible).toBe(true);
         expect(foco?.contorno || foco?.sombra).toBe(true);

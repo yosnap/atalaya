@@ -157,18 +157,38 @@ test("cajón móvil: axe limpio, Escape devuelve el foco y navegar lo cierra", a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("«Todas las webs» lleva a /inicio, sin grupos de web, y /webs sigue respondiendo", async ({ page }) => {
+test("el selector es único, lleva el logo de cada web y ofrece añadir; /webs e /inicio ya no existen", async ({ page }) => {
   await page.goto(`/webs/${ids.a}/seo/problemas`);
-  await selector(page).click();
-  await page.getByRole("option", { name: "Todas las webs" }).click();
-  await expect(page).toHaveURL(/\/inicio$/);
-  await expect(page.getByRole("navigation", { name: "Secciones de la web" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Ver todas las webs" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Añadir web" }).first()).toBeVisible();
+  await expect(page.getByTestId("selector-web")).toHaveCount(1);
+  await expect(page.getByRole("combobox")).toHaveCount(1);
   await sinErroresDeAccesibilidad(page);
-  const respuesta = await page.goto("/webs");
-  expect(respuesta?.status()).toBe(200);
-  await expect(page).toHaveURL(/\/webs/);
+  await selector(page).click();
+  await expect(page.getByRole("option", { name: "Todas las webs" })).toHaveCount(0);
+  await expect(page.getByRole("option", { name: new RegExp(nombres.a) }).locator("span, img").first()).toBeVisible();
+  await expect(page.getByRole("option", { name: /Añadir web/ })).toBeVisible();
+  await page.getByRole("option", { name: /Añadir web/ }).click();
+  await expect(page).toHaveURL(/\/webs\/nueva/);
+  for (const ruta of ["/webs", "/inicio"]) {
+    const respuesta = await page.goto(ruta);
+    expect(respuesta?.status()).toBe(404);
+  }
+});
+
+test("la raíz abre la última web visitada, también tras recargar", async ({ page }) => {
+  await page.goto(`/webs/${ids.b}`);
+  await expect(barra(page)).toBeVisible();
+  await page.goto("/");
+  await expect(page).toHaveURL(new RegExp(`/webs/${ids.b}`));
+  await page.reload();
+  await expect(page).toHaveURL(new RegExp(`/webs/${ids.b}`));
+  await page.goto(`/webs/${ids.a}`);
+  await expect(barra(page)).toBeVisible();
+  await page.goto("/");
+  await expect(page).toHaveURL(new RegExp(`/webs/${ids.a}`));
+  // Una cookie manipulada no abre nada ajeno: cae en una web accesible.
+  await page.context().addCookies([{ name: "atalaya_ultima_web", value: "00000000-0000-4000-8000-000000000000", url: page.url() }]);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/webs\/[0-9a-f-]{36}/);
 });
 
 test("el gestor recorre todas las entradas: URL propia y aria-current", async ({ page }) => {
@@ -232,7 +252,7 @@ test("escribir parte del nombre de otra web y pulsar Intro la elige, sin flechas
 
 test("una web ajena o inexistente no ofrece ninguna entrada en la barra de secciones", async ({ page }) => {
   await page.goto("/webs/00000000-0000-4000-8000-000000000000/seo/problemas");
-  await expect(page.getByRole("navigation", { name: "Navegación del espacio" })).toBeVisible();
+  await expect(page.getByTestId("selector-web")).toBeVisible();
   await expect(barra(page).getByRole("link")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Configuración de la web" })).toHaveCount(0);
 });

@@ -2,6 +2,24 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.26.0] - 2026-12-10
+
+Proyectos al modelo de Screpy: un solo selector y la raíz abre la última web.
+
+### Cambiado
+
+- **Un solo selector en la cabecera**, el de webs, con el logo de cada una (el de CRMDev o la inicial) y «Añadir web»
+  para gestores; desaparecen «Todas las webs» y el título superior con el nombre de la web.
+- **`/` abre la última web visitada**: se guarda en la cookie `atalaya_ultima_web` y se valida en servidor contra el
+  espacio y los permisos (también para colaboradores). Sin cookie válida se usa la primera web accesible; sin webs,
+  estado vacío con el alta (o el aviso de invitación para un colaborador).
+- `DESTINO_POR_DEFECTO` pasa a `/`; el alta de web vuelve a la web creada.
+
+### Eliminado
+
+- Las rutas `/webs` (listado) e `/inicio` (portada): ahora dan 404. Con ellas salen el agregado de inicio, la tabla de
+  webs y la barra del espacio. Las rutas de API, REST y MCP no cambian.
+
 ## [0.25.0] - 2026-12-10
 
 Navegación al modelo de Screpy: barra lateral contextual y selector de web en la cabecera.

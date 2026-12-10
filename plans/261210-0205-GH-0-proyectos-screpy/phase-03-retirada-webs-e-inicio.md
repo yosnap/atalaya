@@ -6,7 +6,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Pendiente |
+| Estado | Hecha |
 | Commit | — |
 | Fecha | — |
 | Verificación | — |

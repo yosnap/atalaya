@@ -36,6 +36,7 @@ function FichaLayout() {
     <div>
       {web ? (
         <>
+          <h1 className="sr-only">{web.name}</h1>
           {enConfiguracion ? (
             <div className="mb-4 flex flex-wrap items-center justify-end gap-3">
               {gestor ? <EditarWeb web={web} /> : null}
