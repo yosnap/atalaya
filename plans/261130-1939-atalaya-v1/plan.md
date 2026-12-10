@@ -30,7 +30,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 13 | [Informes II: bloques elegibles, vista previa e informe interno de acciones](phase-13-informes-ii.md) | 0.15.0 | `feat/0.15.0-informes-ii` | ✅ Integrada y tag `v0.15.0` (06/12/2026); push a origin pendiente | 8, 12 |
 | 14 | [Colaboraciones: invitaciones y roles por web](phase-14-colaboraciones.md) | 0.16.0 | `feat/0.16.0-colaboraciones` | ✅ Terminada e integrada (07/12/2026, 0.16.0 y la corrección 0.16.1) | 0 |
 | 15 | [Clave de Google (CrUX) en Integraciones](phase-15-clave-google-en-integraciones.md) | 0.23.0 | `feat/0.23.0-clave-google-integraciones` | 🟡 En curso (08/12/2026): la credencial de CrUX pasa de variable global a cuenta cifrada por espacio, con verificación al guardar | 0 |
-| 16 | [Navegación al modelo de Screpy: barra contextual y selector de web](../261209-2032-GH-0-navegacion-screpy/plan.md) | 0.25.0 | `feat/0.25.0-navegacion` | 🟡 En curso (09–10/12/2026): tramos 0–4 implementados; revisión de código hecha; A1, M1–M3, B1 y B2 corregidos en `a3ba915`, M4 parcial; queda el fallo de Intro del selector | 7 (tramos A y B) |
+| 16 | [Navegación al modelo de Screpy: barra contextual y selector de web](../261209-2032-GH-0-navegacion-screpy/plan.md) | 0.25.0 | `feat/0.25.0-navegacion` | 🟡 En curso (09–10/12/2026): tramos 0–4 implementados; revisión de código hecha; A1, M1–M3, B1 y B2 corregidos en `a3ba915`, M4 parcial; Intro del selector corregido en `cba054f` | 7 (tramos A y B) |
 
 Correcciones como PATCH. La 1.0.0 se decide aparte.
 
