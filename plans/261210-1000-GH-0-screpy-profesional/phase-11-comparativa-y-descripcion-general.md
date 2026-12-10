@@ -13,14 +13,14 @@
 
 ## Requisitos
 
-- **Comparativa**: selector de rastreo en la cabecera (fecha y puntuación, como «10 dic 12:25 61/100») para ver cualquiera de las dos auditorías con detalle; delta por regla frente al rastreo terminado anterior usando `seo_audit_check_count` (D-p15), con flecha, signo y texto (nunca solo color).
+- **Comparativa**: selector de rastreo en la cabecera (fecha y puntuación, como «10 dic 12:25 61/100») para ver cualquiera de las **dos últimas auditorías terminadas** con detalle (C7); las anteriores solo muestran sus recuentos por regla. La elección tiene **URL propia** (`?rastreo={id}`), funciona con atrás/adelante y cae a la última si el id no existe o no es del espacio. Delta por regla frente al rastreo terminado anterior usando `seo_audit_check_count`, tabla creada en la 0.29.0 (D-p15; esta fase **no lleva migración**), con flecha, signo y texto (nunca solo color).
 - **Puntuación histórica**: gráfica de `seo_audit.health_score` por rastreo con tabla alternativa; cae a un estado explicativo con un solo rastreo.
-- **Descripción general** (entrada suelta arriba de la barra, `/webs/{web}/descripcion-general`; el Resumen actual de la web se conserva si Paulo lo prefiere, ver pregunta): tarjetas de Salud SEO (medidor, páginas rastreadas, problemas críticos, gráfica histórica y **Problemas principales** con delta, cada fila enlazada a su filtro), Enlaces (totales, internos, externos con barra, rotos y nofollow, cada cifra enlazada a la lista filtrada), Imágenes (total, Data URI, falta alt, dimensiones faltantes, cada cifra enlazada; los porcentajes de «grandes» y «no perezosas» solo si D-p12 lo confirma), Core Web Vitals (miniaturas) y, desde la 0.33.0, Uptime.
+- **Descripción general** (decisión C2 / D-p19: **sustituye al Resumen actual de la web**; entrada suelta arriba de la barra en `/webs/{web}/descripcion-general`, y `/webs/{web}` (`src/routes/_panel/webs/$webId/index.tsx`) redirige a ella conservando permisos del colaborador; no se reintroduce `/inicio`): tarjetas de Salud SEO (medidor, páginas rastreadas, problemas críticos, gráfica histórica y **Problemas principales** con delta, cada fila enlazada a su filtro), Enlaces (totales, internos, externos con barra, rotos y nofollow, cada cifra enlazada a la lista filtrada), Imágenes (total, Data URI, falta alt, dimensiones faltantes, cada cifra enlazada; los porcentajes de «grandes» y «no perezosas» solo si D-p12 lo confirma), Core Web Vitals (miniaturas) y, desde la 0.34.0, Uptime.
 - Cierre: versión 0.31.0, CHANGELOG, `DESIGN.md`, registro, revisión de código, merge, tag; push solo con confirmación.
 
 ## Ficheros
 
-`src/server/seo/audit-compare.ts`, `src/server/functions/descripcion-general.ts`, `src/routes/_panel/webs/$webId/descripcion-general.tsx`, `src/components/panel/descripcion-general*.tsx`, `src/components/rastreador/selector-rastreo.tsx`, `navegacion-web.ts`.
+`src/server/seo/audit-compare.ts`, `src/server/functions/descripcion-general.ts`, `src/routes/_panel/webs/$webId/descripcion-general.tsx`, `src/components/panel/descripcion-general*.tsx`, `src/components/rastreador/selector-rastreo.tsx`, `src/routes/_panel/webs/$webId/index.tsx` (redirección), `navegacion-web.ts` (la entrada «Resumen» se retira y `EQUIVALENCIAS` se actualiza).
 
 ## Criterios de aceptación
 
@@ -28,6 +28,8 @@
 2. Cada cifra enlazada abre la lista con exactamente ese número de filas.
 3. La Descripción general lee todo en una llamada sin N+1 (prueba de número de consultas) y respeta módulos apagados y permisos del colaborador.
 4. axe sin errores y tabla alternativa en la gráfica histórica.
+5. `/webs/{web}` redirige a la Descripción general, el cambio de web conserva la sección equivalente y el colaborador sin SEO no ve tarjetas ajenas (e2e).
+6. Ninguna lectura de recuentos o auditorías cruza espacios (prueba de aislamiento).
 
 ## Pruebas
 
@@ -35,8 +37,8 @@ Vitest de comparación y de conteo de consultas; Playwright con dos auditorías 
 
 ## Riesgo
 
-Medio: auditorías antiguas sin recuentos. Mitigación: se muestran sin delta y se rotula.
+Medio: auditorías antiguas sin recuentos. Mitigación: se muestran sin delta y se rotula «sin comparativa» (las auditorías previas a la 0.29.0 no tienen recuentos).
 
 ## Vuelta atrás
 
-Revertir el commit; `seo_audit_check_count` queda con datos inertes.
+Revertir el commit; `seo_audit_check_count` (0.29.0) sigue recibiendo datos sin consumidor y el Resumen anterior se recupera de git.

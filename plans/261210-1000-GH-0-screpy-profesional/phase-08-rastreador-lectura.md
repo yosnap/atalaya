@@ -36,6 +36,8 @@ Umbrales fijos y visibles en el mismo módulo (título 30 a 60, metadescripción
 
 - `rastreadorResumen` devuelve los recuentos de todos los filtros de la pantalla en **una** consulta (`count(*) filter (where ...)`) y `rastreadorLista` con filtro, búsqueda `q` (URL, URL final y título), orden de lista cerrada y paginación de 50; siempre con espacio, web y auditoría terminada más reciente; módulo SEO encendido y permiso de lectura.
 - Duplicados con `count(*) over (partition by ...)` acotado a la auditoría.
+- Semántica de enlaces e imágenes (D-p20): la lista son **destinos únicos**; un destino cumple un filtro si **alguna aparición** lo cumple (por ejemplo «Ancla vacía» o «No seguir»); el recuento de cada filtro cuenta destinos y los totales de apariciones se rotulan aparte. Los índices por filtro llevan el prefijo `(workspace_id, site_id, audit_id)` (fase 7).
+- Cada filtro del catálogo omitido por D-p12 se anota en el propio catálogo con la razón (campo no confirmado en el spike o señal débil).
 
 ## Ficheros
 
@@ -44,8 +46,8 @@ Umbrales fijos y visibles en el mismo módulo (título 30 a 60, metadescripción
 ## Criterios de aceptación
 
 1. Para cada filtro del catálogo, el recuento es igual al total de la lista (prueba que los recorre todos).
-2. El resumen es una sola consulta y responde en menos de 300 ms con 10.000 páginas y 50.000 enlaces locales.
-3. Un espacio no ve datos de otro y un colaborador sin permiso SEO recibe 403.
+2. El resumen es una sola consulta y responde en menos de 300 ms con 10.000 páginas, 50.000 destinos y 300.000 apariciones locales (fixtures de la fase 7).
+3. **Un espacio no ve datos de otro (prueba de aislamiento por cada tabla de la fase 7)** y un colaborador sin permiso SEO recibe 403.
 4. Parámetros inválidos caen al filtro por defecto sin error; orden y búsqueda no admiten columnas arbitrarias.
 5. Cada filtro del catálogo existe en la matriz o está anotado como omitido con su motivo.
 
