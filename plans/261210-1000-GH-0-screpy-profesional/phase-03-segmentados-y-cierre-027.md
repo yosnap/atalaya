@@ -6,10 +6,10 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Pendiente |
-| Commit | — |
-| Fecha | — |
-| Verificación | — |
+| Estado | Hecho |
+| Commit | 01cdb5d y cierre 0.27.0 |
+| Fecha | 10/12/2026 |
+| Verificación | typecheck verde; 1.609 unitarias; 175 e2e con axe; lint solo con el error previo de `_panel.tsx` |
 
 ## Requisitos
 
@@ -45,3 +45,24 @@ Bajo: e2e que seleccionan por `combobox` fallarán y se reescriben a `radio`.
 ## Vuelta atrás
 
 Revertir el commit de la fase; el cierre de versión es un commit aparte.
+
+## Inventario de `Select` (0.27.0)
+
+Convertidos a `Segmentado` con el valor en la URL: periodo, fuente y comparación de analíticas; periodo de campañas; estado, gravedad y tipo de problemas; orden de consultas de Search Console; fuente del resumen de la web; estado del historial. Pestañas a `Tabs`/`TabsEnlaces`: tipo de plan, vistas del informe, vistas de etiquetas y ajustes del espacio. La investigación no tenía pestañas propias (lista de históricos), sin cambio.
+
+Excepciones que siguen como `Select` (motivo):
+
+| Fichero | Motivo |
+|---|---|
+| `conexiones/vinculo-google.tsx` | Lista dinámica de cuentas (sin tope de 6). |
+| `alertas/selector-metrica.tsx` | Fuente y métrica: listas largas y dependientes. |
+| `informes/formulario-informe.tsx` | Campos de formulario con etiqueta y `aria-describedby`; periodo, tipo y día de la semana (7). |
+| `alertas/formulario-regla.tsx`, `alertas/formulario-objetivo.tsx` | Campos de formulario con etiqueta y mensaje de error asociados; el valor no es estado de vista. |
+| `campanas/alertas-campanas.tsx` | Campos de formulario (plataforma y métrica). |
+| `seo/auditoria.tsx` | Campo de formulario de configuración (modo de auditoría). |
+| `seo/palabras.tsx` | Lista dinámica de palabras clave. |
+| `chart-line.test.tsx` | Solo en una prueba del componente `Select`. |
+
+## Seguimiento de cierre
+
+Los controles de formulario pueden pasar a `Segmentado` en una versión posterior si se decide extender la regla a campos con etiqueta; no se hace aquí para no alterar el cableado de `aria-describedby` de los formularios.

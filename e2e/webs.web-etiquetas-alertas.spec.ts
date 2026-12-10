@@ -88,7 +88,7 @@ test("etiquetas: URL directa, pestaña por defecto y valor inválido", async ({ 
 
 test("etiquetas: el comprobador muestra el modo de cada página y atrás y adelante conservan la pestaña", async ({ page }) => {
   await page.goto(`/webs/${ids.completa}/etiquetas`);
-  await page.getByRole("link", { name: /Comprobador/ }).click();
+  await page.getByRole("tab", { name: /Comprobador/ }).click();
   await expect(page).toHaveURL(/pestana=comprobador/);
   await expect(page.getByText(/Con navegador/).first()).toBeVisible();
   await expect(page.getByText(/Solo HTML/).first()).toBeVisible();

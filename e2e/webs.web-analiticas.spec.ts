@@ -104,7 +104,7 @@ test("cambiar el periodo actualiza la URL y atrás y adelante la conservan", asy
 
 test("la pestaña Analíticas está en la ficha y lleva a la ruta", async ({ page }) => {
   await page.goto(`/webs/${ids.conDatos}`);
-  await page.getByRole("link", { name: "Analíticas" }).click();
+  await page.getByRole("link", { name: "Analítica web" }).click();
   await expect(page).toHaveURL(new RegExp(`/webs/${ids.conDatos}/analiticas`));
   await expect(page.getByRole("heading", { level: 2, name: "Google Analytics 4" })).toBeVisible();
 });

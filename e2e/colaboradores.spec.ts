@@ -128,7 +128,7 @@ test.describe("como colaborador", () => {
     // El Resumen es analíticas: no es suyo y la aplicación lo lleva a su primera pestaña concedida.
     await expect(page).toHaveURL(new RegExp(`/webs/${webPermitida}/asesor$`));
     const pestanas = page.getByRole("navigation", { name: "Secciones de la web" });
-    await expect(pestanas.getByRole("link")).toHaveText(["Asesor", "Historial", "Informes"]);
+    await expect(pestanas.getByRole("link")).toHaveText(["Asesor", "Informes", "Historial"]);
     await sinErroresDeAccesibilidad(page);
   });
 

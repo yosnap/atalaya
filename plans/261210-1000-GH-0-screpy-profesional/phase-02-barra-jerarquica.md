@@ -6,10 +6,10 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Pendiente |
-| Commit | — |
-| Fecha | — |
-| Verificación | — |
+| Estado | Hecho |
+| Commit | 01cdb5d y cierre 0.27.0 |
+| Fecha | 10/12/2026 |
+| Verificación | typecheck verde; 1.609 unitarias; 175 e2e con axe; lint solo con el error previo de `_panel.tsx` |
 
 ## Requisitos
 
