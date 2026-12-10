@@ -95,16 +95,15 @@ test("web con datos: KPIs reales sumados y fuente al día", async ({ page }) => 
   await sinErroresDeAccesibilidad(page);
 });
 
-test("fuente desfasada y fuente con error se distinguen en la ficha y en la lista", async ({ page }) => {
+test("fuente desfasada y fuente con error se distinguen en la ficha y en el selector", async ({ page }) => {
   await page.goto(`/webs/${ids.desfasada}`);
   await expect(page.getByText("Con retraso").first()).toBeVisible();
   await page.goto(`/webs/${ids.conError}`);
   await expect(page.getByText("Con error").first()).toBeVisible();
-  await page.goto("/webs");
-  await expect(page.getByRole("row", { name: /Ficha desfasada/ }).getByText("Desfasado", { exact: true })).toBeVisible();
-  await expect(page.getByRole("row", { name: /Ficha con error/ }).getByText("Con error", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Ficha con datos" }).click();
-  await expect(page).toHaveURL(new RegExp(`/webs/${ids.conDatos}$`));
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Cambiar de web" }).click();
+  await page.getByRole("option", { name: /Ficha con datos/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/webs/${ids.conDatos}`));
 });
 
 test("error: si falla la carga se muestra con opción de reintentar", async ({ page }) => {
@@ -198,7 +197,7 @@ for (const vp of VIEWPORTS) {
 
 test("editar web: valida junto al campo, avisa del dominio, guarda normalizado y rechaza duplicados", async ({ page }) => {
   const s = sufijo();
-  await page.goto(`/webs/${ids.vacia}`, { waitUntil: "networkidle" });
+  await page.goto(`/webs/${ids.vacia}/conexiones`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Editar" }).click();
   const dialogo = page.getByRole("dialog", { name: "Editar web" });
   await expect(dialogo).toBeVisible();
@@ -225,9 +224,11 @@ test("editar web: valida junto al campo, avisa del dominio, guarda normalizado y
   await dialogo.getByRole("button", { name: "Guardar cambios" }).click();
   await expect(dialogo).toBeHidden();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Web editada ${s}`);
-  await expect(page.getByText(`editada-${s}.example.com`, { exact: true })).toBeVisible();
   // El foco vuelve al botón que abrió el diálogo.
   await expect(page.getByRole("button", { name: "Editar" })).toBeFocused();
+  // El selector ya enseña el dominio normalizado.
+  await page.getByRole("combobox", { name: "Cambiar de web" }).click();
+  await expect(page.getByRole("option", { name: new RegExp(`editada-${s}\\.example\\.com`) })).toBeVisible();
 });
 
 test("conexiones: una fuente activa se puede cambiar y CRMDev muestra cliente y proyecto en horizontal", async ({ page }) => {
@@ -255,18 +256,4 @@ test("conexiones: una fuente activa se puede cambiar y CRMDev muestra cliente y 
   await page.getByRole("button", { name: /Cambiar\s+Google Analytics 4/ }).click();
   await expect(page.locator("section[aria-labelledby='t-ga4']").getByRole("button", { name: "Cargar la lista" })).toBeVisible();
   await sinErroresDeAccesibilidad(page);
-});
-
-test("las filas de la lista llevan su margen interior: el encabezado de fila no toca el borde de la tarjeta", async ({ page }) => {
-  await page.goto("/webs", { waitUntil: "networkidle" });
-  const relleno = await page.evaluate(() => {
-    const celda = document.querySelector<HTMLElement>("table.tabla-densa tbody th");
-    if (!celda) return null;
-    const estilo = getComputedStyle(celda);
-    return { izquierda: parseFloat(estilo.paddingLeft), derecha: parseFloat(estilo.paddingRight) };
-  });
-  // Sin la regla base de `.tabla-densa` para encabezados de fila, el nombre quedaba pegado al borde (relleno 0).
-  expect(relleno).not.toBeNull();
-  expect(relleno!.izquierda).toBeGreaterThanOrEqual(8);
-  expect(relleno!.derecha).toBeGreaterThanOrEqual(8);
 });

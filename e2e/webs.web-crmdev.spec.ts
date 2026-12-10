@@ -70,24 +70,19 @@ test("configurar CRMDev en Integraciones, crear la web desde un proyecto y verla
   await page.getByLabel("Dominio").fill(dominio);
   await sinErroresDeAccesibilidad(page);
   await page.getByRole("button", { name: "Guardar web" }).click();
-  await expect(page).toHaveURL(/\/webs$/);
+  await expect(page).toHaveURL(/\/webs\/[0-9a-f-]{36}/);
   await expect(page.getByText(`Web ${dominio} añadida.`)).toBeVisible();
 
-  // El listado muestra el logo (el proyecto Web Aurora no tiene, así que sale el del cliente Aurora)
+  // El selector muestra el logo (el proyecto Web Aurora no tiene, así que sale el del cliente Aurora)
   // y el nombre del cliente como línea secundaria.
-  const filaWeb = page.getByRole("row", { name: /Web con CRMDev/ });
-  await expect(filaWeb.getByRole("img", { name: "Logo de Cliente Aurora" })).toBeVisible();
-  await expect(filaWeb.getByText("Cliente Aurora", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("selector-web").locator("img").first()).toBeVisible();
 
-  // La ficha muestra el vínculo y el nombre con su fecha de lectura. El logo ya no se pinta aquí:
-  // vive en la cabecera de la web (que sustituye al resumen).
-  await page.getByRole("link", { name: "Web con CRMDev" }).click();
+  // La ficha muestra el vínculo y el nombre con su fecha de lectura.
   const linea = page.getByTestId("ficha-crmdev");
   await expect(linea).toContainText("Web Aurora");
   await expect(linea).toContainText("Cliente Aurora");
   await expect(linea).toContainText("nombre leído el");
   await expect(linea.getByRole("img", { name: "Logo de Cliente Aurora" })).toHaveCount(0);
-  await expect(page.getByRole("img", { name: "Logo de Cliente Aurora" })).toBeVisible();
 
   // Integraciones ya enseña el proyecto como vinculado, con enlace a la web; el otro sigue sin web.
   await page.goto("/integraciones", { waitUntil: "networkidle" });
@@ -138,9 +133,8 @@ test("con CRMDev caído se avisa, no se pierde lo escrito y la web se guarda sin
   await sinErroresDeAccesibilidad(page);
 
   await page.getByRole("button", { name: "Guardar web" }).click();
-  await expect(page).toHaveURL(/\/webs$/);
+  await expect(page).toHaveURL(/\/webs\/[0-9a-f-]{36}/);
   await expect(page.getByText(`Web ${dominio} añadida.`)).toBeVisible();
-  await page.getByRole("link", { name: "Web con CRMDev caído" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Web con CRMDev caído");
   await expect(page.getByTestId("ficha-crmdev")).toHaveCount(0);
 

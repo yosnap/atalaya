@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Outlet,
   createFileRoute,
-  redirect,
   useNavigate,
   useParams,
 } from "@tanstack/react-router";
@@ -10,26 +9,23 @@ import { Menu } from "lucide-react";
 import { useRef, useState } from "react";
 import { BarraLateral } from "@/components/panel/barra-lateral";
 import { SelectorWeb } from "@/components/panel/selector-web";
-import { LogoAtalaya } from "@/components/logo-atalaya";
 import {
   Sheet,
   SheetContent,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { esSesionCaducada } from "@/lib/app-error";
+import { alAccesoSiCaducada } from "@/lib/acceso-caducada";
 import { authClient } from "@/lib/auth-client";
 import { espacioQuery } from "@/lib/queries";
-import { normalizarVolver } from "@/shared/volver";
+import { olvidarUltimaWebEnCliente } from "@/lib/ultima-web-cliente";
 
 export const Route = createFileRoute("/_panel")({
   beforeLoad: async ({ context, location }) => {
     try {
       await context.queryClient.fetchQuery(espacioQuery());
     } catch (error) {
-      if (!esSesionCaducada(error)) throw error;
-      const volver = normalizarVolver(location.href);
-      throw redirect({ to: "/acceder", search: { volver, error: undefined } });
+      alAccesoSiCaducada(error, location.href);
     }
   },
   component: Panel,
@@ -49,6 +45,7 @@ function Panel() {
     },
     onSettled: () => {
       cliente.clear();
+      olvidarUltimaWebEnCliente();
       void navigate({
         to: "/acceder",
         search: { volver: undefined, error: undefined },
@@ -61,7 +58,7 @@ function Panel() {
       saliendo={salir.isPending}
       onSalir={() => salir.mutate()}
       onNavegar={onNavegar}
-      esGestor={espacio?.esGestor ?? true}
+      esGestor={espacio?.esGestor ?? false}
       webId={webId}
     />
   );
@@ -79,7 +76,7 @@ function Panel() {
       </aside>
       <div className="min-w-0">
         <header
-          className={`h-[60px] items-center gap-2 border-b border-linea bg-panel px-4 md:px-8 ${webId ? "flex" : "flex md:hidden"}`}
+          className="flex h-[60px] items-center gap-2 border-b border-linea bg-panel px-4 md:px-8"
         >
           <div className="md:hidden">
             <Sheet
@@ -110,11 +107,7 @@ function Panel() {
               </SheetContent>
             </Sheet>
           </div>
-          {webId && espacio ? (
-            <SelectorWeb webId={webId} workspaceId={espacio.workspaceId} />
-          ) : (
-            <LogoAtalaya className="text-lg font-semibold md:hidden" />
-          )}
+          {espacio ? <SelectorWeb webId={webId} workspaceId={espacio.workspaceId} esGestor={espacio.esGestor} /> : null}
         </header>
         <main
           id="contenido"
