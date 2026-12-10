@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { FiltroLateral } from "@/components/panel/filtro-lateral";
 import { PuntoGravedad } from "@/components/panel/punto-gravedad";
 import { TarjetaKpi } from "@/components/panel/tarjeta-kpi";
-import { Segmentado } from "./segmentado";
-import { Tabs } from "./tabs";
+import { Segmentado, moverFoco } from "./segmentado";
+import { Tabs, moverFocoPestanas } from "./tabs";
 
 async function aTexto(nodo: React.ReactElement): Promise<string> {
   const { prelude } = await prerender(nodo);
@@ -70,5 +70,31 @@ describe("FiltroLateral", () => {
     expect(html).toContain("Gravedad");
     expect(html).toContain("aria-pressed=\"true\"");
     expect(html).toContain(">4<");
+  });
+});
+
+describe("Segmentado y Tabs: accesibilidad de teclado", () => {
+  it("si el valor no coincide con ninguna opción, la primera conserva el tab stop", async () => {
+    const html = await aTexto(<Segmentado etiqueta="Rango" value="" onValueChange={() => {}} opciones={[{ value: "7", etiqueta: "7 días" }, { value: "28", etiqueta: "28 días" }]} />);
+    expect(html.match(/tabindex="0"/gi)).toHaveLength(1);
+    expect(html.match(/tabindex="-1"/gi)).toHaveLength(1);
+  });
+
+  it("las flechas con Alt, Ctrl, Meta o Mayús no se secuestran", () => {
+    for (const funcion of [moverFoco, moverFocoPestanas]) {
+      for (const modificador of ["altKey", "ctrlKey", "metaKey", "shiftKey"]) {
+        let prevenido = false;
+        const evento = {
+          key: "ArrowLeft",
+          [modificador]: true,
+          currentTarget: { querySelectorAll: () => [] },
+          preventDefault: () => {
+            prevenido = true;
+          },
+        } as unknown as Parameters<typeof moverFoco>[0];
+        funcion(evento);
+        expect(prevenido, `${funcion.name} con ${modificador}`).toBe(false);
+      }
+    }
   });
 });

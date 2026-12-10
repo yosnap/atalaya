@@ -61,7 +61,11 @@ function GrupoBarra({ grupo, webId, plegado, alAlternar, onNavegar }: Propiedade
         <span className="flex-1 text-left">{grupo.titulo}</span>
         <ChevronDown className={cn("size-4 shrink-0 text-barra-tenue motion-safe:transition-transform", plegado && "-rotate-90")} aria-hidden="true" />
       </button>
-      <ul id={idLista} hidden={plegado} className="ml-[1.1875rem] flex flex-col gap-0.5 border-l border-barra-hover pl-2">
+      <ul
+        id={idLista}
+        // Plegado oculta las hijas salvo la de la ruta activa, para no perder la referencia de dónde estás.
+        className={cn("ml-[1.1875rem] flex flex-col gap-0.5 border-l border-barra-hover pl-2", plegado && "[&>li:not(:has([aria-current=page]))]:hidden")}
+      >
         {grupo.entradas.map((entrada) => (
           <li key={entrada.clave}>
             <EnlaceEntrada entrada={entrada} webId={webId} onNavegar={onNavegar} clase={ENLACE_HIJO} hijo />
@@ -95,7 +99,11 @@ export function BarraWeb({ webId, onNavegar }: { webId: string; onNavegar?: () =
     return <Skeleton role="status" aria-label="Cargando las secciones de la web" className="h-40 w-full bg-barra-hover" />;
   }
   const plegados = preferencia.data?.plegados ?? [];
-  const alternar = (clave: string) => guardar.mutate(plegados.includes(clave) ? plegados.filter((c) => c !== clave) : [...plegados, clave]);
+  // Parte siempre del último valor de la caché (ya actualizado de forma optimista): dos clics seguidos no se pisan.
+  const alternar = (clave: string) => {
+    const actuales = cliente.getQueryData<BarraGrupos>(barraGruposQuery().queryKey)?.plegados ?? [];
+    guardar.mutate(actuales.includes(clave) ? actuales.filter((c) => c !== clave) : [...actuales, clave]);
+  };
   // `null` mientras cargan los módulos o si la lectura falla: entonces se muestra todo, como siempre.
   const activos = modulos.data ? new Set(modulos.data.modulos.filter((m) => m.activo).map((m) => m.modulo)) : null;
   const grupos = entradasWeb({ gestor: ficha.data.puedeGestionar === true, permisos: ficha.data.permisos ?? [], activos });

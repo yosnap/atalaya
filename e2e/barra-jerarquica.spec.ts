@@ -34,7 +34,9 @@ test("un grupo se pliega, la elección persiste al recargar y en otro navegador 
   await expect(grupo(page, "Rastreador")).toHaveAttribute("aria-expanded", "true");
   await grupo(page, "Rastreador").click();
   await expect(grupo(page, "Rastreador")).toHaveAttribute("aria-expanded", "false");
-  await expect(barra(page).getByRole("link", { name: "Problemas" })).toBeHidden();
+  // Plegado oculta las hijas, salvo la de la página actual, para no perder la referencia.
+  await expect(barra(page).getByRole("link", { name: "Auditoría" })).toBeHidden();
+  await expect(barra(page).getByRole("link", { name: "Problemas" })).toHaveAttribute("aria-current", "page");
   await sinErroresDeAccesibilidad(page);
 
   await page.reload();

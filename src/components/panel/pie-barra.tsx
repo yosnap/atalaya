@@ -38,6 +38,7 @@ function ConAyuda({ texto, columna, children }: { texto: string; columna: number
     >
       {children}
       <span
+        // Texto repetido del aria-label: se acepta que no se pueda pasar el ratón por encima (WCAG 1.4.13).
         role="tooltip"
         aria-hidden="true"
         className={cn(

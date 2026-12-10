@@ -57,6 +57,10 @@ describe("entradasWeb", () => {
     expect(entradasWeb({ gestor: false, permisos: [], activos: todos })).toEqual([]);
   });
 
+  it("el colaborador con informes e historial ve Historial antes que Informes", () => {
+    expect(claves({ gestor: false, permisos: ["asesor", "informes", "historial"], activos: todos })).toEqual(["asesor", "historial", "informes"]);
+  });
+
   it("activos null deja todo visible", () => {
     expect(claves({ ...gestor, activos: null })).toHaveLength(17);
   });

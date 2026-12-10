@@ -18,6 +18,8 @@ const INACTIVA = "border-b-2 border-transparent text-tenue hover:bg-hover hover:
 export function moverFocoPestanas(evento: KeyboardEvent<HTMLElement>): void {
   const teclas = ["ArrowRight", "ArrowLeft", "Home", "End"];
   if (!teclas.includes(evento.key)) return;
+  // Con modificadores las flechas son del navegador (Alt+Izquierda = atrás): no se secuestran.
+  if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
   const pestanas = Array.from(evento.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]:not([aria-disabled="true"])'));
   if (pestanas.length === 0) return;
   const actual = pestanas.indexOf(document.activeElement as HTMLElement);
@@ -81,7 +83,10 @@ interface PropiedadesTabsEnlaces {
   className?: string;
 }
 
-/** Variante con enlaces: cada pestaña es una dirección propia y funciona con atrás, adelante y favoritos. */
+/**
+ * Variante con enlaces: cada pestaña es una dirección propia y funciona con atrás, adelante y favoritos. Las flechas
+ * solo mueven el foco (no navegan; Enter sí) y se mantiene `role="tab"` para el patrón de pestañas.
+ */
 export function TabsEnlaces({ etiqueta, value, items, className }: PropiedadesTabsEnlaces) {
   return (
     <div role="tablist" aria-label={etiqueta} onKeyDown={moverFocoPestanas} className={cn("flex gap-1 border-b border-linea", className)}>

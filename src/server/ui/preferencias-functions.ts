@@ -28,6 +28,8 @@ export async function escribirPreferenciaDeUsuario(db: Database, userId: string,
     .onConflictDoUpdate({ target: [userUiPreference.userId, userUiPreference.key], set: { value: valor, updatedAt: sql`now()` } });
 }
 
+export const entradaBarraGrupos = z.object({ plegados: esquemaBarraGrupos.shape.plegados });
+
 /** Grupos plegados de la barra del usuario de la sesión. Sin fila guardada, todo abierto. */
 export const getBarraGrupos = createServerFn({ method: "GET" }).handler(() =>
   runUi<BarraGrupos>("preferencias.barra_leer", {}, async () => {
@@ -39,9 +41,11 @@ export const getBarraGrupos = createServerFn({ method: "GET" }).handler(() =>
 
 /** Guarda los grupos plegados de la barra del usuario de la sesión (nunca los de otro). */
 export const setBarraGrupos = createServerFn({ method: "POST" })
-  .validator((bruto: unknown) => z.object({ plegados: esquemaBarraGrupos.shape.plegados }).parse(bruto))
-  .handler(({ data: entrada }) =>
-    runUi<BarraGrupos>("preferencias.barra_guardar", { grupos: entrada.plegados.length }, async () => {
+  .validator((bruto: unknown) => bruto)
+  .handler(({ data: bruto }) =>
+    runUi<BarraGrupos>("preferencias.barra_guardar", { grupos: Array.isArray((bruto as { plegados?: unknown })?.plegados) ? (bruto as { plegados: unknown[] }).plegados.length : null }, async () => {
+      // La validación va dentro de runUi: un rechazo se registra y vuelve como error de campo, no como 500.
+      const entrada = entradaBarraGrupos.parse(bruto);
       const sesion = await requireSesionDePanel();
       const valor = leerBarraGrupos(entrada);
       await escribirPreferenciaDeUsuario(getAuthDatabase(), sesion.userId, CLAVE_BARRA_GRUPOS, valor);

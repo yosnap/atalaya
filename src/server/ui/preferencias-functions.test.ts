@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { user } from "../db/schema/auth";
 import { closeDatabasesAfterAll, expectPgError, ownerDb, webDb } from "../db/test/helpers";
 import { BARRA_GRUPOS_POR_DEFECTO, CLAVE_BARRA_GRUPOS, leerBarraGrupos } from "../../shared/preferencias-barra";
-import { escribirPreferenciaDeUsuario, leerPreferenciaDeUsuario } from "./preferencias-functions";
+import { entradaBarraGrupos, escribirPreferenciaDeUsuario, leerPreferenciaDeUsuario } from "./preferencias-functions";
 
 closeDatabasesAfterAll();
 
@@ -49,5 +49,14 @@ describe("preferencias de interfaz por usuario", () => {
     const e = await crearUsuario();
     await expectPgError(escribirPreferenciaDeUsuario(webDb(), e, "Clave Mala", {}), "23514");
     await expectPgError(escribirPreferenciaDeUsuario(webDb(), e, "barra.grande", { x: "a".repeat(3000) }), "23514");
+  });
+});
+
+describe("entrada de setBarraGrupos", () => {
+  it("rechaza claves mal formadas y exceso de grupos con un ZodError que runUi registra", () => {
+    expect(() => entradaBarraGrupos.parse({ plegados: ["Mal Grupo"] })).toThrow();
+    expect(() => entradaBarraGrupos.parse({ plegados: Array.from({ length: 25 }, (_, i) => `g${i}`) })).toThrow();
+    expect(() => entradaBarraGrupos.parse(null)).toThrow();
+    expect(entradaBarraGrupos.parse({ plegados: ["buscar"] })).toEqual({ plegados: ["buscar"] });
   });
 });

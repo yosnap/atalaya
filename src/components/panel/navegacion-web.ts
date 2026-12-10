@@ -111,7 +111,14 @@ export function entradasWeb({ gestor, permisos, activos }: ReglasWeb): GrupoWeb[
       ],
     },
   ];
-  return grupos.filter((g) => g.entradas.length > 0);
+  const visibles = grupos.filter((g) => g.entradas.length > 0);
+  // Decisión de la 0.25.0: en la barra del colaborador Historial va antes que Informes.
+  if (!gestor) {
+    const i = visibles.findIndex((g) => g.clave === "contenido");
+    const j = visibles.findIndex((g) => g.clave === "seguimiento");
+    if (i >= 0 && j > i) [visibles[i], visibles[j]] = [visibles[j]!, visibles[i]!];
+  }
+  return visibles;
 }
 
 /** Pestañas de «Configuración de la web»: solo el gestor las ve (el servidor sigue siendo la barrera real). */
