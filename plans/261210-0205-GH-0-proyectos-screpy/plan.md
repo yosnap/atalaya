@@ -14,7 +14,7 @@ effort: 1d
 |---|---|
 | Versión | **0.26.0** |
 | Rama | `feat/0.26.0-proyectos-screpy` (desde `develop`, con la 0.25.0 ya integrada) |
-| Estado | En curso |
+| Estado | ✅ Publicada el 10/12/2026: tag `v0.26.0`, integrada en `develop` y `main`, push hecho |
 | Inicio | 10/12/2026 |
 | Fin | 10/12/2026 |
 | Commits | `ff21e91` (código) y el de cierre (e2e, documentación y versión) |

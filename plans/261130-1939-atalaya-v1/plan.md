@@ -31,7 +31,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 14 | [Colaboraciones: invitaciones y roles por web](phase-14-colaboraciones.md) | 0.16.0 | `feat/0.16.0-colaboraciones` | ✅ Terminada e integrada (07/12/2026, 0.16.0 y la corrección 0.16.1) | 0 |
 | 15 | [Clave de Google (CrUX) en Integraciones](phase-15-clave-google-en-integraciones.md) | 0.23.0 | `feat/0.23.0-clave-google-integraciones` | 🟡 En curso (08/12/2026): la credencial de CrUX pasa de variable global a cuenta cifrada por espacio, con verificación al guardar | 0 |
 | 16 | [Navegación al modelo de Screpy: barra contextual y selector de web](../261209-2032-GH-0-navegacion-screpy/plan.md) | 0.25.0 | `feat/0.25.0-navegacion` | ✅ Publicada (10/12/2026): tag `v0.25.0`, push hecho | 7 (tramos A y B) |
-| 17 | [Proyectos al modelo de Screpy: un solo selector y última web como portada](../261210-0205-GH-0-proyectos-screpy/plan.md) | 0.26.0 | `feat/0.26.0-proyectos-screpy` | En curso (10/12/2026) | 16 |
+| 17 | [Proyectos al modelo de Screpy: un solo selector y última web como portada](../261210-0205-GH-0-proyectos-screpy/plan.md) | 0.26.0 | `feat/0.26.0-proyectos-screpy` | ✅ Publicada (10/12/2026): tag `v0.26.0`, push hecho | 16 |
 
 Correcciones como PATCH. La 1.0.0 se decide aparte.
 
