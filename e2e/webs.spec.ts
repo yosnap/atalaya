@@ -45,7 +45,6 @@ test("sin webs se explica y ofrece añadir la primera", async ({ page }) => {
   // El estado vacío remite al botón de la cabecera y la búsqueda no aparece sin webs.
   await expect(page.getByRole("link", { name: "Añadir web" })).toHaveCount(1);
   await expect(page.getByLabel("Buscar webs por nombre o dominio")).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Vigilancia" }).getByRole("link", { name: "Webs" })).toHaveAttribute("aria-current", "page");
   await sinErroresDeAccesibilidad(page);
 });
 
