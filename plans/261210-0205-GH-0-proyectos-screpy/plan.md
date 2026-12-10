@@ -19,7 +19,7 @@ effort: 1d
 | Fin | 10/12/2026 |
 | Commits | `ff21e91` (código) y el de cierre (e2e, documentación y versión) |
 | Informes | — |
-| Revisión de código | Pendiente (la hace el orquestador) |
+| Revisión de código | Hecha: 4 Medios y 6 Bajos corregidos en `82c8fd9` (redirección permanente de `/webs` e `/inicio`, aviso de Google en la raíz, sesión caducada con helper único, un solo registro de error, alta como acción del selector, h1 único con prueba) |
 | Pendiente | Merge, tag y push; sin merge, sin tag y sin push hasta confirmación de Paulo |
 
 ## Contexto

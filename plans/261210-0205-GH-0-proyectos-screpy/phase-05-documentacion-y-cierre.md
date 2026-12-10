@@ -41,3 +41,8 @@ Bajo.
 ## Vuelta atrás
 
 Revertir el commit.
+
+## Seguimiento
+
+- `ff21e91` selector único y última web; `608549d` e2e, documentación y versión.
+- `82c8fd9` correcciones de la revisión de código (M1–M4, B1–B6). Verificación: 1.596 unitarias, typecheck y build en verde; 173 e2e con axe en verde (una prueba de teclado del asesor falló una vez con la máquina cargada y pasa aislada, 9/9 en su fichero).
