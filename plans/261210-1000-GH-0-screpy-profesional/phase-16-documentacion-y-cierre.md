@@ -1,4 +1,4 @@
-# Fase 12 · Documentación y cierre del plan
+# Fase 16 · Documentación y cierre del plan
 
 Índice del plan: [plan.md](plan.md)
 
@@ -13,7 +13,7 @@
 
 ## Requisitos
 
-- Alinear las fases con la matriz Adoptar/Adaptar/Descartar de `docs/referencias-screpy-detalle.md` cuando exista (la elabora otro agente; este plan no toca `docs/`).
+- Repasar que cada fila de la matriz de `docs/referencias-screpy-detalle.md` marcada Adoptar o Adaptar figura en una fase o en una decisión D-p (este plan no edita `docs/`).
 - Actualizar `docs/` solo con lo visible al usuario (README, `DESIGN.md`, `PRODUCT.md`), el registro de decisiones de `AGENTS.md` y el plan maestro (estado de las filas, versión del tramo C).
 - Revisar que ninguna fase dejó plan, fase ni hallazgo en comentarios, nombres de test ni mensajes de commit.
 

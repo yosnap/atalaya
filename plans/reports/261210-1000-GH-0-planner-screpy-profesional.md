@@ -3,10 +3,16 @@
 Plan: `plans/261210-1000-GH-0-screpy-profesional/plan.md` (13 ficheros: índice y fases 0 a 12).
 
 ## Resultado
-- 0.27.0: componentes base (Tabs, Segmentado, FiltroLateral, PuntoGravedad, TarjetaKpi), barra jerárquica y segmentados en lugar de desplegables.
-- 0.28.0: Search Console completo (rangos, KPIs, doble eje, seis pestañas, filtros, Cambios en búsquedas).
-- 0.29.0: rastreador con Páginas, Enlaces e Imágenes y filtros con recuento.
-- 0.30.0: tráfico de IA y bots, condicionado a un spike. Tramo C de la fase 7 pasa a 0.31.0.
+- 0.27.0: componentes base, barra jerárquica y segmentados (fases 1 a 3).
+- 0.28.0: Search Console (fases 4 a 6; se revisará contra codeia.dev, basada en la captura de Paulo).
+- 0.29.0: rastreador, esquema, ingesta, filtros y Páginas con Exportar y «Consultas» (fases 7 a 9).
+- 0.30.0: Enlaces e Imágenes (fase 10).
+- 0.31.0: comparativa entre rastreos y Descripción general (fase 11).
+- 0.32.0: Ganancias rápidas (fase 12).
+- 0.33.0: Uptime y Core Web Vitals por varias URLs (fase 13).
+- 0.34.0: rastreador de rangos e indexación (fase 14).
+- 0.35.0: tráfico de IA y bots, con go/no-go (fase 15). Tramo C de la fase 7 pasa a 0.36.0. Decisiones D-p1 a D-p18.
+
 
 ## Verificado
 - Última migración: 0032 (`drizzle/`); las nuevas son 0033 (caché de Search Console) y 0034 (páginas, enlaces, imágenes).

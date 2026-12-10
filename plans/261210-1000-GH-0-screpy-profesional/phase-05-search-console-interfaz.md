@@ -13,10 +13,11 @@
 
 ## Requisitos
 
-- Cabecera con `Segmentado` de rango (7 días, 28 días, 3, 6, 12, 16 meses), `Segmentado` de granularidad (Diaria, Semanal) y botón «Agregar filtro» (Combobox de dimensión + operador + valor; chips quitables).
+- **Aviso**: esta fase se basa en la captura que dio Paulo, no en una pasada con datos reales; se revisa sobre codeia.dev antes de cerrar la 0.28.0 (criterio 5).
+- Cabecera con `Segmentado` de rango (7 días, 28 días, 3, 6, 12, 16 meses; el 24 h de Screpy no aplica por el retraso de 3 días), `Segmentado` de granularidad (Diaria, Semanal) y botón «Agregar filtro» (Combobox de dimensión + operador + valor; chips quitables).
 - Cuatro `TarjetaKpi` seleccionables: Clics (azul), Impresiones (violeta), CTR y Posición media (la posición con eje invertido), cada una con variación frente al periodo anterior; activar o desactivar una tarjeta muestra u oculta su serie.
 - Gráfica de doble eje (Recharts, `src/components/chart-line*.tsx` ampliado, no duplicado) con tabla alternativa accesible; clics e impresiones comparten eje izquierdo escalado por serie y CTR/posición el derecho.
-- `Tabs` Consultas, Páginas, Países, Dispositivos, Apariencia, Fechas, cada una con tabla densa: columnas por pestaña, CTR y posición con color por umbral (texto + color, nunca solo color), orden por columna y paginación.
+- `Tabs` Consultas, Páginas, Países, Dispositivos, Apariencia, Fechas, cada una con tabla densa. Columnas de Consultas: Consulta, Clics, Impresiones, CTR, Posición, Página (botón «Páginas»), Visibilidad, Volumen, CPC, KD, Competencia, Intención y «Añadir a RT» por fila (el de la 0.24.0); las cuatro últimas de DataForSEO se rellenan con «Enriquecer» (fase 6, D-p11). Visibilidad = impresiones x CTR esperado por posición, dato propio calculado en servidor. Resto de pestañas: sus dimensiones más las métricas base. Además: CTR y posición con color por umbral (texto + color, nunca solo color), orden por columna y paginación.
 - Todo el estado de vista en la URL con search params tipados: `?rango=28d&pestana=paises&granularidad=semanal&series=clics,impresiones&filtro=consulta:contiene:precio&orden=clics&pagina=1`.
 - Nombres de país en español (`Intl.DisplayNames`), dispositivos y apariencia traducidos.
 
@@ -37,6 +38,7 @@
 2. Con clics y posición activos, la gráfica pinta dos ejes y la tabla alternativa muestra los mismos números.
 3. Los seis rangos cargan sin error; con 16 meses la serie semanal no excede 70 puntos.
 4. axe sin errores y recorrido solo con teclado de rango, tarjetas, pestañas y filtro; sin emoticonos ni borde lateral.
+5. Revisada contra la pantalla real de Search Console de codeia.dev y diferencias anotadas en el seguimiento.
 
 ## Pruebas
 

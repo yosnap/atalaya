@@ -1,4 +1,4 @@
-# Fase 6 · Cambios en búsquedas y cierre de la 0.28.0
+# Fase 6 · Cambios en búsquedas, enriquecimiento y cierre de la 0.28.0
 
 Índice del plan: [plan.md](plan.md)
 
@@ -16,6 +16,8 @@
 - Bloque «Cambios en búsquedas» sobre la gráfica: seis contadores (Nuevas, Entraron al top 10, Salieron del top 10, Mejoradas, Empeoradas, Cerca del top 10), con la definición de D-p3 en un módulo único (`src/server/seo/cambios-busquedas.ts`) y mostrada como ayuda en la tarjeta.
 - Cada contador enlaza a la pestaña Consultas filtrada (`?pestana=consultas&cambio=entraron-top10`) y la lista muestra posición actual y anterior y su diferencia.
 - Cálculo en servidor comparando dos lecturas cacheadas de consultas (periodo y anterior, hasta 25.000 filas cada una); si se trunca, se avisa («datos parciales: Google devuelve un máximo de filas»).
+- «Enriquecer» (D-p11): acción del panel con permiso de escritura que pide a DataForSEO volumen, CPC, KD, competencia e intención de hasta 100 consultas visibles, con reserva de gasto, caché por (consulta, país) y sin ruta REST/MCP; la reutilización de `seo_keyword_research` evita pagar dos veces la misma palabra.
+- Las filas de «Cambios en búsquedas» llevan los colores de la captura (nuevas, entraron, salieron, mejoradas, empeoradas, cerca del top 10) con texto además del color.
 - Cierre: versión 0.28.0, CHANGELOG, `DESIGN.md`, registro de decisiones, revisión de código con informe, merge a `develop` y `main`, tag `v0.28.0`; push solo con confirmación.
 
 ## Ficheros
@@ -31,6 +33,7 @@
 
 ## Criterios de aceptación
 
+0. Una consulta enriquecida no se cobra dos veces y una clave de API no puede disparar el enriquecimiento (prueba).
 1. Para fixtures de dos periodos, los seis contadores coinciden con el cálculo a mano y cada enlace lista exactamente esas consultas (el recuento del contador es igual al de filas).
 2. El texto de ayuda enseña los umbrales realmente usados.
 3. Sin conexión a Search Console el bloque explica por qué no hay datos y no muestra ceros engañosos.

@@ -16,6 +16,7 @@
 - Lectura bajo demanda de `searchAnalytics.query` por periodo (D-p1, D-p2) con dimensiones `query`, `page`, `country`, `device`, `searchAppearance` (sola, porque la API no la combina) y `date`; filtros de dimensión (`contains`, `equals`, `notContains`) y paginación con `startRow` hasta 25.000 filas.
 - Caché por (espacio, web, hash de la petición) en la tabla `gsc_report_cache` (payload `jsonb` acotado, `expires_at` a 12 h, un solo vuelo por clave para no duplicar llamadas). Migración 0033 con `drizzle-kit generate` y copia previa; permisos del rol web en `src/server/db/roles.ts` (INSERT/UPDATE; poda de caducadas por el trabajador).
 - Server function `searchConsoleInforme` (panel autenticado, solo lectura, `lectura()` de la web): devuelve totales con el periodo anterior, serie diaria o semanal (agrupada en servidor) y tabla de la pestaña pedida, con parámetros validados con Zod (`rango`, `pestana`, `granularidad`, `filtros`, `orden`, `pagina`).
+- Segunda lectura de la misma consulta por **página** para el botón «Páginas» de cada consulta y por **consulta** para el botón «Consultas» de cada URL (fase 9), con la caché y los límites de arriba.
 - Todo por el requester con interruptor de módulo: módulo apagado, ninguna petición. Sin gasto (la API de Search Console es gratuita); la cuota se respeta con un límite por web.
 - Fechas en UTC y con el retraso de 3 días (`GSC_DELAY_DAYS`); el rango termina en el último día cerrado.
 
