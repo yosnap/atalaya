@@ -217,3 +217,22 @@ test("axe limpio en una sección de SEO", async ({ page }) => {
   await expect(barra(page).getByRole("link", { name: "Problemas" })).toBeVisible();
   await sinErroresDeAccesibilidad(page);
 });
+
+test("escribir parte del nombre de otra web y pulsar Intro la elige, sin flechas", async ({ page }) => {
+  await page.goto(`/webs/${ids.a}/seo/problemas`);
+  await selector(page).focus();
+  await selector(page).press("ControlOrMeta+a");
+  // Teclado real, sin `fill`: es lo que hace quien llega con Tab.
+  await page.keyboard.type(nombres.b);
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/webs/${ids.b}/seo/problemas`));
+  await expect(selector(page)).toHaveValue(new RegExp(nombres.b));
+});
+
+test("una web ajena o inexistente no ofrece ninguna entrada en la barra de secciones", async ({ page }) => {
+  await page.goto("/webs/00000000-0000-4000-8000-000000000000/seo/problemas");
+  await expect(page.getByRole("navigation", { name: "Navegación del espacio" })).toBeVisible();
+  await expect(barra(page).getByRole("link")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Configuración de la web" })).toHaveCount(0);
+});
