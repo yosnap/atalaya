@@ -7,7 +7,7 @@ import { ErrorPanel } from "@/components/error-panel";
 import { aErrorDeFormulario } from "@/components/conexiones/errores";
 import { unwrap } from "@/lib/app-error";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
+import { Segmentado } from "@/components/ui/segmentado";
 import { Skeleton } from "@/components/ui/skeleton";
 import { seguirConsulta, type ConsultasSeoUi } from "@/server/ui/seo-functions";
 import { CONSULTAS_ORDENES, slugDePalabra, slugsDePalabras, type BusquedaConsultasSeo } from "@/shared/seo-ui";
@@ -139,14 +139,12 @@ export function ConsultasSeo({ siteId, datos, busqueda, onBuscar }: { siteId: st
             />
             <Button type="submit" variant="secondary" size="sm">Filtrar</Button>
           </form>
-          <div className="w-48">
-            <Select
-              aria-label="Ordenar las consultas"
-              value={orden}
-              onValueChange={(valor) => onBuscar({ orden: valor as BusquedaConsultasSeo["orden"], pagina: 1 })}
-              options={CONSULTAS_ORDENES.map((v) => ({ value: v, label: ETIQUETAS_ORDEN[v] }))}
-            />
-          </div>
+          <Segmentado
+            etiqueta="Ordenar las consultas"
+            value={orden}
+            onValueChange={(valor) => onBuscar({ orden: valor, pagina: 1 })}
+            opciones={CONSULTAS_ORDENES.map((v) => ({ value: v, etiqueta: ETIQUETAS_ORDEN[v] }))}
+          />
         </div>
       </div>
       <p className="text-tenue">

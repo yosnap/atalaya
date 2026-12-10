@@ -4,7 +4,7 @@ import { BellRing, Plug } from "lucide-react";
 import { ErrorPanel } from "@/components/error-panel";
 import { ColumnaFuentes } from "@/components/escrutinio/barra-escrutado";
 import { Dato } from "@/components/panel/tarjeta";
-import { Select } from "@/components/ui/select";
+import { Segmentado } from "@/components/ui/segmentado";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { formatearFechaHora } from "@/lib/format";
@@ -69,14 +69,12 @@ function Resumen() {
             <p className="text-tenue">Del {ficha.desde} al {ficha.hasta}, día completo de cada fuente.</p>
           </div>
           {fuentesConKpi.length > 1 ? (
-            <div className="w-56">
-              <Select
-                aria-label="Filtrar por fuente"
-                value={fuente ?? "todas"}
-                onValueChange={(v) => void navigate({ search: { fuente: v === "todas" ? undefined : v }, replace: true })}
-                options={[{ value: "todas", label: "Todas las fuentes" }, ...fuentesConKpi.map((f) => ({ value: f, label: ETIQUETA_FUENTE[f] ?? f }))]}
-              />
-            </div>
+            <Segmentado
+              etiqueta="Filtrar por fuente"
+              value={fuente ?? "todas"}
+              onValueChange={(v) => void navigate({ search: { fuente: v === "todas" ? undefined : v }, replace: true })}
+              opciones={[{ value: "todas", etiqueta: "Todas las fuentes" }, ...fuentesConKpi.map((f) => ({ value: f, etiqueta: ETIQUETA_FUENTE[f] ?? f }))]}
+            />
           ) : null}
         </div>
         {kpis.length === 0 ? (

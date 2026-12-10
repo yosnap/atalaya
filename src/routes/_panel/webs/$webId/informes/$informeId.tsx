@@ -11,6 +11,7 @@ import { LinkPanel } from "@/components/informes/link-panel";
 import { InlineNotice } from "@/components/inline-notice";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TabsEnlaces } from "@/components/ui/tabs";
 import { informeQuery } from "@/lib/queries";
 import { busquedaInformeSchema, pestanaInforme } from "@/shared/informes-ui";
 import { InformeInterno } from "@/components/informes/informe-interno";
@@ -28,7 +29,6 @@ function Informe() {
   const { pestana: pedida } = Route.useSearch();
   // Un valor raro cae en Ajustes, nunca en otra pestaña por accidente.
   const pestana = pestanaInforme(pedida);
-  const enlace = "inline-flex min-h-11 items-center px-3 aria-[current=page]:font-semibold aria-[current=page]:underline aria-[current=page]:underline-offset-8";
   const consulta = useQuery(informeQuery(webId, informeId));
   return (
     <div className="flex flex-col gap-4">
@@ -57,15 +57,17 @@ function Informe() {
             />
             ) : null}
           </div>
-          <nav aria-label="Vistas del informe" className="flex flex-wrap">
-            <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: undefined }} aria-current={pestana === "ajustes" ? "page" : undefined} className={enlace}>Ajustes</Link>
-            <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: "vista-previa" }} aria-current={pestana === "vista-previa" ? "page" : undefined} className={enlace}>Vista previa</Link>
-            {consulta.data.puedeGestionar ? (
-              <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: "interno" }} aria-current={pestana === "interno" ? "page" : undefined} className={enlace}>Informe interno</Link>
-            ) : null}
-            <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: "enlace" }} aria-current={pestana === "enlace" ? "page" : undefined} className={enlace}>Enlace</Link>
-            <Link to="/webs/$webId/informes/$informeId" params={{ webId, informeId }} search={{ pestana: "envios" }} aria-current={pestana === "envios" ? "page" : undefined} className={enlace}>Envíos</Link>
-          </nav>
+          <TabsEnlaces
+            etiqueta="Vistas del informe"
+            value={pestana}
+            items={[
+              { value: "ajustes", etiqueta: "Ajustes", enlace: { to: "/webs/$webId/informes/$informeId" as const, params: { webId, informeId }, search: { pestana: undefined } } },
+              { value: "vista-previa", etiqueta: "Vista previa", enlace: { to: "/webs/$webId/informes/$informeId" as const, params: { webId, informeId }, search: { pestana: "vista-previa" as const } } },
+              ...(consulta.data.puedeGestionar ? [{ value: "interno", etiqueta: "Informe interno", enlace: { to: "/webs/$webId/informes/$informeId" as const, params: { webId, informeId }, search: { pestana: "interno" as const } } }] : []),
+              { value: "enlace", etiqueta: "Enlace", enlace: { to: "/webs/$webId/informes/$informeId" as const, params: { webId, informeId }, search: { pestana: "enlace" as const } } },
+              { value: "envios", etiqueta: "Envíos", enlace: { to: "/webs/$webId/informes/$informeId" as const, params: { webId, informeId }, search: { pestana: "envios" as const } } },
+            ]}
+          />
           {pestana === "ajustes" ? (
             <>
               {consulta.data.puedeGestionar ? null : <InlineNotice nivel="info">Tu rol permite ver este informe, pero solo el propietario y los administradores pueden cambiarlo.</InlineNotice>}

@@ -16,6 +16,7 @@ import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
 import { getCrmdevEstado, getProyectosVinculadosCrmdev, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
 import { getModulosWeb } from "@/server/ui/modulos-functions";
 import { getEspacio, listClaves, listWebs } from "@/server/ui/ui-functions";
+import { getBarraGrupos } from "@/server/ui/preferencias-functions";
 import { getHistorialWeb } from "@/server/ui/historial-functions";
 import type { EstadoHistorial } from "@/shared/historial-schema";
 import { listColaboradores } from "@/server/ui/colaboradores-functions";
@@ -26,6 +27,14 @@ export const espacioQuery = () =>
     queryKey: ["espacio"],
     queryFn: async () => unwrap(await getEspacio()),
     staleTime: 20_000,
+  });
+
+/** Grupos plegados de la barra de este usuario (guardados en servidor). Se carga en el loader del panel. */
+export const barraGruposQuery = () =>
+  queryOptions({
+    queryKey: ["preferencias", "barra-grupos"],
+    queryFn: async () => unwrap(await getBarraGrupos()),
+    staleTime: Number.POSITIVE_INFINITY,
   });
 
 export const websQuery = (workspaceId: string) =>

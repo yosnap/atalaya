@@ -105,18 +105,16 @@ test("el filtro de tipo va en la URL y se puede abrir directamente", async ({ pa
   await page.goto(`/webs/${webId}/seo/problemas?tipo=contenido`);
   await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Falta el título" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Cadena de redirecciones" })).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: "Filtrar por tipo" })).toHaveText(/Contenido/);
+  await expect(page.getByRole("radiogroup", { name: "Filtrar por tipo" }).getByRole("radio", { name: /^Contenido/, checked: true })).toBeVisible();
 
   // Cambiar el selector actualiza la URL sin recargar y deja solo los técnicos.
-  await page.getByRole("combobox", { name: "Filtrar por tipo" }).click();
-  await page.getByRole("option", { name: /^Técnico/ }).click();
+  await page.getByRole("radiogroup", { name: "Filtrar por tipo" }).getByRole("radio", { name: /^Técnico/ }).click();
   await expect(page).toHaveURL(/\?tipo=tecnico$/);
   await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Cadena de redirecciones" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Falta el título" })).toHaveCount(0);
 
   // Volver al filtro de todos deja los dos.
-  await page.getByRole("combobox", { name: "Filtrar por tipo" }).click();
-  await page.getByRole("option", { name: /^Contenido y técnico/ }).click();
+  await page.getByRole("radiogroup", { name: "Filtrar por tipo" }).getByRole("radio", { name: /^Contenido y técnico/ }).click();
   await expect(page).not.toHaveURL(/tipo=/);
   await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Falta el título" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: "Cadena de redirecciones" })).toBeVisible();
@@ -138,8 +136,7 @@ test("el medidor cuenta los abiertos por gravedad y baja al resolver sin recarga
   await expect(medidor).toContainText("1 problema abierto");
 
   // Alternar el filtro de gravedad no cambia lo que el medidor cuenta (siempre abiertos).
-  await page.getByRole("combobox", { name: "Filtrar por gravedad" }).click();
-  await page.getByRole("option", { name: /^Alta/ }).click();
+  await page.getByRole("radiogroup", { name: "Filtrar por gravedad" }).getByRole("radio", { name: /^Alta/ }).click();
   await expect(medidor).toContainText("1 problema abierto");
   await sinErroresDeAccesibilidad(page);
 });

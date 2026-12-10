@@ -1,3 +1,4 @@
+import { Activity, Bell, ChartNoAxesCombined, FileText, LayoutDashboard, Megaphone, Radar, Search, Sparkles, type LucideIcon } from "lucide-react";
 import type { ModuleName } from "@/shared/modules";
 
 /** Una entrada de la barra de la web. `to` es la ruta tipada de TanStack Router (sin parámetros resueltos). */
@@ -7,9 +8,15 @@ export type EntradaWeb = {
   to: string;
   /** Solo se marca activa con la ruta exacta (Resumen y Resumen SEO); el resto, por prefijo. */
   exacta?: boolean;
+  /** Solo las entradas sueltas (sin grupo) llevan icono propio; las de un grupo heredan el del grupo. */
+  icono?: LucideIcon;
 };
 
-export type GrupoWeb = { clave: string; titulo: string | null; entradas: EntradaWeb[] };
+/**
+ * `titulo: null` = entradas sueltas arriba. Con título, el grupo lleva icono y se pliega; si solo tiene una entrada
+ * visible se pinta como entrada simple con el icono del grupo.
+ */
+export type GrupoWeb = { clave: string; titulo: string | null; icono?: LucideIcon; entradas: EntradaWeb[] };
 
 export type EntradaConfiguracion = { clave: string; etiqueta: string; to: string };
 
@@ -35,50 +42,72 @@ export function entradasWeb({ gestor, permisos, activos }: ReglasWeb): GrupoWeb[
   const tiene = (permiso: string) => permisos.includes(permiso);
   const seo = gestor && veo("seo");
   const analiticas = gestor && veo("analiticas");
-  const e = (clave: string, etiqueta: string, to: string, exacta?: boolean): EntradaWeb => (exacta ? { clave, etiqueta, to, exacta } : { clave, etiqueta, to });
+  const e = (clave: string, etiqueta: string, to: string, exacta?: boolean, icono?: LucideIcon): EntradaWeb => {
+    const entrada: EntradaWeb = { clave, etiqueta, to };
+    if (exacta) entrada.exacta = true;
+    if (icono) entrada.icono = icono;
+    return entrada;
+  };
   const grupos: GrupoWeb[] = [
     {
       clave: "general",
       titulo: null,
       entradas: [
-        ...(gestor ? [e("resumen", "Resumen", RESUMEN, true)] : []),
-        ...(seo || tiene("asesor") ? [e("asesor", "Asesor", ASESOR)] : []),
+        ...(gestor ? [e("resumen", "Resumen", RESUMEN, true, LayoutDashboard)] : []),
+        ...(seo || tiene("asesor") ? [e("asesor", "Asesor", ASESOR, false, Sparkles)] : []),
       ],
     },
     {
-      clave: "seo",
-      titulo: "SEO",
+      clave: "rastreador",
+      titulo: "Rastreador",
+      icono: Radar,
+      entradas: seo ? [e("seo-resumen", "Resumen SEO", SEO, true), e("seo-auditoria", "Auditoría", AUDITORIA), e("seo-problemas", "Problemas", `${SEO}/problemas`)] : [],
+    },
+    {
+      clave: "buscar",
+      titulo: "Buscar",
+      icono: Search,
       entradas: seo
         ? [
-            e("seo-resumen", "Resumen SEO", SEO, true),
-            e("seo-problemas", "Problemas", `${SEO}/problemas`),
-            e("seo-auditoria", "Auditoría", AUDITORIA),
-            e("seo-palabras-clave", "Palabras clave", `${SEO}/palabras-clave`),
-            e("seo-investigacion", "Investigación", `${SEO}/investigacion`),
             e("seo-search-console", "Search Console", `${SEO}/search-console`),
-            e("seo-core-web-vitals", "Core Web Vitals", `${SEO}/core-web-vitals`),
+            e("seo-palabras-clave", "Rastreador de rangos", `${SEO}/palabras-clave`),
+            e("seo-investigacion", "Investigación", `${SEO}/investigacion`),
           ]
         : [],
     },
     {
-      clave: "analiticas",
-      titulo: "Analíticas",
-      entradas: analiticas ? [e("analiticas", "Analíticas", "/webs/$webId/analiticas"), e("etiquetas", "Etiquetas", "/webs/$webId/etiquetas")] : [],
+      clave: "analytics",
+      titulo: "Analytics",
+      icono: ChartNoAxesCombined,
+      entradas: analiticas ? [e("analiticas", "Analítica web", "/webs/$webId/analiticas"), e("etiquetas", "Etiquetas", "/webs/$webId/etiquetas")] : [],
+    },
+    {
+      clave: "disponibilidad",
+      titulo: "Disponibilidad",
+      icono: Activity,
+      entradas: seo ? [e("seo-core-web-vitals", "Core Web Vitals", `${SEO}/core-web-vitals`)] : [],
+    },
+    {
+      clave: "contenido",
+      titulo: "Contenido",
+      icono: FileText,
+      entradas: gestor || tiene("informes") ? [e("informes", "Informes", INFORMES)] : [],
     },
     {
       clave: "marketing",
       titulo: "Marketing",
+      icono: Megaphone,
       entradas: gestor && veo("campanas") ? [e("campanas", "Campañas", CAMPANAS)] : [],
     },
     {
       clave: "seguimiento",
       titulo: "Seguimiento",
+      icono: Bell,
       entradas: [
         ...(analiticas
           ? [e("alertas", "Alertas", "/webs/$webId/alertas"), e("objetivos", "Objetivos", "/webs/$webId/objetivos"), e("anotaciones", "Anotaciones", "/webs/$webId/anotaciones")]
           : []),
         ...(gestor || tiene("historial") ? [e("historial", "Historial", "/webs/$webId/historial")] : []),
-        ...(gestor || tiene("informes") ? [e("informes", "Informes", INFORMES)] : []),
       ],
     },
   ];

@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/sheet";
 import { alAccesoSiCaducada } from "@/lib/acceso-caducada";
 import { authClient } from "@/lib/auth-client";
-import { espacioQuery } from "@/lib/queries";
+import { barraGruposQuery, espacioQuery } from "@/lib/queries";
 import { olvidarUltimaWebEnCliente } from "@/lib/ultima-web-cliente";
 
 export const Route = createFileRoute("/_panel")({
@@ -27,6 +27,9 @@ export const Route = createFileRoute("/_panel")({
     } catch (error) {
       alAccesoSiCaducada(error, location.href);
     }
+    // Los grupos plegados de la barra llegan con la carga de la ruta, para pintar la barra sin destello. Si falla,
+    // la barra se pinta con todo abierto: no merece bloquear la pantalla.
+    await context.queryClient.prefetchQuery(barraGruposQuery());
   },
   component: Panel,
 });
