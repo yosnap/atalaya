@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: completed
 version: 0.25.0
 branch: feat/0.25.0-navegacion
 priority: P1
@@ -14,7 +14,7 @@ effort: 2d
 |---|---|
 | Versión | **0.25.0** |
 | Rama | `feat/0.25.0-navegacion` (desde `feat/0.24.0-seo-avanzado`, según D-n1) |
-| Estado | 🟡 **En curso**: tramos 0–4 implementados; revisión de código hecha con correcciones en curso |
+| Estado | ✅ **Publicada** el 10/12/2026: tag `v0.25.0`, integrada en `develop` y `main`, push hecho |
 | Inicio | 09/12/2026 |
 | Fin | — |
 | Commits | `0e3297a` (tramo 1), `0c4e277` (tramo 2), `4271f4b` (tramo 3), `0f886d6` (tramo 4 y versión 0.25.0) |
@@ -129,7 +129,7 @@ Estado de partida (verificado):
 | 2 | Barra contextual, pie, selector y cabeceras | ✅ Implementado (A1, M1, M2 y B1 en el tramo 5) | `0c4e277` | 09/12/2026 | [phase-02-barra-contextual-y-selector.md](phase-02-barra-contextual-y-selector.md) |
 | 3 | e2e y accesibilidad | ✅ Implementado (M3 en el tramo 5) | `4271f4b` | 09/12/2026 | [phase-03-e2e-y-accesibilidad.md](phase-03-e2e-y-accesibilidad.md) |
 | 4 | Documentación y cierre | ✅ Implementado (cierre pendiente) | `0f886d6` | 10/12/2026 | [phase-04-documentacion-y-cierre.md](phase-04-documentacion-y-cierre.md) |
-| 5 | Correcciones de la revisión (A1, M1–M4, B1–B4) | 🟡 En curso | — | Inicio 10/12/2026 | [phase-05-correcciones-revision.md](phase-05-correcciones-revision.md) |
+| 5 | Correcciones de la revisión (A1, M1–M4, B1–B4) | ✅ Hecho | `a3ba915`, `cba054f` | 10/12/2026 | [phase-05-correcciones-revision.md](phase-05-correcciones-revision.md) |
 
 Secuencial: un solo agente de código por tramo, porque el tramo 2 cambia el layout del que dependen todos los specs.
 

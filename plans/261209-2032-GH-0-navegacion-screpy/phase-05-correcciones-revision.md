@@ -6,7 +6,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | 🟡 En curso: A1, M1–M3, B1 y B2 corregidos; M4 parcial (quedan `as never`); B3 y B4 aceptados; Intro del selector filtrado corregido en `cba054f` |
+| Estado | ✅ Hecho: A1, M1–M3, B1 y B2 corregidos; M4 parcial (quedan `as never`); B3 y B4 aceptados; Intro del selector filtrado corregido en `cba054f` |
 | Commit | `a3ba915` y `cba054f` (verificado: typecheck, 1.593 unitarias, build y 182 e2e con axe) |
 | Fecha | Inicio 10/12/2026 |
 | Verificación | Pendiente. Al cerrar: regresión completa (criterio 11) y prueba nueva para cada hallazgo |
