@@ -49,7 +49,6 @@ test.describe.serial("portada de inicio", () => {
     await page.getByRole("link", { name: "Ver todas las webs" }).click();
     await expect(page).toHaveURL(/\/webs$/);
     await expect(page.getByRole("heading", { level: 1, name: "Webs" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Webs", exact: true })).toHaveAttribute("aria-current", "page");
   });
 
   test("sin errores de accesibilidad en claro y en oscuro, y recorrido con teclado", async ({ page }) => {

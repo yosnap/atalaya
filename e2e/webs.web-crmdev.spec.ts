@@ -98,7 +98,7 @@ test("configurar CRMDev en Integraciones, crear la web desde un proyecto y verla
 
   // Conexiones de la web ya no configura la cuenta, solo el vínculo.
   await aurora.getByRole("link", { name: "Web con CRMDev" }).click();
-  await page.getByRole("link", { name: "Conexiones", exact: true }).click();
+  await page.getByRole("link", { name: "Configuración de la web" }).click();
   await expect(page.getByLabel("Dirección del MCP de CRMDev")).toHaveCount(0);
   await expect(page.getByTestId("vinculo-crmdev")).toContainText("Web Aurora");
 

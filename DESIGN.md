@@ -205,7 +205,9 @@ Los informes públicos (`/informe/*`) son **marca blanca del cliente** (decisió
 
 ## Layout
 
-**Barra lateral de 224 px** (`md:grid-cols-[224px_minmax(0,1fr)]`), fija y de altura completa (`sticky top-0 h-screen`, fondo `--barra`), visible desde `md`. Contiene, de arriba abajo: el enlace de marca (isotipo + wordmark, que navega a `/webs`), la navegación principal (**Webs**, **Integraciones**), al pie la navegación de administración (**Marca de los informes**, **Resúmenes por IA**, **Claves de API**) y, separado por una línea, el nombre del espacio de trabajo truncado junto al botón «Cerrar sesión» (solo icono, con `aria-label`). El enlace actual se marca con `--activo` (One Selection Rule).
+**Barra lateral de 256 px** (`md:grid-cols-[256px_minmax(0,1fr)]`), fija y de altura completa (`sticky top-0 h-screen`, fondo `--barra`), visible desde `md`. Es contextual. Fuera de una web muestra solo la navegación del espacio (Inicio). Dentro de `/webs/{web}/…` muestra los cuadros de mando de esa web en grupos con rótulo visible: sin título (Resumen, Asesor), **SEO**, **Analíticas**, **Marketing** y **Seguimiento** (Alertas, Objetivos, Anotaciones, Historial, Informes); un grupo sin entradas visibles no se pinta y los módulos apagados y los permisos del colaborador ocultan entradas. La zona central hace scroll y el pie queda fijo con Configuración de la web (solo dentro de una web), Integraciones, Ajustes del espacio, Claves de API, el usuario con el conmutador de tema y «Cerrar sesión» (solo icono, con `aria-label`); el colaborador solo ve usuario, tema y salir. El enlace actual se marca con `--activo` (One Selection Rule), sin franja lateral de acento. Las pestañas horizontales de la web y las subpestañas de SEO ya no existen.
+
+**Cabecera con selector de web**: dentro de una web, una cabecera con un `Combobox` («Cambiar de web», disparador de 44 px, búsqueda por nombre y dominio, «Todas las webs» primero que lleva a `/inicio`). Al cambiar de web se conserva la sección equivalente en una sola navegación con historia, de modo que atrás y adelante funcionan.
 
 **Cabecera móvil de 60 px** (visible por debajo de `md`): botón de menú (icono `Menu`, `aria-label`, abre el mismo contenido de la barra lateral en un `Sheet`) junto a la marca (isotipo + wordmark). Debajo, el contenido con relleno de 16 px que crece a 24 px desde `md`.
 
@@ -293,7 +295,7 @@ Gráficas de líneas con Recharts sobre tokens de serie (`--serie-*`, sección C
 Control propio en lugar de `<input type="date">`. Un disparador de 44 px con el formato dd/mm/aaaa en Plex Mono y un popover con calendario en español de España, con la semana empezando en lunes, sin días pasados y con la opción «Sin caducidad». Los días miden 44 px en móvil y 36 px desde `md`; el día elegido va relleno y hoy lleva borde.
 
 ### Navegación (barra lateral)
-Enlaces de 44 px de alto mínimo, radio de 6 px y texto `--barra-texto`; el actual va con fondo `--activo` y texto `--activo-texto` (One Selection Rule). Hover con fondo `--barra-hover` y texto blanco. El cursor `pointer` viene corregido en la capa base para enlaces y `[role]` interactivos.
+Enlaces de 44 px de alto mínimo, radio de 6 px y texto `--barra-texto`; los grupos llevan un rótulo `<h2>` en `--barra-tenue` dentro de un único `nav` «Secciones de la web»; el actual va con fondo `--activo` y texto `--activo-texto` (One Selection Rule). Hover con fondo `--barra-hover` y texto blanco. El cursor `pointer` viene corregido en la capa base para enlaces y `[role]` interactivos.
 
 ## Motion
 

@@ -44,6 +44,9 @@ export function Combobox({
   return (
     <BaseCombobox.Root
       items={options}
+      // Sin resaltado inicial, Intro tras filtrar elegiría la opción ya seleccionada y no la filtrada.
+      autoHighlight
+      isItemEqualToValue={(a, b) => a.value === b.value}
       value={seleccionada}
       disabled={disabled}
       onValueChange={(item) => onValueChange(item?.value ?? null)}

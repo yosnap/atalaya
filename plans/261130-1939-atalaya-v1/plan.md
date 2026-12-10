@@ -20,7 +20,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 4 | [Informes](phase-04-informes.md) | 0.5.0 | `feat/0.5.0-informes` | ✅ Terminada e integrada (03/12/2026); 2 criterios de verificación real pendientes de credenciales | 1, 2, 3 |
 | 5 | [Escrituras con confirmación](phase-05-escrituras-confirmacion.md) | 0.7.0 | `feat/0.7.0-escrituras-confirmacion` | 🟡 Integrada en `develop` con las correcciones de la revisión; sin publicar hasta la verificación real (Meta y GTM) | 1, 3 |
 | 6 | [Asistente SEO con IA (chat y plan)](phase-06-asistente-seo-ia.md) | 0.6.0 | `feat/0.6.0-asistente-seo-ia` | ✅ Publicada (tag `v0.6.0`, 03/12/2026) | 2, 4 |
-| 7 | [SEO avanzado: investigación de palabras clave, competidores y GEO](phase-07-seo-avanzado.md) | 0.24.0 (renumerada desde 0.9.0, D-j) | `feat/0.24.0-seo-avanzado` | 🟡 En curso: tramos A («Search Console → seguimiento») y B («investigación de palabras clave», con D-m propuesta) implementados y verificados (09/12/2026). Pendientes tramos C–D y verificación real con saldo; tramos 0–1 rebasados a esta rama con migraciones 0031/0032 | 2 |
+| 7 | [SEO avanzado: investigación de palabras clave, competidores y GEO](phase-07-seo-avanzado.md) | 0.24.0 (renumerada desde 0.9.0, D-j); tramo C pasa a 0.26.0 (D-n1) | `feat/0.24.0-seo-avanzado` | 🟡 Parcial: tramos A («Search Console → seguimiento») y B («investigación de palabras clave») publicados como 0.24.0 y 0.24.1 (tags `v0.24.0` y `v0.24.1`, push hecho, 09–10/12/2026). Pendientes tramos C–D y la verificación real con saldo de DataForSEO | 2 |
 | 8 | [Informes mejorados: comparativa, objetivos y anotaciones](phase-08-informes-mejorados.md) | 0.8.0 | `feat/0.8.0-informes-mejorados` | ✅ Publicada (tag `v0.8.0`, 04/12/2026); viaja con el código 0.7.0, cuya verificación real sigue pendiente | 4, 5 |
 | 9 | [Asesor IA mejorado: planes legibles y chat potente](phase-09-asesor-ia-mejorado.md) | 0.19.0–0.22.2 | `feat/0.16.0-colaboraciones` | ✅ Terminada e integrada (08/12/2026). Tramos 0–6 cerrados; revisión de código (1 Alto, 6 Medios, 3 Bajos) corregida en la 0.22.2; push de rama, `develop`, `main` y tags hecho el 08/12/2026 | 0 |
 | 10 | [Panel SEO accionable: problemas, logo, palabras clave y auditorías](phase-10-panel-seo-accionable.md) | 0.10.0 | `feat/0.10.0-panel-seo-accionable` | ✅ Integrada y tag `v0.10.0` (06/12/2026); push a origin pendiente de confirmación | 2, 6 |
@@ -30,6 +30,7 @@ servidor MCP, construido fase a fase. Ninguna fase empieza sin la aceptación de
 | 13 | [Informes II: bloques elegibles, vista previa e informe interno de acciones](phase-13-informes-ii.md) | 0.15.0 | `feat/0.15.0-informes-ii` | ✅ Integrada y tag `v0.15.0` (06/12/2026); push a origin pendiente | 8, 12 |
 | 14 | [Colaboraciones: invitaciones y roles por web](phase-14-colaboraciones.md) | 0.16.0 | `feat/0.16.0-colaboraciones` | ✅ Terminada e integrada (07/12/2026, 0.16.0 y la corrección 0.16.1) | 0 |
 | 15 | [Clave de Google (CrUX) en Integraciones](phase-15-clave-google-en-integraciones.md) | 0.23.0 | `feat/0.23.0-clave-google-integraciones` | 🟡 En curso (08/12/2026): la credencial de CrUX pasa de variable global a cuenta cifrada por espacio, con verificación al guardar | 0 |
+| 16 | [Navegación al modelo de Screpy: barra contextual y selector de web](../261209-2032-GH-0-navegacion-screpy/plan.md) | 0.25.0 | `feat/0.25.0-navegacion` | ✅ Publicada (10/12/2026): tag `v0.25.0`, push hecho | 7 (tramos A y B) |
 
 Correcciones como PATCH. La 1.0.0 se decide aparte.
 
@@ -61,7 +62,8 @@ Ruta, en orden:
    `0030`) y versión (el plan seguía en 0.9.0; pasa a 0.24.0, D-j), **con red team antes de implementar**.
    Luego tramo B investigación de palabras clave, C competidores + backlinks de DataForSEO (la decisión
    del 09/12 revisa D-b: los enlaces entrantes entran en la fase) y D GEO con tope de 3 modelos de LLM
-   por web (R3).
+   por web (R3). Entre el tramo B y el C se intercala la navegación al modelo de Screpy, en la
+   [fase 16](../261209-2032-GH-0-navegacion-screpy/plan.md) (0.25.0, D-n1).
 3. **Profundizar analíticas**: vista de bots y tráfico de IA con Cloudflare, bloque «cambios en búsquedas»
    en `/inicio` (consultas nuevas, entraron/salieron del top 10, mejorado/rechazado, cerca del top 10)
    y Clarity en pantalla.

@@ -1,0 +1,120 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { ModuleName } from "@/shared/modules";
+import { EQUIVALENCIAS, destinosVisibles, entradasConfiguracion, entradasWeb, seccionEquivalente, type ReglasWeb } from "./navegacion-web";
+
+const todos = new Set<ModuleName>(["seo", "analiticas", "campanas"]);
+const gestor: ReglasWeb = { gestor: true, permisos: [], activos: todos };
+const claves = (r: ReglasWeb) => entradasWeb(r).flatMap((g) => g.entradas.map((e) => e.clave));
+
+describe("entradasWeb", () => {
+  it("el gestor con todos los módulos ve 5 grupos y 17 entradas en orden", () => {
+    const grupos = entradasWeb(gestor);
+    expect(grupos.map((g) => g.titulo)).toEqual([null, "SEO", "Analíticas", "Marketing", "Seguimiento"]);
+    expect(claves(gestor)).toEqual([
+      "resumen", "asesor",
+      "seo-resumen", "seo-problemas", "seo-auditoria", "seo-palabras-clave", "seo-investigacion", "seo-search-console", "seo-core-web-vitals",
+      "analiticas", "etiquetas", "campanas",
+      "alertas", "objetivos", "anotaciones", "historial", "informes",
+    ]);
+  });
+
+  it("con el módulo seo apagado desaparecen el grupo SEO y el Asesor del gestor", () => {
+    const r = { ...gestor, activos: new Set<ModuleName>(["analiticas", "campanas"]) };
+    expect(entradasWeb(r).map((g) => g.titulo)).not.toContain("SEO");
+    expect(claves(r)).not.toContain("asesor");
+  });
+
+  it("el colaborador con permiso asesor lo sigue viendo con seo apagado", () => {
+    const r: ReglasWeb = { gestor: false, permisos: ["asesor"], activos: new Set<ModuleName>() };
+    expect(claves(r)).toEqual(["asesor"]);
+  });
+
+  it("apagar analiticas o campanas oculta sus entradas", () => {
+    expect(claves({ ...gestor, activos: new Set<ModuleName>(["seo"]) })).not.toEqual(expect.arrayContaining(["analiticas", "alertas", "campanas"]));
+  });
+
+  it("colaborador solo con informes, solo con historial y sin permisos", () => {
+    expect(claves({ gestor: false, permisos: ["informes"], activos: todos })).toEqual(["informes"]);
+    expect(claves({ gestor: false, permisos: ["historial"], activos: todos })).toEqual(["historial"]);
+    expect(entradasWeb({ gestor: false, permisos: [], activos: todos })).toEqual([]);
+  });
+
+  it("activos null deja todo visible", () => {
+    expect(claves({ ...gestor, activos: null })).toHaveLength(17);
+  });
+
+  it("marca como exactas solo Resumen y Resumen SEO", () => {
+    const exactas = entradasWeb(gestor).flatMap((g) => g.entradas).filter((e) => e.exacta).map((e) => e.clave);
+    expect(exactas).toEqual(["resumen", "seo-resumen"]);
+  });
+
+  it("la configuración solo es para el gestor", () => {
+    expect(entradasConfiguracion({ gestor: true }).map((e) => e.clave)).toEqual(["conexiones", "modulos", "colaboradores"]);
+    expect(entradasConfiguracion({ gestor: false })).toEqual([]);
+  });
+});
+
+describe("destinos de las entradas", () => {
+  it("cada `to` de entradasWeb, entradasConfiguracion y EQUIVALENCIAS existe en el árbol de rutas", () => {
+    const arbol = readFileSync(new URL("../../routeTree.gen.ts", import.meta.url), "utf8");
+    const bloque = arbol.slice(arbol.indexOf("export interface FileRoutesByTo"), arbol.indexOf("export interface FileRoutesById"));
+    const rutas = new Set([...bloque.matchAll(/^\s{2}'([^']+)':/gm)].map((m) => m[1]));
+    expect(rutas.size).toBeGreaterThan(25);
+    const destinos = [
+      ...entradasWeb({ ...gestor, activos: null }).flatMap((g) => g.entradas.map((e) => e.to)),
+      ...entradasConfiguracion({ gestor: true }).map((e) => e.to),
+      ...Object.values(EQUIVALENCIAS).map((e) => e.to),
+    ];
+    expect(destinos.filter((to) => !rutas.has(to))).toEqual([]);
+  });
+});
+
+describe("seccionEquivalente", () => {
+  const visibles = destinosVisibles(gestor);
+
+  it("hay una fila por cada ruta de la web en routeTree.gen.ts", () => {
+    const arbol = readFileSync(new URL("../../routeTree.gen.ts", import.meta.url), "utf8");
+    const ids = [...arbol.matchAll(/^\s{4}'(\/_panel\/webs\/\$webId[^']*)': \{/gm)].map((m) => m[1] ?? "");
+    expect(ids.length).toBeGreaterThan(25);
+    expect(ids.filter((id) => !(id in EQUIVALENCIAS))).toEqual([]);
+    expect(Object.keys(EQUIVALENCIAS).filter((id) => !ids.includes(id))).toEqual([]);
+  });
+
+  it("toda equivalencia del gestor lleva a una sección que él ve", () => {
+    for (const [id, eq] of Object.entries(EQUIVALENCIAS)) {
+      expect(seccionEquivalente(id, visibles), id).toBe(eq.to);
+    }
+  });
+
+  it("las rutas con parámetro anidado suben a su listado", () => {
+    expect(seccionEquivalente("/_panel/webs/$webId/asesor/planes/$planId", visibles)).toBe("/webs/$webId/asesor");
+    expect(seccionEquivalente("/_panel/webs/$webId/informes/$informeId", visibles)).toBe("/webs/$webId/informes");
+    expect(seccionEquivalente("/_panel/webs/$webId/informes/nuevo", visibles)).toBe("/webs/$webId/informes");
+    expect(seccionEquivalente("/_panel/webs/$webId/seo/auditoria/$auditId", visibles)).toBe("/webs/$webId/seo/auditoria");
+    expect(seccionEquivalente("/_panel/webs/$webId/campanas/campana/$plataforma/$campanaId", visibles)).toBe("/webs/$webId/campanas");
+  });
+
+  it("conserva seo/problemas y las subvistas de campañas", () => {
+    expect(seccionEquivalente("/_panel/webs/$webId/seo/problemas", visibles)).toBe("/webs/$webId/seo/problemas");
+    expect(seccionEquivalente("/_panel/webs/$webId/campanas/$plataforma", visibles)).toBe("/webs/$webId/campanas/$plataforma");
+    expect(seccionEquivalente("/_panel/webs/$webId/campanas/cuentas", visibles)).toBe("/webs/$webId/campanas/cuentas");
+  });
+
+  it("si la sección no es visible cae en la primera visible", () => {
+    const sinSeo = destinosVisibles({ ...gestor, activos: new Set<ModuleName>(["analiticas", "campanas"]) });
+    expect(seccionEquivalente("/_panel/webs/$webId/seo/problemas", sinSeo)).toBe("/webs/$webId");
+    const soloInformes = destinosVisibles({ gestor: false, permisos: ["informes"], activos: todos });
+    expect(seccionEquivalente("/_panel/webs/$webId/historial", soloInformes)).toBe("/webs/$webId/informes");
+  });
+
+  it("un colaborador sin permiso de informes no cae en Informes", () => {
+    const v = destinosVisibles({ gestor: false, permisos: ["historial"], activos: todos });
+    expect(seccionEquivalente("/_panel/webs/$webId/informes", v)).toBe("/webs/$webId/historial");
+  });
+
+  it("routeId desconocido o sin entradas visibles cae en el Resumen", () => {
+    expect(seccionEquivalente("/_panel/otra", visibles)).toBe("/webs/$webId");
+    expect(seccionEquivalente("/_panel/otra", [])).toBe("/webs/$webId");
+  });
+});
