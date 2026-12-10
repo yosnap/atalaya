@@ -157,7 +157,7 @@ test("cajón móvil: axe limpio, Escape devuelve el foco y navegar lo cierra", a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("el selector es único, lleva el logo de cada web y ofrece añadir; /webs e /inicio ya no existen", async ({ page }) => {
+test("el selector es único, lleva el logo de cada web y ofrece añadir; /webs e /inicio solo redirigen a la raíz", async ({ page }) => {
   await page.goto(`/webs/${ids.a}/seo/problemas`);
   await expect(page.getByTestId("selector-web")).toHaveCount(1);
   await expect(page.getByRole("combobox")).toHaveCount(1);
@@ -165,12 +165,12 @@ test("el selector es único, lleva el logo de cada web y ofrece añadir; /webs e
   await selector(page).click();
   await expect(page.getByRole("option", { name: "Todas las webs" })).toHaveCount(0);
   await expect(page.getByRole("option", { name: new RegExp(nombres.a) }).locator("span, img").first()).toBeVisible();
-  await expect(page.getByRole("option", { name: /Añadir web/ })).toBeVisible();
-  await page.getByRole("option", { name: /Añadir web/ }).click();
+  await expect(page.getByRole("button", { name: /Añadir web/ })).toBeVisible();
+  await page.getByRole("button", { name: /Añadir web/ }).click();
   await expect(page).toHaveURL(/\/webs\/nueva/);
   for (const ruta of ["/webs", "/inicio"]) {
-    const respuesta = await page.goto(ruta);
-    expect(respuesta?.status()).toBe(404);
+    await page.goto(ruta);
+    await expect(page).toHaveURL(/\/webs\/[0-9a-f-]{36}(\?.*)?$/);
   }
 });
 

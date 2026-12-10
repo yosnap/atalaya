@@ -120,7 +120,7 @@ test.describe("como colaborador", () => {
     await page.getByRole("combobox", { name: "Cambiar de web" }).click();
     await expect(page.getByRole("option", { name: nombrePermitida })).toBeVisible();
     await expect(page.getByRole("option", { name: /Web que no es suya/ })).toHaveCount(0);
-    await expect(page.getByRole("option", { name: /Añadir web/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Añadir web/ })).toHaveCount(0);
   });
 
   test("la ficha de su web solo enseña Asesor, Informes e Historial", async ({ page }) => {

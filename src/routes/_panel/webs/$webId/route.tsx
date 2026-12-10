@@ -4,22 +4,21 @@ import { EditarWeb } from "@/components/webs/editar-web";
 import { ErrorPanel } from "@/components/error-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PestanasConfiguracion } from "@/components/webs/pestanas-configuracion";
-import { unwrap } from "@/lib/app-error";
+import { AppError, unwrap } from "@/lib/app-error";
+import { registrarUltimaWebEnCliente, ultimaWebRegistrada } from "@/lib/ultima-web-cliente";
 import { fichaQuery } from "@/lib/queries";
 import { recordarUltimaWeb } from "@/server/ui/ultima-web-functions";
-
-/** Última web ya registrada en esta pestaña: evita una llamada al servidor en cada cambio de sección. */
-let ultimaRegistrada: string | undefined;
 
 export const Route = createFileRoute("/_panel/webs/$webId")({
   beforeLoad: async ({ params }) => {
     // En servidor no hay memoria entre peticiones: allí se registra siempre (el estado de módulo es de todos los usuarios).
-    if (typeof window !== "undefined" && ultimaRegistrada === params.webId) return;
+    if (typeof window !== "undefined" && ultimaWebRegistrada() === params.webId) return;
     try {
       unwrap(await recordarUltimaWeb({ data: { siteId: params.webId } }));
-      if (typeof window !== "undefined") ultimaRegistrada = params.webId;
+      if (typeof window !== "undefined") registrarUltimaWebEnCliente(params.webId);
     } catch (error) {
-      // Recordar la web es una comodidad: si falla, la web se abre igual.
+      // Recordar la web es una comodidad: si falla, la web se abre igual. Sin permiso o inexistente ya lo registró el servidor.
+      if (error instanceof AppError && (error.code === "sin_permiso" || error.code === "no_encontrada")) return;
       console.error("No se pudo recordar la última web.", { webId: params.webId, error });
     }
   },

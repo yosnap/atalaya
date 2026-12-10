@@ -1,6 +1,6 @@
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { Check, ChevronDown } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export interface OpcionCombobox {
@@ -8,6 +8,13 @@ export interface OpcionCombobox {
   label: string;
   /** Icono o logo decorativo delante de la opción (y del campo cuando está seleccionada). */
   icono?: ReactNode;
+}
+
+/** Acción al pie de la lista (por ejemplo «Añadir»): no es un valor elegible, así que se anuncia como botón. */
+export interface AccionCombobox {
+  label: string;
+  icono?: ReactNode;
+  onSelect: () => void;
 }
 
 interface Propiedades {
@@ -20,6 +27,7 @@ interface Propiedades {
   emptyText?: string;
   /** Nombre accesible de la lista de opciones. */
   listLabel?: string;
+  accion?: AccionCombobox;
   disabled?: boolean;
   className?: string;
   "aria-describedby"?: string;
@@ -39,13 +47,17 @@ export function Combobox({
   placeholder = "Buscar",
   emptyText = "Sin coincidencias.",
   listLabel,
+  accion,
   disabled,
   className,
   ...aria
 }: Propiedades) {
   const seleccionada = options.find((o) => o.value === value) ?? null;
+  const [abierto, setAbierto] = useState(false);
   return (
     <BaseCombobox.Root
+      open={abierto}
+      onOpenChange={setAbierto}
       items={options}
       // Sin resaltado inicial, Intro tras filtrar elegiría la opción ya seleccionada y no la filtrada.
       autoHighlight
@@ -96,6 +108,19 @@ export function Combobox({
                 </BaseCombobox.Item>
               )}
             </BaseCombobox.List>
+            {accion ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setAbierto(false);
+                  accion.onSelect();
+                }}
+                className="flex min-h-11 w-full cursor-pointer items-center gap-2 border-t border-linea-fuerte px-3 text-left text-sm hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco"
+              >
+                {accion.icono}
+                {accion.label}
+              </button>
+            ) : null}
           </BaseCombobox.Popup>
         </BaseCombobox.Positioner>
       </BaseCombobox.Portal>

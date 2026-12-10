@@ -7,8 +7,6 @@ import { Combobox, type OpcionCombobox } from "@/components/ui/combobox";
 import { LogoWeb } from "@/components/webs/logo-web";
 import { fichaQuery, modulosWebQuery, websQuery } from "@/lib/queries";
 
-const ALTA = "__alta__";
-
 interface Propiedades {
   /** Web activa; sin ella (pantallas del espacio) el selector se muestra sin selección. */
   webId?: string;
@@ -36,16 +34,11 @@ export function SelectorWeb({ webId, workspaceId, esGestor }: Propiedades) {
       label: `${w.name} · ${w.domain}`,
       icono: <LogoWeb decorativo logo={w.crmdev?.logo ?? null} nombre={w.name} className="size-6" />,
     })),
-    ...(esGestor ? [{ value: ALTA, label: "Añadir web", icono: <Plus className="size-4" aria-hidden="true" /> }] : []),
   ];
   const valor = webId && webs?.some((w) => w.id === webId) ? webId : null;
 
   async function elegir(nueva: string | null) {
     if (!nueva || nueva === webId) return;
-    if (nueva === ALTA) {
-      await navigate({ to: "/webs/nueva", search: { cliente: undefined, proyecto: undefined } });
-      return;
-    }
     if (enCurso.current) return;
     enCurso.current = true;
     setCambiando(true);
@@ -86,6 +79,7 @@ export function SelectorWeb({ webId, workspaceId, esGestor }: Propiedades) {
         options={opciones}
         placeholder="Elegir web"
         listLabel="Webs"
+        accion={esGestor ? { label: "Añadir web", icono: <Plus className="size-4" aria-hidden="true" />, onSelect: () => void navigate({ to: "/webs/nueva", search: { cliente: undefined, proyecto: undefined } }) } : undefined}
       />
     </div>
   );

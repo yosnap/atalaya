@@ -3,8 +3,8 @@ import { DESTINO_POR_DEFECTO, destinoDeVolver, normalizarVolver } from "./volver
 
 describe("normalizarVolver", () => {
   it("acepta rutas internas con búsqueda", () => {
-    expect(normalizarVolver("/webs")).toBe("/webs");
-    expect(normalizarVolver("/webs?buscar=casa")).toBe("/webs?buscar=casa");
+    expect(normalizarVolver("/ajustes")).toBe("/ajustes");
+    expect(normalizarVolver("/webs/00000000-0000-4000-8000-000000000000?fuente=ga4")).toBe("/webs/00000000-0000-4000-8000-000000000000?fuente=ga4");
     expect(normalizarVolver("/claves-de-api/nueva#paso")).toBe("/claves-de-api/nueva#paso");
   });
 
@@ -65,5 +65,11 @@ describe("destinoDeVolver", () => {
 
   it("conserva la ruta válida", () => {
     expect(destinoDeVolver("/claves-de-api")).toBe("/claves-de-api");
+  });
+});
+
+describe("destinos retirados", () => {
+  it.each(["/webs", "/webs/", "/webs?buscar=casa", "/inicio", "/inicio?x=1"])("%s se normaliza a la portada", (ruta) => {
+    expect(normalizarVolver(ruta)).toBe("/");
   });
 });

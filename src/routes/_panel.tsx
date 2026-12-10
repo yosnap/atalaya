@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Outlet,
   createFileRoute,
-  redirect,
   useNavigate,
   useParams,
 } from "@tanstack/react-router";
@@ -16,19 +15,17 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { esSesionCaducada } from "@/lib/app-error";
+import { alAccesoSiCaducada } from "@/lib/acceso-caducada";
 import { authClient } from "@/lib/auth-client";
 import { espacioQuery } from "@/lib/queries";
-import { normalizarVolver } from "@/shared/volver";
+import { olvidarUltimaWebEnCliente } from "@/lib/ultima-web-cliente";
 
 export const Route = createFileRoute("/_panel")({
   beforeLoad: async ({ context, location }) => {
     try {
       await context.queryClient.fetchQuery(espacioQuery());
     } catch (error) {
-      if (!esSesionCaducada(error)) throw error;
-      const volver = normalizarVolver(location.href);
-      throw redirect({ to: "/acceder", search: { volver, error: undefined } });
+      alAccesoSiCaducada(error, location.href);
     }
   },
   component: Panel,
@@ -48,6 +45,7 @@ function Panel() {
     },
     onSettled: () => {
       cliente.clear();
+      olvidarUltimaWebEnCliente();
       void navigate({
         to: "/acceder",
         search: { volver: undefined, error: undefined },
@@ -60,7 +58,7 @@ function Panel() {
       saliendo={salir.isPending}
       onSalir={() => salir.mutate()}
       onNavegar={onNavegar}
-      esGestor={espacio?.esGestor ?? true}
+      esGestor={espacio?.esGestor ?? false}
       webId={webId}
     />
   );

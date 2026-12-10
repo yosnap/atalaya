@@ -3,7 +3,14 @@ import { getCookie, setCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { COOKIE_ULTIMA_WEB, DURACION_COOKIE_ULTIMA_WEB, elegirWebInicial } from "../../shared/ultima-web";
 import { runUi } from "./run-ui";
-import { exigirWeb, requireSesionConAlcance } from "./session";
+import { exigirWeb, requireSesionConAlcance, type SesionConAlcance } from "./session";
+
+/** Web con la que abre esta sesión: la de la cookie si es del espacio y la puede ver; si no, la primera accesible. */
+export async function webInicialDe(sesion: SesionConAlcance, cookie: string | undefined): Promise<string | null> {
+  const todas = await sesion.data.sites.list();
+  const accesibles = sesion.permisosPorWeb ? todas.filter((w) => sesion.permisosPorWeb!.has(w.id)) : todas;
+  return elegirWebInicial(cookie, accesibles);
+}
 
 /**
  * Web con la que abre la aplicación (`/`). La cookie es solo una pista: se contrasta con las webs del espacio que esta
@@ -12,9 +19,7 @@ import { exigirWeb, requireSesionConAlcance } from "./session";
 export const getWebInicial = createServerFn({ method: "GET" }).handler(() =>
   runUi<{ webId: string | null }>("webs.inicial", {}, async () => {
     const sesion = await requireSesionConAlcance();
-    const todas = await sesion.data.sites.list();
-    const accesibles = sesion.permisosPorWeb ? todas.filter((w) => sesion.permisosPorWeb!.has(w.id)) : todas;
-    return { webId: elegirWebInicial(getCookie(COOKIE_ULTIMA_WEB), accesibles) };
+    return { webId: await webInicialDe(sesion, getCookie(COOKIE_ULTIMA_WEB)) };
   }),
 );
 

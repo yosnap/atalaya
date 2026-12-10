@@ -328,7 +328,7 @@ describe("rutas HTTP", () => {
 
   it("redirige a Google; redirect_uri no depende de Host ni de cabeceras reenviadas", async () => {
     const { endpoint, pedir, ip } = await ruta();
-    const r = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/webs", true, { host: "malo.example", "x-forwarded-host": "malo.example" }), endpoint, ip);
+    const r = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/ajustes", true, { host: "malo.example", "x-forwarded-host": "malo.example" }), endpoint, ip);
     expect(r.status).toBe(302);
     const destino = new URL(r.headers.get("location")!);
     expect(destino.host).toBe("accounts.google.com");
@@ -349,23 +349,23 @@ describe("rutas HTTP", () => {
 
   it("el callback vuelve a la ruta guardada con el resultado y no filtra tokens en la respuesta", async () => {
     const { endpoint, pedir } = await ruta();
-    const inicio = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/webs/ajustes"), endpoint, uniqueIp());
+    const inicio = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/ajustes"), endpoint, uniqueIp());
     const state = estadoDe(inicio.headers.get("location")!);
     const r = await handleGoogleCallback(pedir(`/api/conexiones/google/callback?state=${state}&code=abc`), endpoint, uniqueIp());
     expect(r.status).toBe(302);
-    expect(r.headers.get("location")).toBe("/webs/ajustes?google=conectada");
+    expect(r.headers.get("location")).toBe("/ajustes?google=conectada");
     expect(JSON.stringify([...r.headers])).not.toContain("CANARIO");
-    const denegada = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/webs"), endpoint, uniqueIp());
+    const denegada = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/ajustes"), endpoint, uniqueIp());
     const d = await handleGoogleCallback(pedir(`/api/conexiones/google/callback?state=${estadoDe(denegada.headers.get("location")!)}&error=access_denied`), endpoint, uniqueIp());
-    expect(d.headers.get("location")).toBe("/webs?google=denegada");
+    expect(d.headers.get("location")).toBe("/ajustes?google=denegada");
   });
 
   it("sin sesión redirige al acceso conservando la ruta; un rol sin permiso recibe 403 sin crear estado", async () => {
     const { s, endpoint, pedir } = await ruta("member");
-    const sinSesion = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/webs", false), endpoint, uniqueIp());
+    const sinSesion = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/ajustes", false), endpoint, uniqueIp());
     expect(sinSesion.status).toBe(302);
-    expect(sinSesion.headers.get("location")).toBe(`/acceder?volver=${encodeURIComponent("/api/conexiones/google/iniciar?volver=/webs")}`);
-    const prohibido = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/webs"), endpoint, uniqueIp());
+    expect(sinSesion.headers.get("location")).toBe(`/acceder?volver=${encodeURIComponent("/api/conexiones/google/iniciar?volver=/ajustes")}`);
+    const prohibido = await handleGoogleStart(pedir("/api/conexiones/google/iniciar?volver=/ajustes"), endpoint, uniqueIp());
     expect(prohibido.status).toBe(403);
     expect(await ownerDb().select().from(oauthState).where(eq(oauthState.workspaceId, s.workspaceId))).toHaveLength(0);
     const cb = await handleGoogleCallback(pedir("/api/conexiones/google/callback?state=x&code=y"), endpoint, uniqueIp());
