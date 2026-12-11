@@ -232,6 +232,13 @@
       "when": 1796468765356,
       "tag": "0032_modern_living_tribunal",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796914102778,
+      "tag": "0033_purple_gamma_corps",
+      "breakpoints": true
     }
   ]
 }

@@ -43,7 +43,7 @@ test.describe("salidas del informe", () => {
     await sinErroresDeAccesibilidad(page);
 
     // La vista previa enseña el informe del cliente en el orden guardado, con su banda y sin el botón de salir.
-    await page.getByRole("link", { name: "Vista previa", exact: true }).click();
+    await page.getByRole("tab", { name: "Vista previa", exact: true }).click();
     await expect(page).toHaveURL(/\?pestana=vista-previa$/);
     await expect(page.getByText("Vista previa.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Salir" })).toHaveCount(0);
@@ -59,7 +59,7 @@ test.describe("salidas del informe", () => {
     await page.getByRole("button", { name: "Crear informe" }).click();
     await expect(page).toHaveURL(new RegExp(`/webs/${webId}/informes/[0-9a-f-]{36}$`));
 
-    await page.getByRole("link", { name: "Informe interno", exact: true }).click();
+    await page.getByRole("tab", { name: "Informe interno", exact: true }).click();
     await expect(page).toHaveURL(/\?pestana=interno$/);
     await expect(page.getByRole("heading", { name: /Informe interno/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Cifras del periodo" })).toBeVisible();
@@ -83,7 +83,7 @@ test("el enlace público no sirve el informe interno", async ({ page, browser })
   await expect(page).toHaveURL(new RegExp(`/webs/${webId}/informes/[0-9a-f-]{36}$`));
 
   // Se emite un enlace real para el cliente.
-  await page.getByRole("link", { name: "Enlace", exact: true }).click();
+  await page.getByRole("tab", { name: "Enlace", exact: true }).click();
   await page.getByRole("button", { name: /Emitir enlace|Crear enlace/ }).click();
   const enlace = await page.getByRole("textbox").first().inputValue();
   expect(enlace).toMatch(/\/informe\/[A-Za-z0-9_-]+/);

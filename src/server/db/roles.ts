@@ -102,6 +102,9 @@ export const PERMISOS_WEB: MapaDePermisos = {
   // Colaboradores: la web invita y revoca. Sin DELETE: revocar es un estado y la invitación usada se marca.
   site_collaborator: ["SELECT", "INSERT", "UPDATE"],
   collaborator_invitation: ["SELECT", "INSERT", "UPDATE"],
+  // Preferencias de interfaz por usuario (grupos plegados de la barra): la web las lee y escribe; el trabajador no las usa.
+  // Sin DELETE: una preferencia se sobrescribe.
+  user_ui_preference: ["SELECT", "INSERT", "UPDATE"],
 };
 
 export const PERMISOS_TRABAJADOR: MapaDePermisos = {

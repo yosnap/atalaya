@@ -2,6 +2,24 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.27.0] - 2026-12-10
+
+Componentes base y barra jerárquica, primer tramo de Atalaya al nivel profesional de Screpy.
+
+### Añadido
+
+- **Barra jerárquica**: grupos con icono (Rastreador, Buscar, Analytics, Disponibilidad, Contenido, Marketing y Seguimiento),
+  plegables con teclado y recordados por usuario en el servidor (tabla `user_ui_preference`, migración 0033, sin permiso de
+  borrado para el rol web). Pie en fila de iconos con tooltip accesible.
+- **Componentes base**: `Tabs` y `TabsEnlaces`, `Segmentado`, `TarjetaKpi`, `FiltroLateral` y `PuntoGravedad`, con tokens de
+  series de Search Console y gravedad informativa (contraste medido).
+
+### Cambiado
+
+- Los filtros de pocas opciones (analíticas, campañas, problemas, consultas, resumen e historial) pasan de desplegable a
+  segmentado, con el valor en la URL.
+- Las pestañas de informe, etiquetas y ajustes del espacio usan `TabsEnlaces` (rol de pestaña, flechas y valor en la URL).
+
 ## [0.26.0] - 2026-12-10
 
 Proyectos al modelo de Screpy: un solo selector y la raíz abre la última web.

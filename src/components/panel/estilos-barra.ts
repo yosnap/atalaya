@@ -8,3 +8,9 @@ export const ENLACE = cn(
 
 /** Rótulo de grupo: pequeño, en mayúsculas y separado; organiza sin gritar. */
 export const ROTULO = "px-2.5 pb-1 text-[0.6875rem] font-medium tracking-[0.08em] text-barra-tenue uppercase";
+
+/** Entrada hija de un grupo: sin icono, con un punto gris y, si está activa, fondo claro (nunca franja de acento). */
+export const ENLACE_HIJO = cn(
+  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 text-barra-texto hover:bg-barra-hover hover:text-white",
+  "aria-[current=page]:bg-barra-hover aria-[current=page]:font-medium aria-[current=page]:text-white",
+);

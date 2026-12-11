@@ -4,7 +4,7 @@ import { BellRing, CircleCheck, CircleX } from "lucide-react";
 import { ErrorPanel } from "@/components/error-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { Segmentado } from "@/components/ui/segmentado";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatearFechaHora } from "@/lib/format";
 import { historialQuery } from "@/lib/queries";
@@ -53,16 +53,12 @@ function Historial() {
       <p className="mt-1 text-tenue">Lo que ha cambiado en esta web: alertas y lecturas de fuentes, del más reciente al más antiguo. Solo lectura.</p>
 
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <div className="w-56">
-          <label htmlFor="historial-estado" className="mb-1 block text-sm font-medium">Estado de las alertas</label>
-          <Select
-            id="historial-estado"
-            aria-label="Estado de las alertas"
-            value={estado}
-            onValueChange={(v) => actualizar({ estado: v === "todas" ? undefined : (v as EstadoHistorial) })}
-            options={OPCIONES_ESTADO}
-          />
-        </div>
+        <Segmentado
+          etiqueta="Estado de las alertas"
+          value={estado}
+          onValueChange={(v) => actualizar({ estado: v === "todas" ? undefined : v })}
+          opciones={OPCIONES_ESTADO.map((o) => ({ value: o.value, etiqueta: o.label }))}
+        />
         <div>
           <label htmlFor="historial-desde" className="mb-1 block text-sm font-medium">Desde</label>
           <Input

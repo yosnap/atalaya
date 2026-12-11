@@ -1,4 +1,4 @@
-import { Select } from "@/components/ui/select";
+import { Segmentado } from "@/components/ui/segmentado";
 import { COMPARAR, ETIQUETA_PERIODO, FUENTES_URL, PERIODOS, type Comparar, type FuenteUrl, type Periodo } from "@/shared/analiticas";
 
 const ETIQUETA_FUENTE_URL: Record<FuenteUrl, string> = {
@@ -19,16 +19,10 @@ interface Propiedades {
 /** Filtros de la pantalla: cada cambio va a la URL, así que atrás, adelante y los enlaces conservan la vista. */
 export function FiltrosAnaliticas({ periodo, fuente, comparar, onCambio }: Propiedades) {
   return (
-    <div className="flex flex-wrap gap-3">
-      <div className="w-52">
-        <Select aria-label="Periodo" value={periodo} onValueChange={(v) => onCambio({ periodo: v as Periodo })} options={PERIODOS.map((p) => ({ value: p, label: ETIQUETA_PERIODO[p] }))} />
-      </div>
-      <div className="w-56">
-        <Select aria-label="Fuente" value={fuente} onValueChange={(v) => onCambio({ fuente: v as FuenteUrl })} options={FUENTES_URL.map((f) => ({ value: f, label: ETIQUETA_FUENTE_URL[f] }))} />
-      </div>
-      <div className="w-60">
-        <Select aria-label="Comparación" value={comparar} onValueChange={(v) => onCambio({ comparar: v as Comparar })} options={COMPARAR.map((c) => ({ value: c, label: ETIQUETA_COMPARAR[c] }))} />
-      </div>
+    <div className="flex flex-wrap items-center gap-3">
+      <Segmentado etiqueta="Periodo" value={periodo} onValueChange={(v) => onCambio({ periodo: v })} opciones={PERIODOS.map((p) => ({ value: p, etiqueta: ETIQUETA_PERIODO[p] }))} />
+      <Segmentado etiqueta="Fuente" value={fuente} onValueChange={(v) => onCambio({ fuente: v })} opciones={FUENTES_URL.map((f) => ({ value: f, etiqueta: ETIQUETA_FUENTE_URL[f] }))} />
+      <Segmentado etiqueta="Comparación" value={comparar} onValueChange={(v) => onCambio({ comparar: v })} opciones={COMPARAR.map((c) => ({ value: c, etiqueta: ETIQUETA_COMPARAR[c] }))} />
     </div>
   );
 }

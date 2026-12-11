@@ -63,13 +63,13 @@ test.beforeAll(async () => {
   ids = await sembrar();
 });
 
-const filtro = (page: Page, nombre: string) => page.getByRole("combobox", { name: nombre });
+const filtro = (page: Page, nombre: string) => page.getByRole("radiogroup", { name: nombre });
 
 test("URL directa: los parámetros llevan a la vista, con comparación y anotación en la tabla", async ({ page }) => {
   await page.goto(`/webs/${ids.conDatos}/analiticas?periodo=7d&fuente=ga4&comparar=si`);
   await expect(page.getByRole("heading", { level: 2, name: "Google Analytics 4" })).toBeVisible();
-  await expect(filtro(page, "Periodo")).toContainText("Últimos 7 días");
-  await expect(filtro(page, "Comparación")).toContainText("Con el periodo anterior");
+  await expect(filtro(page, "Periodo").getByRole("radio", { name: "Últimos 7 días", checked: true })).toBeVisible();
+  await expect(filtro(page, "Comparación").getByRole("radio", { name: "Con el periodo anterior", checked: true })).toBeVisible();
   await expect(page.getByText("Europe/Madrid").first()).toBeVisible();
   await expect(page.getByRole("list", { name: "Series" }).first()).toContainText("Periodo anterior");
   expect(await page.content()).not.toContain(CANARIO);
@@ -80,32 +80,31 @@ test("URL directa: los parámetros llevan a la vista, con comparación y anotaci
 
 test("valores inválidos en la URL caen a los valores por defecto sin error", async ({ page }) => {
   await page.goto(`/webs/${ids.conDatos}/analiticas?periodo=1y&fuente=search_console&comparar=quizas`);
-  await expect(filtro(page, "Periodo")).toContainText("Últimos 30 días");
-  await expect(filtro(page, "Fuente")).toContainText("Google Analytics 4");
-  await expect(filtro(page, "Comparación")).toContainText("Sin comparar");
+  await expect(filtro(page, "Periodo").getByRole("radio", { name: "Últimos 30 días", checked: true })).toBeVisible();
+  await expect(filtro(page, "Fuente").getByRole("radio", { name: "Google Analytics 4", checked: true })).toBeVisible();
+  await expect(filtro(page, "Comparación").getByRole("radio", { name: "Sin comparar", checked: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Google Analytics 4" })).toBeVisible();
   await expect(page.getByText(/No se han podido cargar/)).toHaveCount(0);
 });
 
 test("cambiar el periodo actualiza la URL y atrás y adelante la conservan", async ({ page }) => {
   await page.goto(`/webs/${ids.conDatos}/analiticas`);
-  await expect(filtro(page, "Periodo")).toContainText("Últimos 30 días");
-  await filtro(page, "Periodo").click();
-  await page.getByRole("option", { name: "Últimos 90 días" }).click();
+  await expect(filtro(page, "Periodo").getByRole("radio", { name: "Últimos 30 días", checked: true })).toBeVisible();
+  await filtro(page, "Periodo").getByRole("radio", { name: "Últimos 90 días" }).click();
   await expect(page).toHaveURL(/periodo=90d/);
-  await expect(filtro(page, "Periodo")).toContainText("Últimos 90 días");
+  await expect(filtro(page, "Periodo").getByRole("radio", { name: "Últimos 90 días", checked: true })).toBeVisible();
 
   await page.goBack();
   await expect(page).not.toHaveURL(/periodo=/);
-  await expect(filtro(page, "Periodo")).toContainText("Últimos 30 días");
+  await expect(filtro(page, "Periodo").getByRole("radio", { name: "Últimos 30 días", checked: true })).toBeVisible();
   await page.goForward();
   await expect(page).toHaveURL(/periodo=90d/);
-  await expect(filtro(page, "Periodo")).toContainText("Últimos 90 días");
+  await expect(filtro(page, "Periodo").getByRole("radio", { name: "Últimos 90 días", checked: true })).toBeVisible();
 });
 
 test("la pestaña Analíticas está en la ficha y lleva a la ruta", async ({ page }) => {
   await page.goto(`/webs/${ids.conDatos}`);
-  await page.getByRole("link", { name: "Analíticas" }).click();
+  await page.getByRole("link", { name: "Analítica web" }).click();
   await expect(page).toHaveURL(new RegExp(`/webs/${ids.conDatos}/analiticas`));
   await expect(page.getByRole("heading", { level: 2, name: "Google Analytics 4" })).toBeVisible();
 });
@@ -134,11 +133,8 @@ test("accesibilidad en claro y oscuro", async ({ page }) => {
 
 test("teclado: los filtros se manejan sin ratón y la tabla se abre con Enter", async ({ page }) => {
   await page.goto(`/webs/${ids.conDatos}/analiticas`, { waitUntil: "networkidle" });
-  await filtro(page, "Periodo").focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("option", { name: "Últimos 7 días" })).toBeVisible();
-  await page.getByRole("option", { name: "Últimos 7 días" }).focus();
-  await page.keyboard.press("Enter");
+  await filtro(page, "Periodo").getByRole("radio", { name: "Últimos 30 días" }).focus();
+  await page.keyboard.press("ArrowLeft");
   await expect(page).toHaveURL(/periodo=7d/);
   await expect(page.getByRole("heading", { level: 2, name: "Google Analytics 4" })).toBeVisible();
   await page.waitForLoadState("networkidle");

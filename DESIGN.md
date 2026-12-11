@@ -140,6 +140,7 @@ Escala de los problemas de SEO (auditoría on-page), en `--gravedad-critica`, `-
 - **Alta** (#FFAB73 sobre #3A2110): pérdida clara de posicionamiento o enlaces rotos.
 - **Media** (#AEB9CD sobre #1E1E22): títulos y descripciones duplicados o ausentes.
 - **Baja** (#8B929E sobre #191A1D): detalles de calidad.
+- **Informativa** (`--gravedad-informativa` sobre `--gravedad-informativa-fondo`; claro #2F5E9E sobre #EAF1FB, oscuro #8FB4F0 sobre #15223A): avisos que no son un problema. Contrastes medidos: 5,74:1 en claro y 7,53:1 en oscuro.
 
 Cada nivel es insignia con texto e icono y borde completo uniforme (nunca borde lateral, por la regla de avisos): el nivel no se transmite solo con color. Los cuatro pares texto/fondo superan 4,5:1 (medido).
 
@@ -151,6 +152,7 @@ Los gráficos (Recharts) pintan cada fuente con su token propio, fijo por fuente
 - **Search Console** (#EE7F4D, `--serie-search-console`).
 - **Cloudflare** (#3BB98A, `--serie-cloudflare`).
 - **Otra fuente** (#A483E4, `--serie-otra`).
+- **Métricas de Search Console** (`--serie-clics`, `--serie-impresiones`, `--serie-ctr`, `--serie-posicion`): claro #1F6FEB, #7B4FD0, #1F7A58 y #B8450F; oscuro #4C8DF5, #A483E4, #3BB98A y #EE7F4D. Todas superan 4,5:1 sobre el panel (4,63 a 7,5 medido).
 - **Pista** (#232328, `--serie-pista`): rejilla, fondo de referencia y pista de las barras de dato.
 
 ### Named Rules
@@ -272,6 +274,13 @@ Cada comprobación del catálogo sabe quién la arregla: **contenido** (lo cambi
 ### Selección y planes de acción
 
 La barra de selección es `sticky` bajo la cabecera, con fondo de panel y borde de 1 px; el recuento va en texto y se anuncia (`role="status"`). Las casillas miden 20 px dentro de un área de 44 px. El diálogo del plan lleva dos pestañas (Técnico y Contenido) con `role="tab"`, sin cambiar la URL, y el documento se muestra en mono con scroll propio. Todo diálogo y panel flotante va por encima de cualquier barra fija (`z-40` la cortina, `z-50` el contenido).
+
+### Pestañas, segmentados y barra jerárquica
+
+- **`Tabs` / `TabsEnlaces`** (`src/components/ui/tabs.tsx`): pestañas de una pantalla, con el valor en la URL (variante con enlaces); flechas, Inicio y Fin mueven el foco; la activa lleva subrayado y `aria-selected`.
+- **`Segmentado`** (`src/components/ui/segmentado.tsx`): elección entre 2 y 6 opciones siempre visibles (`radiogroup`); sustituye al desplegable en filtros de periodo, estado, gravedad, tipo, fuente y orden.
+- **Barra de la web**: grupos con icono y chevron plegables (`aria-expanded`), sub-entradas con punto gris; el plegado se guarda por usuario en servidor. Pie en fila de iconos de 44 px con nombre accesible y tooltip.
+- **`TarjetaKpi`, `FiltroLateral` y `PuntoGravedad`** (`src/components/panel/`): cifra con variación y serie, filtro lateral con recuentos y punto de gravedad con texto equivalente.
 
 ### Gráficas
 Gráficas de líneas con Recharts sobre tokens de serie (`--serie-*`, sección Colors). Cada fuente conserva su color en todas las gráficas y la tabla alternativa accesible acompaña a la gráfica, con la serie nombrada en texto.
