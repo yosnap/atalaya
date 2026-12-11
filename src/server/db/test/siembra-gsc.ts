@@ -1,0 +1,7 @@
+import { getDatabase } from "../connection";
+import { claveCache, leerConCache, type LecturaCruda } from "../../seo/gsc-cache";
+
+/** Siembra en la caché de Search Console una lectura (con el rol web, como lo hace la aplicación) para pruebas de extremo a extremo. */
+export async function sembrarLecturaGsc(ids: { workspaceId: string; siteId: string }, periodo: { from: string; to: string }, dimensiones: string[], lectura: LecturaCruda, ahora: Date): Promise<void> {
+  await leerConCache(getDatabase("web"), ids, claveCache(periodo, dimensiones), async () => lectura, () => ahora);
+}
