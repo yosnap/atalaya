@@ -12,6 +12,7 @@ export type CodigoErrorUi =
   | "credenciales_invalidas"
   | "correo_no_enviado"
   | "demasiadas_peticiones"
+  | "guardado_pendiente"
   | "validacion"
   | "dominio_duplicado"
   | "referencia_duplicada"

@@ -63,6 +63,7 @@ export function SearchConsoleSeo({ siteId, informe, base, cambios, busqueda, onB
       <InlineNotice nivel="error" title="No se ha podido leer Search Console">{informe.mensaje}</InlineNotice>
     ) : (
       <>
+        {informe.truncadoSerie ? <InlineNotice nivel="aviso">Google ha devuelto el máximo de filas al leer la serie diaria: los totales y la gráfica pueden quedarse cortos en los días con más datos.</InlineNotice> : null}
         <GraficaSearchConsole datos={informe} series={busqueda.series} onSeries={(series) => onBuscar({ series })} />
         <CambiosBusquedas siteId={siteId} consulta={cambios} />
         {busqueda.cambio ? (
@@ -76,7 +77,7 @@ export function SearchConsoleSeo({ siteId, informe, base, cambios, busqueda, onB
             }
           />
         ) : (
-          <TablaSearchConsole siteId={siteId} datos={informe} busqueda={busqueda} pestana={pestana} orden={orden} onBuscar={onBuscar} />
+          <TablaSearchConsole siteId={siteId} datos={informe} busqueda={busqueda} pestana={pestana} orden={orden} rango={rango} onBuscar={onBuscar} />
         )}
       </>
     );

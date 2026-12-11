@@ -28,19 +28,22 @@ function mapa(filas: readonly ConsultaPeriodo[], minimo: number): Map<string, Co
 /**
  * Clasifica las consultas entre dos periodos. Los grupos pueden solaparse (una consulta que entra al top 10 también
  * está mejorada). Solo cuentan consultas con al menos `minimo` impresiones en el periodo donde se evalúan.
- * - nuevas: con datos ahora y ninguna fila suficiente antes.
+ * - nuevas: con datos ahora y ninguna fila suficiente antes (se omiten con `sinNuevas`, cuando la lectura anterior estaba truncada).
  * - entraron/salieron del top 10: posición media ≤ 10 en un periodo y > 10 en el otro (con datos en ambos).
  * - mejoradas / empeoradas: cambio de al menos un puesto, con datos en ambos.
  * - cerca del top 10: posición actual entre 10,1 y 20.
  */
-export function clasificarCambios(actual: readonly ConsultaPeriodo[], previo: readonly ConsultaPeriodo[], minimo = MINIMO_IMPRESIONES): Record<GscCambio, GrupoCambios> {
+export function clasificarCambios(actual: readonly ConsultaPeriodo[], previo: readonly ConsultaPeriodo[], minimo = MINIMO_IMPRESIONES, opciones: { sinNuevas?: boolean } = {}): Record<GscCambio, GrupoCambios> {
   const ahora = mapa(actual, minimo);
   const antes = mapa(previo, minimo);
   const grupos = Object.fromEntries(GSC_CAMBIOS.map((c) => [c, [] as CambioBusqueda[]])) as Record<GscCambio, CambioBusqueda[]>;
   for (const [consulta, a] of ahora) {
     const p = antes.get(consulta);
     const fila: CambioBusqueda = { consulta, posicionActual: a.posicion, posicionAnterior: p?.posicion ?? null, impresiones: a.impresiones };
-    if (!p) grupos.nuevas.push(fila);
+    // Con la lectura anterior truncada, la ausencia no prueba que la consulta sea nueva: no se clasifica.
+    if (!p) {
+      if (!opciones.sinNuevas) grupos.nuevas.push(fila);
+    }
     else {
       if (a.posicion <= TOP_10 && p.posicion > TOP_10) grupos["entraron-top10"].push(fila);
       if (a.posicion > TOP_10 && p.posicion <= TOP_10) grupos["salieron-top10"].push(fila);

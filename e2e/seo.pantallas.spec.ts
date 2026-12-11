@@ -151,7 +151,7 @@ test("Search Console lee de la caché, filtra por la URL, se sigue como palabra 
     const total = [{ keys: [], clicks: 12, impressions: 240, position: 8 }];
     const sembrar = async (periodo: { from: string; to: string }, dims: string[]) => {
       const filas = dims.length === 0 ? total : porDia(dims);
-      await sembrarLecturaGsc({ workspaceId: espacio.id, siteId: webId }, periodo, dims, { filas, truncado: false }, ahora);
+      await sembrarLecturaGsc({ workspaceId: espacio.id, siteId: webId }, { accountId: cuenta.id, site: "sc-domain:ejemplo.com" }, periodo, dims, { filas, truncado: false }, ahora);
     };
     for (const periodo of [periodos.actual, ...(periodos.anterior ? [periodos.anterior] : [])]) {
       for (const dims of [[], ["date"], ["query"], ["date", "query"]]) await sembrar(periodo, dims);
@@ -170,10 +170,28 @@ test("Search Console lee de la caché, filtra por la URL, se sigue como palabra 
   await page.getByRole("button", { name: "Seguir la consulta zapatos de piel" }).click();
   await expect(page.getByText("«zapatos de piel» añadida al seguimiento.")).toBeVisible();
   await expect(filaConsulta.getByText("En seguimiento")).toBeVisible();
+  // Tras seguir, la fila lleva el estado y el enlace nuevos: también deben pasar axe.
+  await sinErroresDeAccesibilidad(page);
 
   // El enlace lleva a la pestaña de palabras clave con la palabra preseleccionada.
   await page.getByRole("link", { name: "Ver la evolución de zapatos de piel en palabras clave" }).click();
   await expect(page).toHaveURL(/palabra=zapatos-de-piel/);
+
+  // El popover «Agregar filtro»: abre, pasa axe, aplica con el botón, deja el chip y se quita con su ×.
+  await page.goto(`/webs/${webId}/seo/search-console`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Agregar filtro" }).click();
+  const formulario = page.getByRole("form", { name: "Agregar filtro" });
+  await expect(formulario).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
+  await expect(formulario.getByRole("button", { name: "Aplicar filtro" })).toBeDisabled();
+  await formulario.getByLabel("Valor").fill("corred");
+  await formulario.getByRole("button", { name: "Aplicar filtro" }).click();
+  await expect(page).toHaveURL(/filtro=consulta/);
+  await expect(page.getByRole("list", { name: "Filtros activos" }).getByText(/corred/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Seguir la consulta corredor" })).toBeVisible();
+  await page.getByRole("button", { name: /^Quitar el filtro/ }).click();
+  await expect(page).not.toHaveURL(/filtro=/);
+  await expect(page.getByRole("button", { name: "Seguir la consulta zapatos de piel" })).toHaveCount(0); // ya está en seguimiento
 
   // El filtro vive en la URL (dimension:operador:valor), acota la lista y funciona con atrás y adelante.
   await page.goto(`/webs/${webId}/seo/search-console?filtro=consulta:contiene:corred`, { waitUntil: "networkidle" });

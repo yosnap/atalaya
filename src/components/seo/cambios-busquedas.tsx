@@ -48,6 +48,7 @@ export function CambiosBusquedas({ siteId, consulta }: { siteId: string; consult
           Del {formatearDia(c.periodo.from)} al {formatearDia(c.periodo.to)} frente al {formatearDia(c.anterior.from)} – {formatearDia(c.anterior.to)}. Solo consultas con al menos {formatearEntero(c.minimoImpresiones)} impresiones.
         </p>
       </div>
+      {c.nuevasNoFiables ? <InlineNotice nivel="aviso">El periodo anterior se leyó incompleto (Google devolvió el máximo de filas), así que no se marcan consultas como nuevas: no se podría distinguir una consulta nueva de una que se quedó fuera de la lectura.</InlineNotice> : null}
       {c.truncado ? <InlineNotice nivel="aviso">Google ha devuelto el máximo de filas: las consultas con menos clics no se han podido clasificar y los contadores pueden quedarse cortos.</InlineNotice> : null}
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {GSC_CAMBIOS.map((cambio) => {

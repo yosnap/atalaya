@@ -122,5 +122,5 @@ export function createRateLimiter(deps: RateLimiterDeps) {
 
 export type RateLimiter = ReturnType<typeof createRateLimiter>;
 
-/** Search Console del panel: lecturas a Google por web y minuto (la caché de 12 h absorbe el resto). */
-export const GSC_INFORME_WEB_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 60 }];
+/** Search Console del panel: lecturas a Google por usuario y minuto (los aciertos de caché no consumen). */
+export const GSC_INFORME_USUARIO_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 60 }];

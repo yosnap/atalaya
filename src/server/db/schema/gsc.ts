@@ -15,7 +15,7 @@ const fkWeb = (nombre: string, tabla: { siteId: never; workspaceId: never }) =>
 
 /**
  * Caché de la lectura cruda de Search Console (filas por periodo y dimensiones, antes de filtrar, ordenar y paginar).
- * Caduca a las 12 horas. El rol web no puede borrar: con el tope de entradas alcanzado sobrescribe la más antigua y
+ * Caduca a las 12 horas. El rol web no puede borrar: con el tope de entradas alcanzado sustituye la menos usada y
  * el trabajador poda las caducadas.
  */
 export const gscReportCache = pgTable(
@@ -29,6 +29,8 @@ export const gscReportCache = pgTable(
     payload: jsonb("payload").notNull(),
     fetchedAt: fecha("fetched_at").defaultNow().notNull(),
     expiresAt: fecha("expires_at").notNull(),
+    /** Último uso de la entrada (lectura o escritura): al llegar al tope se sustituye la menos usada, no la más antigua. */
+    lastUsedAt: fecha("last_used_at").defaultNow().notNull(),
   },
   (tabla) => [
     fkWeb("gsc_report_cache_site_fk", tabla as never),

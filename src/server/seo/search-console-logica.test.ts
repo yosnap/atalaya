@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { nombrePais } from "../../shared/paises-gsc";
-import { parsearFiltros, serializarFiltros, busquedaSearchConsoleSchema, GSC_FILTROS_MAX, type GscFiltro } from "../../shared/search-console-ui";
+import { entradaEnriquecerConsultas, parsearFiltros, serializarFiltros, busquedaSearchConsoleSchema, GSC_FILTROS_MAX, type GscFiltro } from "../../shared/search-console-ui";
 import { calcularPeriodos, inicioDeTramo, primerDiaConservado, ultimoDiaGsc } from "../sources/search-console/periodos";
 import { aplicarFiltros, dimensionesDeFiltros, ordenarFilas, agruparPor, totalesDe, type FilaCruda } from "./gsc-agregacion";
 import { clasificarCambios, MINIMO_IMPRESIONES } from "./cambios-busquedas";
@@ -103,6 +103,24 @@ describe("cambios en búsquedas", () => {
   it("excluye (otros) y lo que no llega al mínimo de impresiones", () => {
     const g = clasificarCambios([c("(otros)", 500, 3), c("poca", MINIMO_IMPRESIONES - 1, 3)], []);
     expect(g.nuevas.total).toBe(0);
+  });
+
+  it("con el periodo anterior truncado no marca nuevas, pero sigue clasificando lo que sí tiene datos en ambos", () => {
+    const actual = [c("nueva", 50, 4), c("entra", 50, 8)];
+    const previo = [c("entra", 50, 14)];
+    const g = clasificarCambios(actual, previo, MINIMO_IMPRESIONES, { sinNuevas: true });
+    expect(g.nuevas.total).toBe(0);
+    expect(g["entraron-top10"].filas.map((f) => f.consulta)).toEqual(["entra"]);
+  });
+});
+
+describe("entrada de enriquecer consultas", () => {
+  const siteId = "7b1f6a0e-2c1d-4f4e-9a55-1d2c3b4a5e6f";
+  it("rechaza saltos de línea y caracteres de control, que la base de datos no admite", () => {
+    for (const mala of ["zapatos\nbaratos", "zapatos\r", "a\u0000b", "a\tb"]) {
+      expect(entradaEnriquecerConsultas.safeParse({ siteId, consultas: [mala] }).success).toBe(false);
+    }
+    expect(entradaEnriquecerConsultas.safeParse({ siteId, consultas: ["zapatos de piel"] }).success).toBe(true);
   });
 });
 

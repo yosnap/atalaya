@@ -24,6 +24,7 @@ import {
   type FilaInformeGsc,
   type GscOrden,
   type GscPestana,
+  type GscRango,
   type InformeSearchConsoleUi,
   type NivelUmbral,
 } from "@/shared/search-console-ui";
@@ -67,12 +68,17 @@ function useSeguirConsulta(siteId: string) {
   });
 }
 
-function useEnriquecer(siteId: string) {
+function useEnriquecer(siteId: string, rango: GscRango) {
   const cliente = useQueryClient();
   return useMutation({
-    mutationFn: async (consultas: string[]) => unwrap(await enriquecerConsultas({ data: { siteId, consultas } })),
+    mutationFn: async (consultas: string[]) => unwrap(await enriquecerConsultas({ data: { siteId, consultas, rango } })),
     onSuccess: async (r) => {
-      toast.success(r.enriquecidas > 0 ? `${r.enriquecidas} consultas enriquecidas (${formatearUsd(r.costeUsd)}).` : "Esas consultas ya estaban enriquecidas y vigentes: no se ha cobrado nada.");
+      if (r.costeUsd <= 0 && r.enriquecidas === 0 && r.sinDatos === 0) toast.info("Esas consultas ya estaban enriquecidas y vigentes: no se ha cobrado nada.");
+      else {
+        const partes = [`${r.enriquecidas} enriquecidas`];
+        if (r.sinDatos > 0) partes.push(`${r.sinDatos} sin datos en DataForSEO (registradas para no volver a cobrarlas)`);
+        toast.success(`${partes.join(", ")}. Coste: ${formatearUsd(r.costeUsd)}.`);
+      }
       await cliente.invalidateQueries({ queryKey: ["seo", siteId] });
     },
     onError: (e) => void aErrorDeFormulario(e, "No hemos podido enriquecer las consultas. Inténtalo de nuevo."),
@@ -137,13 +143,14 @@ interface Propiedades {
   busqueda: BusquedaSearchConsole;
   pestana: GscPestana;
   orden: GscOrden;
+  rango: GscRango;
   onBuscar: (cambio: Partial<BusquedaSearchConsole>) => void;
 }
 
 /** Pestañas por dimensión, tabla con métricas y visibilidad, orden, paginación y, en consultas, seguir y enriquecer. */
-export function TablaSearchConsole({ siteId, datos, pestana, orden, onBuscar }: Propiedades) {
+export function TablaSearchConsole({ siteId, datos, pestana, orden, rango, onBuscar }: Propiedades) {
   const seguir = useSeguirConsulta(siteId);
-  const enriquecer = useEnriquecer(siteId);
+  const enriquecer = useEnriquecer(siteId, rango);
   const paginas = Math.max(1, Math.ceil(datos.totalFilas / GSC_FILAS_POR_PAGINA));
   const consultas = pestana === "consultas";
   const gestor = datos.puedeGestionar && datos.moduloActivo;

@@ -18,8 +18,8 @@ import { queryResponseSchema } from "../sources/search-console/queries";
 import { callGscForSeo, findGscProperty, type GscProperty, type GscSeoDeps } from "../sources/search-console/seo-client";
 import { clasificarCambios, MINIMO_IMPRESIONES } from "./cambios-busquedas";
 import { agruparPor, aplicarFiltros, dimensionesDeFiltros, ordenarFilas, serieDiaria, totalesDe, type FilaCruda } from "./gsc-agregacion";
-import { claveCache, leerConCache, type LecturaCruda } from "./gsc-cache";
-import { leerEnriquecimientos } from "./gsc-enriquecimiento";
+import { claveCache, ErrorCacheGsc, leerConCache, leerVigentesDelPeriodo, prefijoCache, type LecturaCruda } from "./gsc-cache";
+import { leerEnriquecimientos, normalizarConsulta } from "./gsc-enriquecimiento";
 
 /** Filas máximas por petición a Search Console. */
 export const GSC_FILAS_MAXIMAS = 25_000;
@@ -27,6 +27,11 @@ export const GSC_FILAS_MAXIMAS = 25_000;
 export interface InformeDeps extends GscSeoDeps {
   db: Database;
   logger: Logger;
+  /**
+   * Se llama justo antes de cada lectura real a Google (nunca con un acierto de caché). Si lanza, el informe falla con
+   * ese error: así el límite de peticiones solo cuenta lo que sale a Google.
+   */
+  antesDeGoogle?: () => Promise<void>;
 }
 
 type Ids = { workspaceId: string; siteId: string };
@@ -42,6 +47,7 @@ const MENSAJES: Record<Exclude<EstadoInformeGsc, "ok">, string> = {
 
 /** Una lectura a Google: una sola petición de hasta 25.000 filas, ordenadas por clics (la API no ordena de otro modo). */
 async function pedirGoogle(deps: InformeDeps, ids: Ids, propiedad: GscProperty, periodo: { from: string; to: string }, dimensiones: readonly string[]): Promise<LecturaCruda> {
+  await deps.antesDeGoogle?.();
   const cuerpo = { startDate: periodo.from, endDate: periodo.to, ...(dimensiones.length > 0 ? { dimensions: dimensiones } : {}), type: "web", dataState: "final", rowLimit: GSC_FILAS_MAXIMAS };
   const json = await callGscForSeo(deps, ids, propiedad.accountId, {
     url: `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(propiedad.site)}/searchAnalytics/query`,
@@ -56,10 +62,14 @@ async function pedirGoogle(deps: InformeDeps, ids: Ids, propiedad: GscProperty, 
 function lector(deps: InformeDeps, ids: Ids, propiedad: GscProperty, ahora: () => Date) {
   let truncado = false;
   return {
-    async leer(periodo: { from: string; to: string }, dimensiones: readonly string[]): Promise<FilaCruda[]> {
-      const lectura = await leerConCache(deps.db, ids, claveCache(periodo, dimensiones), () => pedirGoogle(deps, ids, propiedad, periodo, dimensiones), ahora);
+    /** Lee una lectura cruda (caché o Google) y deja constancia de si venía truncada. */
+    async leerCompleta(periodo: { from: string; to: string }, dimensiones: readonly string[]): Promise<LecturaCruda> {
+      const lectura = await leerConCache(deps.db, ids, claveCache(propiedad, periodo, dimensiones), () => pedirGoogle(deps, ids, propiedad, periodo, dimensiones), ahora);
       if (lectura.truncado) truncado = true;
-      return lectura.filas;
+      return lectura;
+    },
+    async leer(periodo: { from: string; to: string }, dimensiones: readonly string[]): Promise<FilaCruda[]> {
+      return (await this.leerCompleta(periodo, dimensiones)).filas;
     },
     get truncado() {
       return truncado;
@@ -80,6 +90,7 @@ function vacio(estado: EstadoInformeGsc, mensaje: string | null, periodos: Perio
     totalFilas: 0,
     pagina: entrada.pagina,
     truncado: false,
+    truncadoSerie: false,
     filtrosIgnorados: false,
     puedeEnriquecer: false,
   };
@@ -88,8 +99,14 @@ function vacio(estado: EstadoInformeGsc, mensaje: string | null, periodos: Perio
 /** Mensaje claro para cada fallo de Google; el detalle técnico va al registro. */
 function mensajeDeError(error: unknown): string {
   if (error instanceof AuthExpiredError) return "El acceso a Search Console ha caducado o se ha revocado. Vuelve a conectarla en Conexiones.";
+  if (error instanceof ErrorCacheGsc) return "No se ha podido guardar ni leer la copia de Search Console en la base de datos. Prueba de nuevo en unos minutos.";
   if (error instanceof QuotaExceededError) return "Google ha limitado las peticiones a Search Console. Prueba de nuevo en unos minutos.";
   return "Google no ha respondido a la lectura de Search Console. Prueba de nuevo en unos minutos.";
+}
+
+/** El límite de peticiones lo lanza el gancho `antesDeGoogle` desde la capa del panel y debe llegar al usuario tal cual, no como «error de lectura». */
+function esErrorDeLimite(error: unknown): boolean {
+  return error instanceof Error && error.name === "LimitePeticionesError";
 }
 
 /** Propiedad conectada o `null` si no hay (distinto de un fallo de lectura). */
@@ -118,14 +135,21 @@ export async function informeSearchConsole(deps: InformeDeps, data: WorkspaceDat
     const dimsFiltro = dimensionesDeFiltros(filtros);
     const conFiltros = filtros.length > 0;
 
+    // Serie y totales: si alguna de estas lecturas llega truncada, los KPI y la gráfica quedan por debajo de lo real.
+    let truncadoSerie = false;
+    const leerSerie = async (periodo: { from: string; to: string }, dims: readonly string[]): Promise<FilaCruda[]> => {
+      const lectura = await acciones.leerCompleta(periodo, dims);
+      if (lectura.truncado) truncadoSerie = true;
+      return lectura.filas;
+    };
     const dimsSerie = ["date", ...dimsFiltro];
-    const filasSerie = aplicarFiltros(await acciones.leer(periodos.actual, dimsSerie), dimsSerie, filtros);
+    const filasSerie = aplicarFiltros(await leerSerie(periodos.actual, dimsSerie), dimsSerie, filtros);
     const tramo = periodos.granularidad === "semanal" ? (f: string) => inicioDeTramo(f, periodos.actual.from) : undefined;
     const serie = serieDiaria(filasSerie, 0, tramo);
 
     const totalesDePeriodo = async (periodo: { from: string; to: string }, desdeSerie?: FilaCruda[]): Promise<MetricasGsc> => {
       if (desdeSerie) return totalesDe(desdeSerie);
-      const filas = await acciones.leer(periodo, dimsFiltro);
+      const filas = await leerSerie(periodo, dimsFiltro);
       return totalesDe(aplicarFiltros(filas, dimsFiltro, filtros));
     };
     const actual = conFiltros ? await totalesDePeriodo(periodos.actual, filasSerie) : await totalesDePeriodo(periodos.actual);
@@ -167,10 +191,12 @@ export async function informeSearchConsole(deps: InformeDeps, data: WorkspaceDat
       totalFilas: ordenadas.length,
       pagina,
       truncado: acciones.truncado,
+      truncadoSerie,
       filtrosIgnorados: apariencia && parsearFiltros(entrada.filtro).length > 0,
       puedeEnriquecer: esConsultas,
     };
   } catch (error) {
+    if (esErrorDeLimite(error)) throw error;
     deps.logger.error({ evento: "seo.search_console.informe_fallido", workspaceId: ids.workspaceId, siteId: ids.siteId, rango: entrada.rango, pestana: entrada.pestana, err: error instanceof Error ? error : { tipo: typeof error } }, "No se pudo leer el informe de Search Console");
     return vacio("error", mensajeDeError(error), periodos, entrada);
   }
@@ -184,8 +210,10 @@ export async function cambiosBusquedas(deps: InformeDeps, ids: Ids, ahora: () =>
   if (!periodos.anterior) return { estado: "ok", mensaje: "Todavía no hay un periodo anterior comparable.", cambios: null };
   const acciones = lector(deps, ids, propiedad, ahora);
   try {
-    const [actual, previo] = await Promise.all([acciones.leer(periodos.actual, ["query"]), acciones.leer(periodos.anterior, ["query"])]);
+    const [actual, previo] = await Promise.all([acciones.leerCompleta(periodos.actual, ["query"]), acciones.leerCompleta(periodos.anterior, ["query"])]);
     const aConsulta = (f: FilaCruda) => ({ consulta: f.keys[0] ?? "", impresiones: f.impressions, posicion: f.position });
+    // Con el periodo anterior truncado, una consulta que falta en él puede ser solo cola cortada: no se da por nueva.
+    const nuevasNoFiables = previo.truncado;
     return {
       estado: "ok",
       mensaje: null,
@@ -193,12 +221,37 @@ export async function cambiosBusquedas(deps: InformeDeps, ids: Ids, ahora: () =>
         periodo: periodos.actual,
         anterior: periodos.anterior,
         minimoImpresiones: MINIMO_IMPRESIONES,
-        truncado: acciones.truncado,
-        grupos: clasificarCambios(actual.map(aConsulta), previo.map(aConsulta)),
+        truncado: actual.truncado || previo.truncado,
+        nuevasNoFiables,
+        grupos: clasificarCambios(actual.filas.map(aConsulta), previo.filas.map(aConsulta), MINIMO_IMPRESIONES, { sinNuevas: nuevasNoFiables }),
       },
     };
   } catch (error) {
+    if (esErrorDeLimite(error)) throw error;
     deps.logger.error({ evento: "seo.search_console.cambios_fallidos", workspaceId: ids.workspaceId, siteId: ids.siteId, err: error instanceof Error ? error : { tipo: typeof error } }, "No se pudieron leer los cambios en búsquedas");
     return { estado: "error", mensaje: mensajeDeError(error), cambios: null };
   }
+}
+
+/**
+ * Consultas que esta web conoce para el rango: las de las lecturas vigentes de la caché del periodo (cualquier
+ * combinación de dimensiones que incluya `query`). Devuelve la consulta normalizada y su forma original. Es lo que
+ * limita «Enriquecer» a consultas de la propia web: nada se lee de Google ni se escribe.
+ */
+export async function consultasConocidas(deps: InformeDeps, ids: Ids, rango: EntradaInformeSearchConsole["rango"], ahora: () => Date = () => new Date()): Promise<Map<string, string>> {
+  const conocidas = new Map<string, string>();
+  const propiedad = await propiedadDe(deps, ids);
+  if (!propiedad) return conocidas;
+  const periodos = calcularPeriodos(rango, ahora());
+  for (const { clave, lectura } of await leerVigentesDelPeriodo(deps.db, ids, prefijoCache(propiedad, periodos.actual), ahora())) {
+    const dims = clave.slice(prefijoCache(propiedad, periodos.actual).length).split("+");
+    const indice = dims.indexOf("query");
+    if (indice < 0) continue;
+    for (const fila of lectura.filas) {
+      const consulta = fila.keys[indice];
+      const normalizada = consulta ? normalizarConsulta(consulta) : null;
+      if (consulta && normalizada && !conocidas.has(normalizada)) conocidas.set(normalizada, consulta);
+    }
+  }
+  return conocidas;
 }

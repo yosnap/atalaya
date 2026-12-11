@@ -108,10 +108,31 @@ export const entradaInformeSearchConsole = z.object({
   orden: z.enum(GSC_ORDENES).catch("clics"),
   pagina: z.coerce.number().int().min(1).max(1000).catch(1),
 });
+/** Mismo esquema sin tolerancia: solo sirve para detectar y registrar los valores que el tolerante sustituye por los de defecto. */
+export const entradaInformeSearchConsoleEstricta = z.object({
+  siteId: z.uuid(),
+  rango: z.enum(GSC_RANGOS).optional(),
+  pestana: z.enum(GSC_PESTANAS).optional(),
+  granularidad: z.enum(GSC_GRANULARIDADES).optional(),
+  filtro: z.string().max(900).optional(),
+  orden: z.enum(GSC_ORDENES).optional(),
+  pagina: z.coerce.number().int().min(1).max(1000).optional(),
+});
 export type EntradaInformeSearchConsole = z.infer<typeof entradaInformeSearchConsole>;
 
 export const entradaCambiosBusquedas = z.object({ siteId: z.uuid() });
-export const entradaEnriquecerConsultas = z.object({ siteId: z.uuid(), consultas: z.array(z.string().min(1).max(200)).min(1).max(100) });
+/** Una consulta para enriquecer: una línea, sin saltos ni caracteres de control (la base de datos los rechaza). */
+const consultaEnriquecible = z
+  .string()
+  .min(1, "La consulta no puede estar vacía.")
+  .max(200, "Una consulta no puede pasar de 200 caracteres.")
+  .regex(/^[^\p{Cc}]+$/u, "Las consultas no pueden llevar saltos de línea ni caracteres de control.");
+export const entradaEnriquecerConsultas = z.object({
+  siteId: z.uuid(),
+  /** Rango del informe que se está viendo: el servidor comprueba las consultas contra lo que esa lectura contiene. */
+  rango: z.enum(GSC_RANGOS).catch(GSC_RANGO_DEFECTO),
+  consultas: z.array(consultaEnriquecible).min(1).max(100),
+});
 
 export const GSC_FILAS_POR_PAGINA = 25;
 
@@ -171,6 +192,8 @@ export type InformeSearchConsoleUi = SeccionUi & {
   pagina: number;
   /** Google devolvió el tope de filas por petición: la lista y los totales por fila pueden estar incompletos. */
   truncado: boolean;
+  /** Alguna lectura de la serie o de los totales llegó truncada: los KPI y la gráfica pueden quedar por debajo de lo real. */
+  truncadoSerie: boolean;
   /** La pestaña no admite filtros (Apariencia): los filtros activos no se han aplicado. */
   filtrosIgnorados: boolean;
   puedeEnriquecer: boolean;
@@ -193,6 +216,8 @@ export interface CambiosBusquedasData {
   minimoImpresiones: number;
   /** Google devolvió el tope de filas: las consultas de la cola no se han podido clasificar. */
   truncado: boolean;
+  /** El periodo anterior llegó truncado: «Consultas nuevas» no se calcula porque daría falsos positivos. */
+  nuevasNoFiables: boolean;
   grupos: Record<GscCambio, GrupoCambios>;
 }
 export type CambiosBusquedasUi = SeccionUi & { estado: EstadoInformeGsc; mensaje: string | null; cambios: CambiosBusquedasData | null };
