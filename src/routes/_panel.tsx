@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/sheet";
 import { alAccesoSiCaducada } from "@/lib/acceso-caducada";
 import { authClient } from "@/lib/auth-client";
-import { espacioQuery } from "@/lib/queries";
+import { barraGruposQuery, espacioQuery } from "@/lib/queries";
 import { olvidarUltimaWebEnCliente } from "@/lib/ultima-web-cliente";
 
 export const Route = createFileRoute("/_panel")({
@@ -27,6 +27,9 @@ export const Route = createFileRoute("/_panel")({
     } catch (error) {
       alAccesoSiCaducada(error, location.href);
     }
+    // Los grupos plegados de la barra llegan con la carga de la ruta, para pintar la barra sin destello. Si falla,
+    // la barra se pinta con todo abierto: no merece bloquear la pantalla.
+    await context.queryClient.prefetchQuery(barraGruposQuery());
   },
   component: Panel,
 });
@@ -52,16 +55,17 @@ function Panel() {
       });
     },
   });
-  const barra = (onNavegar?: () => void) => (
-    <BarraLateral
-      nombreEspacio={espacio?.workspaceName}
-      saliendo={salir.isPending}
-      onSalir={() => salir.mutate()}
-      onNavegar={onNavegar}
-      esGestor={espacio?.esGestor ?? false}
-      webId={webId}
-    />
-  );
+  const alNavegarDesdeMenu = () => {
+    irAContenido.current = true;
+    setMenuAbierto(false);
+  };
+  const propsBarra = {
+    nombreEspacio: espacio?.workspaceName,
+    saliendo: salir.isPending,
+    onSalir: () => salir.mutate(),
+    esGestor: espacio?.esGestor ?? false,
+    webId,
+  };
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[256px_minmax(0,1fr)]">
@@ -72,7 +76,7 @@ function Panel() {
         Saltar al contenido
       </a>
       <aside className="sticky top-0 hidden h-screen bg-barra md:block">
-        {barra()}
+        <BarraLateral {...propsBarra} />
       </aside>
       <div className="min-w-0">
         <header
@@ -100,10 +104,7 @@ function Panel() {
                 className="w-72 max-w-[85vw] bg-barra text-barra-texto"
               >
                 <SheetTitle className="sr-only">Menú principal</SheetTitle>
-                {barra(() => {
-                  irAContenido.current = true;
-                  setMenuAbierto(false);
-                })}
+                <BarraLateral {...propsBarra} onNavegar={alNavegarDesdeMenu} />
               </SheetContent>
             </Sheet>
           </div>

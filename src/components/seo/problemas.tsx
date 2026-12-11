@@ -6,7 +6,8 @@ import { Confirmar } from "@/components/alertas/confirmar";
 import { DetalleTecnico } from "@/components/detalle-tecnico";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Select } from "@/components/ui/select";
+import { Segmentado } from "@/components/ui/segmentado";
+import { Tabs } from "@/components/ui/tabs";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { unwrap } from "@/lib/app-error";
 import { problemasGrupoQuery } from "@/lib/queries";
@@ -96,7 +97,7 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }:
   };
   // Contadores de cada filtro: se ven antes de elegir, como en la referencia.
   const conCuenta = (opciones: { value: string; label: string }[], cuenta: (valor: string) => number) =>
-    opciones.map((o) => ({ ...o, label: `${o.label} (${cuenta(o.value)})` }));
+    opciones.map((o) => ({ value: o.value, etiqueta: `${o.label} (${cuenta(o.value)})` }));
   const cuentaEstado = (valor: string) =>
     datos.grupos.reduce((n, g) => n + (valor === TODOS ? g.total : valor === "resuelto" ? g.resuelto : valor === "ignorado" ? g.ignorado : g.abierto), 0);
   const cuentaGravedad = (valor: string) =>
@@ -117,15 +118,9 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }:
     <div className="flex flex-col gap-4">
       <MedidorGravedades abiertos={datos.abiertos} />
       <div className="flex flex-wrap gap-3">
-        <div className="w-60">
-          <Select aria-label="Filtrar por estado" value={estado} onValueChange={(v) => { if (esFiltroEstado(v)) cambiarFiltro({ estado: v }); }} options={estados} />
-        </div>
-        <div className="w-60">
-          <Select aria-label="Filtrar por gravedad" value={gravedad} onValueChange={(v) => { if (esFiltroGravedad(v)) cambiarFiltro({ gravedad: v }); }} options={gravedades} />
-        </div>
-        <div className="w-60">
-          <Select aria-label="Filtrar por tipo" value={tipo} onValueChange={(v) => { if (esFiltroTipo(v)) cambiarFiltro({ tipo: v }); }} options={tipos} />
-        </div>
+        <Segmentado etiqueta="Filtrar por estado" value={estado} onValueChange={(v) => { if (esFiltroEstado(v)) cambiarFiltro({ estado: v }); }} opciones={estados} />
+        <Segmentado etiqueta="Filtrar por gravedad" value={gravedad} onValueChange={(v) => { if (esFiltroGravedad(v)) cambiarFiltro({ gravedad: v }); }} opciones={gravedades} />
+        <Segmentado etiqueta="Filtrar por tipo" value={tipo} onValueChange={(v) => { if (esFiltroTipo(v)) cambiarFiltro({ tipo: v }); }} opciones={tipos} />
         <div className="self-center">
           <BotonPlanAccion webId={webId} />
         </div>
@@ -534,25 +529,18 @@ function BotonPlanAccion({ webId }: { webId: string }) {
             Dos documentos en Markdown: uno técnico, para quien toca el código y el servidor, y otro de contenido, para quien escribe. Las URL son datos y van truncadas.
           </DialogDescription>
 
-          <div role="tablist" aria-label="Tipo de plan" className="mt-4 flex gap-1 border-b border-linea">
-            {(["tecnico", "contenido"] as const).map((cual) => (
-              <button
-                key={cual}
-                type="button"
-                role="tab"
-                id={`pestana-plan-${cual}`}
-                aria-selected={pestana === cual}
-                aria-controls="panel-plan"
-                onClick={() => setPestana(cual)}
-                className={
-                  "min-h-11 cursor-pointer rounded-t-sm px-3 text-sm font-medium " +
-                  (pestana === cual ? "border-b-2 border-texto text-texto" : "text-tenue hover:bg-hover")
-                }
-              >
-                {cual === "tecnico" ? "Técnico" : "Contenido"} ({plan ? plan.incluidos[cual] : 0})
-              </button>
-            ))}
-          </div>
+          <Tabs
+            etiqueta="Tipo de plan"
+            idBase="pestana-plan"
+            className="mt-4"
+            value={pestana}
+            onValueChange={(v) => setPestana(v as "tecnico" | "contenido")}
+            items={(["tecnico", "contenido"] as const).map((cual) => ({
+              value: cual,
+              panelId: "panel-plan",
+              etiqueta: `${cual === "tecnico" ? "Técnico" : "Contenido"} (${plan ? plan.incluidos[cual] : 0})`,
+            }))}
+          />
 
           {fuera > 0 ? (
             <p className="mt-2 text-sm text-tenue">

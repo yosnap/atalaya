@@ -8,20 +8,37 @@ const gestor: ReglasWeb = { gestor: true, permisos: [], activos: todos };
 const claves = (r: ReglasWeb) => entradasWeb(r).flatMap((g) => g.entradas.map((e) => e.clave));
 
 describe("entradasWeb", () => {
-  it("el gestor con todos los módulos ve 5 grupos y 17 entradas en orden", () => {
+  it("el gestor con todos los módulos ve 8 grupos y 17 entradas en orden, una fila por ruta", () => {
     const grupos = entradasWeb(gestor);
-    expect(grupos.map((g) => g.titulo)).toEqual([null, "SEO", "Analíticas", "Marketing", "Seguimiento"]);
-    expect(claves(gestor)).toEqual([
+    expect(grupos.map((g) => g.titulo)).toEqual([null, "Rastreador", "Buscar", "Analytics", "Disponibilidad", "Contenido", "Marketing", "Seguimiento"]);
+    const lista = claves(gestor);
+    expect(lista).toEqual([
       "resumen", "asesor",
-      "seo-resumen", "seo-problemas", "seo-auditoria", "seo-palabras-clave", "seo-investigacion", "seo-search-console", "seo-core-web-vitals",
-      "analiticas", "etiquetas", "campanas",
-      "alertas", "objetivos", "anotaciones", "historial", "informes",
+      "seo-resumen", "seo-auditoria", "seo-problemas",
+      "seo-search-console", "seo-palabras-clave", "seo-investigacion",
+      "analiticas", "etiquetas",
+      "seo-core-web-vitals", "informes", "campanas",
+      "alertas", "objetivos", "anotaciones", "historial",
     ]);
+    const destinos = entradasWeb(gestor).flatMap((g) => g.entradas.map((e) => e.to));
+    expect(new Set(destinos).size).toBe(destinos.length);
+  });
+
+  it("los grupos con título llevan icono y las entradas sueltas también", () => {
+    for (const g of entradasWeb(gestor)) {
+      if (g.titulo) expect(g.icono, g.clave).toBeDefined();
+      else for (const e of g.entradas) expect(e.icono, e.clave).toBeDefined();
+    }
+  });
+
+  it("el gestor con SEO apagado conserva Analytics, Contenido, Marketing y Seguimiento sin Disponibilidad", () => {
+    const r = { ...gestor, activos: new Set<ModuleName>(["analiticas", "campanas"]) };
+    expect(entradasWeb(r).map((g) => g.titulo)).toEqual([null, "Analytics", "Contenido", "Marketing", "Seguimiento"]);
   });
 
   it("con el módulo seo apagado desaparecen el grupo SEO y el Asesor del gestor", () => {
     const r = { ...gestor, activos: new Set<ModuleName>(["analiticas", "campanas"]) };
-    expect(entradasWeb(r).map((g) => g.titulo)).not.toContain("SEO");
+    expect(entradasWeb(r).map((g) => g.titulo)).not.toContain("Rastreador");
     expect(claves(r)).not.toContain("asesor");
   });
 
@@ -38,6 +55,10 @@ describe("entradasWeb", () => {
     expect(claves({ gestor: false, permisos: ["informes"], activos: todos })).toEqual(["informes"]);
     expect(claves({ gestor: false, permisos: ["historial"], activos: todos })).toEqual(["historial"]);
     expect(entradasWeb({ gestor: false, permisos: [], activos: todos })).toEqual([]);
+  });
+
+  it("el colaborador con informes e historial ve Historial antes que Informes", () => {
+    expect(claves({ gestor: false, permisos: ["asesor", "informes", "historial"], activos: todos })).toEqual(["asesor", "historial", "informes"]);
   });
 
   it("activos null deja todo visible", () => {

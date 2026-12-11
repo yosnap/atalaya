@@ -138,19 +138,18 @@ test.describe("como colaborador", () => {
     await expect(page).toHaveTitle(/Historial/);
     await sinErroresDeAccesibilidad(page);
     // Filtros en la URL: el estado se puede compartir y el botón atrás lo devuelve.
-    await page.getByLabel("Estado de las alertas").click();
-    await page.getByRole("option", { name: "Solo alertas resueltas" }).click();
+    await page.getByRole("radiogroup", { name: "Estado de las alertas" }).getByRole("radio", { name: "Solo alertas resueltas" }).click();
     await expect(page).toHaveURL(/estado=resueltas/);
     // Abrir la URL a mano llega al mismo filtro: el estado vive en la URL, no en memoria.
     await page.reload();
-    await expect(page.getByLabel("Estado de las alertas")).toHaveText(/Solo alertas resueltas/);
+    await expect(page.getByRole("radio", { name: "Solo alertas resueltas", checked: true })).toBeVisible();
     // Nada de marcar como visto: esa acción no existe para el colaborador.
     await expect(page.getByRole("button", { name: /marcar/i })).toHaveCount(0);
 
     // Teclado: desde el inicio del contenido, el tabulador entra en los filtros sin ratón.
     await page.locator("#contenido").focus();
     await page.keyboard.press("Tab");
-    await expect(page.getByLabel("Estado de las alertas")).toBeFocused();
+    await expect(page.getByRole("radiogroup", { name: "Estado de las alertas" }).getByRole("radio", { checked: true })).toBeFocused();
   });
 
   test("la web de otra persona no existe para él", async ({ page }) => {

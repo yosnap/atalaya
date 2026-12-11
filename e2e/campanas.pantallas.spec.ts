@@ -248,11 +248,10 @@ test("las pestañas, el rango y el orden tienen su propia URL", async ({ page })
     await expect(nav.getByRole("link", { name: etiqueta, exact: true })).toHaveAttribute("aria-current", "page");
   }
   // Rango: el selector actualiza la URL, y recargar esa URL deja el mismo valor.
-  await page.getByRole("combobox", { name: "Periodo" }).click();
-  await page.getByRole("option", { name: "Últimos 7 días" }).click();
+  await page.getByRole("radiogroup", { name: "Periodo" }).getByRole("radio", { name: "Últimos 7 días" }).click();
   await expect(page).toHaveURL(/[?&]rango=7-dias/);
   await page.reload({ waitUntil: "networkidle" });
-  await expect(page.getByRole("combobox", { name: "Periodo" })).toContainText("Últimos 7 días");
+  await expect(page.getByRole("radio", { name: "Últimos 7 días", checked: true })).toBeVisible();
   await page.goBack();
   await expect(page).not.toHaveURL(/rango=/);
   // Orden por la URL; un valor inválido cae al valor por defecto sin error.
@@ -289,17 +288,14 @@ test("solo con teclado: Tab y Enter recorren las pestañas y abren una campaña"
   await expect(page).toHaveURL(new RegExp(`/campanas/campana/google-ads/${campanaId}$`));
 });
 
-test("solo con teclado: el selector de periodo se abre y se cierra con Escape devolviendo el foco", async ({ page }) => {
+test("solo con teclado: el selector de periodo se maneja con flechas y el valor llega a la URL", async ({ page }) => {
   await page.goto(`/webs/${conDatos}/campanas`, { waitUntil: "networkidle" });
-  const selector = page.getByRole("combobox", { name: "Periodo" });
-  await expect(selector).toBeVisible({ timeout: ESPERA });
-  await selector.focus();
+  const activo = page.getByRole("radiogroup", { name: "Periodo" }).getByRole("radio", { checked: true });
+  await expect(activo).toBeVisible({ timeout: ESPERA });
+  await activo.focus();
   await focoVisible(page);
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("option", { name: "Últimos 90 días" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("option", { name: "Últimos 90 días" })).toHaveCount(0);
-  await expect(selector).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page).toHaveURL(/[?&]rango=/);
 });
 
 test("solo con teclado: el diálogo de desconectar se cierra con Escape y devuelve el foco", async ({ page }) => {

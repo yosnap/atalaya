@@ -98,9 +98,9 @@ test("entradas, selector y pie miden 44 px, llevan cursor pointer y marcan la p�
   await expect(barra(page).getByRole("link", { name: "Problemas" })).toHaveAttribute("aria-current", "page");
   await expect(barra(page).getByRole("link", { name: "Resumen SEO" })).not.toHaveAttribute("aria-current", "page");
 
-  const pie = page.getByRole("navigation", { name: "Configuraci처n y ajustes" });
+  const pie = page.getByRole("navigation", { name: "Configuraci처n, ajustes y cuenta" });
   const enlaces = [...(await barra(page).getByRole("link").all()), ...(await pie.getByRole("link").all())];
-  expect(enlaces.length).toBeGreaterThan(17);
+  expect(enlaces.length).toBeGreaterThan(12);
   for (const enlace of enlaces) {
     const m = await medidas(enlace);
     expect(m.alto, await enlace.innerText()).toBeGreaterThanOrEqual(44);
@@ -150,7 +150,7 @@ test("caj처n m처vil: axe limpio, Escape devuelve el foco y navegar lo cierra", a
   await expect(abrir).toBeFocused();
 
   await abrir.click();
-  await page.getByRole("dialog").getByRole("link", { name: "Palabras clave" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Rastreador de rangos" }).click();
   await expect(page).toHaveURL(new RegExp(`/webs/${ids.a}/seo/palabras-clave`));
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator("#contenido")).toBeFocused();
@@ -226,7 +226,7 @@ test("con teclado: el selector elige con flechas e Intro y el orden de Tab es se
 
   const orden = await page.evaluate(() => {
     const posicion = (sel: string) => (document.querySelector(sel) as HTMLElement | null)?.getBoundingClientRect().top ?? -1;
-    return [posicion('[aria-label="Cambiar de web"]'), posicion('nav[aria-label="Secciones de la web"] a'), posicion('nav[aria-label="Configuraci처n y ajustes"] a')];
+    return [posicion('[aria-label="Cambiar de web"]'), posicion('nav[aria-label="Secciones de la web"] a'), posicion('nav[aria-label="Configuraci처n, ajustes y cuenta"] a')];
   });
   expect(orden[1]).toBeGreaterThan(-1);
   expect(orden[2]).toBeGreaterThan(orden[1] ?? 0);
