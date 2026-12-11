@@ -73,7 +73,7 @@ export function ChartLine({ titulo, series, anotaciones = [], unidad, altura = 2
           {series.map((s, i) => (
             <li key={s.id} className="flex items-center gap-2">
               <svg width="24" height="8" aria-hidden="true">
-                <line x1="0" y1="4" x2="24" y2="4" stroke={i === 0 ? color : ["var(--tenue)", "var(--linea-fuerte)"][(i - 1) % 2]} strokeWidth="2" strokeDasharray={i === 0 ? undefined : "2 3"} />
+                <line x1="0" y1="4" x2="24" y2="4" stroke={s.color ?? (i === 0 ? color : ["var(--tenue)", "var(--linea-fuerte)"][(i - 1) % 2])} strokeWidth="2" strokeDasharray={i === 0 || s.color ? undefined : "2 3"} />
               </svg>
               {s.nombre}
             </li>

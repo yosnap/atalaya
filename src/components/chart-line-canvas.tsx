@@ -19,13 +19,17 @@ interface Propiedades {
 /** Gráfica de líneas con Recharts: sin animación, sin sombras ni degradados, con los tokens de color. */
 export default function ChartLineCanvas({ titulo, series, anotaciones, unidad, altura, color }: Propiedades) {
   const datos = unirSeriesConParciales(series);
+  const derecho = series.find((s) => s.eje === "derecho");
   const nombres = new Map(series.map((s) => [s.id, s.nombre]));
   return (
     <ResponsiveContainer width="100%" height={altura}>
       <LineChart data={datos} title={titulo} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
         <CartesianGrid stroke="var(--linea)" vertical={false} />
         <XAxis dataKey="dia" tickFormatter={diaCorto} stroke="var(--linea-fuerte)" tick={{ fill: "var(--tenue)", fontSize: 12 }} minTickGap={24} />
-        <YAxis width={56} stroke="var(--linea-fuerte)" domain={[0, "auto"]} tick={{ fill: "var(--tenue)", fontSize: 12 }} tickFormatter={(v: number) => formatearValor(v)} />
+        <YAxis yAxisId="izq" width={56} stroke="var(--linea-fuerte)" domain={[0, "auto"]} tick={{ fill: "var(--tenue)", fontSize: 12 }} tickFormatter={(v: number) => formatearValor(v)} />
+        {derecho ? (
+          <YAxis yAxisId="der" orientation="right" width={56} stroke="var(--linea-fuerte)" reversed={derecho.invertir === true} domain={derecho.invertir ? [1, "auto"] : [0, "auto"]} tick={{ fill: "var(--tenue)", fontSize: 12 }} tickFormatter={(v: number) => formatearValor(v)} />
+        ) : null}
         <Tooltip
           isAnimationActive={false}
           cursor={{ stroke: "var(--linea-fuerte)" }}
@@ -40,9 +44,9 @@ export default function ChartLineCanvas({ titulo, series, anotaciones, unidad, a
         ))}
         {series.flatMap((serie, i) => {
           const principal = i === 0;
-          const stroke = principal ? color : COLORES_COMPARACION[(i - 1) % COLORES_COMPARACION.length];
-          const comun = { type: "monotone" as const, name: serie.nombre, stroke, strokeWidth: 2, dot: false, connectNulls: false, isAnimationActive: false };
-          const lineas = [<Line key={serie.id} dataKey={serie.id} strokeDasharray={principal ? undefined : TRAZO_COMPARACION} {...comun} />];
+          const stroke = serie.color ?? (principal ? color : COLORES_COMPARACION[(i - 1) % COLORES_COMPARACION.length]);
+          const comun = { yAxisId: serie.eje === "derecho" ? "der" : "izq", type: "monotone" as const, name: serie.nombre, stroke, strokeWidth: 2, dot: false, connectNulls: false, isAnimationActive: false };
+          const lineas = [<Line key={serie.id} dataKey={serie.id} strokeDasharray={principal || serie.color ? undefined : TRAZO_COMPARACION} {...comun} />];
           if (serie.puntos.some((p) => p.incompleto)) {
             lineas.push(<Line key={`${serie.id}${SUFIJO_PARCIAL}`} dataKey={`${serie.id}${SUFIJO_PARCIAL}`} strokeDasharray={TRAZO_INCOMPLETO} legendType="none" {...comun} />);
           }

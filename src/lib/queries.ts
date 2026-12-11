@@ -14,13 +14,15 @@ import { getAnaliticasWeb } from "@/server/ui/analiticas-functions";
 import { getConexionesWeb, getFichaWeb } from "@/server/ui/ficha-functions";
 import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
 import { getCrmdevEstado, getProyectosVinculadosCrmdev, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
+import { getCambiosBusquedas, getSearchConsoleInforme } from "@/server/ui/search-console-functions";
+import type { BusquedaSearchConsole } from "@/shared/search-console-ui";
 import { getModulosWeb } from "@/server/ui/modulos-functions";
 import { getEspacio, listClaves, listWebs } from "@/server/ui/ui-functions";
 import { getBarraGrupos } from "@/server/ui/preferencias-functions";
 import { getHistorialWeb } from "@/server/ui/historial-functions";
 import type { EstadoHistorial } from "@/shared/historial-schema";
 import { listColaboradores } from "@/server/ui/colaboradores-functions";
-import { getAuditoriaDetalle, getEstadoCuentaGoogle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoConsultas, getSeoCwv, getSeoInvestigacion, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
+import { getAuditoriaDetalle, getEstadoCuentaGoogle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoInvestigacion, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
 
 export const espacioQuery = () =>
   queryOptions({
@@ -122,13 +124,16 @@ export const seoResumenQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "resumen"], queryFn: async () => unwrap(await getSeoResumen({ data: { siteId } })) });
 export const seoSearchConsoleQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "search-console"], queryFn: async () => unwrap(await getSeoSearchConsole({ data: { siteId } })) });
-/** Lista completa de consultas de Search Console; el estado de vista (filtro, orden, página) va en la URL. */
-export const seoConsultasQuery = (siteId: string, busqueda: { filtro?: string; orden?: string; pagina?: number }) =>
+/** Informe de Search Console bajo demanda; rango, pestaña, filtros, orden y página vienen de la URL. */
+export const searchConsoleInformeQuery = (siteId: string, busqueda: BusquedaSearchConsole) =>
   queryOptions({
-    queryKey: ["seo", siteId, "consultas", busqueda.filtro ?? "", busqueda.orden ?? "clics", busqueda.pagina ?? 1],
-    queryFn: async () => unwrap(await getSeoConsultas({ data: { siteId, filtro: busqueda.filtro, orden: busqueda.orden, pagina: busqueda.pagina } })),
+    queryKey: ["seo", siteId, "search-console-informe", busqueda.rango ?? "", busqueda.pestana ?? "", busqueda.granularidad ?? "", busqueda.filtro ?? "", busqueda.orden ?? "", busqueda.pagina ?? 1],
+    queryFn: async () =>
+      unwrap(await getSearchConsoleInforme({ data: { siteId, rango: busqueda.rango, pestana: busqueda.pestana, granularidad: busqueda.granularidad, filtro: busqueda.filtro, orden: busqueda.orden, pagina: busqueda.pagina } })),
     placeholderData: keepPreviousData,
   });
+export const cambiosBusquedasQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["seo", siteId, "cambios-busquedas"], queryFn: async () => unwrap(await getCambiosBusquedas({ data: { siteId } })) });
 export const seoInvestigacionQuery = (siteId: string, busqueda: { run?: string; pagina?: number }) =>
   queryOptions({
     queryKey: ["seo", siteId, "investigacion", busqueda.run ?? "", busqueda.pagina ?? 1],
