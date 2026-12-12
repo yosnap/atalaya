@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.29.0] - 2026-12-12
+
+Disponibilidad al estilo Screpy: Uptime y Core Web Vitals por página.
+
+### Añadido
+- **Uptime** (`/webs/{web}/disponibilidad/uptime`, `?rango=24h|7d|30d|90d`): sonda HTTPS segura en el trabajador (IP fijada contra DNS rebinding, redirecciones revalidadas al mismo dominio, sin cookies, 15 s, tope global de concurrencia), estado, uptime, respuesta media, gráfica agregada en SQL con tabla alternativa, comprobaciones recientes e incidentes (se abren con 3 fallos y confirmación y se cierran con la primera respuesta correcta). Cuentan como «responde» 2xx, 3xx, 401, 403 y 429. Alertas solo en la interfaz y por MCP, sin correo. Intervalo de 5 a 60 minutos en Configuración (`?pestana=uptime`).
+- **Core Web Vitals por página** (`/webs/{web}/disponibilidad/core-web-vitals`): hasta 25 páginas vigiladas con lectura diaria de PageSpeed con la clave de Google del espacio; tope de 25 peticiones por web y día y 3 intentos por página, y sin peticiones sin clave o con el módulo apagado.
+- Lectura por MCP (`seo_uptime`, `seo_core_web_vitals_paginas`) y REST (`/sites/:id/seo/uptime`, `/sites/:id/seo/core-web-vitals/paginas`).
+- Migraciones 0036 (tablas de uptime y CWV por página) y 0037 (intentos de lectura); el rol web no tiene DELETE.
+
 ## [0.28.0] - 2026-12-11
 
 Search Console al nivel profesional de Screpy.
