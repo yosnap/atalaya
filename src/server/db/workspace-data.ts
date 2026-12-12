@@ -25,6 +25,7 @@ import { createReportsRepository } from "./repositories/reports";
 import { createSitesRepository } from "./repositories/sites";
 import { createSyncJobsRepository } from "./repositories/sync-jobs";
 import { createSyncRequestsRepository } from "./repositories/sync-requests";
+import { createUptimeRepository } from "./repositories/uptime";
 import { createTagChecksRepository } from "./repositories/tag-checks";
 import { createWorkspaceSettingsRepository } from "./repositories/workspace-settings";
 
@@ -56,6 +57,7 @@ export function forWorkspace(db: Database, workspaceId: string, keyring: () => K
     seoIssues: createSeoIssuesRepository(db, workspaceId),
     advisor: createAdvisorRepository(db, workspaceId),
     writes: createWritesRepository(db, workspaceId),
+    uptime: createUptimeRepository(db, workspaceId),
     modules: createModulesRepository(db, workspaceId),
     apiKeys: createApiKeysRepository(db, workspaceId),
     alerts: createAlertsRepository(db, workspaceId),

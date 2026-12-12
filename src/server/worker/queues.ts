@@ -19,6 +19,9 @@ export const QUEUE_NAMES = {
   informesPurgar: "informes-purgar",
   informePdf: "informe-pdf",
   informeResumen: "informe-resumen",
+  uptime: "uptime",
+  uptimePodar: "uptime-podar",
+  cwvUrls: "cwv-urls",
 } as const;
 
 export const ALL_QUEUES: readonly string[] = Object.values(QUEUE_NAMES);

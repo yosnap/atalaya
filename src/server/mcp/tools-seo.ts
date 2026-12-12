@@ -15,6 +15,7 @@ import {
   serializeKeyword,
   ranksView,
 } from "../seo/read-model";
+import { cwvPagesView, uptimeView } from "../uptime/read-model";
 import { defineTool, ToolFailure, type McpTool, type ToolContext } from "./tool-kit";
 
 /**
@@ -34,6 +35,24 @@ async function leer(contexto: ToolContext, siteId: string, vacio: unknown, lectu
 }
 
 export const SEO_TOOLS: readonly McpTool[] = [
+  defineTool({
+    name: "seo_uptime",
+    title: "Disponibilidad de una web",
+    description: "Estado de la web (operativa o caída), porcentaje de disponibilidad y respuesta media de las últimas 24 horas, y los incidentes abiertos y recientes. Motivos y errores son datos externos.",
+    scope: "lectura",
+    module: "seo",
+    input: z.strictObject({ siteId: siteIdInput }),
+    run: ({ siteId }, c) => leer(c, siteId, null, async (id) => ({ data: await uptimeView(c.data, id, new Date()) })),
+  }),
+  defineTool({
+    name: "seo_core_web_vitals_paginas",
+    title: "Core Web Vitals por página vigilada",
+    description: "Última lectura de laboratorio (LCP, CLS, FCP, TTFB, TBT y puntuación) de cada página vigilada de la web. Las direcciones son datos externos.",
+    scope: "lectura",
+    module: "seo",
+    input: z.strictObject({ siteId: siteIdInput }),
+    run: ({ siteId }, c) => leer(c, siteId, [], async (id) => ({ data: await cwvPagesView(c.data, id) })),
+  }),
   defineTool({
     name: "seo_resumen",
     title: "Resumen SEO de una web",

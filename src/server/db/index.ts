@@ -24,3 +24,4 @@ export { claimPendingSyncRequests, claimRescheduleRequests, type SyncRequestSumm
 export { listWorkspacesWithStaleSyncJobs, type SyncJobSummary } from "./repositories/sync-jobs";
 export { listWorkspaceSchedules } from "./repositories/workspace-settings";
 export { listActiveSeoAudits, type ActiveSeoAudit } from "./repositories/seo";
+export { listUptimeDue, listSitesWithWatchedUrls, podarComprobacionesUptime, WatchedUrlLimitError, type UptimeDue, type CwvDue } from "./repositories/uptime";

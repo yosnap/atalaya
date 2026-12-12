@@ -109,6 +109,13 @@ export const PERMISOS_WEB: MapaDePermisos = {
   // entradas alcanzado se sobrescribe la más antigua y el trabajador poda las caducadas.
   gsc_report_cache: ["SELECT", "INSERT", "UPDATE"],
   gsc_query_enrichment: ["SELECT", "INSERT", "UPDATE"],
+  // Disponibilidad: la web lee las comprobaciones e incidentes que escribe el trabajador, fija el intervalo y gestiona las
+  // URLs vigiladas de Core Web Vitals (se desactivan, nunca se borran). Sin DELETE en ninguna.
+  uptime_setting: ["SELECT", "INSERT", "UPDATE"],
+  uptime_check: ["SELECT"],
+  uptime_incident: ["SELECT"],
+  cwv_watched_url: ["SELECT", "INSERT", "UPDATE"],
+  cwv_url_reading: ["SELECT"],
 };
 
 export const PERMISOS_TRABAJADOR: MapaDePermisos = {
@@ -163,6 +170,12 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   report_branding: ["SELECT"],
   report_ai_summary: ["SELECT", "INSERT"],
   report_pdf: ["SELECT", "UPDATE", "DELETE"],
+  // Disponibilidad: el trabajador sondea, abre y cierra incidentes y poda las comprobaciones de más de 90 días (DELETE).
+  uptime_setting: ["SELECT"],
+  uptime_check: ["SELECT", "INSERT", "DELETE"],
+  uptime_incident: ["SELECT", "INSERT", "UPDATE"],
+  cwv_watched_url: ["SELECT"],
+  cwv_url_reading: ["SELECT", "INSERT", "UPDATE"],
 };
 
 /** Tablas del esquema `public` que ningún rol de ejecución puede tocar. */

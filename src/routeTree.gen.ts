@@ -41,6 +41,7 @@ import { Route as PanelWebsWebIdAnotacionesRouteImport } from './routes/_panel/w
 import { Route as PanelWebsWebIdCampanasRouteRouteImport } from './routes/_panel/webs/$webId/campanas/route'
 import { Route as PanelWebsWebIdColaboradoresRouteImport } from './routes/_panel/webs/$webId/colaboradores'
 import { Route as PanelWebsWebIdConexionesRouteImport } from './routes/_panel/webs/$webId/conexiones'
+import { Route as PanelWebsWebIdConfiguracionRouteImport } from './routes/_panel/webs/$webId/configuracion'
 import { Route as PanelWebsWebIdEtiquetasRouteImport } from './routes/_panel/webs/$webId/etiquetas'
 import { Route as PanelWebsWebIdHistorialRouteImport } from './routes/_panel/webs/$webId/historial'
 import { Route as PanelWebsWebIdInformesRouteRouteImport } from './routes/_panel/webs/$webId/informes/route'
@@ -59,6 +60,8 @@ import { Route as PanelWebsWebIdCampanasPlataformaRouteImport } from './routes/_
 import { Route as PanelWebsWebIdCampanasAlertasRouteImport } from './routes/_panel/webs/$webId/campanas/alertas'
 import { Route as PanelWebsWebIdCampanasCruceGa4RouteImport } from './routes/_panel/webs/$webId/campanas/cruce-ga4'
 import { Route as PanelWebsWebIdCampanasCuentasRouteImport } from './routes/_panel/webs/$webId/campanas/cuentas'
+import { Route as PanelWebsWebIdDisponibilidadCoreWebVitalsRouteImport } from './routes/_panel/webs/$webId/disponibilidad/core-web-vitals'
+import { Route as PanelWebsWebIdDisponibilidadUptimeRouteImport } from './routes/_panel/webs/$webId/disponibilidad/uptime'
 import { Route as PanelWebsWebIdInformesIndexRouteImport } from './routes/_panel/webs/$webId/informes/index'
 import { Route as PanelWebsWebIdInformesInformeIdRouteImport } from './routes/_panel/webs/$webId/informes/$informeId'
 import { Route as PanelWebsWebIdInformesNuevoRouteImport } from './routes/_panel/webs/$webId/informes/nuevo'
@@ -241,6 +244,12 @@ const PanelWebsWebIdConexionesRoute =
     path: '/conexiones',
     getParentRoute: () => PanelWebsWebIdRouteRoute,
   } as any)
+const PanelWebsWebIdConfiguracionRoute =
+  PanelWebsWebIdConfiguracionRouteImport.update({
+    id: '/configuracion',
+    path: '/configuracion',
+    getParentRoute: () => PanelWebsWebIdRouteRoute,
+  } as any)
 const PanelWebsWebIdEtiquetasRoute = PanelWebsWebIdEtiquetasRouteImport.update({
   id: '/etiquetas',
   path: '/etiquetas',
@@ -343,6 +352,18 @@ const PanelWebsWebIdCampanasCuentasRoute =
     id: '/cuentas',
     path: '/cuentas',
     getParentRoute: () => PanelWebsWebIdCampanasRouteRoute,
+  } as any)
+const PanelWebsWebIdDisponibilidadCoreWebVitalsRoute =
+  PanelWebsWebIdDisponibilidadCoreWebVitalsRouteImport.update({
+    id: '/disponibilidad/core-web-vitals',
+    path: '/disponibilidad/core-web-vitals',
+    getParentRoute: () => PanelWebsWebIdRouteRoute,
+  } as any)
+const PanelWebsWebIdDisponibilidadUptimeRoute =
+  PanelWebsWebIdDisponibilidadUptimeRouteImport.update({
+    id: '/disponibilidad/uptime',
+    path: '/disponibilidad/uptime',
+    getParentRoute: () => PanelWebsWebIdRouteRoute,
   } as any)
 const PanelWebsWebIdInformesIndexRoute =
   PanelWebsWebIdInformesIndexRouteImport.update({
@@ -461,6 +482,7 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/anotaciones': typeof PanelWebsWebIdAnotacionesRoute
   '/webs/$webId/colaboradores': typeof PanelWebsWebIdColaboradoresRoute
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
+  '/webs/$webId/configuracion': typeof PanelWebsWebIdConfiguracionRoute
   '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
   '/webs/$webId/historial': typeof PanelWebsWebIdHistorialRoute
   '/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
@@ -477,6 +499,8 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/campanas/alertas': typeof PanelWebsWebIdCampanasAlertasRoute
   '/webs/$webId/campanas/cruce-ga4': typeof PanelWebsWebIdCampanasCruceGa4Route
   '/webs/$webId/campanas/cuentas': typeof PanelWebsWebIdCampanasCuentasRoute
+  '/webs/$webId/disponibilidad/core-web-vitals': typeof PanelWebsWebIdDisponibilidadCoreWebVitalsRoute
+  '/webs/$webId/disponibilidad/uptime': typeof PanelWebsWebIdDisponibilidadUptimeRoute
   '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
@@ -521,6 +545,7 @@ export interface FileRoutesByTo {
   '/webs/$webId/anotaciones': typeof PanelWebsWebIdAnotacionesRoute
   '/webs/$webId/colaboradores': typeof PanelWebsWebIdColaboradoresRoute
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
+  '/webs/$webId/configuracion': typeof PanelWebsWebIdConfiguracionRoute
   '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
   '/webs/$webId/historial': typeof PanelWebsWebIdHistorialRoute
   '/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
@@ -536,6 +561,8 @@ export interface FileRoutesByTo {
   '/webs/$webId/campanas/alertas': typeof PanelWebsWebIdCampanasAlertasRoute
   '/webs/$webId/campanas/cruce-ga4': typeof PanelWebsWebIdCampanasCruceGa4Route
   '/webs/$webId/campanas/cuentas': typeof PanelWebsWebIdCampanasCuentasRoute
+  '/webs/$webId/disponibilidad/core-web-vitals': typeof PanelWebsWebIdDisponibilidadCoreWebVitalsRoute
+  '/webs/$webId/disponibilidad/uptime': typeof PanelWebsWebIdDisponibilidadUptimeRoute
   '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
@@ -587,6 +614,7 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/anotaciones': typeof PanelWebsWebIdAnotacionesRoute
   '/_panel/webs/$webId/colaboradores': typeof PanelWebsWebIdColaboradoresRoute
   '/_panel/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
+  '/_panel/webs/$webId/configuracion': typeof PanelWebsWebIdConfiguracionRoute
   '/_panel/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
   '/_panel/webs/$webId/historial': typeof PanelWebsWebIdHistorialRoute
   '/_panel/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
@@ -603,6 +631,8 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/campanas/alertas': typeof PanelWebsWebIdCampanasAlertasRoute
   '/_panel/webs/$webId/campanas/cruce-ga4': typeof PanelWebsWebIdCampanasCruceGa4Route
   '/_panel/webs/$webId/campanas/cuentas': typeof PanelWebsWebIdCampanasCuentasRoute
+  '/_panel/webs/$webId/disponibilidad/core-web-vitals': typeof PanelWebsWebIdDisponibilidadCoreWebVitalsRoute
+  '/_panel/webs/$webId/disponibilidad/uptime': typeof PanelWebsWebIdDisponibilidadUptimeRoute
   '/_panel/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/_panel/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/_panel/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
@@ -654,6 +684,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/anotaciones'
     | '/webs/$webId/colaboradores'
     | '/webs/$webId/conexiones'
+    | '/webs/$webId/configuracion'
     | '/webs/$webId/etiquetas'
     | '/webs/$webId/historial'
     | '/webs/$webId/modulos'
@@ -670,6 +701,8 @@ export interface FileRouteTypes {
     | '/webs/$webId/campanas/alertas'
     | '/webs/$webId/campanas/cruce-ga4'
     | '/webs/$webId/campanas/cuentas'
+    | '/webs/$webId/disponibilidad/core-web-vitals'
+    | '/webs/$webId/disponibilidad/uptime'
     | '/webs/$webId/informes/$informeId'
     | '/webs/$webId/informes/nuevo'
     | '/webs/$webId/seo/core-web-vitals'
@@ -714,6 +747,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/anotaciones'
     | '/webs/$webId/colaboradores'
     | '/webs/$webId/conexiones'
+    | '/webs/$webId/configuracion'
     | '/webs/$webId/etiquetas'
     | '/webs/$webId/historial'
     | '/webs/$webId/modulos'
@@ -729,6 +763,8 @@ export interface FileRouteTypes {
     | '/webs/$webId/campanas/alertas'
     | '/webs/$webId/campanas/cruce-ga4'
     | '/webs/$webId/campanas/cuentas'
+    | '/webs/$webId/disponibilidad/core-web-vitals'
+    | '/webs/$webId/disponibilidad/uptime'
     | '/webs/$webId/informes/$informeId'
     | '/webs/$webId/informes/nuevo'
     | '/webs/$webId/seo/core-web-vitals'
@@ -779,6 +815,7 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/anotaciones'
     | '/_panel/webs/$webId/colaboradores'
     | '/_panel/webs/$webId/conexiones'
+    | '/_panel/webs/$webId/configuracion'
     | '/_panel/webs/$webId/etiquetas'
     | '/_panel/webs/$webId/historial'
     | '/_panel/webs/$webId/modulos'
@@ -795,6 +832,8 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/campanas/alertas'
     | '/_panel/webs/$webId/campanas/cruce-ga4'
     | '/_panel/webs/$webId/campanas/cuentas'
+    | '/_panel/webs/$webId/disponibilidad/core-web-vitals'
+    | '/_panel/webs/$webId/disponibilidad/uptime'
     | '/_panel/webs/$webId/informes/$informeId'
     | '/_panel/webs/$webId/informes/nuevo'
     | '/_panel/webs/$webId/seo/core-web-vitals'
@@ -1057,6 +1096,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelWebsWebIdConexionesRouteImport
       parentRoute: typeof PanelWebsWebIdRouteRoute
     }
+    '/_panel/webs/$webId/configuracion': {
+      id: '/_panel/webs/$webId/configuracion'
+      path: '/configuracion'
+      fullPath: '/webs/$webId/configuracion'
+      preLoaderRoute: typeof PanelWebsWebIdConfiguracionRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
     '/_panel/webs/$webId/etiquetas': {
       id: '/_panel/webs/$webId/etiquetas'
       path: '/etiquetas'
@@ -1182,6 +1228,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/webs/$webId/campanas/cuentas'
       preLoaderRoute: typeof PanelWebsWebIdCampanasCuentasRouteImport
       parentRoute: typeof PanelWebsWebIdCampanasRouteRoute
+    }
+    '/_panel/webs/$webId/disponibilidad/core-web-vitals': {
+      id: '/_panel/webs/$webId/disponibilidad/core-web-vitals'
+      path: '/disponibilidad/core-web-vitals'
+      fullPath: '/webs/$webId/disponibilidad/core-web-vitals'
+      preLoaderRoute: typeof PanelWebsWebIdDisponibilidadCoreWebVitalsRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
+    '/_panel/webs/$webId/disponibilidad/uptime': {
+      id: '/_panel/webs/$webId/disponibilidad/uptime'
+      path: '/disponibilidad/uptime'
+      fullPath: '/webs/$webId/disponibilidad/uptime'
+      preLoaderRoute: typeof PanelWebsWebIdDisponibilidadUptimeRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
     }
     '/_panel/webs/$webId/informes/': {
       id: '/_panel/webs/$webId/informes/'
@@ -1414,11 +1474,14 @@ interface PanelWebsWebIdRouteRouteChildren {
   PanelWebsWebIdAnotacionesRoute: typeof PanelWebsWebIdAnotacionesRoute
   PanelWebsWebIdColaboradoresRoute: typeof PanelWebsWebIdColaboradoresRoute
   PanelWebsWebIdConexionesRoute: typeof PanelWebsWebIdConexionesRoute
+  PanelWebsWebIdConfiguracionRoute: typeof PanelWebsWebIdConfiguracionRoute
   PanelWebsWebIdEtiquetasRoute: typeof PanelWebsWebIdEtiquetasRoute
   PanelWebsWebIdHistorialRoute: typeof PanelWebsWebIdHistorialRoute
   PanelWebsWebIdModulosRoute: typeof PanelWebsWebIdModulosRoute
   PanelWebsWebIdObjetivosRoute: typeof PanelWebsWebIdObjetivosRoute
   PanelWebsWebIdIndexRoute: typeof PanelWebsWebIdIndexRoute
+  PanelWebsWebIdDisponibilidadCoreWebVitalsRoute: typeof PanelWebsWebIdDisponibilidadCoreWebVitalsRoute
+  PanelWebsWebIdDisponibilidadUptimeRoute: typeof PanelWebsWebIdDisponibilidadUptimeRoute
   PanelWebsWebIdAsesorIndexRoute: typeof PanelWebsWebIdAsesorIndexRoute
   PanelWebsWebIdAsesorPlanesPlanIdRoute: typeof PanelWebsWebIdAsesorPlanesPlanIdRoute
 }
@@ -1434,11 +1497,16 @@ const PanelWebsWebIdRouteRouteChildren: PanelWebsWebIdRouteRouteChildren = {
   PanelWebsWebIdAnotacionesRoute: PanelWebsWebIdAnotacionesRoute,
   PanelWebsWebIdColaboradoresRoute: PanelWebsWebIdColaboradoresRoute,
   PanelWebsWebIdConexionesRoute: PanelWebsWebIdConexionesRoute,
+  PanelWebsWebIdConfiguracionRoute: PanelWebsWebIdConfiguracionRoute,
   PanelWebsWebIdEtiquetasRoute: PanelWebsWebIdEtiquetasRoute,
   PanelWebsWebIdHistorialRoute: PanelWebsWebIdHistorialRoute,
   PanelWebsWebIdModulosRoute: PanelWebsWebIdModulosRoute,
   PanelWebsWebIdObjetivosRoute: PanelWebsWebIdObjetivosRoute,
   PanelWebsWebIdIndexRoute: PanelWebsWebIdIndexRoute,
+  PanelWebsWebIdDisponibilidadCoreWebVitalsRoute:
+    PanelWebsWebIdDisponibilidadCoreWebVitalsRoute,
+  PanelWebsWebIdDisponibilidadUptimeRoute:
+    PanelWebsWebIdDisponibilidadUptimeRoute,
   PanelWebsWebIdAsesorIndexRoute: PanelWebsWebIdAsesorIndexRoute,
   PanelWebsWebIdAsesorPlanesPlanIdRoute: PanelWebsWebIdAsesorPlanesPlanIdRoute,
 }
