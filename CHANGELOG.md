@@ -7,6 +7,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 Search Console al nivel profesional de Screpy.
 
 ### Añadido
+- Tipo de búsqueda (web, imagen, vídeo y noticias) con `?tipo-busqueda=`, que entra en la clave de caché y afecta a KPI, gráfica, tabla y «Cambios en búsquedas».
+- Botón «Páginas» en cada consulta: panel lateral con las URLs que la posicionan (`?consulta-paginas=`), con la misma caché, límites y puertas, sin gasto de DataForSEO.
 
 - **Search Console bajo demanda**: lectura con caché de 12 horas por web, rango y propiedad (tabla `gsc_report_cache`,
   migraciones 0034 y 0035), rangos de 7 días a 16 meses, gráfica de doble eje, pestañas por dimensión, filtros en la URL
