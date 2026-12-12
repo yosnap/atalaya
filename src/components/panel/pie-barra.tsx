@@ -15,7 +15,7 @@ interface Propiedades {
   onNavegar?: () => void;
 }
 
-const CONFIG = new Set(["conexiones", "modulos", "colaboradores"]);
+const CONFIG = new Set(["conexiones", "modulos", "colaboradores", "configuracion"]);
 
 const BOTON =
   "inline-flex size-11 cursor-pointer items-center justify-center rounded-md text-barra-texto hover:bg-barra-hover hover:text-white aria-[current=page]:bg-barra-hover aria-[current=page]:text-white disabled:cursor-not-allowed disabled:opacity-50";

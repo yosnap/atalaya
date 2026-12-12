@@ -253,6 +253,13 @@
       "when": 1796951140959,
       "tag": "0035_damp_blur",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797103481858,
+      "tag": "0036_cultured_pepper_potts",
+      "breakpoints": true
     }
   ]
 }

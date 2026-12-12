@@ -30,7 +30,7 @@ function FichaLayout() {
   const consulta = useQuery(fichaQuery(webId));
   const web = consulta.data?.web;
   const gestor = consulta.data?.puedeGestionar === true;
-  const enConfiguracion = useRouterState({ select: (st) => /\/(conexiones|modulos|colaboradores)\/?$/.test(st.location.pathname) });
+  const enConfiguracion = useRouterState({ select: (st) => /\/(conexiones|modulos|colaboradores|configuracion)\/?$/.test(st.location.pathname) });
   return (
     <div>
       {web ? (

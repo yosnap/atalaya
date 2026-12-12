@@ -22,6 +22,8 @@ import { getBarraGrupos } from "@/server/ui/preferencias-functions";
 import { getHistorialWeb } from "@/server/ui/historial-functions";
 import type { EstadoHistorial } from "@/shared/historial-schema";
 import { listColaboradores } from "@/server/ui/colaboradores-functions";
+import { getCwvUrls, getUptime } from "@/server/ui/disponibilidad-functions";
+import type { RangoUptime } from "@/shared/disponibilidad";
 import { getAuditoriaDetalle, getEstadoCuentaGoogle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoInvestigacion, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
 
 export const espacioQuery = () =>
@@ -232,3 +234,14 @@ export const enviosInformeQuery = (siteId: string, reportId: string) =>
 /** Un plan del asesor por su id: la página propia del plan. */
 export const planAsesorQuery = (siteId: string, planId: string) =>
   queryOptions({ queryKey: ["asesor", siteId, "plan", planId], queryFn: async () => unwrap(await getPlanAsesor({ data: { siteId, planId } })) });
+
+/** Disponibilidad de la web en el rango elegido; se refresca sola cada minuto para que el estado no sea viejo. */
+export const uptimeQuery = (siteId: string, rango: RangoUptime) =>
+  queryOptions({
+    queryKey: ["disponibilidad", siteId, "uptime", rango],
+    queryFn: async () => unwrap(await getUptime({ data: { siteId, rango } })),
+    refetchInterval: 60_000,
+    placeholderData: keepPreviousData,
+  });
+export const cwvUrlsQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["disponibilidad", siteId, "cwv"], queryFn: async () => unwrap(await getCwvUrls({ data: { siteId } })) });

@@ -24,6 +24,8 @@ import { Keyring } from "../crypto/keyring";
 import { getEnv } from "../env";
 import { deliverReport, DELIVERY_MAX_ATTEMPTS } from "../reports/deliver";
 import { QUEUE_NAMES } from "./queues";
+import { cargaUptimeSchema, runUptimeCheck } from "../uptime/job";
+import { cargaCwvSchema, runCwvUrls } from "../uptime/cwv-job";
 
 /** Todo trabajo lleva el espacio de trabajo en su carga: sin él no se procesa. */
 const workspaceId = z.string().trim().min(1, "La carga del trabajo necesita el espacio de trabajo.");
@@ -198,6 +200,28 @@ export const tiposCambioJob = defineJob({
   run: runFxRatesTask,
 });
 
+/** Comprobación de disponibilidad de una web (módulo SEO). Una por web y franja del intervalo; las caídas no envían correo. */
+export const uptimeJob = defineJob({
+  queue: QUEUE_NAMES.uptime,
+  schema: cargaUptimeSchema,
+  module: "seo",
+  dedupeKey: (c) => [c.workspaceId, c.siteId, c.slot].join(":"),
+  options: () => ({ expireInSeconds: 120, retryLimit: 0 }),
+  run: (carga, contexto) => runUptimeCheck(carga, contexto),
+});
+
+/** Lectura diaria de Core Web Vitals de las páginas vigiladas de una web (módulo SEO). */
+export const cwvUrlsJob = defineJob({
+  queue: QUEUE_NAMES.cwvUrls,
+  schema: cargaCwvSchema,
+  module: "seo",
+  dedupeKey: (c) => [c.workspaceId, c.siteId, c.day].join(":"),
+  options: () => ({ expireInSeconds: 900 }),
+  run: async (carga, contexto) => {
+    await runCwvUrls(carga, contexto);
+  },
+});
+
 /** Sitemaps e inspección de URL de Search Console para SEO. Uno por web y día. */
 export const seoSearchConsoleJob = defineJob({
   queue: QUEUE_NAMES.seoSearchConsole,
@@ -271,6 +295,8 @@ export const JOBS: readonly JobDefinition[] = [
   seoAuditoriaLanzarJob,
   seoAuditoriaSondearJob,
   informeEnviarJob,
+  uptimeJob,
+  cwvUrlsJob,
 ] as readonly JobDefinition[];
 
 export type JobOutcome = "procesado" | "carga-invalida" | "modulo-apagado";
