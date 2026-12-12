@@ -685,4 +685,4 @@ export const guardarPresupuestoSeo = createServerFn({ method: "POST" })
   );
 
 /** Ayudantes compartidos con las server functions de Search Console. */
-export const compartidos = createServerOnlyFn(() => ({ dataforseoDeps, escritura, fechaMadrid, limiterDeCuentasGoogle, seccion }));
+export const compartidos = createServerOnlyFn(() => ({ dataforseoDeps, depsCuentaGoogle, escritura, fechaMadrid, limiterDeCuentasGoogle, seccion }));

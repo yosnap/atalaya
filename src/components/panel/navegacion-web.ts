@@ -31,6 +31,8 @@ export type ReglasWeb = {
 
 const RESUMEN = "/webs/$webId";
 const SEO = "/webs/$webId/seo";
+const DISPONIBILIDAD_UPTIME = "/webs/$webId/disponibilidad/uptime";
+const DISPONIBILIDAD_CWV = "/webs/$webId/disponibilidad/core-web-vitals";
 const AUDITORIA = "/webs/$webId/seo/auditoria";
 const CAMPANAS = "/webs/$webId/campanas";
 const INFORMES = "/webs/$webId/informes";
@@ -85,7 +87,7 @@ export function entradasWeb({ gestor, permisos, activos }: ReglasWeb): GrupoWeb[
       clave: "disponibilidad",
       titulo: "Disponibilidad",
       icono: Activity,
-      entradas: seo ? [e("seo-core-web-vitals", "Core Web Vitals", `${SEO}/core-web-vitals`)] : [],
+      entradas: seo ? [e("uptime", "Uptime", DISPONIBILIDAD_UPTIME), e("core-web-vitals", "Core Web Vitals", DISPONIBILIDAD_CWV)] : [],
     },
     {
       clave: "contenido",
@@ -128,6 +130,7 @@ export function entradasConfiguracion({ gestor }: Pick<ReglasWeb, "gestor">): En
     { clave: "conexiones", etiqueta: "Conexiones", to: "/webs/$webId/conexiones" },
     { clave: "modulos", etiqueta: "Módulos", to: "/webs/$webId/modulos" },
     { clave: "colaboradores", etiqueta: "Colaboradores", to: "/webs/$webId/colaboradores" },
+    { clave: "uptime", etiqueta: "Uptime", to: "/webs/$webId/configuracion" },
   ];
 }
 
@@ -177,7 +180,10 @@ export const EQUIVALENCIAS: Readonly<Record<string, Equivalencia>> = {
   [`${RAIZ}/seo/auditoria`]: mismo(AUDITORIA),
   [`${RAIZ}/seo/auditoria/`]: mismo(AUDITORIA),
   [`${RAIZ}/seo/auditoria/$auditId`]: mismo(AUDITORIA),
-  [`${RAIZ}/seo/core-web-vitals`]: mismo(`${SEO}/core-web-vitals`),
+  [`${RAIZ}/seo/core-web-vitals`]: { to: DISPONIBILIDAD_CWV, seccion: DISPONIBILIDAD_CWV },
+  [`${RAIZ}/configuracion`]: mismo("/webs/$webId/configuracion"),
+  [`${RAIZ}/disponibilidad/uptime`]: mismo(DISPONIBILIDAD_UPTIME),
+  [`${RAIZ}/disponibilidad/core-web-vitals`]: mismo(DISPONIBILIDAD_CWV),
   [`${RAIZ}/seo/investigacion`]: mismo(`${SEO}/investigacion`),
   [`${RAIZ}/seo/palabras-clave`]: mismo(`${SEO}/palabras-clave`),
   [`${RAIZ}/seo/problemas`]: mismo(`${SEO}/problemas`),

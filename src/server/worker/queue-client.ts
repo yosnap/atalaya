@@ -4,7 +4,9 @@ import { collectSyncRequests, type EnqueueSync } from "../sync/collect";
 import { runDailyReads } from "../sync/daily";
 import { syncSchedules } from "../sync/schedule";
 import { z } from "zod";
-import { listActiveSeoAudits } from "../db";
+import { listActiveSeoAudits, podarComprobacionesUptime } from "../db";
+import { enqueueUptimeDue } from "../uptime/job";
+import { enqueueCwvDue } from "../uptime/cwv-job";
 import {
   JOBS,
   auditarGtmJob,
@@ -127,6 +129,15 @@ export async function registerWorkers(boss: PgBoss, base: JobContext): Promise<v
       fallos.push(error);
     }
     try {
+      const ahora = new Date();
+      const alFallar = (evento: string) => (error: unknown, c: { siteId: string }) => contexto.logger.error({ evento, siteId: c.siteId, err: error }, "No se pudo encolar un trabajo de disponibilidad");
+      await enqueueUptimeDue(boss, contexto.db, QUEUE_NAMES.uptime, ahora, alFallar("uptime.encolado_fallido"));
+      await enqueueCwvDue(boss, contexto.db, QUEUE_NAMES.cwvUrls, ahora, alFallar("cwv.encolado_fallido"));
+    } catch (error) {
+      contexto.logger.error({ evento: "uptime.recogida_fallida", err: error }, "No se pudieron encolar las comprobaciones de disponibilidad");
+      fallos.push(error);
+    }
+    try {
       await syncSchedules(boss, contexto.db, contexto.logger);
     } catch (error) {
       contexto.logger.error({ evento: "sync.horarios_fallidos", err: error }, "La sincronización de horarios ha fallado");
@@ -184,5 +195,10 @@ export async function registerReportJobs(boss: PgBoss, contexto: JobContext): Pr
   contexto.logger.info({ colas: [QUEUE_NAMES.informesPlanificar, QUEUE_NAMES.informesPurgar, QUEUE_NAMES.informePdf] }, "Colas de informes registradas en el trabajador");
   await boss.schedule(QUEUE_NAMES.informesPlanificar, "* * * * *", {}, { key: "informes-planificar" });
   await boss.schedule(QUEUE_NAMES.informePdf, "* * * * *", {}, { key: "informe-pdf" });
+  await boss.work(QUEUE_NAMES.uptimePodar, { batchSize: 1 }, async () => {
+    const borradas = await podarComprobacionesUptime(contexto.db, new Date());
+    contexto.logger.info({ evento: "uptime.poda", borradas }, "Comprobaciones de disponibilidad de más de 90 días borradas");
+  });
+  await boss.schedule(QUEUE_NAMES.uptimePodar, "40 3 * * *", {}, { key: "uptime-podar", tz: "Europe/Madrid" });
   await boss.schedule(QUEUE_NAMES.informesPurgar, "30 3 * * *", {}, { key: "informes-purgar", tz: "Europe/Madrid" });
 }
