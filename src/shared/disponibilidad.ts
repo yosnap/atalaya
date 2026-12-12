@@ -10,6 +10,12 @@ export const UPTIME_FALLOS_PARA_INCIDENTE = 3;
 export const UPTIME_RETENCION_DIAS = 90;
 /** Páginas vigiladas activas por web en Core Web Vitals. */
 export const CWV_MAX_URLS = 25;
+/** Peticiones a PageSpeed por página y día como máximo, acertadas o no. */
+export const CWV_MAX_INTENTOS_DIA = 3;
+/** Vida máxima del trabajo de CWV en la cola, en segundos; tras ella pg-boss lo da por caducado. */
+export const CWV_TRABAJO_EXPIRA_S = 900;
+/** Tiempo tras el cual el trabajo deja de pedir páginas nuevas (deja margen para la petición en vuelo); el resto queda para la siguiente pasada. */
+export const CWV_PRESUPUESTO_MS = 600_000;
 
 export const intervaloUptimeSchema = z.number().int().min(UPTIME_INTERVALO_MIN, `El intervalo mínimo es de ${UPTIME_INTERVALO_MIN} minutos.`).max(UPTIME_INTERVALO_MAX, `El intervalo máximo es de ${UPTIME_INTERVALO_MAX} minutos.`);
 

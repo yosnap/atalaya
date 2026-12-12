@@ -110,6 +110,12 @@ export const cwvUrlReading = pgTable(
     siMs: integer("si_ms"),
     score: integer("score"),
     readAt: fecha("read_at").defaultNow().notNull(),
+    /** Peticiones a PageSpeed gastadas hoy en esta página (acertadas o no). */
+    attempts: integer("attempts").default(1).notNull(),
+    /** Causa corta del último intento fallido; `null` si la lectura se midió. */
+    lastError: text("last_error"),
+    /** Fallo que no se arregla reintentando (por ejemplo, una URL que PageSpeed rechaza): no se reintenta ese día. */
+    permanent: boolean("permanent").default(false).notNull(),
   },
   (tabla) => [
     fkWeb("cwv_url_reading_site_fk", tabla as never),

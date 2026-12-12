@@ -4,7 +4,7 @@ import { cwvUrlReading, cwvWatchedUrl, uptimeCheck, uptimeIncident, uptimeSettin
 import { seoIssue } from "../schema/seo";
 import { siteModule, workspaceModule } from "../schema/core";
 import { site } from "../schema/core";
-import { CWV_MAX_URLS, UPTIME_INTERVALO_DEFECTO, UPTIME_RETENCION_DIAS, intervaloUptimeSchema } from "../../../shared/disponibilidad";
+import { CWV_MAX_INTENTOS_DIA, CWV_MAX_URLS, UPTIME_INTERVALO_DEFECTO, UPTIME_RETENCION_DIAS, intervaloUptimeSchema } from "../../../shared/disponibilidad";
 
 export interface UptimeCheckRow {
   id: string;
@@ -40,6 +40,14 @@ export interface CwvReading {
   tbtMs: number | null;
   siMs: number | null;
   score: number | null;
+}
+
+export interface UptimeBucketRow {
+  bucket: Date;
+  total: number;
+  correctas: number;
+  sumaMs: number;
+  conMs: number;
 }
 
 export class WatchedUrlLimitError extends Error {
@@ -89,9 +97,25 @@ export function createUptimeRepository(db: Database, workspaceId: string) {
       return db.select(columnasCheck).from(uptimeCheck).where(delWeb(siteId)).orderBy(desc(uptimeCheck.checkedAt)).limit(limit);
     },
 
-    /** Comprobaciones desde una fecha, de la más antigua a la más reciente, acotadas. */
-    async checksSince(siteId: string, desde: Date, limit = 20000): Promise<UptimeCheckRow[]> {
-      return db.select(columnasCheck).from(uptimeCheck).where(and(delWeb(siteId), gte(uptimeCheck.checkedAt, desde))).orderBy(asc(uptimeCheck.checkedAt)).limit(limit);
+    /**
+     * Agrega en SQL las comprobaciones desde una fecha (sin las de confirmación), por hora o por día en UTC. No hay
+     * tope de filas: lo reciente nunca se trunca, sea cual sea el volumen.
+     */
+    async aggregateChecks(siteId: string, desde: Date, paso: "hour" | "day"): Promise<UptimeBucketRow[]> {
+      const cubo = sql<Date>`date_trunc(${sql.raw(`'${paso}'`)}, ${uptimeCheck.checkedAt} at time zone 'UTC') at time zone 'UTC'`;
+      const filas = await db
+        .select({
+          bucket: cubo.as("bucket"),
+          total: count(),
+          correctas: sql<number>`count(*) filter (where ${uptimeCheck.ok})`.mapWith(Number),
+          sumaMs: sql<number>`coalesce(sum(${uptimeCheck.responseMs}) filter (where ${uptimeCheck.ok} and ${uptimeCheck.responseMs} is not null), 0)`.mapWith(Number),
+          conMs: sql<number>`count(*) filter (where ${uptimeCheck.ok} and ${uptimeCheck.responseMs} is not null)`.mapWith(Number),
+        })
+        .from(uptimeCheck)
+        .where(and(delWeb(siteId), gte(uptimeCheck.checkedAt, desde), eq(uptimeCheck.confirmation, false)))
+        .groupBy(sql`bucket`)
+        .orderBy(sql`bucket`);
+      return filas.map((f) => ({ bucket: new Date(f.bucket), total: Number(f.total), correctas: f.correctas, sumaMs: f.sumaMs, conMs: f.conMs }));
     },
 
     async openIncident(siteId: string): Promise<UptimeIncidentRow | undefined> {
@@ -199,28 +223,50 @@ export function createUptimeRepository(db: Database, workspaceId: string) {
         })
         .from(cwvUrlReading)
         .innerJoin(cwvWatchedUrl, eq(cwvWatchedUrl.id, cwvUrlReading.watchedUrlId))
-        .where(and(eq(cwvUrlReading.workspaceId, workspaceId), eq(cwvUrlReading.siteId, siteId), eq(cwvWatchedUrl.active, true)))
+        .where(and(eq(cwvUrlReading.workspaceId, workspaceId), eq(cwvUrlReading.siteId, siteId), eq(cwvWatchedUrl.active, true), isNull(cwvUrlReading.lastError)))
         .orderBy(cwvUrlReading.watchedUrlId, desc(cwvUrlReading.day));
       return filas.map((f) => ({ ...f, cls: f.cls === null ? null : Number(f.cls) }));
     },
 
+    /** Guarda una lectura medida (cuenta como un intento y limpia el fallo del día). */
     async upsertReading(siteId: string, lectura: CwvReading): Promise<void> {
-      const valores = { fcpMs: lectura.fcpMs, lcpMs: lectura.lcpMs, cls: lectura.cls === null ? null : String(lectura.cls), ttfbMs: lectura.ttfbMs, tbtMs: lectura.tbtMs, siMs: lectura.siMs, score: lectura.score, readAt: new Date() };
+      const valores = { fcpMs: lectura.fcpMs, lcpMs: lectura.lcpMs, cls: lectura.cls === null ? null : String(lectura.cls), ttfbMs: lectura.ttfbMs, tbtMs: lectura.tbtMs, siMs: lectura.siMs, score: lectura.score, readAt: new Date(), lastError: null, permanent: false };
       await db
         .insert(cwvUrlReading)
         .values({ workspaceId, siteId, watchedUrlId: lectura.watchedUrlId, day: lectura.day, ...valores })
-        .onConflictDoUpdate({ target: [cwvUrlReading.watchedUrlId, cwvUrlReading.day], set: valores });
+        .onConflictDoUpdate({ target: [cwvUrlReading.watchedUrlId, cwvUrlReading.day], set: { ...valores, attempts: sql`${cwvUrlReading.attempts} + 1` } });
     },
 
-    /** Páginas vigiladas activas con su última lectura del día dado (para saber cuáles faltan leer hoy). */
+    /** Anota un intento fallido del día. Un fallo permanente deja de reintentarse ese día. */
+    async recordReadingFailure(siteId: string, watchedUrlId: string, day: string, error: string, permanent: boolean): Promise<void> {
+      const texto = error.slice(0, 200);
+      await db
+        .insert(cwvUrlReading)
+        .values({ workspaceId, siteId, watchedUrlId, day, lastError: texto, permanent })
+        .onConflictDoUpdate({
+          target: [cwvUrlReading.watchedUrlId, cwvUrlReading.day],
+          // Una lectura medida antes no se pisa con un fallo posterior del mismo día.
+          set: { attempts: sql`${cwvUrlReading.attempts} + 1`, lastError: sql`case when ${cwvUrlReading.lastError} is null then null else ${texto} end`, permanent: sql`case when ${cwvUrlReading.lastError} is null then false else ${permanent} end` },
+        });
+    },
+
+    /**
+     * Páginas por leer hoy: activas, sin lectura medida, con menos de `CWV_MAX_INTENTOS_DIA` intentos y sin fallo
+     * permanente, y solo las que caben en el tope de `CWV_MAX_URLS` peticiones de la web en el día.
+     */
     async watchedPendingForDay(siteId: string, day: string): Promise<WatchedUrlRow[]> {
-      const hechas = db
-        .select({ id: cwvUrlReading.watchedUrlId })
+      const filas = await db
+        .select({ id: cwvUrlReading.watchedUrlId, attempts: cwvUrlReading.attempts, lastError: cwvUrlReading.lastError, permanent: cwvUrlReading.permanent })
         .from(cwvUrlReading)
         .where(and(eq(cwvUrlReading.workspaceId, workspaceId), eq(cwvUrlReading.siteId, siteId), eq(cwvUrlReading.day, day)));
-      const todas = await this.listWatched(siteId);
-      const ids = new Set((await hechas).map((h) => h.id));
-      return todas.filter((u) => !ids.has(u.id));
+      const gastadas = filas.reduce((a, f) => a + f.attempts, 0);
+      const hoy = new Map(filas.map((f) => [f.id, f]));
+      const restantes = Math.max(0, CWV_MAX_URLS - gastadas);
+      const pendientes = (await this.listWatched(siteId)).filter((u) => {
+        const f = hoy.get(u.id);
+        return !f || (f.lastError !== null && !f.permanent && f.attempts < CWV_MAX_INTENTOS_DIA);
+      });
+      return pendientes.slice(0, restantes);
     },
   };
 }
@@ -273,7 +319,13 @@ export async function listSitesWithWatchedUrls(db: Database, day: string): Promi
     from ${cwvWatchedUrl} w
     join ${workspaceModule} wm on wm.workspace_id = w.workspace_id and wm.module = 'seo' and wm.enabled
     join ${siteModule} sm on sm.workspace_id = w.workspace_id and sm.site_id = w.site_id and sm.module = 'seo' and sm.enabled
-    where w.active and not exists (select 1 from ${cwvUrlReading} r where r.watched_url_id = w.id and r.day = ${day}::date)
+    where w.active
+      and not exists (
+        select 1 from ${cwvUrlReading} r
+        where r.watched_url_id = w.id and r.day = ${day}::date
+          and (r.last_error is null or r.permanent or r.attempts >= ${CWV_MAX_INTENTOS_DIA})
+      )
+      and (select coalesce(sum(r.attempts), 0) from ${cwvUrlReading} r where r.workspace_id = w.workspace_id and r.site_id = w.site_id and r.day = ${day}::date) < ${CWV_MAX_URLS}
     limit 2000
   `);
   return filas.rows.map((f) => ({ workspaceId: f.workspace_id, siteId: f.site_id }));

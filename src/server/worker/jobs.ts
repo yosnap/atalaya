@@ -26,6 +26,7 @@ import { deliverReport, DELIVERY_MAX_ATTEMPTS } from "../reports/deliver";
 import { QUEUE_NAMES } from "./queues";
 import { cargaUptimeSchema, runUptimeCheck } from "../uptime/job";
 import { cargaCwvSchema, runCwvUrls } from "../uptime/cwv-job";
+import { CWV_TRABAJO_EXPIRA_S } from "../../shared/disponibilidad";
 
 /** Todo trabajo lleva el espacio de trabajo en su carga: sin él no se procesa. */
 const workspaceId = z.string().trim().min(1, "La carga del trabajo necesita el espacio de trabajo.");
@@ -216,7 +217,7 @@ export const cwvUrlsJob = defineJob({
   schema: cargaCwvSchema,
   module: "seo",
   dedupeKey: (c) => [c.workspaceId, c.siteId, c.day].join(":"),
-  options: () => ({ expireInSeconds: 900 }),
+  options: () => ({ expireInSeconds: CWV_TRABAJO_EXPIRA_S }),
   run: async (carga, contexto) => {
     await runCwvUrls(carga, contexto);
   },
