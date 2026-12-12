@@ -16,6 +16,7 @@ import {
   serializeKeyword,
   ranksView,
 } from "../seo/read-model";
+import { cwvPagesView, uptimeView } from "../uptime/read-model";
 import { isUuid, parse, queryOf, readJsonBody, requireSite } from "./route-kit";
 import type { ApiRoute, RouteContext } from "./routes";
 
@@ -110,6 +111,12 @@ export const SEO_ROUTES: readonly ApiRoute[] = [
     const field = await latestCwv(c.data, web.id, ahora);
     return { data: { field, lab: await latestPageSpeed(c.data, web.id, ahora), freshness: await cwvFreshness(c.data, web.id, field, ahora) } };
   }),
+  readRoute("/sites/:id/seo/uptime", "Estado de disponibilidad (24 h) e incidentes abiertos y recientes de la web.", null, async (c, web) => ({
+    data: await uptimeView(c.data, web.id, new Date()),
+  })),
+  readRoute("/sites/:id/seo/core-web-vitals/paginas", "Última lectura de Core Web Vitals de cada página vigilada.", [], async (c, web) => ({
+    data: await cwvPagesView(c.data, web.id),
+  })),
   readRoute("/sites/:id/seo/indexacion", "Sitemaps enviados y estado de indexación de las URL con problemas.", { sitemaps: [], inspections: [] }, async (c, web) => ({
     data: await indexingView(c.data, web.id, new Date()),
   })),

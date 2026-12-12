@@ -13,7 +13,7 @@ const SEO = MCP_TOOLS.filter((t) => t.name.startsWith("seo_") && t.name !== "seo
 
 describe("herramientas MCP de SEO", () => {
   it("todas son de solo lectura y ninguna escribe", () => {
-    expect(SEO.length).toBe(9);
+    expect(SEO.length).toBe(11);
     for (const t of MCP_TOOLS.filter((x) => SEO.includes(x.name))) expect(t.scope).toBe("lectura");
   });
 
@@ -45,6 +45,41 @@ describe("herramientas MCP de SEO", () => {
 
     await owner.modules.setForSite(web.id, "seo", false);
     expect((await llamar("seo_resumen", { siteId: web.id })).structuredContent).toMatchObject({ moduleActive: false });
+  });
+
+  it("uptime y Core Web Vitals por página: módulo apagado oculta, encendido lee y el texto externo va bajo datosExternos", async () => {
+    const { deps } = buildMcpDeps();
+    const s = await seedSpace(["lectura"]);
+    const owner = forWorkspace(ownerDb(), s.workspaceId);
+    const web = await owner.sites.create({ name: "Web", domain: uniqueDomain() });
+    const nombres = async () => (await rpc(await callMcp(deps, mcpRequest(listToolsMessage(), { key: s.key })))).result.tools.map((t: { name: string }) => t.name);
+    expect(await nombres()).not.toContain("seo_uptime");
+    expect(await nombres()).not.toContain("seo_core_web_vitals_paginas");
+
+    await owner.modules.setForWorkspace("seo", true);
+    await owner.modules.setForSite(web.id, "seo", true);
+    expect(await nombres()).toEqual(expect.arrayContaining(["seo_uptime", "seo_core_web_vitals_paginas"]));
+
+    const ahora = new Date();
+    await owner.uptime.insertCheck(web.id, { checkedAt: ahora, ok: false, statusCode: 503, responseMs: 120, error: CANARIO, confirmation: false });
+    await owner.uptime.openIncidentRow(web.id, ahora, CANARIO);
+    const pagina = await owner.uptime.addWatched(web.id, `https://${web.domain}/precios`);
+    await owner.uptime.upsertReading(web.id, { watchedUrlId: pagina.id, day: "2026-12-01", fcpMs: 900, lcpMs: 2100, cls: 0.05, ttfbMs: 200, tbtMs: 50, siMs: 1500, score: 91 });
+
+    const llamar = async (nombre: string) =>
+      (await rpc(await callMcp(deps, mcpRequest(callToolMessage(nombre, { siteId: web.id }), { key: s.key })))).result.structuredContent;
+    const up = await llamar("seo_uptime");
+    expect(up.data.status).toBe("caida");
+    expect(up.data.incidents[0].open).toBe(true);
+    const crudo = JSON.stringify(up);
+    expect(crudo.replace(/"datosExternos":\{[^}]*\}/g, "")).not.toContain(CANARIO);
+    const cwv = await llamar("seo_core_web_vitals_paginas");
+    expect(cwv.data[0].reading.lcpMs).toBe(2100);
+    expect(cwv.data[0].datosExternos.url).toContain("/precios");
+
+    await owner.modules.setForSite(web.id, "seo", false);
+    expect(await llamar("seo_uptime")).toMatchObject({ moduleActive: false, data: null });
+    expect(await llamar("seo_core_web_vitals_paginas")).toMatchObject({ moduleActive: false, data: [] });
   });
 
   it("una web de otro espacio falla con un mensaje útil", async () => {
