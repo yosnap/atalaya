@@ -2,14 +2,19 @@ import type { Logger } from "pino";
 import { normalizeKeyword } from "../../shared/seo";
 import {
   GSC_FILAS_POR_PAGINA,
+  GSC_PAGINAS_CONSULTA_MAX,
+  GSC_TIPO_BUSQUEDA_API,
   parsearFiltros,
   type CambiosBusquedasData,
   type EntradaInformeSearchConsole,
   type EstadoInformeGsc,
   type FilaInformeGsc,
   type GscPestana,
+  type GscRango,
+  type GscTipoBusqueda,
   type InformeSearchConsoleUi,
   type MetricasGsc,
+  type PaginasDeConsultaUi,
 } from "../../shared/search-console-ui";
 import { AuthExpiredError, NotFoundError, QuotaExceededError } from "../connectors/source-reader";
 import type { Database, WorkspaceData } from "../db";
@@ -18,7 +23,7 @@ import { queryResponseSchema } from "../sources/search-console/queries";
 import { callGscForSeo, findGscProperty, type GscProperty, type GscSeoDeps } from "../sources/search-console/seo-client";
 import { clasificarCambios, MINIMO_IMPRESIONES } from "./cambios-busquedas";
 import { agruparPor, aplicarFiltros, dimensionesDeFiltros, ordenarFilas, serieDiaria, totalesDe, type FilaCruda } from "./gsc-agregacion";
-import { claveCache, ErrorCacheGsc, leerConCache, leerVigentesDelPeriodo, prefijoCache, type LecturaCruda } from "./gsc-cache";
+import { claveCache, dimensionesDeClave, ErrorCacheGsc, leerConCache, leerVigentesDelPeriodo, prefijoCache, type LecturaCruda, type TipoApiGsc } from "./gsc-cache";
 import { leerEnriquecimientos, normalizarConsulta } from "./gsc-enriquecimiento";
 
 /** Filas máximas por petición a Search Console. */
@@ -45,10 +50,24 @@ const MENSAJES: Record<Exclude<EstadoInformeGsc, "ok">, string> = {
   error: "No se ha podido leer Search Console.",
 };
 
+/** Acotaciones de una lectura: tipo de búsqueda y, si procede, una consulta exacta. */
+interface OpcionesLectura {
+  tipo: TipoApiGsc;
+  consulta?: string;
+}
+
 /** Una lectura a Google: una sola petición de hasta 25.000 filas, ordenadas por clics (la API no ordena de otro modo). */
-async function pedirGoogle(deps: InformeDeps, ids: Ids, propiedad: GscProperty, periodo: { from: string; to: string }, dimensiones: readonly string[]): Promise<LecturaCruda> {
+async function pedirGoogle(deps: InformeDeps, ids: Ids, propiedad: GscProperty, periodo: { from: string; to: string }, dimensiones: readonly string[], opciones: OpcionesLectura): Promise<LecturaCruda> {
   await deps.antesDeGoogle?.();
-  const cuerpo = { startDate: periodo.from, endDate: periodo.to, ...(dimensiones.length > 0 ? { dimensions: dimensiones } : {}), type: "web", dataState: "final", rowLimit: GSC_FILAS_MAXIMAS };
+  const cuerpo = {
+    startDate: periodo.from,
+    endDate: periodo.to,
+    ...(dimensiones.length > 0 ? { dimensions: dimensiones } : {}),
+    type: opciones.tipo,
+    dataState: "final",
+    rowLimit: GSC_FILAS_MAXIMAS,
+    ...(opciones.consulta !== undefined ? { dimensionFilterGroups: [{ groupType: "and", filters: [{ dimension: "query", operator: "equals", expression: opciones.consulta }] }] } : {}),
+  };
   const json = await callGscForSeo(deps, ids, propiedad.accountId, {
     url: `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(propiedad.site)}/searchAnalytics/query`,
     method: "POST",
@@ -59,12 +78,14 @@ async function pedirGoogle(deps: InformeDeps, ids: Ids, propiedad: GscProperty, 
   return { filas, truncado: filas.length >= GSC_FILAS_MAXIMAS };
 }
 
-function lector(deps: InformeDeps, ids: Ids, propiedad: GscProperty, ahora: () => Date) {
+function lector(deps: InformeDeps, ids: Ids, propiedad: GscProperty, ahora: () => Date, tipoBusqueda: GscTipoBusqueda = "web") {
+  const tipo = GSC_TIPO_BUSQUEDA_API[tipoBusqueda];
   let truncado = false;
   return {
     /** Lee una lectura cruda (caché o Google) y deja constancia de si venía truncada. */
-    async leerCompleta(periodo: { from: string; to: string }, dimensiones: readonly string[]): Promise<LecturaCruda> {
-      const lectura = await leerConCache(deps.db, ids, claveCache(propiedad, periodo, dimensiones), () => pedirGoogle(deps, ids, propiedad, periodo, dimensiones), ahora);
+    async leerCompleta(periodo: { from: string; to: string }, dimensiones: readonly string[], consulta?: string): Promise<LecturaCruda> {
+      const opciones: OpcionesLectura = consulta === undefined ? { tipo } : { tipo, consulta };
+      const lectura = await leerConCache(deps.db, ids, claveCache(propiedad, periodo, dimensiones, opciones), () => pedirGoogle(deps, ids, propiedad, periodo, dimensiones, opciones), ahora);
       if (lectura.truncado) truncado = true;
       return lectura;
     },
@@ -128,7 +149,7 @@ export async function informeSearchConsole(deps: InformeDeps, data: WorkspaceDat
   const periodos = calcularPeriodos(entrada.rango, ahora(), entrada.granularidad);
   const propiedad = await propiedadDe(deps, ids);
   if (!propiedad) return vacio("sin-conexion", null, periodos, entrada);
-  const acciones = lector(deps, ids, propiedad, ahora);
+  const acciones = lector(deps, ids, propiedad, ahora, entrada.tipoBusqueda);
   try {
     const apariencia = entrada.pestana === "apariencia";
     const filtros = apariencia ? [] : parsearFiltros(entrada.filtro);
@@ -203,12 +224,12 @@ export async function informeSearchConsole(deps: InformeDeps, data: WorkspaceDat
 }
 
 /** Cambios en búsquedas: los últimos 28 días frente a los 28 anteriores, clasificados con `clasificarCambios`. */
-export async function cambiosBusquedas(deps: InformeDeps, ids: Ids, ahora: () => Date = () => new Date()): Promise<{ estado: EstadoInformeGsc; mensaje: string | null; cambios: CambiosBusquedasData | null }> {
+export async function cambiosBusquedas(deps: InformeDeps, ids: Ids, ahora: () => Date = () => new Date(), tipoBusqueda: GscTipoBusqueda = "web"): Promise<{ estado: EstadoInformeGsc; mensaje: string | null; cambios: CambiosBusquedasData | null }> {
   const periodos = calcularPeriodos("28d", ahora());
   const propiedad = await propiedadDe(deps, ids);
   if (!propiedad) return { estado: "sin-conexion", mensaje: MENSAJES["sin-conexion"], cambios: null };
   if (!periodos.anterior) return { estado: "ok", mensaje: "Todavía no hay un periodo anterior comparable.", cambios: null };
-  const acciones = lector(deps, ids, propiedad, ahora);
+  const acciones = lector(deps, ids, propiedad, ahora, tipoBusqueda);
   try {
     const [actual, previo] = await Promise.all([acciones.leerCompleta(periodos.actual, ["query"]), acciones.leerCompleta(periodos.anterior, ["query"])]);
     const aConsulta = (f: FilaCruda) => ({ consulta: f.keys[0] ?? "", impresiones: f.impressions, posicion: f.position });
@@ -244,7 +265,7 @@ export async function consultasConocidas(deps: InformeDeps, ids: Ids, rango: Ent
   if (!propiedad) return conocidas;
   const periodos = calcularPeriodos(rango, ahora());
   for (const { clave, lectura } of await leerVigentesDelPeriodo(deps.db, ids, prefijoCache(propiedad, periodos.actual), ahora())) {
-    const dims = clave.slice(prefijoCache(propiedad, periodos.actual).length).split("+");
+    const dims = dimensionesDeClave(clave.slice(prefijoCache(propiedad, periodos.actual).length));
     const indice = dims.indexOf("query");
     if (indice < 0) continue;
     for (const fila of lectura.filas) {
@@ -254,4 +275,40 @@ export async function consultasConocidas(deps: InformeDeps, ids: Ids, rango: Ent
     }
   }
   return conocidas;
+}
+
+/**
+ * URL que posicionan una consulta en el rango y el tipo de búsqueda del informe: lectura con dimensión `page` y filtro
+ * `query` igual a la consulta, con la misma caché de 12 horas y el mismo límite por usuario que el resto. Solo se
+ * aceptan consultas que la web ya conoce por su caché (las de la tabla): así una consulta inventada no sale a Google ni
+ * desplaza lecturas útiles del tope de la caché.
+ */
+export async function paginasDeConsulta(
+  deps: InformeDeps,
+  ids: Ids,
+  entrada: { rango: GscRango; tipoBusqueda: GscTipoBusqueda; consulta: string },
+  ahora: () => Date = () => new Date(),
+): Promise<Omit<PaginasDeConsultaUi, "web" | "moduloActivo" | "puedeGestionar">> {
+  const vacio = (estado: EstadoInformeGsc, mensaje: string | null) => ({ estado, mensaje, consulta: entrada.consulta, paginas: [], hayMas: false });
+  const propiedad = await propiedadDe(deps, ids);
+  if (!propiedad) return vacio("sin-conexion", MENSAJES["sin-conexion"]);
+  const conocidas = await consultasConocidas(deps, ids, entrada.rango, ahora);
+  const original = conocidas.get(normalizarConsulta(entrada.consulta));
+  if (original === undefined) return vacio("ok", "Esa consulta no aparece en la lectura de este rango. Cierra el panel y vuelve a abrirlo desde la tabla de consultas.");
+  const periodos = calcularPeriodos(entrada.rango, ahora());
+  try {
+    const lectura = await lector(deps, ids, propiedad, ahora, entrada.tipoBusqueda).leerCompleta(periodos.actual, ["page"], original);
+    const ordenadas = ordenarFilas(agruparPor(lectura.filas, 0), "clics");
+    return {
+      estado: "ok",
+      mensaje: null,
+      consulta: original,
+      paginas: ordenadas.slice(0, GSC_PAGINAS_CONSULTA_MAX).map(({ clave, clics, impresiones, ctr, posicion }) => ({ url: clave, clics, impresiones, ctr, posicion })),
+      hayMas: lectura.truncado || ordenadas.length > GSC_PAGINAS_CONSULTA_MAX,
+    };
+  } catch (error) {
+    if (esErrorDeLimite(error)) throw error;
+    deps.logger.error({ evento: "seo.search_console.paginas_consulta_fallidas", workspaceId: ids.workspaceId, siteId: ids.siteId, rango: entrada.rango, tipoBusqueda: entrada.tipoBusqueda, err: error instanceof Error ? error : { tipo: typeof error } }, "No se pudieron leer las páginas de la consulta");
+    return vacio("error", mensajeDeError(error));
+  }
 }

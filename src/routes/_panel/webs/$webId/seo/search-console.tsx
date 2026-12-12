@@ -18,7 +18,7 @@ function Pantalla() {
   const navegar = useNavigate({ from: Route.fullPath });
   const informe = useQuery(searchConsoleInformeQuery(webId, busqueda));
   const base = useQuery(seoSearchConsoleQuery(webId));
-  const cambios = useQuery(cambiosBusquedasQuery(webId));
+  const cambios = useQuery(cambiosBusquedasQuery(webId, busqueda["tipo-busqueda"]));
   return (
     <SeccionSeo
       consulta={informe}

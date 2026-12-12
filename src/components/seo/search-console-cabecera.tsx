@@ -6,6 +6,9 @@ import { rellenarSearchConsole, type SearchConsoleSeoUi } from "@/server/ui/seo-
 import {
   GSC_GRANULARIDADES,
   GSC_RANGO_ETIQUETA,
+  GSC_TIPO_BUSQUEDA_DEFECTO,
+  GSC_TIPO_BUSQUEDA_ETIQUETA,
+  GSC_TIPOS_BUSQUEDA,
   GSC_RANGOS,
   parsearFiltros,
   serializarFiltros,
@@ -60,7 +63,15 @@ export function CabeceraSearchConsole({ siteId, busqueda, rango, granularidad, p
           {periodo.recortado ? " El inicio pedido quedaba fuera de lo que Search Console conserva y se ha recortado." : ""}
         </p>
       ) : null}
-      <FiltrosSearchConsole filtros={filtros} alCambiar={cambiarFiltros} />
+      <div className="flex flex-wrap items-center gap-3">
+        <FiltrosSearchConsole filtros={filtros} alCambiar={cambiarFiltros} />
+        <Segmentado
+          etiqueta="Tipo de búsqueda"
+          value={busqueda["tipo-busqueda"] ?? GSC_TIPO_BUSQUEDA_DEFECTO}
+          onValueChange={(v) => onBuscar({ "tipo-busqueda": v === GSC_TIPO_BUSQUEDA_DEFECTO ? undefined : v, pagina: 1, "consulta-paginas": undefined })}
+          opciones={GSC_TIPOS_BUSQUEDA.map((t) => ({ value: t, etiqueta: GSC_TIPO_BUSQUEDA_ETIQUETA[t] }))}
+        />
+      </div>
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { gscReportCache } from "../db/schema";
 import { closeDatabasesAfterAll, ownerDb, webDb, workerDb } from "../db/test/helpers";
 import { seedSpaceWithSite } from "../worker/test/helpers";
-import { claveCache, ErrorCacheGsc, GSC_CACHE_MAX_POR_WEB, GSC_CACHE_TTL_MS, GSC_CACHE_TOQUE_MS, leerConCache, podarCacheGsc, vaciarMemoGsc, type LecturaCruda } from "./gsc-cache";
+import { claveCache, dimensionesDeClave, ErrorCacheGsc, GSC_CACHE_MAX_POR_WEB, GSC_CACHE_TTL_MS, GSC_CACHE_TOQUE_MS, leerConCache, podarCacheGsc, vaciarMemoGsc, type LecturaCruda } from "./gsc-cache";
 
 closeDatabasesAfterAll();
 
@@ -15,6 +15,23 @@ describe("caché de lecturas de Search Console", () => {
   it("la clave no depende de filtros, orden ni página", () => {
     expect(claveCache(propiedad, periodo, ["query"])).toBe(claveCache(propiedad, periodo, ["query"]));
     expect(claveCache(propiedad, periodo, [])).toContain("total");
+  });
+
+  it("el tipo de búsqueda forma parte de la clave, salvo web que conserva la de siempre", () => {
+    const web = claveCache(propiedad, periodo, ["query"]);
+    expect(claveCache(propiedad, periodo, ["query"], { tipo: "web" })).toBe(web);
+    const tipos = (["image", "video", "news"] as const).map((tipo) => claveCache(propiedad, periodo, ["query"], { tipo }));
+    expect(new Set([web, ...tipos]).size).toBe(4);
+    expect(dimensionesDeClave(tipos[0]!.slice(tipos[0]!.indexOf("query")))).toEqual(["query"]);
+  });
+
+  it("la lectura de las páginas de una consulta se distingue por consulta y por tipo", () => {
+    const a = claveCache(propiedad, periodo, ["page"], { tipo: "image", consulta: "zapatos" });
+    expect(a).not.toBe(claveCache(propiedad, periodo, ["page"], { tipo: "image", consulta: "botas" }));
+    expect(a).not.toBe(claveCache(propiedad, periodo, ["page"], { tipo: "web", consulta: "zapatos" }));
+    expect(a).not.toBe(claveCache(propiedad, periodo, ["page"], { tipo: "image" }));
+    expect(a.length).toBeLessThan(300);
+    expect(dimensionesDeClave(a.slice(a.indexOf("page")))).toEqual(["page"]);
   });
 
   it("la clave incluye la propiedad: otra cuenta u otra propiedad no comparten lecturas", () => {

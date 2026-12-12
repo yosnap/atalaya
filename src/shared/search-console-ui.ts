@@ -15,6 +15,17 @@ export const GSC_PESTANAS = ["consultas", "paginas", "paises", "dispositivos", "
 export type GscPestana = (typeof GSC_PESTANAS)[number];
 export const GSC_PESTANA_ETIQUETA: Record<GscPestana, string> = { consultas: "Consultas", paginas: "Páginas", paises: "Países", dispositivos: "Dispositivos", apariencia: "Apariencia", fechas: "Fechas" };
 
+/**
+ * Tipo de búsqueda. Discover y Google News se dejan fuera: Google no admite la dimensión `query` en ellos, que es la
+ * base de la pestaña de consultas y de «Cambios en búsquedas».
+ */
+export const GSC_TIPOS_BUSQUEDA = ["web", "imagen", "video", "noticias"] as const;
+export type GscTipoBusqueda = (typeof GSC_TIPOS_BUSQUEDA)[number];
+export const GSC_TIPO_BUSQUEDA_DEFECTO: GscTipoBusqueda = "web";
+export const GSC_TIPO_BUSQUEDA_ETIQUETA: Record<GscTipoBusqueda, string> = { web: "Web", imagen: "Imagen", video: "Vídeo", noticias: "Noticias" };
+/** Valor de `type` en la API de Search Console. */
+export const GSC_TIPO_BUSQUEDA_API: Record<GscTipoBusqueda, "web" | "image" | "video" | "news"> = { web: "web", imagen: "image", video: "video", noticias: "news" };
+
 export const GSC_GRANULARIDADES = ["diaria", "semanal"] as const;
 export type GscGranularidad = (typeof GSC_GRANULARIDADES)[number];
 
@@ -89,6 +100,9 @@ export const busquedaSearchConsoleSchema = z.object({
   orden: z.enum(GSC_ORDENES).optional().catch(undefined),
   pagina: z.coerce.number().int().min(1).max(1000).optional().catch(undefined),
   cambio: z.enum(GSC_CAMBIOS).optional().catch(undefined),
+  "tipo-busqueda": z.enum(GSC_TIPOS_BUSQUEDA).optional().catch(undefined),
+  /** Consulta cuyo panel de páginas está abierto. */
+  "consulta-paginas": z.string().min(1).max(200).optional().catch(undefined),
 });
 export type BusquedaSearchConsole = z.infer<typeof busquedaSearchConsoleSchema>;
 
@@ -107,6 +121,7 @@ export const entradaInformeSearchConsole = z.object({
   filtro: z.string().max(900).catch(""),
   orden: z.enum(GSC_ORDENES).catch("clics"),
   pagina: z.coerce.number().int().min(1).max(1000).catch(1),
+  tipoBusqueda: z.enum(GSC_TIPOS_BUSQUEDA).catch(GSC_TIPO_BUSQUEDA_DEFECTO),
 });
 /** Mismo esquema sin tolerancia: solo sirve para detectar y registrar los valores que el tolerante sustituye por los de defecto. */
 export const entradaInformeSearchConsoleEstricta = z.object({
@@ -117,16 +132,25 @@ export const entradaInformeSearchConsoleEstricta = z.object({
   filtro: z.string().max(900).optional(),
   orden: z.enum(GSC_ORDENES).optional(),
   pagina: z.coerce.number().int().min(1).max(1000).optional(),
+  tipoBusqueda: z.enum(GSC_TIPOS_BUSQUEDA).optional(),
 });
 export type EntradaInformeSearchConsole = z.infer<typeof entradaInformeSearchConsole>;
 
-export const entradaCambiosBusquedas = z.object({ siteId: z.uuid() });
 /** Una consulta para enriquecer: una línea, sin saltos ni caracteres de control (la base de datos los rechaza). */
 const consultaEnriquecible = z
   .string()
   .min(1, "La consulta no puede estar vacía.")
   .max(200, "Una consulta no puede pasar de 200 caracteres.")
   .regex(/^[^\p{Cc}]+$/u, "Las consultas no pueden llevar saltos de línea ni caracteres de control.");
+export const entradaCambiosBusquedas = z.object({ siteId: z.uuid(), tipoBusqueda: z.enum(GSC_TIPOS_BUSQUEDA).catch(GSC_TIPO_BUSQUEDA_DEFECTO) });
+
+/** Páginas que posicionan una consulta: rango y tipo del informe que se está viendo. */
+export const entradaPaginasDeConsulta = z.object({
+  siteId: z.uuid(),
+  rango: z.enum(GSC_RANGOS).catch(GSC_RANGO_DEFECTO),
+  tipoBusqueda: z.enum(GSC_TIPOS_BUSQUEDA).catch(GSC_TIPO_BUSQUEDA_DEFECTO),
+  consulta: consultaEnriquecible,
+});
 export const entradaEnriquecerConsultas = z.object({
   siteId: z.uuid(),
   /** Rango del informe que se está viendo: el servidor comprueba las consultas contra lo que esa lectura contiene. */
@@ -160,6 +184,20 @@ export interface FilaInformeGsc extends MetricasGsc {
   /** Solo en la pestaña de consultas: si ya está en seguimiento. */
   enSeguimiento: boolean;
 }
+
+/** Una URL que posiciona una consulta. */
+export interface PaginaDeConsultaGsc extends MetricasGsc {
+  url: string;
+}
+export const GSC_PAGINAS_CONSULTA_MAX = 100;
+export type PaginasDeConsultaUi = SeccionUi & {
+  estado: EstadoInformeGsc;
+  mensaje: string | null;
+  consulta: string;
+  paginas: PaginaDeConsultaGsc[];
+  /** Hay más URL que las mostradas (tope fijo) o Google devolvió el máximo de filas. */
+  hayMas: boolean;
+};
 
 export interface PuntoSerieGsc extends MetricasGsc {
   fecha: string;

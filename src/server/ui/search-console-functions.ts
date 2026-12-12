@@ -6,14 +6,16 @@ import {
   entradaEnriquecerConsultas,
   entradaInformeSearchConsole,
   entradaInformeSearchConsoleEstricta,
+  entradaPaginasDeConsulta,
   type CambiosBusquedasUi,
   type InformeSearchConsoleUi,
+  type PaginasDeConsultaUi,
 } from "../../shared/search-console-ui";
 import { GSC_INFORME_USUARIO_LIMITS, SEO_RESEARCH_USER_LIMITS } from "../http/rate-limiter";
 import { getLogger } from "../logger";
 import { getGoogleDeps, getGoogleTokens } from "../oauth/runtime";
 import { createSeoBudget } from "../seo/budget";
-import { cambiosBusquedas, consultasConocidas, informeSearchConsole, type InformeDeps } from "../seo/gsc-informe";
+import { cambiosBusquedas, consultasConocidas, informeSearchConsole, paginasDeConsulta, type InformeDeps } from "../seo/gsc-informe";
 import { enriquecerWeb, type ResultadoEnriquecer } from "../seo/gsc-enriquecimiento";
 import { redondearUsd } from "../seo/prices";
 import { createEnriquecedor } from "../sources/dataforseo/enriquecer";
@@ -82,7 +84,22 @@ export const getCambiosBusquedas = createServerFn({ method: "GET" })
       if (!s.comun.moduloActivo) return { ...s.comun, estado: "modulo-apagado", mensaje: "El módulo de SEO está apagado en esta web.", cambios: null };
       const deps = depsInforme();
       if (!deps) return { ...s.comun, estado: "error", mensaje: SIN_OAUTH, cambios: null };
-      return { ...s.comun, ...(await cambiosBusquedas({ ...deps, antesDeGoogle: limitarGoogle(s.userId) }, { workspaceId: s.workspaceId, siteId: q.siteId })) };
+      return { ...s.comun, ...(await cambiosBusquedas({ ...deps, antesDeGoogle: limitarGoogle(s.userId) }, { workspaceId: s.workspaceId, siteId: q.siteId }, undefined, q.tipoBusqueda)) };
+    }),
+  );
+
+/** Páginas que posicionan una consulta (panel de la tabla de consultas): misma puerta de lectura y mismo límite por usuario. */
+export const getPaginasDeConsulta = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<PaginasDeConsultaUi>("seo.search-console-paginas-consulta", {}, async () => {
+      const q = entradaPaginasDeConsulta.parse(bruto);
+      const s = await seccion(q.siteId);
+      const vacio = { consulta: q.consulta, paginas: [], hayMas: false };
+      if (!s.comun.moduloActivo) return { ...s.comun, ...vacio, estado: "modulo-apagado", mensaje: "El módulo de SEO está apagado en esta web." };
+      const deps = depsInforme();
+      if (!deps) return { ...s.comun, ...vacio, estado: "error", mensaje: SIN_OAUTH };
+      return { ...s.comun, ...(await paginasDeConsulta({ ...deps, antesDeGoogle: limitarGoogle(s.userId) }, { workspaceId: s.workspaceId, siteId: q.siteId }, q)) };
     }),
   );
 

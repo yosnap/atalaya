@@ -29,6 +29,7 @@ import {
   type NivelUmbral,
 } from "@/shared/search-console-ui";
 import { EstadoVacio } from "./dato";
+import { PanelPaginasConsulta } from "./search-console-paginas";
 import { formatearDecimal, formatearDia, formatearEntero, formatearUsd } from "./formato";
 
 const ORDEN_ETIQUETA: Record<GscOrden, string> = { clics: "Clics", impresiones: "Impresiones", ctr: "CTR", posicion: "Posición", visibilidad: "Visibilidad", nombre: "Nombre" };
@@ -91,7 +92,7 @@ const Cab = ({ children, alinear = "right" }: { children: React.ReactNode; aline
 );
 const SIN_DATO = "—";
 
-function FilaTabla({ siteId, fila, pestana, gestor, deshabilitado, onSeguir }: { siteId: string; fila: FilaInformeGsc; pestana: GscPestana; gestor: boolean; deshabilitado: boolean; onSeguir: (consulta: string) => void }) {
+function FilaTabla({ siteId, fila, pestana, gestor, deshabilitado, onSeguir, onPaginas }: { siteId: string; fila: FilaInformeGsc; pestana: GscPestana; gestor: boolean; deshabilitado: boolean; onSeguir: (consulta: string) => void; onPaginas: (consulta: string) => void }) {
   const e = fila.enriquecimiento;
   const consultas = pestana === "consultas";
   return (
@@ -125,11 +126,16 @@ function FilaTabla({ siteId, fila, pestana, gestor, deshabilitado, onSeguir }: {
           <Celda>{e?.competencia != null ? formatearDecimal(e.competencia * 100) + " %" : SIN_DATO}</Celda>
           <td>{e?.intencion ?? SIN_DATO}</td>
           <td className="text-right">
-            {fila.enSeguimiento ? null : (
-              <Button variant="secondary" size="sm" disabled={!gestor || deshabilitado} aria-label={`Seguir la consulta ${fila.clave}`} onClick={() => onSeguir(fila.clave)}>
-                Seguir
+            <span className="inline-flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" size="sm" aria-label={`Ver las páginas de la consulta ${fila.clave}`} onClick={() => onPaginas(fila.clave)}>
+                Páginas
               </Button>
-            )}
+              {fila.enSeguimiento ? null : (
+                <Button variant="secondary" size="sm" disabled={!gestor || deshabilitado} aria-label={`Seguir la consulta ${fila.clave}`} onClick={() => onSeguir(fila.clave)}>
+                  Seguir
+                </Button>
+              )}
+            </span>
           </td>
         </>
       ) : null}
@@ -148,7 +154,7 @@ interface Propiedades {
 }
 
 /** Pestañas por dimensión, tabla con métricas y visibilidad, orden, paginación y, en consultas, seguir y enriquecer. */
-export function TablaSearchConsole({ siteId, datos, pestana, orden, rango, onBuscar }: Propiedades) {
+export function TablaSearchConsole({ siteId, datos, busqueda, pestana, orden, rango, onBuscar }: Propiedades) {
   const seguir = useSeguirConsulta(siteId);
   const enriquecer = useEnriquecer(siteId, rango);
   const paginas = Math.max(1, Math.ceil(datos.totalFilas / GSC_FILAS_POR_PAGINA));
@@ -211,7 +217,7 @@ export function TablaSearchConsole({ siteId, datos, pestana, orden, rango, onBus
               </thead>
               <tbody>
                 {datos.filas.map((f) => (
-                  <FilaTabla siteId={siteId} key={f.clave} fila={f} pestana={pestana} gestor={gestor} deshabilitado={seguir.isPending} onSeguir={(c) => seguir.mutate(c)} />
+                  <FilaTabla siteId={siteId} key={f.clave} fila={f} pestana={pestana} gestor={gestor} deshabilitado={seguir.isPending} onSeguir={(c) => seguir.mutate(c)} onPaginas={(c) => onBuscar({ "consulta-paginas": c })} />
                 ))}
               </tbody>
             </table>
@@ -232,6 +238,7 @@ export function TablaSearchConsole({ siteId, datos, pestana, orden, rango, onBus
           Visibilidad: clics que cabría esperar por las impresiones y la posición media (curva de CTR orientativa). Verde, ámbar y rojo marcan CTR (alto desde el 5 %) y posición (top 10 y top 20).
         </p>
       </div>
+      {consultas ? <PanelPaginasConsulta siteId={siteId} busqueda={busqueda} onCerrar={() => onBuscar({ "consulta-paginas": undefined })} /> : null}
     </section>
   );
 }

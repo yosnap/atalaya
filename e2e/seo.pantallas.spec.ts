@@ -156,6 +156,25 @@ test("Search Console lee de la caché, filtra por la URL, se sigue como palabra 
     for (const periodo of [periodos.actual, ...(periodos.anterior ? [periodos.anterior] : [])]) {
       for (const dims of [[], ["date"], ["query"], ["date", "query"]]) await sembrar(periodo, dims);
     }
+    // Lecturas de otro tipo de búsqueda (imágenes) y las páginas de una consulta, también en la caché.
+    const ids = { workspaceId: espacio.id, siteId: webId };
+    const propiedad = { accountId: cuenta.id, site: "sc-domain:ejemplo.com" };
+    const imagenes = [{ keys: ["foto de zapatos"], clicks: 4, impressions: 90, position: 5 }];
+    for (const periodo of [periodos.actual, ...(periodos.anterior ? [periodos.anterior] : [])]) {
+      for (const dims of [[], ["date"], ["query"], ["date", "query"]]) {
+        const filas = dims.length === 0 ? [{ keys: [], clicks: 4, impressions: 90, position: 5 }] : imagenes.map((c) => ({ ...c, keys: dims[0] === "date" ? [dia, ...c.keys] : c.keys }));
+        await sembrarLecturaGsc(ids, propiedad, periodo, dims, { filas, truncado: false }, ahora, { tipo: "image" });
+      }
+    }
+    await sembrarLecturaGsc(
+      ids,
+      propiedad,
+      periodos.actual,
+      ["page"],
+      { filas: [{ keys: ["https://ejemplo.com/zapatos"], clicks: 8, impressions: 150, position: 6 }, { keys: ["https://ejemplo.com/ofertas"], clicks: 2, impressions: 50, position: 9 }], truncado: false },
+      ahora,
+      { tipo: "web", consulta: "zapatos de piel" },
+    );
   } finally {
     await closeDatabases();
   }
@@ -201,7 +220,33 @@ test("Search Console lee de la caché, filtra por la URL, se sigue como palabra 
   await page.goForward();
   await expect(page).toHaveURL(/filtro=consulta/);
 
-  // Seguir una consulta y leer la caché no hacen ninguna petición a una API externa.
+  // Páginas de una consulta: panel lateral con estado en la URL, axe, Escape y foco devuelto al botón.
+  await page.goto(`/webs/${webId}/seo/search-console`, { waitUntil: "networkidle" });
+  const botonPaginas = page.getByRole("button", { name: "Ver las páginas de la consulta zapatos de piel" });
+  await botonPaginas.click();
+  await expect(page).toHaveURL(/consulta-paginas=zapatos(\+|%20)de(\+|%20)piel/);
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByRole("heading", { name: /Páginas de/ })).toBeVisible();
+  await expect(panel.getByText("https://ejemplo.com/zapatos")).toBeVisible();
+  await expect(panel.getByText("https://ejemplo.com/ofertas")).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(page).not.toHaveURL(/consulta-paginas/);
+  await expect(botonPaginas).toBeFocused();
+
+  // Tipo de búsqueda: el valor vive en la URL, cambia los datos y pasa axe; «Web» vuelve a la URL limpia.
+  const tipo = page.getByRole("radiogroup", { name: "Tipo de búsqueda" });
+  await tipo.getByRole("radio", { name: "Imagen" }).click();
+  await expect(page).toHaveURL(/tipo-busqueda=imagen/);
+  await expect(page.locator("tr", { hasText: "foto de zapatos" })).toBeVisible();
+  await expect(page.getByText("zapatos de piel")).toHaveCount(0);
+  await sinErroresDeAccesibilidad(page);
+  await tipo.getByRole("radio", { name: "Web" }).click();
+  await expect(page).not.toHaveURL(/tipo-busqueda/);
+  await expect(page.locator("tr", { hasText: "zapatos de piel" })).toBeVisible();
+
+  // Seguir una consulta, leer la caché y abrir las páginas no hacen ninguna petición a una API externa.
   expect(externas).toEqual([]);
 });
 

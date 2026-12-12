@@ -60,12 +60,30 @@ export function prefijoCache(propiedad: PropiedadCache, periodo: { from: string;
   return `${huellaPropiedad(propiedad)}:${periodo.from}:${periodo.to}:`;
 }
 
+/** Tipo de búsqueda de la API de Search Console; `web` no añade nada a la clave (las lecturas anteriores siguen valiendo). */
+export type TipoApiGsc = "web" | "image" | "video" | "news";
+
+/** Opciones que distinguen una lectura de la lectura base: el tipo de búsqueda y la consulta a la que se acota. */
+export interface OpcionesClaveGsc {
+  tipo?: TipoApiGsc;
+  consulta?: string;
+}
+
 /**
- * Clave de la lectura: propiedad (cuenta y sitio de Search Console), periodo y dimensiones; nunca filtros, orden ni
- * página. Al reenlazar la web a otra propiedad o cuenta la clave cambia y no se sirve nada de la anterior.
+ * Clave de la lectura: propiedad (cuenta y sitio de Search Console), periodo, dimensiones y tipo de búsqueda; nunca
+ * filtros de pantalla, orden ni página. Una lectura acotada a una consulta (páginas de esa consulta) lleva además la
+ * huella de la consulta. Al reenlazar la web a otra propiedad o cuenta la clave cambia y no se sirve nada de la anterior.
  */
-export function claveCache(propiedad: PropiedadCache, periodo: { from: string; to: string }, dimensiones: readonly string[]): string {
-  return `${prefijoCache(propiedad, periodo)}${dimensiones.length === 0 ? "total" : dimensiones.join("+")}`;
+export function claveCache(propiedad: PropiedadCache, periodo: { from: string; to: string }, dimensiones: readonly string[], opciones: OpcionesClaveGsc = {}): string {
+  const base = `${prefijoCache(propiedad, periodo)}${dimensiones.length === 0 ? "total" : dimensiones.join("+")}`;
+  const tipo = opciones.tipo && opciones.tipo !== "web" ? `@${opciones.tipo}` : "";
+  const consulta = opciones.consulta !== undefined ? `|q:${createHash("sha256").update(opciones.consulta).digest("hex").slice(0, 16)}` : "";
+  return `${base}${tipo}${consulta}`;
+}
+
+/** Dimensiones de una clave ya construida (sin tipo ni consulta). */
+export function dimensionesDeClave(resto: string): string[] {
+  return resto.split(/[@|]/)[0]!.split("+");
 }
 
 function esLectura(valor: unknown): valor is LecturaCruda {
