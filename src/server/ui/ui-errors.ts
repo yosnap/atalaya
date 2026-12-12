@@ -96,6 +96,22 @@ export class LimitePeticionesError extends Error {
   }
 }
 
+/** Se pidió enriquecer consultas que no están en el informe de esa web y rango. */
+export class ConsultaDesconocidaError extends Error {
+  constructor(readonly consultas: readonly string[]) {
+    super("Alguna de las consultas no está en el informe de esta web. Recarga la pantalla y vuelve a elegirlas.");
+    this.name = "ConsultaDesconocidaError";
+  }
+}
+
+/** DataForSEO cobró el lote pero no se pudo guardar el resultado. */
+export class EnriquecimientoSinGuardarError extends Error {
+  constructor(readonly costeUsd: number) {
+    super(`El lote se ha cobrado (${costeUsd.toFixed(4)} USD) pero no se ha podido guardar. Pulsa «Enriquecer» de nuevo: se guardará sin volver a cobrar.`);
+    this.name = "EnriquecimientoSinGuardarError";
+  }
+}
+
 /** El rol del usuario no permite escribir objetivos, reglas ni anotaciones. */
 export class AnaliticasPermissionError extends Error {
   constructor() {
@@ -301,6 +317,12 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
         message: "No se ha podido enviar el correo de invitación. La invitación queda anulada: vuelve a intentarlo en unos minutos.",
       },
     };
+  }
+  if (error instanceof ConsultaDesconocidaError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message, fields: { consultas: [error.message] } } };
+  }
+  if (error instanceof EnriquecimientoSinGuardarError) {
+    return { nivel: "error", error: { code: "guardado_pendiente", message: error.message } };
   }
   if (error instanceof LimitePeticionesError) {
     return { nivel: "warn", error: { code: "demasiadas_peticiones", message: error.message } };

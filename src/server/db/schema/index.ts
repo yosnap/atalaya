@@ -9,3 +9,4 @@ export * from "./campaigns";
 export * from "./reports";
 export * from "./writes";
 export * from "./preferencias";
+export * from "./gsc";

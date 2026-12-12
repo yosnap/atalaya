@@ -2,6 +2,27 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.28.0] - 2026-12-11
+
+Search Console al nivel profesional de Screpy.
+
+### Añadido
+- Tipo de búsqueda (web, imagen, vídeo y noticias) con `?tipo-busqueda=`, que entra en la clave de caché y afecta a KPI, gráfica, tabla y «Cambios en búsquedas».
+- Botón «Páginas» en cada consulta: panel lateral con las URLs que la posicionan (`?consulta-paginas=`), con la misma caché, límites y puertas, sin gasto de DataForSEO.
+
+- **Search Console bajo demanda**: lectura con caché de 12 horas por web, rango y propiedad (tabla `gsc_report_cache`,
+  migraciones 0034 y 0035), rangos de 7 días a 16 meses, gráfica de doble eje, pestañas por dimensión, filtros en la URL
+  con «Agregar filtro», orden, paginación y aviso cuando la lectura se trunca a 25.000 filas.
+- **Cambios en búsquedas**: seis grupos (nuevas, entraron y salieron del top 10, mejoradas, empeoradas y cerca del top 10)
+  enlazados a su lista.
+- **Enriquecer con DataForSEO**: volumen, CPC, dificultad, competencia e intención solo al pulsar el botón y solo desde el
+  panel; únicamente consultas de la caché vigente, guardado transaccional y sin volver a cobrar lo ya pagado.
+
+### Cambiado
+
+- La pantalla de consultas deja de leer `metric_daily` y lee Search Console a demanda; el filtro por texto pasa a
+  «Agregar filtro».
+
 ## [0.27.0] - 2026-12-10
 
 Componentes base y barra jerárquica, primer tramo de Atalaya al nivel profesional de Screpy.
