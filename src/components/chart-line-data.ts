@@ -12,6 +12,12 @@ export interface SerieLinea {
   /** Base de día de la fuente (p. ej. `Europe/Madrid`, `UTC`, `America/Los_Angeles`). */
   baseDia: string;
   puntos: PuntoSerie[];
+  /** Color propio de la serie (por ejemplo una variable de serie); sin él manda el orden principal/comparación. */
+  color?: string;
+  /** La serie se mide en el eje derecho (otra escala). */
+  eje?: "derecho";
+  /** Eje derecho invertido: el valor menor va arriba (posición: 1 es mejor que 20). */
+  invertir?: boolean;
 }
 
 export interface AnotacionLinea {

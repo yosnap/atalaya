@@ -105,6 +105,10 @@ export const PERMISOS_WEB: MapaDePermisos = {
   // Preferencias de interfaz por usuario (grupos plegados de la barra): la web las lee y escribe; el trabajador no las usa.
   // Sin DELETE: una preferencia se sobrescribe.
   user_ui_preference: ["SELECT", "INSERT", "UPDATE"],
+  // Search Console: la web guarda la lectura cruda (12 h) y las métricas de «Enriquecer». Sin DELETE: con el tope de
+  // entradas alcanzado se sobrescribe la más antigua y el trabajador poda las caducadas.
+  gsc_report_cache: ["SELECT", "INSERT", "UPDATE"],
+  gsc_query_enrichment: ["SELECT", "INSERT", "UPDATE"],
 };
 
 export const PERMISOS_TRABAJADOR: MapaDePermisos = {
@@ -136,6 +140,8 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   seo_audit: ["SELECT", "INSERT", "UPDATE"],
   seo_issue: ["SELECT", "INSERT", "UPDATE"],
   seo_cost_ledger: ["SELECT", "INSERT", "UPDATE"],
+  // Poda de la caché de Search Console caducada.
+  gsc_report_cache: ["SELECT", "DELETE"],
   // Fase 7: el trabajador lee competidores y preguntas confirmadas, y escribe rankings, tareas y menciones.
   // DELETE en rankings: reemplazo transaccional del conjunto semanal releído (excepción como `metric_daily`).
   seo_competitor: ["SELECT"],

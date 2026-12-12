@@ -1,4 +1,4 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { randomUUID } from "node:crypto";
 import { dataforseoAccountInputSchema } from "../../shared/dataforseo-schema";
 import { esGestorDeEspacio } from "../../shared/roles";
@@ -683,3 +683,6 @@ export const guardarPresupuestoSeo = createServerFn({ method: "POST" })
       return { presupuestoUsd: ajustes.seoMonthlyBudgetUsd };
     }),
   );
+
+/** Ayudantes compartidos con las server functions de Search Console. */
+export const compartidos = createServerOnlyFn(() => ({ dataforseoDeps, escritura, fechaMadrid, limiterDeCuentasGoogle, seccion }));

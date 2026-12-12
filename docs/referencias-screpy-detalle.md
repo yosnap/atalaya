@@ -360,3 +360,14 @@ Descartado: generador de artículos, SEO local, SMTP por proyecto, Bing por ahor
 - Un informe real y su PDF (el proyecto activo no tiene ninguno).
 - Detalle de una página del rastreador, popovers «Consultas» y «Páginas de origen», menú «Exportar».
 - Contenido de Ganancias rápidas con datos, Estado de indexación y Bing con sitio conectado.
+
+## Search Console con datos reales (codeia.dev, 12/12/2026)
+
+Revisión en vivo en solo lectura (decisión C8), captura en `docs/referencias/screpy-detalle-search-console-codeia.png`.
+
+- Cabecera: selector de propiedad (`sc-domain:codeia.dev`) con «Guardar sitio»; rangos 24 horas, 7 días, 28 días, 3, 6, 12 y 16 meses; «Tipo de búsqueda: Web» (web, imagen, vídeo, noticias); «Agregar filtro»; granularidad «Daily».
+- Cuatro tarjetas que encienden y apagan su serie en la gráfica (clics 1,1K, impresiones 85,6K, CTR 1,3 %, posición 8,6), gráfica de doble eje.
+- «Cambios en búsquedas» fijo a 7 días frente al periodo anterior: nuevas 475, entraron al top 10 23, salieron 43, mejoradas 78, empeoradas 96, cerca del top 10 149.
+- Pestañas Consultas, Páginas, Países, Dispositivos, Apariencia de búsqueda y Fechas. Columnas: clics, impresiones, CTR, posición, página de resultados, visibilidad (%), volumen, CPC, KD, competencia e intención (vacías hasta enriquecer). Por fila: «Páginas» (qué URLs posicionan la consulta) y «Añadir a RT».
+
+Comparado con la 0.28.0: coincide en rangos de 7 días a 16 meses, filtros, granularidad, tarjetas conmutables, gráfica, los seis cambios, las seis pestañas, columnas y «Seguir». Faltan el rango de 24 horas (datos frescos de Google, menos fiables), el tipo de búsqueda y el botón «Páginas» por consulta.

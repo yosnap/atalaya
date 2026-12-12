@@ -25,6 +25,7 @@ import { purgeReportAccess } from "../reports/links";
 import { markStaleDeliveries } from "../reports/deliver";
 import { processPendingPdfs } from "../reports/pdf/generate";
 import { purgeExpiredPdfs } from "../reports/pdf/store";
+import { podarCacheGsc } from "../seo/gsc-cache";
 import { listOrphanedPending, planDueReports } from "../reports/scheduler";
 import { ALL_QUEUES, QUEUE_NAMES } from "./queues";
 
@@ -172,7 +173,8 @@ export async function registerReportJobs(boss: PgBoss, contexto: JobContext): Pr
   await boss.work(QUEUE_NAMES.informesPurgar, { batchSize: 1 }, async () => {
     const purgados = await purgeReportAccess(contexto.db);
     const pdf = await purgeExpiredPdfs(contexto.db);
-    contexto.logger.info({ evento: "informes.purga", ...purgados, pdf }, "Accesos y PDF de informe caducados purgados");
+    const cacheGsc = await podarCacheGsc(contexto.db);
+    contexto.logger.info({ evento: "informes.purga", ...purgados, pdf, cacheGsc }, "Accesos, PDF de informe y caché de Search Console caducados purgados");
   });
   // La web solo deja filas pendientes: el trabajador las recoge cada minuto y genera el PDF con el navegador aislado.
   await boss.work(QUEUE_NAMES.informePdf, { batchSize: 1 }, async () => {

@@ -126,26 +126,55 @@ test("las palabras clave se crean como etiqueta con la coma y se quitan con la �
   await expect(page.getByRole("button", { name: "Quitar zapatos" })).toHaveCount(0);
 });
 
-test("las consultas de Search Console se filtran y se siguen como palabras clave", async ({ page }) => {
+test("Search Console lee de la caché, filtra por la URL, se sigue como palabra clave y pasa axe", async ({ page }) => {
   const entorno = (config.webServer as { env?: Record<string, string> } | undefined)?.env ?? {};
   Object.assign(globalThis.process["env"], entorno, { NODE_ENV: "test", LOG_LEVEL: "silent" });
   const { closeDatabases, getAuthDatabase, getWorkspaceData } = await import("../src/server/db");
+  const { sembrarLecturaGsc } = await import("../src/server/db/test/siembra-gsc");
   const { organization } = await import("../src/server/db/schema/auth");
+  const { calcularPeriodos } = await import("../src/server/sources/search-console/periodos");
   try {
     const [espacio] = await getAuthDatabase().select({ id: organization.id }).from(organization).where(like(organization.name, "Espacio de %"));
     if (!espacio) throw new Error("No hay espacio de pruebas.");
     const data = getWorkspaceData(espacio.id);
-    const fila = (metric: string, consulta: string, date: string, value: number) => ({ siteId: webId, module: "seo" as const, source: "search_console", metric, dimensionKey: consulta === "" ? "" : "consulta", dimensionValue: consulta, date, value });
-    await data.metrics.upsertMany([
-      // Totales del día (sin dimensión), como los escribe la lectura diaria.
-      fila("clics", "", "2026-12-01", 12),
-      fila("impresiones", "", "2026-12-01", 240),
-      fila("clics", "zapatos de piel", "2026-12-01", 10),
-      fila("impresiones", "zapatos de piel", "2026-12-01", 200),
-      fila("posicion", "zapatos de piel", "2026-12-01", 7),
-      fila("clics", "corredor", "2026-12-01", 2),
-      fila("impresiones", "corredor", "2026-12-01", 40),
-    ]);
+    const cuenta = await data.providerAccounts.create({ provider: "google", label: "Google de pruebas" });
+    await data.connections.link({ siteId: webId, source: "search_console", providerAccountId: cuenta.id, resourceId: "sc-domain:ejemplo.com", resourceLabel: "ejemplo.com", resourceMeta: {}, dayBasis: null });
+    // La lectura se siembra en la caché de 12 horas con las claves que pide la pantalla: nada sale a Google.
+    const ahora = new Date();
+    const periodos = calcularPeriodos("28d", ahora);
+    const consultas = [
+      { keys: ["zapatos de piel"], clicks: 10, impressions: 200, position: 7 },
+      { keys: ["corredor"], clicks: 2, impressions: 40, position: 12 },
+    ];
+    const dia = periodos.actual.to;
+    const porDia = (dims: string[]) => consultas.map((c) => ({ ...c, keys: dims[0] === "date" ? [dia, ...c.keys] : c.keys }));
+    const total = [{ keys: [], clicks: 12, impressions: 240, position: 8 }];
+    const sembrar = async (periodo: { from: string; to: string }, dims: string[]) => {
+      const filas = dims.length === 0 ? total : porDia(dims);
+      await sembrarLecturaGsc({ workspaceId: espacio.id, siteId: webId }, { accountId: cuenta.id, site: "sc-domain:ejemplo.com" }, periodo, dims, { filas, truncado: false }, ahora);
+    };
+    for (const periodo of [periodos.actual, ...(periodos.anterior ? [periodos.anterior] : [])]) {
+      for (const dims of [[], ["date"], ["query"], ["date", "query"]]) await sembrar(periodo, dims);
+    }
+    // Lecturas de otro tipo de búsqueda (imágenes) y las páginas de una consulta, también en la caché.
+    const ids = { workspaceId: espacio.id, siteId: webId };
+    const propiedad = { accountId: cuenta.id, site: "sc-domain:ejemplo.com" };
+    const imagenes = [{ keys: ["foto de zapatos"], clicks: 4, impressions: 90, position: 5 }];
+    for (const periodo of [periodos.actual, ...(periodos.anterior ? [periodos.anterior] : [])]) {
+      for (const dims of [[], ["date"], ["query"], ["date", "query"]]) {
+        const filas = dims.length === 0 ? [{ keys: [], clicks: 4, impressions: 90, position: 5 }] : imagenes.map((c) => ({ ...c, keys: dims[0] === "date" ? [dia, ...c.keys] : c.keys }));
+        await sembrarLecturaGsc(ids, propiedad, periodo, dims, { filas, truncado: false }, ahora, { tipo: "image" });
+      }
+    }
+    await sembrarLecturaGsc(
+      ids,
+      propiedad,
+      periodos.actual,
+      ["page"],
+      { filas: [{ keys: ["https://ejemplo.com/zapatos"], clicks: 8, impressions: 150, position: 6 }, { keys: ["https://ejemplo.com/ofertas"], clicks: 2, impressions: 50, position: 9 }], truncado: false },
+      ahora,
+      { tipo: "web", consulta: "zapatos de piel" },
+    );
   } finally {
     await closeDatabases();
   }
@@ -154,26 +183,70 @@ test("las consultas de Search Console se filtran y se siguen como palabras clave
   await page.goto(`/webs/${webId}/seo/search-console`, { waitUntil: "networkidle" });
   const filaConsulta = page.locator("tr", { hasText: "zapatos de piel" });
   await expect(filaConsulta).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
 
   // Seguir la consulta: aviso concreto, la fila pasa a «En seguimiento» y enlaza a la palabra clave.
   await page.getByRole("button", { name: "Seguir la consulta zapatos de piel" }).click();
   await expect(page.getByText("«zapatos de piel» añadida al seguimiento.")).toBeVisible();
   await expect(filaConsulta.getByText("En seguimiento")).toBeVisible();
+  // Tras seguir, la fila lleva el estado y el enlace nuevos: también deben pasar axe.
   await sinErroresDeAccesibilidad(page);
 
   // El enlace lleva a la pestaña de palabras clave con la palabra preseleccionada.
   await page.getByRole("link", { name: "Ver la evolución de zapatos de piel en palabras clave" }).click();
   await expect(page).toHaveURL(/palabra=zapatos-de-piel/);
 
-  // El filtro vive en la URL y acota la lista.
+  // El popover «Agregar filtro»: abre, pasa axe, aplica con el botón, deja el chip y se quita con su ×.
   await page.goto(`/webs/${webId}/seo/search-console`, { waitUntil: "networkidle" });
-  await page.getByLabel("Filtrar consultas por texto").fill("corred");
-  await page.getByRole("button", { name: "Filtrar" }).click();
-  await expect(page).toHaveURL(/filtro=corred/);
+  await page.getByRole("button", { name: "Agregar filtro" }).click();
+  const formulario = page.getByRole("form", { name: "Agregar filtro" });
+  await expect(formulario).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
+  await expect(formulario.getByRole("button", { name: "Aplicar filtro" })).toBeDisabled();
+  await formulario.getByLabel("Valor").fill("corred");
+  await formulario.getByRole("button", { name: "Aplicar filtro" }).click();
+  await expect(page).toHaveURL(/filtro=consulta/);
+  await expect(page.getByRole("list", { name: "Filtros activos" }).getByText(/corred/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Seguir la consulta corredor" })).toBeVisible();
+  await page.getByRole("button", { name: /^Quitar el filtro/ }).click();
+  await expect(page).not.toHaveURL(/filtro=/);
+  await expect(page.getByRole("button", { name: "Seguir la consulta zapatos de piel" })).toHaveCount(0); // ya está en seguimiento
+
+  // El filtro vive en la URL (dimension:operador:valor), acota la lista y funciona con atrás y adelante.
+  await page.goto(`/webs/${webId}/seo/search-console?filtro=consulta:contiene:corred`, { waitUntil: "networkidle" });
   await expect(page.getByRole("button", { name: "Seguir la consulta corredor" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Seguir la consulta zapatos de piel" })).toHaveCount(0);
+  await page.goBack();
+  await page.goForward();
+  await expect(page).toHaveURL(/filtro=consulta/);
 
-  // Seguir una consulta no hace ninguna petición a una API externa.
+  // Páginas de una consulta: panel lateral con estado en la URL, axe, Escape y foco devuelto al botón.
+  await page.goto(`/webs/${webId}/seo/search-console`, { waitUntil: "networkidle" });
+  const botonPaginas = page.getByRole("button", { name: "Ver las páginas de la consulta zapatos de piel" });
+  await botonPaginas.click();
+  await expect(page).toHaveURL(/consulta-paginas=zapatos(\+|%20)de(\+|%20)piel/);
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByRole("heading", { name: /Páginas de/ })).toBeVisible();
+  await expect(panel.getByText("https://ejemplo.com/zapatos")).toBeVisible();
+  await expect(panel.getByText("https://ejemplo.com/ofertas")).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(page).not.toHaveURL(/consulta-paginas/);
+  await expect(botonPaginas).toBeFocused();
+
+  // Tipo de búsqueda: el valor vive en la URL, cambia los datos y pasa axe; «Web» vuelve a la URL limpia.
+  const tipo = page.getByRole("radiogroup", { name: "Tipo de búsqueda" });
+  await tipo.getByRole("radio", { name: "Imagen" }).click();
+  await expect(page).toHaveURL(/tipo-busqueda=imagen/);
+  await expect(page.locator("tr", { hasText: "foto de zapatos" })).toBeVisible();
+  await expect(page.getByText("zapatos de piel")).toHaveCount(0);
+  await sinErroresDeAccesibilidad(page);
+  await tipo.getByRole("radio", { name: "Web" }).click();
+  await expect(page).not.toHaveURL(/tipo-busqueda/);
+  await expect(page.locator("tr", { hasText: "zapatos de piel" })).toBeVisible();
+
+  // Seguir una consulta, leer la caché y abrir las páginas no hacen ninguna petición a una API externa.
   expect(externas).toEqual([]);
 });
 
