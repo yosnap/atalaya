@@ -20,3 +20,11 @@ Rama `feat/0.29.0-disponibilidad`. Sin tocar versión, CHANGELOG ni AGENTS.md; s
 
 ## Verificación
 tsc limpio, lint sin avisos, 1.690 pruebas unitarias verdes, build correcto, e2e nuevo `e2e/disponibilidad.spec.ts` (3 pruebas con axe) verde.
+
+## Adenda: lectura por MCP y REST (C4)
+
+- `src/server/uptime/read-model.ts`: `uptimeView` (estado, uptime y respuesta de 24 h, última comprobación, incidentes abiertos y recientes) y `cwvPagesView` (última lectura por página vigilada). Motivos, errores y URL salen bajo `datosExternos`.
+- MCP (`tools-seo.ts`): `seo_uptime` y `seo_core_web_vitals_paginas`, alcance `lectura`, `module: "seo"` (apagado: ni se listan; apagado en la web: vacío con aviso).
+- REST (`routes-seo.ts`): `GET /sites/:id/seo/uptime` y `GET /sites/:id/seo/core-web-vitals/paginas`.
+- Prueba en `seo-mcp.test.ts`: módulo apagado no lista, encendido lee, canario fuera de `datosExternos` y apagado por web responde vacío.
+- Verificación: tsc, lint, 1.691 unitarias, build y Playwright completo (184 pasadas; `webs.web-analiticas:134` no volvió a fallar, era carga de máquina).
