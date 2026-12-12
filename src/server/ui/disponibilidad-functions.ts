@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import { entradaWebSeo } from "../../shared/seo-ui";
 import type { SeccionUi } from "../../shared/alertas-ui";
 import {
+  CWV_MAX_URLS,
   entradaIntervaloUptime,
   entradaPaginaVigilada,
   entradaQuitarPaginaVigilada,
@@ -17,7 +18,7 @@ import {
 } from "../../shared/disponibilidad";
 import type { UptimeCheckRow, UptimeIncidentRow } from "../db/repositories/uptime";
 import { getGoogleAccountState } from "../sources/google-public/account";
-import { agruparEnCubos, calcularUptime, inicioDeRango, respuestaMedia } from "../uptime/logic";
+import { cubosDeAgregados, estadoDeUptime, inicioDeRango, pasoDeRango, resumenDeAgregados, type EstadoUptime } from "../uptime/logic";
 import { exigirWeb, requireSesionConAlcance } from "./session";
 import { compartidos } from "./seo-functions";
 import { runUi } from "./run-ui";
@@ -39,7 +40,7 @@ const incidenteUi = (i: UptimeIncidentRow): IncidenteUptimeUi => ({ id: i.id, op
 export type UptimeUi = SeccionUi & {
   rango: RangoUptime;
   intervaloMinutos: number;
-  estado: "operativa" | "caida" | "sin_datos";
+  estado: EstadoUptime;
   uptime: number | null;
   respuestaMs: number | null;
   ultima: ComprobacionUptimeUi | null;
@@ -61,21 +62,22 @@ export const getUptime = createServerFn({ method: "GET" })
       const desde = inicioDeRango(q.rango, ahora);
       const [intervalo, filas, recientes, incidentes, abierto] = await Promise.all([
         s.data.uptime.getInterval(q.siteId),
-        s.data.uptime.checksSince(q.siteId, desde),
+        s.data.uptime.aggregateChecks(q.siteId, desde, pasoDeRango(q.rango)),
         s.data.uptime.recentChecks(q.siteId, 20),
         s.data.uptime.listIncidents(q.siteId, 20),
         s.data.uptime.openIncident(q.siteId),
       ]);
       const ultima = recientes[0] ?? null;
+      const resumen = resumenDeAgregados(filas);
       return {
         ...s.comun,
         rango: q.rango,
         intervaloMinutos: intervalo,
-        estado: abierto ? "caida" : ultima ? "operativa" : "sin_datos",
-        uptime: calcularUptime(filas),
-        respuestaMs: respuestaMedia(filas),
+        estado: estadoDeUptime(Boolean(abierto), ultima),
+        uptime: resumen.uptime,
+        respuestaMs: resumen.respuestaMs,
         ultima: ultima ? comprobacionUi(ultima) : null,
-        cubos: agruparEnCubos(filas, q.rango, ahora),
+        cubos: cubosDeAgregados(filas, q.rango, ahora),
         recientes: recientes.map(comprobacionUi),
         incidentes: incidentes.map(incidenteUi),
       };
@@ -102,7 +104,7 @@ export const getCwvUrls = createServerFn({ method: "GET" })
     runUi<CwvUrlsUi>("disponibilidad.cwv", {}, async () => {
       const { siteId } = entradaWebSeo.parse(bruto);
       const s = await seccion(siteId);
-      const vacio = { claveGoogle: false, paginas: [], sugeridas: [], maximo: 25 };
+      const vacio = { claveGoogle: false, paginas: [], sugeridas: [], maximo: CWV_MAX_URLS };
       if (!s.comun.moduloActivo) return { ...s.comun, ...vacio };
       const [cuenta, vigiladas, lecturas, conocidas] = await Promise.all([
         getGoogleAccountState(compartidos().depsCuentaGoogle(), s.workspaceId),
@@ -115,7 +117,7 @@ export const getCwvUrls = createServerFn({ method: "GET" })
       return {
         ...s.comun,
         claveGoogle: cuenta.configurada,
-        maximo: 25,
+        maximo: CWV_MAX_URLS,
         paginas: vigiladas.map((v) => {
           const l = porId.get(v.id);
           return { id: v.id, url: v.url, lectura: l ? { day: l.day, fcpMs: l.fcpMs, lcpMs: l.lcpMs, cls: l.cls, ttfbMs: l.ttfbMs, tbtMs: l.tbtMs, siMs: l.siMs, score: l.score } : null };

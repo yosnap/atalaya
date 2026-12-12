@@ -23,26 +23,15 @@ export function decidirIncidente(recientes: readonly ComprobacionResumida[], hay
   if (ultima.confirmation) return "abrir";
   let seguidos = 0;
   for (const c of recientes) {
-    if (c.confirmation) continue;
+    if (c.confirmation) {
+      // Una confirmación correcta corta la racha: el fallo no se sostuvo.
+      if (c.ok) break;
+      continue;
+    }
     if (c.ok) break;
     seguidos += 1;
   }
   return seguidos >= UPTIME_FALLOS_PARA_INCIDENTE ? "confirmar" : "nada";
-}
-
-/** Porcentaje de comprobaciones correctas (0 a 100, un decimal) sobre las que no son de confirmación; `null` sin datos. */
-export function calcularUptime(comprobaciones: readonly ComprobacionResumida[]): number | null {
-  const base = comprobaciones.filter((c) => !c.confirmation);
-  if (base.length === 0) return null;
-  const buenas = base.filter((c) => c.ok).length;
-  return Math.round((buenas / base.length) * 1000) / 10;
-}
-
-/** Respuesta media en milisegundos de las comprobaciones correctas; `null` sin datos. */
-export function respuestaMedia(comprobaciones: readonly ComprobacionResumida[]): number | null {
-  const tiempos = comprobaciones.filter((c) => c.ok && c.responseMs !== null).map((c) => c.responseMs!);
-  if (tiempos.length === 0) return null;
-  return Math.round(tiempos.reduce((a, b) => a + b, 0) / tiempos.length);
 }
 
 const MS_HORA = 3_600_000;
@@ -64,27 +53,47 @@ export interface Cubo {
   respuestaMs: number | null;
 }
 
-/** Agrupa las comprobaciones en cubos de una hora (24 h) o de un día (resto), alineados a UTC y en orden. */
-export function agruparEnCubos(comprobaciones: readonly ComprobacionResumida[], rango: RangoUptime, ahora: Date): Cubo[] {
-  const paso = rango === "24h" ? MS_HORA : MS_DIA;
+/** Paso de los cubos: por hora en 24 h y 7 d, por día en 30 d y 90 d. */
+export const pasoDeRango = (rango: RangoUptime): "hour" | "day" => (rango === "24h" || rango === "7d" ? "hour" : "day");
+
+/** Agregado de una hora o un día (UTC) calculado en SQL; ver `aggregateChecks`. */
+export interface BucketAgregado {
+  bucket: Date;
+  total: number;
+  correctas: number;
+  /** Suma y número de tiempos de respuesta de las correctas. */
+  sumaMs: number;
+  conMs: number;
+}
+
+/** Cubos en orden y sin huecos a partir de los agregados de SQL. */
+export function cubosDeAgregados(agregados: readonly BucketAgregado[], rango: RangoUptime, ahora: Date): Cubo[] {
+  const paso = pasoDeRango(rango) === "hour" ? MS_HORA : MS_DIA;
   const inicio = Math.floor(inicioDeRango(rango, ahora).getTime() / paso) * paso;
   const fin = Math.floor(ahora.getTime() / paso) * paso;
-  const cubos = new Map<number, { total: number; correctas: number; tiempos: number[] }>();
-  for (let t = inicio; t <= fin; t += paso) cubos.set(t, { total: 0, correctas: 0, tiempos: [] });
-  for (const c of comprobaciones) {
-    if (c.confirmation) continue;
-    const cubo = cubos.get(Math.floor(c.checkedAt.getTime() / paso) * paso);
-    if (!cubo) continue;
-    cubo.total += 1;
-    if (c.ok) {
-      cubo.correctas += 1;
-      if (c.responseMs !== null) cubo.tiempos.push(c.responseMs);
-    }
+  const porInicio = new Map(agregados.map((a) => [a.bucket.getTime(), a]));
+  const cubos: Cubo[] = [];
+  for (let t = inicio; t <= fin; t += paso) {
+    const a = porInicio.get(t);
+    cubos.push({ desde: new Date(t).toISOString(), total: a?.total ?? 0, correctas: a?.correctas ?? 0, respuestaMs: a && a.conMs > 0 ? Math.round(a.sumaMs / a.conMs) : null });
   }
-  return [...cubos.entries()].map(([t, v]) => ({
-    desde: new Date(t).toISOString(),
-    total: v.total,
-    correctas: v.correctas,
-    respuestaMs: v.tiempos.length === 0 ? null : Math.round(v.tiempos.reduce((a, b) => a + b, 0) / v.tiempos.length),
-  }));
+  return cubos;
+}
+
+/** Uptime (un decimal) y respuesta media del conjunto de agregados; `null` sin datos. */
+export function resumenDeAgregados(agregados: readonly BucketAgregado[]): { uptime: number | null; respuestaMs: number | null } {
+  const total = agregados.reduce((a, b) => a + b.total, 0);
+  const correctas = agregados.reduce((a, b) => a + b.correctas, 0);
+  const conMs = agregados.reduce((a, b) => a + b.conMs, 0);
+  const sumaMs = agregados.reduce((a, b) => a + b.sumaMs, 0);
+  return { uptime: total === 0 ? null : Math.round((correctas / total) * 1000) / 10, respuestaMs: conMs === 0 ? null : Math.round(sumaMs / conMs) };
+}
+
+export type EstadoUptime = "operativa" | "operativa_con_fallos" | "caida" | "sin_datos";
+
+/** Estado visible: sin incidente abierto pero con la última comprobación fallida, no se dice «operativa» a secas. */
+export function estadoDeUptime(hayIncidenteAbierto: boolean, ultima: { ok: boolean } | null): EstadoUptime {
+  if (hayIncidenteAbierto) return "caida";
+  if (!ultima) return "sin_datos";
+  return ultima.ok ? "operativa" : "operativa_con_fallos";
 }

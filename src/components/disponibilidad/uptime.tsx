@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CircleCheck, CircleX, Clock, Settings } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleX, Clock, Settings } from "lucide-react";
 import { Tarjeta, Dato } from "@/components/panel/tarjeta";
 import { Segmentado } from "@/components/ui/segmentado";
 import type { UptimeUi } from "@/server/ui/disponibilidad-functions";
@@ -9,6 +9,7 @@ import { UptimeGrafica } from "./uptime-grafica";
 
 const ESTADO = {
   operativa: { texto: "Operativa", tono: "positivo" as const, Icono: CircleCheck },
+  operativa_con_fallos: { texto: "Operativa, con fallos recientes", tono: "atencion" as const, Icono: CircleAlert },
   caida: { texto: "Caída", tono: "error" as const, Icono: CircleX },
   sin_datos: { texto: "Sin comprobaciones", tono: "normal" as const, Icono: Clock },
 };
@@ -20,7 +21,7 @@ export function UptimeWeb({ siteId, datos, onRango }: { siteId: string; datos: U
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border border-linea-fuerte px-2.5 text-sm font-semibold ${datos.estado === "caida" ? "text-error" : datos.estado === "operativa" ? "text-positivo" : "text-tenue"}`}>
+          <span className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border border-linea-fuerte px-2.5 text-sm font-semibold ${datos.estado === "caida" ? "text-error" : datos.estado === "operativa" ? "text-positivo" : datos.estado === "operativa_con_fallos" ? "text-ambar-texto" : "text-tenue"}`}>
             <estado.Icono className="size-4" aria-hidden="true" />
             {estado.texto}
           </span>
@@ -36,11 +37,15 @@ export function UptimeWeb({ siteId, datos, onRango }: { siteId: string; datos: U
       </div>
 
       <section aria-label="Resumen de disponibilidad" className="tarjeta grid grid-cols-2 lg:grid-cols-4">
-        <Dato rotulo="Estado actual" cifra={estado.texto} tono={estado.tono} detalle={datos.estado === "caida" ? "Hay un incidente abierto" : undefined} />
+        <Dato rotulo="Estado actual" cifra={estado.texto} tono={estado.tono} detalle={datos.estado === "caida" ? "Hay un incidente abierto" : datos.estado === "operativa_con_fallos" ? "La última comprobación falló; aún no hay incidente" : undefined} />
         <Dato rotulo={`Uptime a ${ETIQUETA_RANGO_UPTIME[datos.rango]}`} cifra={formatearPorcentaje(datos.uptime)} proporcion={datos.uptime ?? undefined} tono={datos.uptime !== null && datos.uptime < 99 ? "atencion" : "normal"} />
         <Dato rotulo="Respuesta promedio" cifra={formatearMs(datos.respuestaMs)} />
         <Dato rotulo="Última comprobación" cifra={datos.ultima ? formatearInstante(datos.ultima.checkedAt) : "Sin dato"} detalle={datos.ultima ? (datos.ultima.ok ? "Correcta" : (datos.ultima.error ?? "Fallida")) : undefined} />
       </section>
+
+      <p className="text-sm text-tenue" data-testid="uptime-criterio">
+        Cuenta como que la web responde cualquier respuesta 2xx o 3xx, y también 401, 403 y 429 (la web está viva aunque un cortafuegos o la autenticación la frenen). Cuenta como caída un 404, cualquier otro 4xx, un 5xx, el tiempo agotado o un error de red. La sonda se identifica con el User-Agent «Atalaya/1.0 (+comprobacion-de-disponibilidad)».
+      </p>
 
       <Tarjeta titulo="Comprobaciones y respuesta" detalle={`Fechas en tu zona horaria; guardadas en UTC. Periodo: ${ETIQUETA_RANGO_UPTIME[datos.rango]}.`}>
         <UptimeGrafica cubos={datos.cubos} />

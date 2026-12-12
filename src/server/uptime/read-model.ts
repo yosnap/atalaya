@@ -1,5 +1,5 @@
 import type { WorkspaceData } from "../db";
-import { calcularUptime, respuestaMedia } from "./logic";
+import { estadoDeUptime, resumenDeAgregados } from "./logic";
 
 /**
  * Lectura de disponibilidad compartida por REST y MCP. Lo que viene de fuera (motivo del incidente, error de la
@@ -12,18 +12,19 @@ export async function uptimeView(data: WorkspaceData, siteId: string, ahora: Dat
   const desde = new Date(ahora.getTime() - VENTANA_UPTIME_MS);
   const [intervalo, filas, ultimas, incidentes, abierto] = await Promise.all([
     data.uptime.getInterval(siteId),
-    data.uptime.checksSince(siteId, desde),
+    data.uptime.aggregateChecks(siteId, desde, "hour"),
     data.uptime.recentChecks(siteId, 1),
     data.uptime.listIncidents(siteId, 20),
     data.uptime.openIncident(siteId),
   ]);
   const ultima = ultimas[0] ?? null;
+  const resumen = resumenDeAgregados(filas);
   return {
-    status: abierto ? "caida" : ultima ? "operativa" : "sin_datos",
+    status: estadoDeUptime(Boolean(abierto), ultima),
     intervalMinutes: intervalo,
     window: "24h",
-    uptimePercent: calcularUptime(filas),
-    averageResponseMs: respuestaMedia(filas),
+    uptimePercent: resumen.uptime,
+    averageResponseMs: resumen.respuestaMs,
     lastCheck: ultima
       ? { checkedAt: ultima.checkedAt.toISOString(), ok: ultima.ok, statusCode: ultima.statusCode, responseMs: ultima.responseMs, datosExternos: { error: ultima.error } }
       : null,

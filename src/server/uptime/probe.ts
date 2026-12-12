@@ -25,14 +25,17 @@ export interface Semaforo {
 export function crearSemaforo(maximo: number): Semaforo {
   let activas = 0;
   const cola: Array<() => void> = [];
+  // Al liberar, el hueco pasa directamente al primero de la cola sin decrementar: así ninguna tarea nueva puede
+  // colarse entre la liberación y el despertar del que esperaba.
   const liberar = () => {
-    activas -= 1;
-    cola.shift()?.();
+    const siguiente = cola.shift();
+    if (siguiente) siguiente();
+    else activas -= 1;
   };
   return {
     async run<T>(tarea: () => Promise<T>): Promise<T> {
       if (activas >= maximo) await new Promise<void>((resolver) => cola.push(resolver));
-      activas += 1;
+      else activas += 1;
       try {
         return await tarea();
       } finally {
@@ -43,6 +46,12 @@ export function crearSemaforo(maximo: number): Semaforo {
 }
 
 export const semaforoGlobal = crearSemaforo(SONDEOS_SIMULTANEOS_MAX);
+
+/** Estados que cuentan como «responde»: la web está viva aunque un cortafuegos, la autenticación o el límite de peticiones la frenen. */
+const ESTADOS_QUE_RESPONDEN = new Set([401, 403, 429]);
+
+/** `true` si el estado HTTP final cuenta como que la web responde. */
+export const respondeConEstado = (status: number): boolean => (status >= 200 && status < 400) || ESTADOS_QUE_RESPONDEN.has(status);
 
 const REDIRECCIONES = new Set([301, 302, 303, 307, 308]);
 
@@ -101,7 +110,7 @@ export async function sondear(opciones: {
           continue;
         }
         const ms = reloj() - inicio;
-        if (respuesta.status >= 200 && respuesta.status < 400) return { ok: true, statusCode: respuesta.status, responseMs: ms, error: null };
+        if (respondeConEstado(respuesta.status)) return { ok: true, statusCode: respuesta.status, responseMs: ms, error: null };
         return { ok: false, statusCode: respuesta.status, responseMs: ms, error: `respuesta ${respuesta.status}` };
       }
       return { ok: false, statusCode: null, responseMs: null, error: "demasiadas redirecciones" };

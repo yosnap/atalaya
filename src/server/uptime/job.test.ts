@@ -3,6 +3,8 @@ import { ZodError } from "zod";
 import type { ConnectorTransport } from "../connectors/connector";
 import { closeDatabasesAfterAll, createWorkspace, workerDb } from "../db/test/helpers";
 import { listUptimeDue, WatchedUrlLimitError } from "../db";
+import { uptimeCheck } from "../db/schema/uptime";
+import { cubosDeAgregados, resumenDeAgregados } from "./logic";
 import { buildJobContext, seedSpaceWithSite } from "../worker/test/helpers";
 import { CWV_MAX_URLS, normalizarUrlVigilada, pasaCwv, etiquetaCwv, veredictoCwv } from "../../shared/disponibilidad";
 import { runCwvUrls } from "./cwv-job";
@@ -48,6 +50,49 @@ describe("incidentes de disponibilidad", () => {
     const contexto = { ...base.contexto, transport: caido, mail: { send: correo }, mailer: { send: correo } };
     for (let i = 0; i < 3; i++) await runUptimeCheck({ workspaceId: s.workspaceId, siteId: s.site.id, slot: i }, contexto);
     expect(correo).not.toHaveBeenCalled();
+  });
+});
+
+describe("agregación del uptime en SQL", () => {
+  it("con más de 20.000 comprobaciones agrega todo el rango y no trunca lo reciente", async () => {
+    const s = await seedSpaceWithSite();
+    const ahora = new Date("2026-12-12T12:30:00Z");
+    // 25.000 comprobaciones, una cada ~6 minutos hacia atrás (unos 104 días): las más recientes fallan.
+    const filas = Array.from({ length: 25_000 }, (_, i) => ({
+      workspaceId: s.workspaceId,
+      siteId: s.site.id,
+      checkedAt: new Date(ahora.getTime() - i * 6 * 60_000),
+      ok: i >= 10,
+      statusCode: i >= 10 ? 200 : 503,
+      responseMs: i >= 10 ? 100 : null,
+      error: i >= 10 ? null : "respuesta 503",
+      confirmation: false,
+    }));
+    for (let i = 0; i < filas.length; i += 5000) await workerDb().insert(uptimeCheck).values(filas.slice(i, i + 5000));
+    // Y una de confirmación, que no cuenta.
+    await workerDb().insert(uptimeCheck).values({ workspaceId: s.workspaceId, siteId: s.site.id, checkedAt: ahora, ok: false, confirmation: true });
+
+    const desde = new Date(ahora.getTime() - 90 * 86_400_000);
+    const dias = await s.data.uptime.aggregateChecks(s.site.id, desde, "day");
+    const total = dias.reduce((a, d) => a + d.total, 0);
+    expect(total).toBe(filas.filter((f) => f.checkedAt >= desde).length);
+    expect(total).toBeGreaterThan(20_000);
+    // Lo más reciente (los 10 fallos) está en el último cubo: nada se cortó por antigüedad ni por límite.
+    const horas = await s.data.uptime.aggregateChecks(s.site.id, new Date(ahora.getTime() - 24 * 3_600_000), "hour");
+    expect(horas.reduce((a, h) => a + h.total, 0)).toBe(filas.filter((f) => f.checkedAt >= new Date(ahora.getTime() - 24 * 3_600_000)).length);
+    expect(horas.at(-1)!.correctas).toBeLessThan(horas.at(-1)!.total);
+    expect(resumenDeAgregados(dias).uptime).toBeCloseTo((1 - 10 / total) * 100, 0);
+    const cubos = cubosDeAgregados(dias, "90d", ahora);
+    expect(cubos.reduce((a, c) => a + c.total, 0)).toBe(total);
+  });
+
+  it("las comprobaciones recientes llevan su propio límite, de la más reciente a la más antigua", async () => {
+    const s = await seedSpaceWithSite();
+    const ahora = Date.now();
+    for (let i = 0; i < 30; i++) await buildJobContext().contexto.getData(s.workspaceId).uptime.insertCheck(s.site.id, { checkedAt: new Date(ahora - i * 60_000), ok: true, statusCode: 200, responseMs: 50, error: null, confirmation: false });
+    const recientes = await s.data.uptime.recentChecks(s.site.id, 20);
+    expect(recientes).toHaveLength(20);
+    expect(recientes[0]!.checkedAt.getTime()).toBeGreaterThan(recientes[19]!.checkedAt.getTime());
   });
 });
 

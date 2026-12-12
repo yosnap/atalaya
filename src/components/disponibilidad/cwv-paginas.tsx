@@ -88,6 +88,8 @@ function AgregarPagina({ siteId, datos }: { siteId: string; datos: CwvUrlsUi }) 
 /** Core Web Vitals por varias páginas: seis tarjetas, tabla PASS/FAIL por URL y alta de páginas. */
 export function CwvPaginas({ siteId, datos }: { siteId: string; datos: CwvUrlsUi }) {
   const { quitar } = useCambios(siteId);
+  // Con el módulo apagado la sección ya avisa de ello; no se culpa a la clave.
+  if (!datos.moduloActivo) return null;
   if (!datos.claveGoogle) {
     return (
       <EstadoVacio titulo="Falta la clave de Google">
