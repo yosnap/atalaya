@@ -24,7 +24,7 @@ import { getBarraGrupos } from "@/server/ui/preferencias-functions";
 import { getHistorialWeb } from "@/server/ui/historial-functions";
 import type { EstadoHistorial } from "@/shared/historial-schema";
 import { listColaboradores } from "@/server/ui/colaboradores-functions";
-import { getRastreadorDetallePagina, getRastreadorPaginas, getRastreadorResumen } from "@/server/ui/rastreador-functions";
+import { getRastreadorDetallePagina, getRastreadorEnlaces, getRastreadorImagenes, getRastreadorOrigenes, getRastreadorPaginas, getRastreadorResumen } from "@/server/ui/rastreador-functions";
 import { getIndexacion } from "@/server/ui/indexacion-functions";
 import { getCwvUrls, getUptime } from "@/server/ui/disponibilidad-functions";
 import type { RangoUptime } from "@/shared/disponibilidad";
@@ -170,6 +170,12 @@ export const rastreadorResumenQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "rastreador", "resumen"], queryFn: async () => unwrap(await getRastreadorResumen({ data: { siteId } })) });
 export const rastreadorPaginasQuery = (siteId: string, p: { filtro?: string; q?: string; orden?: string; sentido?: string; pagina?: number }) =>
   queryOptions({ queryKey: ["seo", siteId, "rastreador", "paginas", p], queryFn: async () => unwrap(await getRastreadorPaginas({ data: { siteId, ...p } })), placeholderData: keepPreviousData });
+export const rastreadorEnlacesQuery = (siteId: string, p: { filtro?: string; q?: string; orden?: string; sentido?: string; pagina?: number }) =>
+  queryOptions({ queryKey: ["seo", siteId, "rastreador", "enlaces", p], queryFn: async () => unwrap(await getRastreadorEnlaces({ data: { siteId, ...p } })), placeholderData: keepPreviousData });
+export const rastreadorImagenesQuery = (siteId: string, p: { filtro?: string; q?: string; orden?: string; sentido?: string; pagina?: number }) =>
+  queryOptions({ queryKey: ["seo", siteId, "rastreador", "imagenes", p], queryFn: async () => unwrap(await getRastreadorImagenes({ data: { siteId, ...p } })), placeholderData: keepPreviousData });
+export const rastreadorOrigenesQuery = (siteId: string, tipo: "enlaces" | "imagenes", destinoId: string | null) =>
+  queryOptions({ queryKey: ["seo", siteId, "rastreador", "origenes", tipo, destinoId ?? ""], queryFn: async () => unwrap(await getRastreadorOrigenes({ data: { siteId, tipo, destinoId: destinoId! } })), enabled: destinoId !== null });
 export const rastreadorDetalleQuery = (siteId: string, paginaId: string | null) =>
   queryOptions({ queryKey: ["seo", siteId, "rastreador", "detalle", paginaId ?? ""], queryFn: async () => unwrap(await getRastreadorDetallePagina({ data: { siteId, paginaId: paginaId! } })), enabled: paginaId !== null });
 export const rastreadorConsultasQuery = (siteId: string, url: string | null) =>

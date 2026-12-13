@@ -1,133 +1,10 @@
 import { sql, type SQL } from "drizzle-orm";
-import { z } from "zod";
 import type { Database } from "../connection";
-import {
-  CATALOGO_RASTREADOR,
-  CLAVES_ENLACES,
-  CLAVES_IMAGENES,
-  CLAVES_PAGINAS,
-  ORDENES_PAGINAS,
-  SENTIDOS,
-  TAMANO_PAGINA_RASTREADOR,
-  UMBRALES_RASTREADOR as U,
-  type ClaveFiltroEnlace,
-  type ClaveFiltroImagen,
-  type ClaveFiltroPagina,
-  type OrdenPaginas,
-  type PantallaRastreador,
-} from "../../../shared/rastreador-filtros";
+import { CATALOGO_RASTREADOR, CLAVES_PAGINAS, TAMANO_PAGINA_RASTREADOR, type PantallaRastreador } from "../../../shared/rastreador-filtros";
+import { createDestinosReader } from "./seo-crawler-destinos";
+import { CLAVES, ORDEN_SQL, PREDICADOS, entradaLecturaRastreador, escaparLike, filtroValido, origen, type EntradaLecturaRastreador } from "./seo-crawler-sql";
 
-/** Predicados SQL de cada filtro; el tipo exige una entrada por cada clave del catálogo. */
-const ok = sql`(b.status_code between 200 and 299)`;
-const PAGINAS: Record<ClaveFiltroPagina, SQL> = {
-  todas: sql`true`,
-  "todos-problemas": sql`false`, // se sustituye por la unión de los filtros de problema
-  "exito-2xx": sql`b.status_code between 200 and 299`,
-  "redirecciones-3xx": sql`b.status_code between 300 and 399`,
-  "errores-cliente-4xx": sql`b.status_code between 400 and 499`,
-  "errores-servidor-5xx": sql`b.status_code between 500 and 599`,
-  lentas: sql`b.response_ms > ${U.lentaMs}`,
-  "contenido-ligero": sql`${ok} and b.words < ${U.ligeraPalabras}`,
-  profundas: sql`b.click_depth > ${U.profundaClics}`,
-  "titulo-faltante": sql`${ok} and coalesce(b.title_length, 0) = 0`,
-  "titulo-corto": sql`${ok} and b.title_length between 1 and ${U.tituloMin - 1}`,
-  "titulo-largo": sql`${ok} and b.title_length > ${U.tituloMax}`,
-  "titulo-duplicado": sql`${ok} and b.dup_title > 1`,
-  "descripcion-faltante": sql`${ok} and coalesce(b.description_length, 0) = 0`,
-  "descripcion-breve": sql`${ok} and b.description_length between 1 and ${U.descripcionMin - 1}`,
-  "descripcion-larga": sql`${ok} and b.description_length > ${U.descripcionMax}`,
-  "descripcion-duplicada": sql`${ok} and b.dup_description > 1`,
-  "h1-faltante": sql`${ok} and b.h1_count = 0`,
-  "h1-multiple": sql`${ok} and b.h1_count > 1`,
-  "h1-duplicado": sql`${ok} and b.dup_h1 > 1`,
-  "h2-faltante": sql`${ok} and b.h2_count = 0`,
-  "canonical-faltante": sql`${ok} and b.canonical_state = 'ninguna'`,
-  "canonical-distinta": sql`${ok} and b.canonical_state = 'otra'`,
-  "canonical-duplicada": sql`${ok} and b.dup_canonical > 1`,
-  "con-esquema": sql`${ok} and b.has_schema`,
-  "sin-esquema": sql`${ok} and not b.has_schema`,
-  "og-incompletas": sql`${ok} and not b.og_complete`,
-  "twitter-incompleta": sql`${ok} and not b.twitter_complete`,
-  "imagenes-sin-alt": sql`b.sin_alt`,
-};
-
-const ENLACES: Record<ClaveFiltroEnlace, SQL> = {
-  todos: sql`true`,
-  "todos-problemas": sql`false`,
-  interno: sql`b.scope = 'interno'`,
-  externo: sql`b.scope = 'externo'`,
-  "exito-2xx": sql`b.status_code between 200 and 299`,
-  "redirecciones-3xx": sql`b.status_code between 300 and 399`,
-  "errores-cliente-4xx": sql`b.status_code between 400 and 499`,
-  "errores-servidor-5xx": sql`b.status_code between 500 and 599`,
-  roto: sql`b.is_broken`,
-  "ancla-vacia": sql`b.empty_anchor_uses > 0`,
-  "no-seguir": sql`b.nofollow_uses > 0`,
-  dofollow: sql`b.uses > b.nofollow_uses`,
-  "correo-telefono": sql`b.scheme in ('mailto', 'tel')`,
-};
-
-const IMAGENES: Record<ClaveFiltroImagen, SQL> = {
-  todas: sql`true`,
-  "todos-problemas": sql`false`,
-  "falta-alt": sql`b.missing_alt_uses > 0`,
-  "tiene-alt": sql`b.missing_alt_uses < b.uses`,
-  "sin-dimensiones": sql`(b.width is null or b.height is null)`,
-  "con-dimensiones": sql`(b.width is not null and b.height is not null)`,
-  "exito-2xx": sql`b.status_code between 200 and 299`,
-  "redirecciones-3xx": sql`b.status_code between 300 and 399`,
-  "errores-cliente-4xx": sql`b.status_code between 400 and 499`,
-  "errores-servidor-5xx": sql`b.status_code between 500 and 599`,
-  roto: sql`b.is_broken`,
-  externa: sql`b.scope = 'externo'`,
-  svg: sql`b.format = 'svg'`,
-  pesadas: sql`b.size_bytes > ${U.imagenPesadaBytes}`,
-};
-
-/** Predicados con «todos los problemas» resuelto como la unión de los filtros marcados como problema. */
-function predicados(pantalla: PantallaRastreador): Record<string, SQL> {
-  const base = (pantalla === "paginas" ? PAGINAS : pantalla === "enlaces" ? ENLACES : IMAGENES) as Record<string, SQL>;
-  const unidos = CATALOGO_RASTREADOR[pantalla].filter((x) => x.problema).map((x) => sql`(${base[x.clave]})`);
-  // Un bloque vacío no puede pasar: cada pantalla tiene filtros de problema.
-  return { ...base, "todos-problemas": sql`(${sql.join(unidos, sql` or `)})` };
-}
-const PREDICADOS = { paginas: predicados("paginas"), enlaces: predicados("enlaces"), imagenes: predicados("imagenes") } as const;
-
-const CLAVES = { paginas: CLAVES_PAGINAS, enlaces: CLAVES_ENLACES, imagenes: CLAVES_IMAGENES } as const;
-
-const ORDEN_SQL: Record<OrdenPaginas, SQL> = {
-  posicion: sql`b.position`,
-  url: sql`b.url`,
-  codigo: sql`b.status_code`,
-  tiempo: sql`b.response_ms`,
-  palabras: sql`b.words`,
-  profundidad: sql`b.click_depth`,
-  entrantes: sql`b.inbound_links`,
-};
-
-/** Origen de cada pantalla: una subconsulta acotada a espacio, web y auditoría. Los duplicados y `sin_alt` ya vienen calculados en la ingesta. */
-function origen(pantalla: PantallaRastreador, workspaceId: string, siteId: string, auditId: string): SQL {
-  const alcance = (t: string) => sql`${sql.raw(t)}.workspace_id = ${workspaceId} and ${sql.raw(t)}.site_id = ${siteId} and ${sql.raw(t)}.audit_id = ${auditId}`;
-  if (pantalla === "paginas") return sql`(select p.* from seo_page p where ${alcance("p")}) b`;
-  if (pantalla === "enlaces") return sql`(select l.* from seo_link l where ${alcance("l")} and l.kind <> 'imagen') b`;
-  return sql`(select i.* from seo_image i where ${alcance("i")}) b`;
-}
-
-export const entradaLecturaRastreador = z.object({
-  filtro: z.string().max(60).catch(""),
-  q: z.string().trim().max(200).catch(""),
-  orden: z.enum(ORDENES_PAGINAS).catch("posicion"),
-  sentido: z.enum(SENTIDOS).catch("asc"),
-  pagina: z.coerce.number().int().min(1).max(100_000).catch(1),
-});
-export type EntradaLecturaRastreador = z.infer<typeof entradaLecturaRastreador>;
-
-/** Un filtro desconocido cae al primero del catálogo (el de «todas»). */
-export function filtroValido(pantalla: PantallaRastreador, filtro: string): string {
-  return (CLAVES[pantalla] as readonly string[]).includes(filtro) ? filtro : CLAVES[pantalla][0]!;
-}
-
-const escaparLike = (valor: string) => valor.replace(/[\\%_]/g, (c) => `\\${c}`);
+export { entradaLecturaRastreador, filtroValido, type EntradaLecturaRastreador };
 
 export interface FilaPaginaRastreo {
   id: string;
@@ -230,8 +107,13 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
     const filas = r.rows as Fila[];
     return { total: num(filas[0]?.total), filas: filas.map(filaPagina) };
   }
+  async function contarPaginas(siteId: string, auditId: string, entrada: EntradaLecturaRastreador): Promise<number> {
+    const r = await db.execute(sql`select count(*) as total from ${origen("paginas", workspaceId, siteId, auditId)} where ${condicionesPaginas(entrada)}`);
+    return num((r.rows as Fila[])[0]?.total);
+  }
   return {
     ultimaAuditoria,
+    destinos: createDestinosReader(db, workspaceId),
 
     /** Recuentos de todos los filtros de la pantalla en una sola consulta. */
     async resumen(siteId: string): Promise<ResumenRastreador> {
@@ -261,15 +143,22 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
     async listaPaginas(siteId: string, entrada: EntradaLecturaRastreador): Promise<{ filas: FilaPaginaRastreo[]; total: number; pagina: number }> {
       const a = await ultimaAuditoria(siteId);
       if (!a) return { filas: [], total: 0, pagina: 1 };
-      const { filas, total } = await seleccionarPaginas(siteId, String(a.id), entrada, (entrada.pagina - 1) * TAMANO_PAGINA_RASTREADOR, TAMANO_PAGINA_RASTREADOR);
-      return { filas, total, pagina: entrada.pagina };
+      const auditId = String(a.id);
+      let pagina = entrada.pagina;
+      let { filas, total } = await seleccionarPaginas(siteId, auditId, entrada, (pagina - 1) * TAMANO_PAGINA_RASTREADOR, TAMANO_PAGINA_RASTREADOR);
+      // Una página fuera de rango no trae filas ni total: se ajusta a la última con datos.
+      if (filas.length === 0 && pagina > 1) {
+        const contados = await contarPaginas(siteId, auditId, entrada);
+        if (contados > 0) {
+          pagina = Math.ceil(contados / TAMANO_PAGINA_RASTREADOR);
+          ({ filas, total } = await seleccionarPaginas(siteId, auditId, entrada, (pagina - 1) * TAMANO_PAGINA_RASTREADOR, TAMANO_PAGINA_RASTREADOR));
+        }
+      }
+      return { filas, total, pagina };
     },
 
     /** Cuántas páginas cumplen filtro y búsqueda en una auditoría fija; la exportación lo usa para detectar un flujo cortado. */
-    async contarPaginas(siteId: string, auditId: string, entrada: EntradaLecturaRastreador): Promise<number> {
-      const r = await db.execute(sql`select count(*) as total from ${origen("paginas", workspaceId, siteId, auditId)} where ${condicionesPaginas(entrada)}`);
-      return num((r.rows as Fila[])[0]?.total);
-    },
+    contarPaginas,
 
     /**
      * Lote de la exportación con paginación por claves: mismas condiciones y orden que la lista, sobre una auditoría fija, y cada lote

@@ -70,6 +70,8 @@ import { Route as PanelWebsWebIdDisponibilidadUptimeRouteImport } from './routes
 import { Route as PanelWebsWebIdInformesIndexRouteImport } from './routes/_panel/webs/$webId/informes/index'
 import { Route as PanelWebsWebIdInformesInformeIdRouteImport } from './routes/_panel/webs/$webId/informes/$informeId'
 import { Route as PanelWebsWebIdInformesNuevoRouteImport } from './routes/_panel/webs/$webId/informes/nuevo'
+import { Route as PanelWebsWebIdRastreadorEnlacesRouteImport } from './routes/_panel/webs/$webId/rastreador/enlaces'
+import { Route as PanelWebsWebIdRastreadorImagenesRouteImport } from './routes/_panel/webs/$webId/rastreador/imagenes'
 import { Route as PanelWebsWebIdRastreadorPaginasRouteImport } from './routes/_panel/webs/$webId/rastreador/paginas'
 import { Route as PanelWebsWebIdSeoIndexRouteImport } from './routes/_panel/webs/$webId/seo/index'
 import { Route as PanelWebsWebIdSeoAuditoriaRouteRouteImport } from './routes/_panel/webs/$webId/seo/auditoria/route'
@@ -419,6 +421,18 @@ const PanelWebsWebIdInformesNuevoRoute =
     path: '/nuevo',
     getParentRoute: () => PanelWebsWebIdInformesRouteRoute,
   } as any)
+const PanelWebsWebIdRastreadorEnlacesRoute =
+  PanelWebsWebIdRastreadorEnlacesRouteImport.update({
+    id: '/rastreador/enlaces',
+    path: '/rastreador/enlaces',
+    getParentRoute: () => PanelWebsWebIdRouteRoute,
+  } as any)
+const PanelWebsWebIdRastreadorImagenesRoute =
+  PanelWebsWebIdRastreadorImagenesRouteImport.update({
+    id: '/rastreador/imagenes',
+    path: '/rastreador/imagenes',
+    getParentRoute: () => PanelWebsWebIdRouteRoute,
+  } as any)
 const PanelWebsWebIdRastreadorPaginasRoute =
   PanelWebsWebIdRastreadorPaginasRouteImport.update({
     id: '/rastreador/paginas',
@@ -568,6 +582,8 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/disponibilidad/uptime': typeof PanelWebsWebIdDisponibilidadUptimeRoute
   '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
+  '/webs/$webId/rastreador/enlaces': typeof PanelWebsWebIdRastreadorEnlacesRoute
+  '/webs/$webId/rastreador/imagenes': typeof PanelWebsWebIdRastreadorImagenesRoute
   '/webs/$webId/rastreador/paginas': typeof PanelWebsWebIdRastreadorPaginasRoute
   '/webs/$webId/seo/backlinks': typeof PanelWebsWebIdSeoBacklinksRoute
   '/webs/$webId/seo/competidores': typeof PanelWebsWebIdSeoCompetidoresRoute
@@ -639,6 +655,8 @@ export interface FileRoutesByTo {
   '/webs/$webId/disponibilidad/uptime': typeof PanelWebsWebIdDisponibilidadUptimeRoute
   '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
+  '/webs/$webId/rastreador/enlaces': typeof PanelWebsWebIdRastreadorEnlacesRoute
+  '/webs/$webId/rastreador/imagenes': typeof PanelWebsWebIdRastreadorImagenesRoute
   '/webs/$webId/rastreador/paginas': typeof PanelWebsWebIdRastreadorPaginasRoute
   '/webs/$webId/seo/backlinks': typeof PanelWebsWebIdSeoBacklinksRoute
   '/webs/$webId/seo/competidores': typeof PanelWebsWebIdSeoCompetidoresRoute
@@ -718,6 +736,8 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/disponibilidad/uptime': typeof PanelWebsWebIdDisponibilidadUptimeRoute
   '/_panel/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/_panel/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
+  '/_panel/webs/$webId/rastreador/enlaces': typeof PanelWebsWebIdRastreadorEnlacesRoute
+  '/_panel/webs/$webId/rastreador/imagenes': typeof PanelWebsWebIdRastreadorImagenesRoute
   '/_panel/webs/$webId/rastreador/paginas': typeof PanelWebsWebIdRastreadorPaginasRoute
   '/_panel/webs/$webId/seo/backlinks': typeof PanelWebsWebIdSeoBacklinksRoute
   '/_panel/webs/$webId/seo/competidores': typeof PanelWebsWebIdSeoCompetidoresRoute
@@ -797,6 +817,8 @@ export interface FileRouteTypes {
     | '/webs/$webId/disponibilidad/uptime'
     | '/webs/$webId/informes/$informeId'
     | '/webs/$webId/informes/nuevo'
+    | '/webs/$webId/rastreador/enlaces'
+    | '/webs/$webId/rastreador/imagenes'
     | '/webs/$webId/rastreador/paginas'
     | '/webs/$webId/seo/backlinks'
     | '/webs/$webId/seo/competidores'
@@ -868,6 +890,8 @@ export interface FileRouteTypes {
     | '/webs/$webId/disponibilidad/uptime'
     | '/webs/$webId/informes/$informeId'
     | '/webs/$webId/informes/nuevo'
+    | '/webs/$webId/rastreador/enlaces'
+    | '/webs/$webId/rastreador/imagenes'
     | '/webs/$webId/rastreador/paginas'
     | '/webs/$webId/seo/backlinks'
     | '/webs/$webId/seo/competidores'
@@ -946,6 +970,8 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/disponibilidad/uptime'
     | '/_panel/webs/$webId/informes/$informeId'
     | '/_panel/webs/$webId/informes/nuevo'
+    | '/_panel/webs/$webId/rastreador/enlaces'
+    | '/_panel/webs/$webId/rastreador/imagenes'
     | '/_panel/webs/$webId/rastreador/paginas'
     | '/_panel/webs/$webId/seo/backlinks'
     | '/_panel/webs/$webId/seo/competidores'
@@ -1415,6 +1441,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelWebsWebIdInformesNuevoRouteImport
       parentRoute: typeof PanelWebsWebIdInformesRouteRoute
     }
+    '/_panel/webs/$webId/rastreador/enlaces': {
+      id: '/_panel/webs/$webId/rastreador/enlaces'
+      path: '/rastreador/enlaces'
+      fullPath: '/webs/$webId/rastreador/enlaces'
+      preLoaderRoute: typeof PanelWebsWebIdRastreadorEnlacesRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
+    '/_panel/webs/$webId/rastreador/imagenes': {
+      id: '/_panel/webs/$webId/rastreador/imagenes'
+      path: '/rastreador/imagenes'
+      fullPath: '/webs/$webId/rastreador/imagenes'
+      preLoaderRoute: typeof PanelWebsWebIdRastreadorImagenesRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
     '/_panel/webs/$webId/rastreador/paginas': {
       id: '/_panel/webs/$webId/rastreador/paginas'
       path: '/rastreador/paginas'
@@ -1672,6 +1712,8 @@ interface PanelWebsWebIdRouteRouteChildren {
   PanelWebsWebIdIndexRoute: typeof PanelWebsWebIdIndexRoute
   PanelWebsWebIdDisponibilidadCoreWebVitalsRoute: typeof PanelWebsWebIdDisponibilidadCoreWebVitalsRoute
   PanelWebsWebIdDisponibilidadUptimeRoute: typeof PanelWebsWebIdDisponibilidadUptimeRoute
+  PanelWebsWebIdRastreadorEnlacesRoute: typeof PanelWebsWebIdRastreadorEnlacesRoute
+  PanelWebsWebIdRastreadorImagenesRoute: typeof PanelWebsWebIdRastreadorImagenesRoute
   PanelWebsWebIdRastreadorPaginasRoute: typeof PanelWebsWebIdRastreadorPaginasRoute
   PanelWebsWebIdAsesorIndexRoute: typeof PanelWebsWebIdAsesorIndexRoute
   PanelWebsWebIdAsesorPlanesPlanIdRoute: typeof PanelWebsWebIdAsesorPlanesPlanIdRoute
@@ -1699,6 +1741,8 @@ const PanelWebsWebIdRouteRouteChildren: PanelWebsWebIdRouteRouteChildren = {
     PanelWebsWebIdDisponibilidadCoreWebVitalsRoute,
   PanelWebsWebIdDisponibilidadUptimeRoute:
     PanelWebsWebIdDisponibilidadUptimeRoute,
+  PanelWebsWebIdRastreadorEnlacesRoute: PanelWebsWebIdRastreadorEnlacesRoute,
+  PanelWebsWebIdRastreadorImagenesRoute: PanelWebsWebIdRastreadorImagenesRoute,
   PanelWebsWebIdRastreadorPaginasRoute: PanelWebsWebIdRastreadorPaginasRoute,
   PanelWebsWebIdAsesorIndexRoute: PanelWebsWebIdAsesorIndexRoute,
   PanelWebsWebIdAsesorPlanesPlanIdRoute: PanelWebsWebIdAsesorPlanesPlanIdRoute,
