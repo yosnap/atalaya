@@ -6,7 +6,7 @@
 
 /** Una URL es dato de fuera: se trunca a esta longitud fija y nunca lleva sintaxis Markdown viva. */
 const URL_MAX = 120;
-/** Tope de problemas del plan (D8). Con ~400 problemas el documento se mantiene cerca de ~100 KB. */
+/** Tope de problemas del plan. Con ~400 problemas el documento se mantiene cerca de ~100 KB. */
 export const PLAN_TOPE_PROBLEMAS = 400;
 /** Red de seguridad de tamaño; con el tope de problemas casi nunca se alcanza. */
 const PLAN_MAX_BYTES = 100_000;

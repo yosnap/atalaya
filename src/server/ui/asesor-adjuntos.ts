@@ -119,10 +119,10 @@ export async function handleAsesorAdjuntos(request: Request, deps: { limiter?: R
     return responder(400, { error: { code: "demasiados_archivos", message: `Como máximo ${ADJUNTOS_POR_MENSAJE_MAX} archivos por mensaje.` } });
   }
 
-  // Tope diario de 20 adjuntos por espacio (D3): cuenta lo ya subido hoy, no lo que se va a enviar.
+  // Tope diario de 20 adjuntos por espacio: cuenta lo ya subido hoy, no lo que se va a enviar.
   // El conteo y el guardado van juntos bajo el mismo manejo de errores: un fallo de base de datos no puede
   // escaparse como un 500 genérico sin log (regla 2.7).
-  // B1 aceptado: el conteo no es atómico (dos subidas concurrentes podrían pasar de 20). Lo acotan los
+  // Límite conocido: el conteo no es atómico (dos subidas concurrentes podrían pasar de 20). Lo acotan los
   // límites por minuto y el coste es basura temporal, no fuga; un cerrojo en la tabla sería la corrección.
   try {
     const subidosHoy = await espacio.advisor.countAttachmentsSince(new Date(Date.now() - 86_400_000));

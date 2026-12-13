@@ -22,7 +22,7 @@ export interface RunResumen {
 }
 
 /**
- * Repositorio de investigaciones de palabras clave (tramo B de la fase 7): histórico a demanda
+ * Repositorio de investigaciones de palabras clave: histórico a demanda
  * guardado por web. El rol de web tiene DELETE aquí solo para podar el histórico.
  */
 export function createSeoResearchRepository(db: Database, workspaceId: string) {

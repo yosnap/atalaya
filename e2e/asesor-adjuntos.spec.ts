@@ -6,7 +6,7 @@ import { sufijo } from "./support";
 /**
  * Ruta de subida de adjuntos del chat (`/api/asesor/adjuntos`). El entorno de pruebas no tiene credenciales del
  * proveedor, y la ruta no las necesita: sube, valida y guarda; el modelo entra después. Se comprueban las reglas
- * de D3: extensión, marcas reservadas, tope por mensaje y truncado con aviso.
+ * de adjuntos: extensión, marcas reservadas, tope por mensaje y truncado con aviso.
  */
 
 let webId = "";

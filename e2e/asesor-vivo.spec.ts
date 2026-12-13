@@ -102,7 +102,7 @@ test("cancelar corta la respuesta, no guarda nada y el hilo vuelve a estar libre
   await expect(page.getByRole("heading", { level: 2, name: "Respuesta de prueba" })).toBeVisible();
 });
 
-test("una segunda generación en el mismo hilo se rechaza sin llamar al proveedor (R10)", async ({ page }) => {
+test("una segunda generación en el mismo hilo se rechaza sin llamar al proveedor", async ({ page }) => {
   await page.goto(`/webs/${webId}/asesor?hilo=${hilo}`);
   const resultados = await page.evaluate(async (datos) => {
     const lanza = () =>

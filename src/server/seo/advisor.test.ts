@@ -280,7 +280,7 @@ describe("respuesta en vivo", () => {
     expect(llamada).toMatchObject({ state: "ok", inputTokens: 3, outputTokens: 4 });
   });
 
-  it("si la generación se corta, no se guarda nada y la reserva queda cancelada (D7)", async () => {
+  it("si la generación se corta, no se guarda nada y la reserva queda cancelada", async () => {
     const m = await montar();
     const r = await preguntarAlAsesorEnStream({ data: m.data, provider: proveedorConStream(["a medias"], { cae: true }) }, pregunta(m.site.id));
     await expect(
@@ -294,7 +294,7 @@ describe("respuesta en vivo", () => {
     expect(llamada).toMatchObject({ state: "cancelada" });
   });
 
-  it("si la preparación falla después de reservar, la reserva se cierra y el hilo no queda muerto (A1)", async () => {
+  it("si la preparación falla después de reservar, la reserva se cierra y el hilo no queda muerto", async () => {
     const m = await montar();
     const hilo = await m.data.advisor.createThread({ siteId: m.site.id, kind: "chat", title: "Prueba", createdBy: null });
     // Se manda un adjunto que no está pendiente (otro id): la validación falla después de `reserveCall`.

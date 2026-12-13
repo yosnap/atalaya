@@ -99,7 +99,7 @@ describe("roles de base de datos", () => {
       seo_image_source: { web: ["SELECT"], worker: ["DELETE", "INSERT", "SELECT"] },
       seo_audit_check_count: { web: ["SELECT"], worker: ["DELETE", "INSERT", "SELECT"] },
       seo_url_index_status: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["INSERT", "SELECT", "UPDATE"] },
-      // Fase 7: investigación (la web poda el histórico al insertar), competidores y GEO.
+      // Investigación (la web poda el histórico al insertar), competidores y GEO.
       seo_keyword_research: { web: ["DELETE", "INSERT", "SELECT", "UPDATE"], worker: [] },
       seo_competitor: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT", "UPDATE"] },
       seo_competitor_ranking: { web: ["SELECT"], worker: ["DELETE", "INSERT", "SELECT", "UPDATE"] },

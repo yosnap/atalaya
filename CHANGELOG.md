@@ -7,6 +7,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ### Documentación
 - Cierre del plan Screpy profesional: estado real de cada fase y versión, migraciones 0023 a 0042 descritas en el README y roadmap de `PRODUCT.md` al día. Sin cambios de código.
 
+## [0.39.1] - 2026-12-14
+
+Limpieza (PATCH).
+
+### Corregido
+- La cita del renderizador de Markdown del asesor usa fondo y borde completo uniforme en lugar de una franja lateral de acento.
+
+### Cambiado
+- Los comentarios y nombres de pruebas ya no llevan códigos de plan, fase, decisión ni hallazgo: explican el invariante directamente. Sin cambios de comportamiento.
+
 ## [0.39.0] - 2026-12-13
 
 Tráfico de IA y bots con Cloudflare.

@@ -60,7 +60,7 @@ export async function handleAsesorStream(request: Request, deps: { limiter?: Rat
     }
   }
 
-  // B3 aceptado: el cuerpo se mide después de leerlo entero; el proxy de delante acota y una petición
+  // Límite conocido: el cuerpo se mide después de leerlo entero; el proxy de delante acota y una petición
   // directa ya está autenticada (sesión + límite por usuario). Medir el stream antes de leerlo sería la corrección.
   const bruto = await request.text();
   if (bruto.length > CUERPO_MAX) {
@@ -124,7 +124,7 @@ export async function handleAsesorStream(request: Request, deps: { limiter?: Rat
     const { error: mapeado } = mapUiError(error);
     return new Response(JSON.stringify({ error: mapeado }), { status: mapeado.code === "sesion_caducada" ? 401 : 404, headers: JSON_HEADERS });
   }
-  // Un colaborador solo puede continuar sus propias conversaciones (D6), igual que en la server function.
+  // Un colaborador solo puede continuar sus propias conversaciones, igual que en la server function.
   if (datos.threadId && !esGestorDeEspacio(sesion.role)) {
     const hilo = await espacio.advisor.getThread(datos.threadId);
     if (!hilo || hilo.siteId !== web.id || hilo.createdBy !== sesion.userId) {
@@ -182,7 +182,7 @@ export async function handleAsesorStream(request: Request, deps: { limiter?: Rat
       }
     },
     cancel() {
-      // El cliente se ha ido: se corta la llamada y la reserva queda como cancelada (D7: no se guarda el parcial).
+      // El cliente se ha ido: se corta la llamada y la reserva queda como cancelada (no se guarda el parcial).
       control.abort();
     },
   });

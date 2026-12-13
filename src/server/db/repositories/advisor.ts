@@ -208,7 +208,7 @@ export function createAdvisorRepository(db: Database, workspaceId: string) {
       return fila!;
     },
 
-    /** Adjuntos subidos desde una fecha: el tope diario de 20 por espacio (D3). */
+    /** Adjuntos subidos desde una fecha: el tope diario de 20 por espacio. */
     async countAttachmentsSince(desde: Date): Promise<number> {
       const [fila] = await db
         .select({ total: count() })
@@ -257,7 +257,7 @@ export function createAdvisorRepository(db: Database, workspaceId: string) {
 
     /**
      * Llamadas consumidas en la ventana de 24 horas. No cuenta las canceladas. Con `actorId` cuenta solo las de
-     * esa persona: el tope por persona (D5) necesita saber cuánto ha gastado cada uno.
+     * esa persona: el tope por persona necesita saber cuánto ha gastado cada uno.
      */
     async countCallsSince(desde: Date, actorId?: string): Promise<number> {
       const [fila] = await db
@@ -280,7 +280,7 @@ export function createAdvisorRepository(db: Database, workspaceId: string) {
         const [fila] = await tx.select({ total: count() }).from(aiCall).where(condicion);
         const usadas = Number(fila?.total ?? 0);
         if (usadas >= input.limit) throw new AiDailyLimitError(usadas, input.limit);
-        // Tope por persona (D5): la cota de cada uno es la mitad del tope del espacio, con mínimo 1.
+        // Tope por persona: la cota de cada uno es la mitad del tope del espacio, con mínimo 1.
         if (input.actorKind === "usuario") {
           const topePersona = topeDiarioPorPersona(input.limit);
           const [persona] = await tx.select({ total: count() }).from(aiCall).where(and(condicion, eq(aiCall.actorId, input.actorId)));
@@ -294,7 +294,7 @@ export function createAdvisorRepository(db: Database, workspaceId: string) {
             .values({ workspaceId, siteId: input.siteId, threadId: input.threadId, surface: input.surface, actorKind: input.actorKind, actorId: input.actorId, provider: input.provider, model: input.model, state: "reservada", createdAt: ahora })
             .returning({ id: aiCall.id });
         } catch (error) {
-          // R10: índice único parcial de la generación viva por conversación. La segunda no gasta tope.
+          // Índice único parcial de la generación viva por conversación. La segunda no gasta tope.
           if (findPgError(error)?.constraint === "ai_call_thread_reservada_uq") throw new AiGeneracionEnCursoError();
           throw error;
         }

@@ -27,7 +27,7 @@ class SyncAbortedError extends Error {
 /**
  * Ejecuta `fn` con un bloqueo consultivo de Postgres por espacio, web y fuente: dos trabajos de la misma
  * web y fuente nunca leen ni escriben a la vez, aunque vengan de procesos distintos. Es la exclusión que pide
- * el plan cuando las políticas de cola de pg-boss no bastan (ver el informe del tramo).
+ * el plan cuando las políticas de cola de pg-boss no bastan.
  */
 export async function withSourceLock<T>(db: JobContext["db"], clave: string, fn: () => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {

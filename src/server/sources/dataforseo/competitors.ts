@@ -203,7 +203,7 @@ async function preparar(deps: Dependencias, scope: { workspaceId: string; siteId
 }
 
 /**
- * Clientes de DataForSEO del tramo de competidores y backlinks. Solo los invoca el trabajador o el panel
+ * Clientes de DataForSEO del módulo de competidores y backlinks. Solo los invoca el trabajador o el panel
  * autenticado: ninguna clave de API llega aquí. Sin módulo SEO activo no hay ninguna petición.
  */
 export function createCompetitorsClient(deps: Dependencias, budget: SeoBudget) {
