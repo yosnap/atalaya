@@ -75,6 +75,8 @@ export function entradasWeb({ gestor, permisos, activos }: ReglasWeb): GrupoWeb[
             e("seo-palabras-clave", "Rastreador de rangos", `${SEO}/palabras-clave`),
             e("seo-investigacion", "Investigación", `${SEO}/investigacion`),
             e("seo-indexacion", "Indexación", `${SEO}/indexacion`),
+            e("seo-competidores", "Competidores", `${SEO}/competidores`),
+            e("seo-backlinks", "Backlinks", `${SEO}/backlinks`),
           ]
         : [],
     },
@@ -187,6 +189,8 @@ export const EQUIVALENCIAS: Readonly<Record<string, Equivalencia>> = {
   [`${RAIZ}/disponibilidad/core-web-vitals`]: mismo(DISPONIBILIDAD_CWV),
   [`${RAIZ}/seo/investigacion`]: mismo(`${SEO}/investigacion`),
   [`${RAIZ}/seo/indexacion`]: mismo(`${SEO}/indexacion`),
+  [`${RAIZ}/seo/competidores`]: mismo(`${SEO}/competidores`),
+  [`${RAIZ}/seo/backlinks`]: mismo(`${SEO}/backlinks`),
   [`${RAIZ}/seo/palabras-clave`]: mismo(`${SEO}/palabras-clave`),
   [`${RAIZ}/seo/problemas`]: mismo(`${SEO}/problemas`),
   [`${RAIZ}/seo/search-console`]: mismo(`${SEO}/search-console`),

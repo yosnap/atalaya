@@ -1,0 +1,27 @@
+{
+  "_fuente": "Forma documentada en https://docs.dataforseo.com/v3/backlinks/referring_domains/live/ ; valores de ejemplo, no capturados.",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "cost": 0.0245,
+  "tasks_count": 1,
+  "tasks": [
+    {
+      "id": "12011500-6666-0666-0666-000000000006",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "cost": 0.0245,
+      "result_count": 1,
+      "result": [
+        {
+          "total_count": 96,
+          "items_count": 3,
+          "items": [
+            { "domain": "Blog-Ejemplo.com", "rank": 540, "backlinks": 12, "backlinks_spam_score": 3, "first_seen": "2025-10-16 16:46:16 +00:00" },
+            { "domain": "blog-ejemplo.com", "rank": 540, "backlinks": 12 },
+            { "domain": "directorio.es", "rank": null, "backlinks": 4, "backlinks_spam_score": 250 }
+          ]
+        }
+      ]
+    }
+  ]
+}

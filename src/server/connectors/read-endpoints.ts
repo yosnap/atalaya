@@ -90,6 +90,9 @@ export const READ_ENDPOINTS: readonly ReadEndpoint[] = [
   endpoint("dataforseo.onPageTasksReady", "api.dataforseo.com", "GET", "/v3/on_page/tasks_ready", "/v3/on_page/tasks_ready", 20_000, 256 * KB),
   endpoint("dataforseo.onPageSummary", "api.dataforseo.com", "GET", `/v3/on_page/summary/${SEG}`, "/v3/on_page/summary/00000000-0000-0000-0000-000000000000", 20_000, 512 * KB),
   endpoint("dataforseo.onPagePages", "api.dataforseo.com", "POST", "/v3/on_page/pages", "/v3/on_page/pages", 30_000, 4 * MB),
+  endpoint("dataforseo.rankedKeywords", "api.dataforseo.com", "POST", "/v3/dataforseo_labs/google/ranked_keywords/live", "/v3/dataforseo_labs/google/ranked_keywords/live", 30_000, 2 * MB, true),
+  endpoint("dataforseo.backlinksSummary", "api.dataforseo.com", "POST", "/v3/backlinks/summary/live", "/v3/backlinks/summary/live", 30_000, 512 * KB, true),
+  endpoint("dataforseo.backlinksReferringDomains", "api.dataforseo.com", "POST", "/v3/backlinks/referring_domains/live", "/v3/backlinks/referring_domains/live", 30_000, 4 * MB, true),
   endpoint("clarity.liveInsights", "www.clarity.ms", "GET", "/export-data/api/v1/project-live-insights", "/export-data/api/v1/project-live-insights", 20_000, 4 * MB),
   // Campañas. Solo lectura: ninguna ruta de escritura (`:mutate`, crear o editar campañas) está en la lista.
   endpoint("googleAds.listAccessibleCustomers", GOOGLE_ADS_HOST, "GET", `${GOOGLE_ADS}/customers:listAccessibleCustomers`, `/${GOOGLE_ADS_API_VERSION}/customers:listAccessibleCustomers`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),

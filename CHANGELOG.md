@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.31.0] - 2026-12-13
+
+Competidores y backlinks con DataForSEO (el rastreador de páginas pasa a la 0.32.0).
+
+### Añadido
+- **Competidores** (`/webs/{web}/seo/competidores`): hasta 5 por web, con lectura semanal de sus palabras posicionadas (puesto real de Google), oportunidades y ventajas. Lectura marcada como obsoleta si tiene más de 14 días. Se rechaza el dominio de la propia web. Solo lectura por REST (`GET /sites/:id/seo/competitors`) y MCP (`seo_competidores`), sin gasto.
+- **Backlinks** (`/webs/{web}/seo/backlinks`): lectura mensual con resumen y los 100 primeros dominios que enlazan, comparativa con el mes anterior leído y aviso si los dominios no se pudieron obtener. Fuera de REST y MCP.
+- El gasto solo lo hace el trabajador, con reserva en el libro de costes y tope mensual; ninguna clave de API lo dispara y con el módulo apagado no hay peticiones. Si falta la lectura de la semana o del mes, se reintenta cada día sin cobrar dos veces.
+- Migración 0039 (instantáneas y dominios de backlinks, marcadores de lectura de competidores); el rol web no tiene DELETE.
+
 ## [0.30.0] - 2026-12-13
 
 Rastreador de rangos y estado de indexación (fase 14 adelantada; el rastreador de páginas pasa a la 0.31.0).

@@ -68,6 +68,8 @@ import { Route as PanelWebsWebIdInformesInformeIdRouteImport } from './routes/_p
 import { Route as PanelWebsWebIdInformesNuevoRouteImport } from './routes/_panel/webs/$webId/informes/nuevo'
 import { Route as PanelWebsWebIdSeoIndexRouteImport } from './routes/_panel/webs/$webId/seo/index'
 import { Route as PanelWebsWebIdSeoAuditoriaRouteRouteImport } from './routes/_panel/webs/$webId/seo/auditoria/route'
+import { Route as PanelWebsWebIdSeoBacklinksRouteImport } from './routes/_panel/webs/$webId/seo/backlinks'
+import { Route as PanelWebsWebIdSeoCompetidoresRouteImport } from './routes/_panel/webs/$webId/seo/competidores'
 import { Route as PanelWebsWebIdSeoCoreWebVitalsRouteImport } from './routes/_panel/webs/$webId/seo/core-web-vitals'
 import { Route as PanelWebsWebIdSeoIndexacionRouteImport } from './routes/_panel/webs/$webId/seo/indexacion'
 import { Route as PanelWebsWebIdSeoInvestigacionRouteImport } from './routes/_panel/webs/$webId/seo/investigacion'
@@ -401,6 +403,18 @@ const PanelWebsWebIdSeoAuditoriaRouteRoute =
     path: '/auditoria',
     getParentRoute: () => PanelWebsWebIdSeoRouteRoute,
   } as any)
+const PanelWebsWebIdSeoBacklinksRoute =
+  PanelWebsWebIdSeoBacklinksRouteImport.update({
+    id: '/backlinks',
+    path: '/backlinks',
+    getParentRoute: () => PanelWebsWebIdSeoRouteRoute,
+  } as any)
+const PanelWebsWebIdSeoCompetidoresRoute =
+  PanelWebsWebIdSeoCompetidoresRouteImport.update({
+    id: '/competidores',
+    path: '/competidores',
+    getParentRoute: () => PanelWebsWebIdSeoRouteRoute,
+  } as any)
 const PanelWebsWebIdSeoCoreWebVitalsRoute =
   PanelWebsWebIdSeoCoreWebVitalsRouteImport.update({
     id: '/core-web-vitals',
@@ -517,6 +531,8 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/disponibilidad/uptime': typeof PanelWebsWebIdDisponibilidadUptimeRoute
   '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
+  '/webs/$webId/seo/backlinks': typeof PanelWebsWebIdSeoBacklinksRoute
+  '/webs/$webId/seo/competidores': typeof PanelWebsWebIdSeoCompetidoresRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
   '/webs/$webId/seo/indexacion': typeof PanelWebsWebIdSeoIndexacionRoute
   '/webs/$webId/seo/investigacion': typeof PanelWebsWebIdSeoInvestigacionRoute
@@ -581,6 +597,8 @@ export interface FileRoutesByTo {
   '/webs/$webId/disponibilidad/uptime': typeof PanelWebsWebIdDisponibilidadUptimeRoute
   '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
+  '/webs/$webId/seo/backlinks': typeof PanelWebsWebIdSeoBacklinksRoute
+  '/webs/$webId/seo/competidores': typeof PanelWebsWebIdSeoCompetidoresRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
   '/webs/$webId/seo/indexacion': typeof PanelWebsWebIdSeoIndexacionRoute
   '/webs/$webId/seo/investigacion': typeof PanelWebsWebIdSeoInvestigacionRoute
@@ -653,6 +671,8 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/disponibilidad/uptime': typeof PanelWebsWebIdDisponibilidadUptimeRoute
   '/_panel/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/_panel/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
+  '/_panel/webs/$webId/seo/backlinks': typeof PanelWebsWebIdSeoBacklinksRoute
+  '/_panel/webs/$webId/seo/competidores': typeof PanelWebsWebIdSeoCompetidoresRoute
   '/_panel/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
   '/_panel/webs/$webId/seo/indexacion': typeof PanelWebsWebIdSeoIndexacionRoute
   '/_panel/webs/$webId/seo/investigacion': typeof PanelWebsWebIdSeoInvestigacionRoute
@@ -725,6 +745,8 @@ export interface FileRouteTypes {
     | '/webs/$webId/disponibilidad/uptime'
     | '/webs/$webId/informes/$informeId'
     | '/webs/$webId/informes/nuevo'
+    | '/webs/$webId/seo/backlinks'
+    | '/webs/$webId/seo/competidores'
     | '/webs/$webId/seo/core-web-vitals'
     | '/webs/$webId/seo/indexacion'
     | '/webs/$webId/seo/investigacion'
@@ -789,6 +811,8 @@ export interface FileRouteTypes {
     | '/webs/$webId/disponibilidad/uptime'
     | '/webs/$webId/informes/$informeId'
     | '/webs/$webId/informes/nuevo'
+    | '/webs/$webId/seo/backlinks'
+    | '/webs/$webId/seo/competidores'
     | '/webs/$webId/seo/core-web-vitals'
     | '/webs/$webId/seo/indexacion'
     | '/webs/$webId/seo/investigacion'
@@ -860,6 +884,8 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/disponibilidad/uptime'
     | '/_panel/webs/$webId/informes/$informeId'
     | '/_panel/webs/$webId/informes/nuevo'
+    | '/_panel/webs/$webId/seo/backlinks'
+    | '/_panel/webs/$webId/seo/competidores'
     | '/_panel/webs/$webId/seo/core-web-vitals'
     | '/_panel/webs/$webId/seo/indexacion'
     | '/_panel/webs/$webId/seo/investigacion'
@@ -1311,6 +1337,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelWebsWebIdSeoAuditoriaRouteRouteImport
       parentRoute: typeof PanelWebsWebIdSeoRouteRoute
     }
+    '/_panel/webs/$webId/seo/backlinks': {
+      id: '/_panel/webs/$webId/seo/backlinks'
+      path: '/backlinks'
+      fullPath: '/webs/$webId/seo/backlinks'
+      preLoaderRoute: typeof PanelWebsWebIdSeoBacklinksRouteImport
+      parentRoute: typeof PanelWebsWebIdSeoRouteRoute
+    }
+    '/_panel/webs/$webId/seo/competidores': {
+      id: '/_panel/webs/$webId/seo/competidores'
+      path: '/competidores'
+      fullPath: '/webs/$webId/seo/competidores'
+      preLoaderRoute: typeof PanelWebsWebIdSeoCompetidoresRouteImport
+      parentRoute: typeof PanelWebsWebIdSeoRouteRoute
+    }
     '/_panel/webs/$webId/seo/core-web-vitals': {
       id: '/_panel/webs/$webId/seo/core-web-vitals'
       path: '/core-web-vitals'
@@ -1480,6 +1520,8 @@ const PanelWebsWebIdSeoAuditoriaRouteRouteWithChildren =
 
 interface PanelWebsWebIdSeoRouteRouteChildren {
   PanelWebsWebIdSeoAuditoriaRouteRoute: typeof PanelWebsWebIdSeoAuditoriaRouteRouteWithChildren
+  PanelWebsWebIdSeoBacklinksRoute: typeof PanelWebsWebIdSeoBacklinksRoute
+  PanelWebsWebIdSeoCompetidoresRoute: typeof PanelWebsWebIdSeoCompetidoresRoute
   PanelWebsWebIdSeoCoreWebVitalsRoute: typeof PanelWebsWebIdSeoCoreWebVitalsRoute
   PanelWebsWebIdSeoIndexacionRoute: typeof PanelWebsWebIdSeoIndexacionRoute
   PanelWebsWebIdSeoInvestigacionRoute: typeof PanelWebsWebIdSeoInvestigacionRoute
@@ -1493,6 +1535,8 @@ const PanelWebsWebIdSeoRouteRouteChildren: PanelWebsWebIdSeoRouteRouteChildren =
   {
     PanelWebsWebIdSeoAuditoriaRouteRoute:
       PanelWebsWebIdSeoAuditoriaRouteRouteWithChildren,
+    PanelWebsWebIdSeoBacklinksRoute: PanelWebsWebIdSeoBacklinksRoute,
+    PanelWebsWebIdSeoCompetidoresRoute: PanelWebsWebIdSeoCompetidoresRoute,
     PanelWebsWebIdSeoCoreWebVitalsRoute: PanelWebsWebIdSeoCoreWebVitalsRoute,
     PanelWebsWebIdSeoIndexacionRoute: PanelWebsWebIdSeoIndexacionRoute,
     PanelWebsWebIdSeoInvestigacionRoute: PanelWebsWebIdSeoInvestigacionRoute,

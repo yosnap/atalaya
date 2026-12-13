@@ -67,6 +67,8 @@ export const PERMISOS_WEB: MapaDePermisos = {
   seo_keyword_research: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   seo_competitor: ["SELECT", "INSERT", "UPDATE"],
   seo_competitor_ranking: ["SELECT"],
+  seo_backlink_snapshot: ["SELECT"],
+  seo_backlink_domain: ["SELECT"],
   seo_llm_question: ["SELECT", "INSERT", "UPDATE"],
   seo_llm_task: ["SELECT"],
   seo_llm_mention: ["SELECT"],
@@ -153,8 +155,10 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   gsc_report_cache: ["SELECT", "DELETE"],
   // Fase 7: el trabajador lee competidores y preguntas confirmadas, y escribe rankings, tareas y menciones.
   // DELETE en rankings: reemplazo transaccional del conjunto semanal releído (excepción como `metric_daily`).
-  seo_competitor: ["SELECT"],
+  seo_competitor: ["SELECT", "UPDATE"],
   seo_competitor_ranking: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  seo_backlink_snapshot: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  seo_backlink_domain: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   seo_llm_question: ["SELECT"],
   seo_llm_task: ["SELECT", "INSERT", "UPDATE"],
   seo_llm_mention: ["SELECT", "INSERT", "UPDATE"],

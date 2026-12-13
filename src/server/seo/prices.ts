@@ -24,6 +24,9 @@ export const DATAFORSEO_PRICES = {
   labsItemUsd: 0.00012,
   /** Keywords Data Google Ads en vivo, por tarea (hasta 1.000 palabras). */
   keywordsDataLiveTaskUsd: 0.09,
+  /** Backlinks API (verificado el 09/12/2026): precio por tarea y por fila devuelta (máximo 1.000 filas). */
+  backlinksTaskUsd: 0.024,
+  backlinksRowUsd: 0.000036,
   /** LLM Responses cola estándar: precio por tarea. */
   llmTaskUsd: 0.0002,
   /** LLM Responses cola estándar: prepago que cubre la tarifa del LLM (se reconcilia con el coste real). */
@@ -80,6 +83,17 @@ export function estimateCompetitorUsd(itemsPorCompetidor: number): number {
   return redondearUsd((DATAFORSEO_PRICES.labsTaskUsd + itemsPorCompetidor * DATAFORSEO_PRICES.labsItemUsd) * MARGEN);
 }
 
+/** Estimación de una llamada de la API de Backlinks: tarea fija más `filas` filas, con margen. */
+export function estimateBacklinksCallUsd(filas: number): number {
+  if (!Number.isInteger(filas) || filas < 0) throw new RangeError("El número de filas debe ser un entero no negativo.");
+  return redondearUsd((DATAFORSEO_PRICES.backlinksTaskUsd + filas * DATAFORSEO_PRICES.backlinksRowUsd) * MARGEN);
+}
+
+/** Estimación de la lectura mensual de backlinks de una web: resumen (1 fila) más dominios que enlazan (`filas`). */
+export function estimateBacklinksUsd(filasDominios: number): number {
+  return redondearUsd(estimateBacklinksCallUsd(1) + estimateBacklinksCallUsd(filasDominios));
+}
+
 /**
  * Estimación de una tarea de GEO (una pregunta × familia × semana): precio de la tarea más el prepago,
  * con margen. La tarifa real del LLM puede superar el prepago: se reconcilia al confirmar con el coste real.
@@ -93,5 +107,6 @@ export const estimateUsd = {
   auditoria: (maxPages: number, javascript: boolean) => estimateAuditUsd(maxPages, javascript),
   investigacion: (itemsPorLlamada: number) => estimateResearchUsd(itemsPorLlamada),
   competidores: (itemsPorCompetidor: number) => estimateCompetitorUsd(itemsPorCompetidor),
+  backlinks: (filasDominios: number) => estimateBacklinksUsd(filasDominios),
   llm: () => estimateLlmTaskUsd(),
 } satisfies Record<SeoCostKind, (...args: never[]) => number>;

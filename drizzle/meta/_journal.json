@@ -274,6 +274,13 @@
       "when": 1797126105330,
       "tag": "0038_fluffy_onslaught",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797132879548,
+      "tag": "0039_curious_juggernaut",
+      "breakpoints": true
     }
   ]
 }

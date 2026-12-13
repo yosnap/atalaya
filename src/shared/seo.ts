@@ -75,7 +75,7 @@ export type SeoIssueTipo = (typeof SEO_ISSUE_TIPOS)[number];
 export const SEO_ISSUE_STATUSES = ["abierto", "resuelto", "ignorado"] as const;
 export type SeoIssueStatus = (typeof SEO_ISSUE_STATUSES)[number];
 
-export const SEO_COST_KINDS = ["posiciones", "auditoria", "investigacion", "competidores", "llm"] as const;
+export const SEO_COST_KINDS = ["posiciones", "auditoria", "investigacion", "competidores", "backlinks", "llm"] as const;
 export type SeoCostKind = (typeof SEO_COST_KINDS)[number];
 export const SEO_COST_STATUSES = ["reservado", "confirmado", "liberado"] as const;
 export type SeoCostStatus = (typeof SEO_COST_STATUSES)[number];
@@ -118,6 +118,8 @@ export const SEO_RESEARCH_ITEMS_LIMIT = 100;
 export const SEO_MAX_COMPETITORS = 5;
 export const SEO_COMPETITOR_RANK_LIMIT = 100;
 export const SEO_COMPETITOR_DOMAIN_MAX = 253;
+/** Dominios que enlazan que se guardan por lectura mensual de backlinks (de más a menos autoridad). */
+export const SEO_BACKLINKS_TOP_LIMIT = 100;
 
 /** GEO: preguntas activas por web, familias de modelo usadas y longitudes de texto. */
 export const SEO_MAX_LLM_QUESTIONS = 20;
