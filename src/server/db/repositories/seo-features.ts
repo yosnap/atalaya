@@ -29,14 +29,23 @@ export function createSeoFeaturesRepository(db: Database, workspaceId: string) {
       return fila?.enabled === true;
     },
 
-    /** Enciende o apaga una función y devuelve el valor anterior. */
+    /**
+     * Enciende o apaga una función y devuelve el valor anterior. El valor previo se lee con la fila bloqueada dentro de
+     * la misma transacción que el upsert, para que dos cambios simultáneos registren cada uno el anterior correcto.
+     */
     async set(siteId: string, feature: SeoFeature, enabled: boolean): Promise<{ previo: boolean }> {
-      const previo = await this.isEnabled(siteId, feature);
-      await db
-        .insert(seoSiteFeature)
-        .values({ workspaceId, siteId, feature, enabled })
-        .onConflictDoUpdate({ target: [seoSiteFeature.siteId, seoSiteFeature.feature], set: { enabled, updatedAt: new Date() }, setWhere: eq(seoSiteFeature.workspaceId, workspaceId) });
-      return { previo };
+      return db.transaction(async (tx) => {
+        const [fila] = await tx
+          .select({ enabled: seoSiteFeature.enabled })
+          .from(seoSiteFeature)
+          .where(and(eq(seoSiteFeature.workspaceId, workspaceId), eq(seoSiteFeature.siteId, siteId), eq(seoSiteFeature.feature, feature)))
+          .for("update");
+        await tx
+          .insert(seoSiteFeature)
+          .values({ workspaceId, siteId, feature, enabled })
+          .onConflictDoUpdate({ target: [seoSiteFeature.siteId, seoSiteFeature.feature], set: { enabled, updatedAt: new Date() }, setWhere: eq(seoSiteFeature.workspaceId, workspaceId) });
+        return { previo: fila?.enabled === true };
+      });
     },
 
     /** Enciende las funciones que falten sin tocar las que ya existen (alta del módulo SEO en la web). */

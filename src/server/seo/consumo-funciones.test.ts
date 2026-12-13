@@ -11,6 +11,9 @@ import { SeoAuditInProgressError } from "../db/repositories/seo";
 import { montarSeo } from "../sources/dataforseo/test-support";
 import { RANKS_SOURCE, readRanksForSite, runRanksTask } from "../sources/dataforseo/ranks-job";
 import { BACKLINKS_SOURCE, COMPETITORS_SOURCE, runBacklinksTask, runCompetitorsTask } from "../sources/dataforseo/competitors-job";
+import { runAuditStep } from "./audit-job";
+import { createLabsClient } from "../sources/dataforseo/labs";
+import { createEnriquecedor } from "../sources/dataforseo/enriquecer";
 import { runDailyReads } from "../sync/daily";
 import type { SyncEnqueuePayload } from "../sync/collect";
 import { buildJobContext } from "../worker/test/helpers";
@@ -140,5 +143,38 @@ describe("apagar una función con trabajo ya encolado", () => {
     // Una segunda entrega del mismo trabajo tampoco sale a la red.
     await expect(ejecutar({ workspaceId: s.workspaceId, siteId: s.site.id, syncJobId: trabajo.id }, s.contexto)).resolves.toBeUndefined();
     expect(s.rec.calls).toHaveLength(0);
+  });
+});
+
+describe("los cinco llamadores de reserveSpend con la función apagada", () => {
+  const sinSalida = async (s: Awaited<ReturnType<typeof montarSeo>>) => {
+    expect(s.rec.calls).toHaveLength(0);
+    expect(await ownerDb().select().from(seoCostLedger).where(eq(seoCostLedger.workspaceId, s.workspaceId))).toHaveLength(0);
+  };
+
+  it("auditoría: el paso ya encolado se cierra como función apagada sin pedir nada", async () => {
+    const s = await montarSeo({ presupuesto: 40 });
+    const auditoria = await s.data.seo.requestAudit(s.site.id, null);
+    await s.data.seoFeatures.set(s.site.id, "auditoria", false);
+    await expect(runAuditStep({ workspaceId: s.workspaceId, siteId: s.site.id, auditId: auditoria.id }, s.contexto)).resolves.toBe("fallida");
+    await sinSalida(s);
+  });
+
+  it("investigación: investigar lanza FeatureDisabledError sin ninguna petición ni gasto", async () => {
+    const s = await montarSeo({ presupuesto: 40 });
+    await s.data.seoFeatures.set(s.site.id, "investigacion", false);
+    const budget = createSeoBudget({ db: s.contexto.db, workspaceId: s.workspaceId, logger: s.logger });
+    const cliente = createLabsClient({ db: s.contexto.db, getData: s.contexto.getData, transport: s.contexto.transport, logger: s.logger }, budget);
+    await expect(cliente.investigar({ workspaceId: s.workspaceId, siteId: s.site.id }, "zapatos", "2026-12-10")).rejects.toBeInstanceOf(FeatureDisabledError);
+    await sinSalida(s);
+  });
+
+  it("enriquecimiento: enriquecer lanza FeatureDisabledError sin ninguna petición ni gasto", async () => {
+    const s = await montarSeo({ presupuesto: 40 });
+    await s.data.seoFeatures.set(s.site.id, "enriquecimiento", false);
+    const budget = createSeoBudget({ db: s.contexto.db, workspaceId: s.workspaceId, logger: s.logger });
+    const cliente = createEnriquecedor({ db: s.contexto.db, getData: s.contexto.getData, transport: s.contexto.transport, logger: s.logger }, budget);
+    await expect(cliente.enriquecer({ workspaceId: s.workspaceId, siteId: s.site.id }, ["zapatos"], "2026-12-10")).rejects.toBeInstanceOf(FeatureDisabledError);
+    await sinSalida(s);
   });
 });

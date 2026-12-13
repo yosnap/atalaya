@@ -4,8 +4,17 @@ import { leerConsumoDeWeb, valorarEncendido } from "../seo/consumo-lectura";
 import { runUi } from "./run-ui";
 import { compartidos } from "./seo-functions";
 import { getLogger } from "../logger";
-import { ConsumoSuperaTopeError } from "./ui-errors";
+import { esGestorDeEspacio } from "../../shared/roles";
+import { ConsumoSuperaTopeError, SeoPermissionError } from "./ui-errors";
 import { exigirWeb, requireSesionConAlcance } from "./session";
+
+/** Sesión de un gestor del espacio con acceso a la web: un colaborador, con el permiso que tenga, nunca ve ni cambia el consumo. */
+async function gestorDeWeb(siteId: string) {
+  const sesion = await requireSesionConAlcance();
+  await exigirWeb(sesion, siteId);
+  if (!esGestorDeEspacio(sesion.role)) throw new SeoPermissionError();
+  return sesion;
+}
 
 /** Consumo de datos de pago de una web: estimación por función, gasto real del mes y compromiso del espacio. Solo gestores. */
 export const leerConsumo = createServerFn({ method: "GET" })
@@ -13,7 +22,7 @@ export const leerConsumo = createServerFn({ method: "GET" })
   .handler(({ data: bruto }) =>
     runUi<ConsumoUi>("consumo.leer", {}, async () => {
       const q = entradaConsumoSchema.parse(bruto);
-      await exigirWeb(await requireSesionConAlcance(), q.siteId);
+      await gestorDeWeb(q.siteId);
       const c = compartidos();
       const s = await c.seccion(q.siteId);
       const ahora = new Date();
@@ -27,7 +36,7 @@ export const valorarEncendidoFuncion = createServerFn({ method: "POST" })
   .handler(({ data: bruto }) =>
     runUi<ValoracionEncendidoUi>("consumo.valorar-encendido", {}, async () => {
       const q = entradaValorarEncendidoSchema.parse(bruto);
-      await exigirWeb(await requireSesionConAlcance(), q.siteId);
+      await gestorDeWeb(q.siteId);
       const c = compartidos();
       const s = await c.seccion(q.siteId);
       const ahora = new Date();
@@ -44,8 +53,7 @@ export const cambiarFuncion = createServerFn({ method: "POST" })
   .handler(({ data: bruto }) =>
     runUi<ResultadoCambioUi>("consumo.cambiar-funcion", {}, async () => {
       const q = entradaCambiarFuncionSchema.parse(bruto);
-      const sesion = await requireSesionConAlcance();
-      await exigirWeb(sesion, q.siteId);
+      const sesion = await gestorDeWeb(q.siteId);
       const c = compartidos();
       const s = await c.seccion(q.siteId);
       const ahora = new Date();

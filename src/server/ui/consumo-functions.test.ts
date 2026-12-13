@@ -73,6 +73,24 @@ describe("leer el consumo", () => {
     expect(cambio.ok).toBe(false);
     expect((await s.data.seoFeatures.get(s.site.id)).backlinks).toBe(true);
   });
+
+  it("un colaborador solo con historial no enciende una función de pago ni con confirmarSuperaTope", async () => {
+    const s = await montarSeo({ presupuesto: 0.01 });
+    await s.data.seoFeatures.set(s.site.id, "backlinks", false);
+    const sesion = sesionDe(s, "colaborador");
+    (sesion as unknown as { permisosPorWeb: Map<string, Set<string>> }).permisosPorWeb = new Map([[s.site.id, new Set(["historial"])]]);
+    actual.sesion = sesion;
+    const entrada = { siteId: s.site.id, feature: "backlinks" };
+    for (const r of [
+      await leerConsumo({ data: { siteId: s.site.id } } as never),
+      await valorarEncendidoFuncion({ data: entrada } as never),
+      await cambiarFuncion({ data: { ...entrada, enabled: true, confirmarSuperaTope: true } } as never),
+    ]) {
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error.code).toBe("sin_permiso");
+    }
+    expect((await s.data.seoFeatures.get(s.site.id)).backlinks).toBe(false);
+  });
 });
 
 describe("cambiar una función en el servidor", () => {

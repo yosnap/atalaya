@@ -88,6 +88,8 @@ async function avanzarAuditoria(carga: { workspaceId: string; siteId: string; au
     return cerrar("fallida", "sin_cuenta", await hayReserva());
   }
 
+  // Apagar la función solo corta el lanzamiento (la reserva de gasto de abajo). Una auditoría que ya tiene tarea en el
+  // proveedor se sigue consultando y se confirma hasta el final: ya está pagada y descartarla perdería el resultado.
   if (auditoria.status === "solicitada") {
     let taskId = auditoria.providerTaskId ?? undefined;
     if (!taskId && (await hayReserva())) {
