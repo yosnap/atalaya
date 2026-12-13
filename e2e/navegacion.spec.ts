@@ -75,9 +75,9 @@ test("la subvista de campañas conserva la plataforma al cambiar de web", async 
 test("si la sección no se ve en la web nueva se cae en su primera entrada visible", async ({ page }) => {
   await page.goto(`/webs/${ids.a}/seo/problemas`);
   await elegirWeb(page, nombres.sinSeo);
-  await expect(page).toHaveURL(new RegExp(`/webs/${ids.sinSeo}(\\?.*)?$`));
+  await expect(page).toHaveURL(new RegExp(`/webs/${ids.sinSeo}(/descripcion-general)?(\\?.*)?$`));
   await expect(barra(page).getByRole("link", { name: "Resumen SEO" })).toHaveCount(0);
-  await expect(barra(page).getByRole("link", { name: "Resumen", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(barra(page).getByRole("link", { name: "Descripción general", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
 test("el selector abre, filtra, se cierra con Escape y deja el foco en su campo", async ({ page }) => {
@@ -170,7 +170,7 @@ test("el selector es único, lleva el logo de cada web y ofrece añadir; /webs e
   await expect(page).toHaveURL(/\/webs\/nueva/);
   for (const ruta of ["/webs", "/inicio"]) {
     await page.goto(ruta);
-    await expect(page).toHaveURL(/\/webs\/[0-9a-f-]{36}(\?.*)?$/);
+    await expect(page).toHaveURL(/\/webs\/[0-9a-f-]{36}(\/descripcion-general)?(\?.*)?$/);
   }
 });
 
