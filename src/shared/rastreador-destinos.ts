@@ -10,6 +10,7 @@ const base = {
   q: z.string().trim().max(200).catch(""),
   sentido: z.enum(SENTIDOS).catch("asc"),
   pagina: z.coerce.number().int().min(1).max(100_000).catch(1),
+  rastreo: z.uuid().optional().catch(undefined),
 };
 
 /** Parámetros de las pantallas Enlaces e Imágenes: lo mal formado cae a su valor por defecto y el panel abierto vive en la URL. */
@@ -27,10 +28,10 @@ export const busquedaImagenesSchema = z.object({
 });
 export type BusquedaDestinos = z.infer<typeof busquedaEnlacesSchema> | z.infer<typeof busquedaImagenesSchema>;
 
-const lista = { siteId: z.uuid(), filtro: z.string().max(60).catch(""), q: base.q, sentido: base.sentido, pagina: base.pagina };
+const lista = { siteId: z.uuid(), filtro: z.string().max(60).catch(""), q: base.q, sentido: base.sentido, pagina: base.pagina, rastreo: base.rastreo };
 export const entradaRastreadorEnlaces = z.object({ ...lista, orden: z.enum(ORDENES_ENLACES).catch("url") });
 export const entradaRastreadorImagenes = z.object({ ...lista, orden: z.enum(ORDENES_IMAGENES).catch("url") });
-export const entradaOrigenesDestino = z.object({ siteId: z.uuid(), tipo: z.enum(TIPOS_DESTINO), destinoId: z.uuid() });
+export const entradaOrigenesDestino = z.object({ siteId: z.uuid(), tipo: z.enum(TIPOS_DESTINO), destinoId: z.uuid(), rastreo: base.rastreo });
 
 export interface FilaEnlaceUi {
   id: string;

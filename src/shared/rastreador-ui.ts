@@ -10,6 +10,7 @@ export const entradaRastreadorPaginas = z.object({
   orden: z.enum(ORDENES_PAGINAS).catch("posicion"),
   sentido: z.enum(SENTIDOS).catch("asc"),
   pagina: z.coerce.number().int().min(1).max(100_000).catch(1),
+  rastreo: z.uuid().optional().catch(undefined),
 });
 export type EntradaRastreadorPaginas = z.infer<typeof entradaRastreadorPaginas>;
 
@@ -32,7 +33,18 @@ export interface FilaPaginaUi {
   sizeBytes: number | null;
 }
 
+/** Un rastreo terminado que conserva detalle: lo que ofrece el selector de la cabecera. */
+export interface RastreoElegibleUi {
+  id: string;
+  finishedAt: string | null;
+  healthScore: number | null;
+}
+
 export interface ResumenRastreadorUi extends SeccionUi {
+  /** Rastreos con detalle (como mucho dos), del más reciente al más antiguo. */
+  rastreos: RastreoElegibleUi[];
+  /** Id del rastreo que se está viendo (el pedido si es válido, si no el último). */
+  rastreoActivo: string | null;
   tieneDetalle: boolean;
   finishedAt: string | null;
   detalleIncompleto: boolean;
@@ -50,7 +62,8 @@ export interface ListaPaginasUi extends SeccionUi {
   filas: FilaPaginaUi[];
 }
 
-export const entradaDetallePagina = z.object({ siteId: z.uuid(), paginaId: z.uuid() });
+export const entradaDetallePagina = z.object({ siteId: z.uuid(), paginaId: z.uuid(), rastreo: z.uuid().optional().catch(undefined) });
+export const entradaResumenRastreador = z.object({ siteId: z.uuid(), rastreo: z.uuid().optional().catch(undefined) });
 
 export interface DetallePaginaUi extends SeccionUi {
   detalle: {

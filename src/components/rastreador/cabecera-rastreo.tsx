@@ -5,13 +5,15 @@ import { formatearEntero } from "@/components/seo/formato";
 import { useEscrituraSeo } from "@/components/seo/use-escritura-seo";
 import { seoAuditoriaQuery } from "@/lib/queries";
 import { useCoste } from "@/lib/use-coste";
+import type { RastreoElegibleUi } from "@/shared/rastreador-ui";
+import { SelectorRastreo } from "./selector-rastreo";
 import { estimateAuditUsd } from "@/server/seo/prices";
 import { solicitarAuditoria } from "@/server/ui/seo-functions";
 
 const FECHA = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeStyle: "short" });
 
 /** Fecha del último rastreo con detalle y botón «Lanzar rastreo» (solo gestores): confirma con el coste estimado. */
-export function CabeceraRastreo({ siteId, dominio, finishedAt, puedeGestionar, moduloActivo }: { siteId: string; dominio: string; finishedAt: string | null; puedeGestionar: boolean; moduloActivo: boolean }) {
+export function CabeceraRastreo({ siteId, dominio, finishedAt, puedeGestionar, moduloActivo, rastreos, rastreoActivo, onRastreo }: { siteId: string; dominio: string; finishedAt: string | null; puedeGestionar: boolean; moduloActivo: boolean; rastreos: RastreoElegibleUi[]; rastreoActivo: string | null; onRastreo: (id: string) => void }) {
   const coste = useCoste();
   const auditoria = useQuery({ ...seoAuditoriaQuery(siteId), enabled: puedeGestionar && moduloActivo });
   const pedir = useEscrituraSeo<void, unknown>(siteId, () => solicitarAuditoria({ data: { siteId } }), "Rastreo solicitado. Tarda unos minutos.", "No hemos podido solicitar el rastreo. Inténtalo de nuevo.");
@@ -21,8 +23,9 @@ export function CabeceraRastreo({ siteId, dominio, finishedAt, puedeGestionar, m
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-tenue">
         {dominio}
-        {finishedAt ? <> · último rastreo el {FECHA.format(new Date(finishedAt))}</> : " · sin rastreos con detalle todavía"}
+        {finishedAt ? <> · rastreo del {FECHA.format(new Date(finishedAt))}</> : " · sin rastreos con detalle todavía"}
       </p>
+      {rastreos.length > 1 ? <SelectorRastreo rastreos={rastreos} activo={rastreoActivo} onElegir={onRastreo} /> : null}
       {puedeGestionar && moduloActivo && datos ? (
         datos.enCurso ? (
           <p className="text-tenue" role="status">Hay un rastreo en curso.</p>

@@ -112,8 +112,8 @@ function Contenido({ d }: { d: NonNullable<DetallePaginaUi["detalle"]> }) {
 }
 
 /** Panel lateral con todo lo conocido de una página del último rastreo; su estado abierto vive en la URL. */
-export function PaginaDetalle({ siteId, paginaId, onCerrar }: { siteId: string; paginaId: string | null; onCerrar: () => void }) {
-  const lectura = useQuery(rastreadorDetalleQuery(siteId, paginaId));
+export function PaginaDetalle({ siteId, paginaId, onCerrar, rastreo }: { rastreo?: string; siteId: string; paginaId: string | null; onCerrar: () => void }) {
+  const lectura = useQuery(rastreadorDetalleQuery(siteId, paginaId, rastreo));
   return (
     <Sheet open={paginaId !== null} onOpenChange={(abierto) => { if (!abierto) onCerrar(); }}>
       <SheetContent lado="derecha" className="w-full max-w-3xl gap-0 overflow-y-auto border border-linea-fuerte bg-panel text-texto sm:w-[48rem]">
