@@ -102,7 +102,7 @@ function FilaTabla({ siteId, fila, pestana, gestor, deshabilitado, onSeguir, onP
           <Link
             to="/webs/$webId/seo/palabras-clave"
             params={{ webId: siteId }}
-            search={{ palabra: slugDePalabra(fila.clave) }}
+            search={{ palabra: slugDePalabra(fila.clave), dispositivo: "escritorio", orden: "palabra", sentido: "asc" }}
             className="break-all underline decoration-dotted underline-offset-4 hover:no-underline"
             aria-label={`Ver la evolución de ${fila.clave} en palabras clave`}
           >
