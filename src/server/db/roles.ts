@@ -155,7 +155,7 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   gsc_report_cache: ["SELECT", "DELETE"],
   // Fase 7: el trabajador lee competidores y preguntas confirmadas, y escribe rankings, tareas y menciones.
   // DELETE en rankings: reemplazo transaccional del conjunto semanal releído (excepción como `metric_daily`).
-  seo_competitor: ["SELECT"],
+  seo_competitor: ["SELECT", "UPDATE"],
   seo_competitor_ranking: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   seo_backlink_snapshot: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   seo_backlink_domain: ["SELECT", "INSERT", "UPDATE", "DELETE"],

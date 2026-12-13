@@ -432,6 +432,9 @@ export const seoCompetitor = pgTable(
     /** Normalizado: minúsculas, sin `www.` y sin ruta (máximo 253 caracteres). */
     domain: text("domain").notNull(),
     active: boolean("active").notNull().default(true),
+    /** Semana (lunes de Madrid) de la última lectura guardada, aunque no trajera filas: distingue «sin datos» de «pendiente». */
+    lastReadWeek: date("last_read_week", { mode: "string" }),
+    lastReadAt: fecha("last_read_at"),
     createdAt: fecha("created_at").defaultNow().notNull(),
     updatedAt: fecha("updated_at")
       .defaultNow()
@@ -495,6 +498,8 @@ export const seoBacklinkSnapshot = pgTable(
     brokenBacklinks: integer("broken_backlinks"),
     /** Autoridad del dominio en la escala de DataForSEO (0–1000). */
     rank: integer("rank"),
+    /** Falso si la lista de dominios no se pudo obtener: la pantalla lo dice en vez de mostrar una lista vacía. */
+    domainsComplete: boolean("domains_complete").notNull().default(true),
     checkedAt: fecha("checked_at").defaultNow().notNull(),
   },
   (tabla) => [

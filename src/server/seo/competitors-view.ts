@@ -4,12 +4,18 @@ import { addDays, dayInZone } from "../../shared/sync-schema";
 /** Tope de filas que devuelve cada lista de comparación: cabe en una pantalla y en una respuesta de API. */
 export const COMPETIDORES_FILAS_MAX = 100;
 
+/** Una lectura semanal con más de estos días se marca como obsoleta: el lunes siguiente debería haberla renovado. */
+export const LECTURA_OBSOLETA_DIAS = 14;
+
 export interface CompetidorVista {
   id: string;
   domain: string;
   active: boolean;
-  /** Última lectura semanal guardada; `null` mientras no haya ninguna. */
-  ultimaLectura: { semana: string; leidoEn: string; filas: number } | null;
+  /**
+   * Última lectura semanal guardada; `null` mientras esté pendiente. Con `filas` a 0 la lectura se hizo y no trajo
+   * palabras («leído sin datos»). `obsoleta` es aditivo: la lectura es más antigua que `LECTURA_OBSOLETA_DIAS`.
+   */
+  ultimaLectura: { semana: string; leidoEn: string; filas: number; obsoleta: boolean } | null;
 }
 
 export interface OportunidadVista {
@@ -46,7 +52,11 @@ export async function competitorsView(data: WorkspaceData, siteId: string, ahora
   const lecturas = new Map((await data.seoCompetitors.lastReadings(siteId)).map((l) => [l.competitorId, l]));
   const competidores: CompetidorVista[] = todos.map((c) => {
     const l = lecturas.get(c.id);
-    return { id: c.id, domain: c.domain, active: c.active, ultimaLectura: l ? { semana: l.weekStart, leidoEn: l.checkedAt.toISOString(), filas: l.filas } : null };
+    let ultima: { semana: string; leidoEn: Date; filas: number } | null = null;
+    if (c.lastReadWeek && c.lastReadAt) ultima = { semana: c.lastReadWeek, leidoEn: c.lastReadAt, filas: l?.weekStart === c.lastReadWeek ? l.filas : 0 };
+    else if (l) ultima = { semana: l.weekStart, leidoEn: l.checkedAt, filas: l.filas };
+    const obsoleta = ultima !== null && ahora.getTime() - ultima.leidoEn.getTime() > LECTURA_OBSOLETA_DIAS * 86_400_000;
+    return { id: c.id, domain: c.domain, active: c.active, ultimaLectura: ultima ? { semana: ultima.semana, leidoEn: ultima.leidoEn.toISOString(), filas: ultima.filas, obsoleta } : null };
   });
   const activos = todos.filter((c) => c.active);
   if (activos.length === 0) return { competidores, oportunidades: [], ventajas: [] };

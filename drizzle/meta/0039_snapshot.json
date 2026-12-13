@@ -1,5 +1,5 @@
 {
-  "id": "39868311-a554-4dc1-8cb7-e2ba8956e559",
+  "id": "3539494d-b25e-457c-9330-590c445f5053",
   "prevId": "22e7f381-cf60-4214-9a52-5cde42a3c4cf",
   "version": "7",
   "dialect": "postgresql",
@@ -5049,6 +5049,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "domains_complete": {
+          "name": "domains_complete",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
         "checked_at": {
           "name": "checked_at",
           "type": "timestamp with time zone",
@@ -5183,6 +5190,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "last_read_week": {
+          "name": "last_read_week",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_read_at": {
+          "name": "last_read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",

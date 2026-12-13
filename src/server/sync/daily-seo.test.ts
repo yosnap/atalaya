@@ -51,6 +51,27 @@ describe("lectura diaria del módulo SEO", () => {
     expect(activas.filter((a) => a.siteId === s.site.id)).toHaveLength(1);
   });
 
+  it("competidores y backlinks se encolan cada día mientras falte la lectura del periodo, no solo el lunes o el día 1", async () => {
+    const s = await seedSpaceWithSite();
+    await s.data.modules.setForWorkspace("seo", true);
+    await s.data.modules.setForSite(s.site.id, "seo", true);
+    const { competidor } = await s.data.seoCompetitors.add(s.site.id, "rival.es");
+    const base = buildJobContext();
+    const jueves = new Date("2026-12-10T10:00:00Z");
+    const primera: SyncEnqueuePayload[] = [];
+    await runDailyReads(s.workspaceId, base.contexto, async (carga) => void primera.push(carga), jueves);
+    expect(primera.map((e) => e.source)).toEqual(expect.arrayContaining(["seo_competidores", "seo_backlinks"]));
+
+    // Con la lectura de la semana y del mes guardada ya no se vuelve a encolar.
+    const escritura = base.contexto.getData(s.workspaceId);
+    await escritura.seoCompetitors.replaceWeek(s.site.id, competidor.id, "2026-12-07", []);
+    await escritura.seoBacklinks.replaceMonth(s.site.id, "2026-12-01", "tienda.es", { backlinks: 1, referringDomains: 1, referringPages: null, brokenBacklinks: null, rank: null }, []);
+    const segunda: SyncEnqueuePayload[] = [];
+    await runDailyReads(s.workspaceId, base.contexto, async (carga) => void segunda.push(carga), jueves);
+    expect(segunda.map((e) => e.source)).not.toContain("seo_competidores");
+    expect(segunda.map((e) => e.source)).not.toContain("seo_backlinks");
+  });
+
   it("en modo a demanda no solicita auditorías", async () => {
     const s = await seedSpaceWithSite();
     await s.data.modules.setForWorkspace("seo", true);

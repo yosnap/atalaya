@@ -178,6 +178,14 @@ export class CompetidorNoEncontradoError extends Error {
   }
 }
 
+/** El dominio que se quiere seguir como competidor es el de la propia web. */
+export class CompetidorPropioError extends Error {
+  constructor() {
+    super("Ese es el dominio de esta web: un competidor tiene que ser otro dominio.");
+    this.name = "CompetidorPropioError";
+  }
+}
+
 /** Un plan que no existe, o que es de otra web: para la sesión, no existe. */
 export class PlanNoEncontradoError extends Error {
   constructor() {
@@ -409,6 +417,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof CompetidorNoEncontradoError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Ese competidor ya no existe en esta web. Recarga la lista para ver el estado actual." } };
+  }
+  if (error instanceof CompetidorPropioError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message, fields: { domain: [error.message] } } };
   }
   if (error instanceof PlanNoEncontradoError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Ese plan ya no existe o es de otra web." } };

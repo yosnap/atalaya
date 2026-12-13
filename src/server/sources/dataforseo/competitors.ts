@@ -46,6 +46,8 @@ const itemRankedSchema = z.looseObject({
       keyword_properties: z.looseObject({ keyword_difficulty: z.number().nullish() }).nullish(),
     })
     .nullish(),
+  /** Posición real del competidor: `rank_group` es la posición dentro de los resultados orgánicos (los empates son válidos). */
+  ranked_serp_element: z.looseObject({ serp_item: z.looseObject({ rank_group: z.number().nullish() }).nullish() }).nullish(),
 });
 const resultadoItemsSchema = z.looseObject({ items: z.array(z.unknown()).nullish() });
 
@@ -65,7 +67,7 @@ export interface ResultadoCompetidor {
 
 const enteroONulo = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.round(v) : null);
 
-/** Lectura de ranked_keywords normalizada: ≤ 100 filas únicas, posición 1..n por orden de respuesta. */
+/** Lectura de ranked_keywords normalizada: ≤ 100 filas únicas con su `rank_group`; un ítem sin posición se descarta. */
 export function filasDeCompetidor(result: unknown[], log: ReturnType<typeof getLogger>): FilaCompetidor[] {
   const crudos = result.flatMap((r) => resultadoItemsSchema.safeParse(r).data?.items ?? []);
   const vistas = new Set<string>();
@@ -78,13 +80,18 @@ export function filasDeCompetidor(result: unknown[], log: ReturnType<typeof getL
       log.debug({ evento: "seo.competidores.item_ilegible" }, "Ítem de competidor sin keyword utilizable: se descarta");
       continue;
     }
+    const rank = p.success ? p.data.ranked_serp_element?.serp_item?.rank_group : undefined;
+    if (typeof rank !== "number" || !Number.isInteger(rank) || rank < 1) {
+      log.debug({ evento: "seo.competidores.item_sin_posicion" }, "Ítem de competidor sin posición (rank_group): se descarta");
+      continue;
+    }
     const clave = keyword.toLowerCase();
     if (vistas.has(clave)) continue;
     vistas.add(clave);
     const kd = enteroONulo(datos?.keyword_properties?.keyword_difficulty);
     filas.push({
       keyword,
-      position: filas.length + 1,
+      position: rank,
       volume: enteroONulo(datos?.keyword_info?.search_volume),
       competition: competenciaNumerica(datos?.keyword_info?.competition),
       cpc: typeof datos?.keyword_info?.cpc === "number" ? datos.keyword_info.cpc : null,
@@ -129,7 +136,18 @@ export interface ResumenBacklinks {
 export interface ResultadoBacklinks {
   resumen: ResumenBacklinks;
   dominios: DominioReferente[];
+  /** Falso si la lista de dominios no se pudo obtener (rechazo seguro o reserva previa): la pantalla no dice «sin dominios». */
+  dominiosCompletos: boolean;
   costeUsd: number;
+}
+
+const parciales = new WeakMap<object, ResultadoBacklinks>();
+/**
+ * Resumen ya pagado y confirmado cuando la tarea de dominios falla de forma no segura (presupuesto o fallo ambiguo).
+ * El error original se propaga intacto; quien lo captura puede guardar este resultado parcial para no perder el gasto.
+ */
+export function backlinksParcial(error: unknown): ResultadoBacklinks | null {
+  return typeof error === "object" && error !== null ? (parciales.get(error) ?? null) : null;
 }
 
 /** Fecha de DataForSEO («2021-10-16 16:46:16 +00:00») a Date, o nulo si no se entiende. */
@@ -152,14 +170,19 @@ async function tareaConGasto<T>(
 ): Promise<{ valor: T; cost: number }> {
   const logger = deps.logger ?? getLogger();
   const permiso: SpendPermit = await budget.reserveSpend({ siteId: scope.siteId, kind: tarea.kind, referenceId: tarea.referenciaId, estimatedUsd: tarea.estimatedUsd });
+  let confirmado = false;
   try {
     const respuesta = await pedir(scope, { url: tarea.url, method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify([tarea.cuerpo]), spendPermit: permiso });
     const sobre = parseDataforseoResponse(respuesta);
-    const valor = tarea.leer(sobre.tasks[0]?.result ?? []);
+    // El coste real se confirma antes de interpretar el resultado: una respuesta pagada que no se entiende no deja una reserva viva.
     await budget.confirmSpend(permiso, sobre.cost);
+    confirmado = true;
+    const valor = tarea.leer(sobre.tasks[0]?.result ?? []);
     return { valor, cost: sobre.cost };
   } catch (error) {
-    if (isSafeRejection(error)) {
+    if (confirmado) {
+      logger.error({ evento: `${tarea.evento}.pagado_sin_guardar`, workspaceId: scope.workspaceId, siteId: scope.siteId, referenciaId: tarea.referenciaId, causa: error instanceof Error ? error.name : "desconocida" }, "Respuesta pagada que no se pudo interpretar: el gasto está confirmado y el dato no se guardó");
+    } else if (isSafeRejection(error)) {
       await budget.releaseSpend(permiso).catch(() => undefined);
     } else {
       logger.error({ evento: `${tarea.evento}.cobro_ambiguo`, workspaceId: scope.workspaceId, siteId: scope.siteId, referenciaId: tarea.referenciaId, estimadoUsd: permiso.estimatedUsd, causa: error instanceof Error ? error.name : "desconocida" }, "Fallo tras enviar la petición: la reserva se mantiene hasta conciliarla");
@@ -247,7 +270,8 @@ export function createCompetitorsClient(deps: Dependencias, budget: SeoBudget) {
         },
         pedir,
       );
-      const dominios = await tareaConGasto(
+      const pedirDominios = () =>
+        tareaConGasto(
         deps,
         budget,
         scope,
@@ -280,12 +304,25 @@ export function createCompetitorsClient(deps: Dependencias, budget: SeoBudget) {
           },
         },
         pedir,
-      ).catch((error: unknown) => {
-        // El resumen ya está pagado: se conserva y la lista de dominios se queda vacía, con aviso en el log.
-        logger.warn({ evento: "seo.backlinks.dominios_fallidos", workspaceId: scope.workspaceId, siteId: scope.siteId, causa: error instanceof Error ? error.name : "desconocida" }, "Dominios referentes no obtenidos: se guarda solo el resumen");
-        return { valor: [] as DominioReferente[], cost: 0 };
-      });
-      return { resumen: resumen.valor, dominios: dominios.valor, costeUsd: resumen.cost + dominios.cost };
+      );
+      const parcial = (dominios: DominioReferente[], completos: boolean, coste: number): ResultadoBacklinks => ({ resumen: resumen.valor, dominios, dominiosCompletos: completos, costeUsd: resumen.cost + coste });
+      // Los dominios ya se pidieron (pagados o en curso) y no se repiten: se guarda solo el resumen y se marca incompleto.
+      if (await budget.hasCommittedReference(refDominios)) {
+        logger.warn({ evento: "seo.backlinks.dominios_gasto_previo", workspaceId: scope.workspaceId, siteId: scope.siteId }, "Dominios de este mes ya pedidos o en curso: no se repite la llamada");
+        return parcial([], false, 0);
+      }
+      try {
+        const d = await pedirDominios();
+        return parcial(d.valor, true, d.cost);
+      } catch (error) {
+        if (isSafeRejection(error)) {
+          // Rechazo seguro (la reserva ya se liberó): el resumen pagado se conserva y la lista queda marcada como no obtenida.
+          logger.warn({ evento: "seo.backlinks.dominios_fallidos", workspaceId: scope.workspaceId, siteId: scope.siteId, causa: error instanceof Error ? error.name : "desconocida" }, "Dominios referentes no obtenidos: se guarda solo el resumen");
+          return parcial([], false, 0);
+        }
+        if (typeof error === "object" && error !== null) parciales.set(error, parcial([], false, 0));
+        throw error;
+      }
     },
   };
 }

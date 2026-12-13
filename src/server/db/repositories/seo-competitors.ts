@@ -16,6 +16,9 @@ export interface CompetidorResumen {
   domain: string;
   active: boolean;
   createdAt: Date;
+  /** Semana (lunes de Madrid) de la última lectura guardada, aunque no trajera filas. */
+  lastReadWeek: string | null;
+  lastReadAt: Date | null;
 }
 
 export interface FilaRankingInput {
@@ -32,7 +35,7 @@ export interface FilaRanking extends FilaRankingInput {
   weekStart: string;
 }
 
-const columnasCompetidor = { id: seoCompetitor.id, siteId: seoCompetitor.siteId, domain: seoCompetitor.domain, active: seoCompetitor.active, createdAt: seoCompetitor.createdAt };
+const columnasCompetidor = { id: seoCompetitor.id, siteId: seoCompetitor.siteId, domain: seoCompetitor.domain, active: seoCompetitor.active, createdAt: seoCompetitor.createdAt, lastReadWeek: seoCompetitor.lastReadWeek, lastReadAt: seoCompetitor.lastReadAt };
 
 /**
  * Competidores de una web y su ranking semanal. El rol web da de alta y activa o desactiva; el trabajador
@@ -87,6 +90,8 @@ export function createSeoCompetitorsRepository(db: Database, workspaceId: string
     async replaceWeek(siteId: string, competitorId: string, weekStart: string, filas: readonly FilaRankingInput[], checkedAt: Date = new Date()): Promise<void> {
       await db.transaction(async (tx) => {
         await tx.delete(seoCompetitorRanking).where(and(eq(seoCompetitorRanking.workspaceId, workspaceId), eq(seoCompetitorRanking.siteId, siteId), eq(seoCompetitorRanking.competitorId, competitorId), eq(seoCompetitorRanking.weekStart, weekStart)));
+        // La marca de lectura distingue «leído sin datos» de «pendiente» y evita repetir la semana aunque no haya filas.
+        await tx.update(seoCompetitor).set({ lastReadWeek: weekStart, lastReadAt: checkedAt }).where(and(eq(seoCompetitor.workspaceId, workspaceId), eq(seoCompetitor.siteId, siteId), eq(seoCompetitor.id, competitorId)));
         if (filas.length === 0) return;
         await tx.insert(seoCompetitorRanking).values(
           filas.map((f) => ({
@@ -108,6 +113,8 @@ export function createSeoCompetitorsRepository(db: Database, workspaceId: string
 
     /** ¿Ya hay lectura de ese competidor esa semana? */
     async hasWeek(siteId: string, competitorId: string, weekStart: string): Promise<boolean> {
+      const [marca] = await db.select({ w: seoCompetitor.lastReadWeek }).from(seoCompetitor).where(and(eq(seoCompetitor.workspaceId, workspaceId), eq(seoCompetitor.siteId, siteId), eq(seoCompetitor.id, competitorId))).limit(1);
+      if (marca?.w === weekStart) return true;
       const filas = await db.select({ id: seoCompetitorRanking.id }).from(seoCompetitorRanking).where(and(eq(seoCompetitorRanking.workspaceId, workspaceId), eq(seoCompetitorRanking.siteId, siteId), eq(seoCompetitorRanking.competitorId, competitorId), eq(seoCompetitorRanking.weekStart, weekStart))).limit(1);
       return filas.length > 0;
     },
@@ -150,6 +157,8 @@ export interface SnapshotBacklinks {
   referringPages: number | null;
   brokenBacklinks: number | null;
   rank: number | null;
+  /** Falso si la lista de dominios no se pudo obtener en esa lectura. */
+  domainsComplete: boolean;
   checkedAt: Date;
 }
 
@@ -163,13 +172,13 @@ export interface DominioReferenteInput {
 
 /** Lecturas mensuales de backlinks: el trabajador escribe y borra, el rol web solo lee. */
 export function createSeoBacklinksRepository(db: Database, workspaceId: string) {
-  const columnas = { id: seoBacklinkSnapshot.id, month: seoBacklinkSnapshot.month, target: seoBacklinkSnapshot.target, backlinks: seoBacklinkSnapshot.backlinks, referringDomains: seoBacklinkSnapshot.referringDomains, referringPages: seoBacklinkSnapshot.referringPages, brokenBacklinks: seoBacklinkSnapshot.brokenBacklinks, rank: seoBacklinkSnapshot.rank, checkedAt: seoBacklinkSnapshot.checkedAt };
+  const columnas = { id: seoBacklinkSnapshot.id, month: seoBacklinkSnapshot.month, target: seoBacklinkSnapshot.target, backlinks: seoBacklinkSnapshot.backlinks, referringDomains: seoBacklinkSnapshot.referringDomains, referringPages: seoBacklinkSnapshot.referringPages, brokenBacklinks: seoBacklinkSnapshot.brokenBacklinks, rank: seoBacklinkSnapshot.rank, domainsComplete: seoBacklinkSnapshot.domainsComplete, checkedAt: seoBacklinkSnapshot.checkedAt };
   return {
     /** Reemplaza en una transacción la lectura del mes (sus dominios caen en cascada). */
-    async replaceMonth(siteId: string, month: string, target: string, resumen: Omit<SnapshotBacklinks, "id" | "month" | "target" | "checkedAt">, dominios: readonly DominioReferenteInput[], checkedAt: Date = new Date()): Promise<void> {
+    async replaceMonth(siteId: string, month: string, target: string, resumen: Omit<SnapshotBacklinks, "id" | "month" | "target" | "checkedAt" | "domainsComplete">, dominios: readonly DominioReferenteInput[], checkedAt: Date = new Date(), dominiosCompletos = true): Promise<void> {
       await db.transaction(async (tx) => {
         await tx.delete(seoBacklinkSnapshot).where(and(eq(seoBacklinkSnapshot.workspaceId, workspaceId), eq(seoBacklinkSnapshot.siteId, siteId), eq(seoBacklinkSnapshot.month, month)));
-        const [snap] = await tx.insert(seoBacklinkSnapshot).values({ workspaceId, siteId, month, target, checkedAt, backlinks: resumen.backlinks, referringDomains: resumen.referringDomains, referringPages: resumen.referringPages, brokenBacklinks: resumen.brokenBacklinks, rank: resumen.rank }).returning({ id: seoBacklinkSnapshot.id });
+        const [snap] = await tx.insert(seoBacklinkSnapshot).values({ workspaceId, siteId, month, target, checkedAt, backlinks: resumen.backlinks, referringDomains: resumen.referringDomains, referringPages: resumen.referringPages, brokenBacklinks: resumen.brokenBacklinks, rank: resumen.rank, domainsComplete: dominiosCompletos }).returning({ id: seoBacklinkSnapshot.id });
         if (dominios.length === 0) return;
         await tx.insert(seoBacklinkDomain).values(dominios.map((d) => ({ workspaceId, siteId, snapshotId: snap!.id, domain: d.domain, rank: d.rank, backlinks: d.backlinks, spamScore: d.spamScore, firstSeen: d.firstSeen })));
       });

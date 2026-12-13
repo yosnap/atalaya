@@ -25,6 +25,7 @@ CREATE TABLE "seo_backlink_snapshot" (
 	"referring_pages" integer,
 	"broken_backlinks" integer,
 	"rank" integer,
+	"domains_complete" boolean DEFAULT true NOT NULL,
 	"checked_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "seo_backlink_snapshot_id_workspace_uq" UNIQUE("id","workspace_id"),
 	CONSTRAINT "seo_backlink_snapshot_month_uq" UNIQUE("site_id","month"),
@@ -33,6 +34,8 @@ CREATE TABLE "seo_backlink_snapshot" (
 );
 --> statement-breakpoint
 ALTER TABLE "seo_cost_ledger" DROP CONSTRAINT "seo_cost_ledger_kind_ck";--> statement-breakpoint
+ALTER TABLE "seo_competitor" ADD COLUMN "last_read_week" date;--> statement-breakpoint
+ALTER TABLE "seo_competitor" ADD COLUMN "last_read_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "seo_backlink_domain" ADD CONSTRAINT "seo_backlink_domain_workspace_id_organization_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "seo_backlink_domain" ADD CONSTRAINT "seo_backlink_domain_site_fk" FOREIGN KEY ("site_id","workspace_id") REFERENCES "public"."site"("id","workspace_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "seo_backlink_domain" ADD CONSTRAINT "seo_backlink_domain_snapshot_fk" FOREIGN KEY ("snapshot_id","workspace_id") REFERENCES "public"."seo_backlink_snapshot"("id","workspace_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

@@ -41,4 +41,18 @@ describe("repositorio de competidores", () => {
     expect(vista.oportunidades.map((o) => o.datosExternos.keyword)).toEqual(["fontanero", "grifos"]);
     expect(s.rec.calls).toHaveLength(0);
   });
+
+  it("una lectura sin palabras cuenta como leída, se distingue de «pendiente» y se marca obsoleta pasados 14 días", async () => {
+    const s = await montarSeo();
+    const { competidor } = await s.data.seoCompetitors.add(s.site.id, "rival.es");
+    const pendiente = await competitorsView(s.data, s.site.id, new Date("2026-12-10T10:00:00Z"));
+    expect(pendiente.competidores[0]!.ultimaLectura).toBeNull();
+
+    await s.contexto.getData(s.workspaceId).seoCompetitors.replaceWeek(s.site.id, competidor.id, "2026-12-07", [], new Date("2026-12-08T04:00:00Z"));
+    expect(await s.data.seoCompetitors.hasWeek(s.site.id, competidor.id, "2026-12-07")).toBe(true);
+    const leida = await competitorsView(s.data, s.site.id, new Date("2026-12-10T10:00:00Z"));
+    expect(leida.competidores[0]!.ultimaLectura).toMatchObject({ semana: "2026-12-07", filas: 0, obsoleta: false });
+    const vieja = await competitorsView(s.data, s.site.id, new Date("2026-12-23T10:00:00Z"));
+    expect(vieja.competidores[0]!.ultimaLectura).toMatchObject({ obsoleta: true });
+  });
 });

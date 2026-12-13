@@ -6,7 +6,7 @@ import { competitorsView, type CompetidoresVista } from "../seo/competitors-view
 import { compartidos } from "./seo-functions";
 import { exigirWeb, requireSesionConAlcance } from "./session";
 import { runUi } from "./run-ui";
-import { CompetidorNoEncontradoError } from "./ui-errors";
+import { CompetidorNoEncontradoError, CompetidorPropioError } from "./ui-errors";
 
 async function seccion(siteId: string) {
   await exigirWeb(await requireSesionConAlcance(), siteId);
@@ -43,6 +43,8 @@ export const anadirCompetidor = createServerFn({ method: "POST" })
       const q = entradaCompetidor.parse(bruto);
       const { data } = await escritura(q.siteId);
       const domain = normalizeDomain(q.domain)!;
+      const web = await data.sites.get(q.siteId);
+      if (web && normalizeDomain(web.domain) === domain) throw new CompetidorPropioError();
       const r = await data.seoCompetitors.add(q.siteId, domain);
       return { estado: r.estado, domain };
     }),
@@ -69,6 +71,8 @@ export interface LecturaBacklinksUi {
   referringPages: number | null;
   brokenBacklinks: number | null;
   rank: number | null;
+  /** Falso si la lista de dominios no se pudo obtener en esa lectura. */
+  dominiosCompletos: boolean;
   leidoEn: string;
 }
 
@@ -79,7 +83,7 @@ export type BacklinksSeoUi = SeccionUi & {
   dominios: Array<{ domain: string; rank: number | null; backlinks: number; spamScore: number | null; firstSeen: string | null }>;
 };
 
-const aLecturaUi = (s: { month: string; target: string; backlinks: number; referringDomains: number; referringPages: number | null; brokenBacklinks: number | null; rank: number | null; checkedAt: Date }): LecturaBacklinksUi => ({
+const aLecturaUi = (s: { month: string; target: string; backlinks: number; referringDomains: number; referringPages: number | null; brokenBacklinks: number | null; rank: number | null; domainsComplete: boolean; checkedAt: Date }): LecturaBacklinksUi => ({
   mes: s.month.slice(0, 7),
   target: s.target,
   backlinks: s.backlinks,
@@ -87,6 +91,7 @@ const aLecturaUi = (s: { month: string; target: string; backlinks: number; refer
   referringPages: s.referringPages,
   brokenBacklinks: s.brokenBacklinks,
   rank: s.rank,
+  dominiosCompletos: s.domainsComplete,
   leidoEn: s.checkedAt.toISOString(),
 });
 

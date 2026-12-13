@@ -3,7 +3,7 @@ import { registrarFallo, withSourceLock } from "../../sync/engine";
 import { BudgetExceededError, DuplicateReservationError, createSeoBudget } from "../../seo/budget";
 import { lunesDeMadrid, primerDiaDeMesMadrid } from "../../seo/madrid-week";
 import type { JobContext } from "../../worker/jobs";
-import { createCompetitorsClient } from "./competitors";
+import { backlinksParcial, createCompetitorsClient } from "./competitors";
 
 export const COMPETITORS_SOURCE = "seo_competidores";
 export const BACKLINKS_SOURCE = "seo_backlinks";
@@ -41,6 +41,10 @@ export async function readCompetitorsForSite(contexto: JobContext, ids: { worksp
       }
       if (error instanceof DuplicateReservationError) {
         resumen.skipped += 1;
+        // La semana solo cuenta como leída si hay datos guardados: una referencia sin lectura es un gasto cuyo dato se perdió.
+        if (!(await data.seoCompetitors.hasWeek(ids.siteId, competidor.id, semana))) {
+          contexto.logger.error({ evento: "seo.competidores.lectura_sin_guardar", ...ids, competidorId: competidor.id, semana }, "La semana ya tiene gasto registrado pero ninguna lectura guardada: el dato pagado no se recupera solo");
+        }
         continue;
       }
       throw error;
@@ -61,12 +65,21 @@ export async function readBacklinksForSite(contexto: JobContext, ids: { workspac
   const budget = createSeoBudget({ db: contexto.db, workspaceId: ids.workspaceId, logger: contexto.logger, now: () => ahora });
   try {
     const lectura = await createCompetitorsClient(deps, budget).leerBacklinks(ids, web.domain, mes.slice(0, 7));
-    await data.seoBacklinks.replaceMonth(ids.siteId, mes, web.domain, lectura.resumen, lectura.dominios, ahora);
+    await data.seoBacklinks.replaceMonth(ids.siteId, mes, web.domain, lectura.resumen, lectura.dominios, ahora, lectura.dominiosCompletos);
     contexto.logger.info({ evento: "seo.backlinks.lectura", ...ids, mes, dominios: lectura.dominios.length, costeUsd: lectura.costeUsd }, "Lectura de backlinks terminada");
     return "leido";
   } catch (error) {
+    // Si el resumen ya estaba pagado y los dominios fallaron, se guarda lo pagado antes de dar cuenta del fallo.
+    const parcial = backlinksParcial(error);
+    if (parcial) {
+      await data.seoBacklinks.replaceMonth(ids.siteId, mes, web.domain, parcial.resumen, [], ahora, false);
+      contexto.logger.error({ evento: "seo.backlinks.dominios_no_obtenidos", ...ids, mes, causa: error instanceof Error ? error.name : "desconocida" }, "Resumen de backlinks guardado sin la lista de dominios");
+    }
     if (error instanceof BudgetExceededError) return "presupuesto_agotado";
-    if (error instanceof DuplicateReservationError) return "gasto_previo";
+    if (error instanceof DuplicateReservationError) {
+      contexto.logger.error({ evento: "seo.backlinks.lectura_sin_guardar", ...ids, mes }, "El mes ya tiene gasto registrado pero ninguna lectura guardada: el dato pagado no se recupera solo");
+      return "gasto_previo";
+    }
     throw error;
   }
 }
