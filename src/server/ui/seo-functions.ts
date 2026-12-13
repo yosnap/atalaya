@@ -181,6 +181,8 @@ export type InvestigacionSeoUi = SeccionUi & {
   run: string | null;
   filas: FilaInvestigadaUi[];
   cuentaDataforseo: boolean;
+  /** La función de investigación está apagada para esta web: no se gasta nada hasta encenderla en Consumo. */
+  funcionApagada: boolean;
 };
 
 function serializeFilaInvestigada(fila: { id: string; keyword: string; volume: number | null; competition: string | null; cpc: string | null; source: string; promotedKeywordId: string | null }): FilaInvestigadaUi {
@@ -201,7 +203,7 @@ export const getSeoInvestigacion = createServerFn({ method: "GET" })
   .handler(({ data: bruto }) =>
     runUi<InvestigacionSeoUi>("seo.investigacion", {}, async () => {
       const q = entradaInvestigacion.parse(bruto);
-      const vacio: Omit<InvestigacionSeoUi, keyof SeccionUi> = { runs: [], totalRuns: 0, pagina: 1, porPagina: INVESTIGACION_RUNS_POR_PAGINA, run: null, filas: [], cuentaDataforseo: false };
+      const vacio: Omit<InvestigacionSeoUi, keyof SeccionUi> = { runs: [], totalRuns: 0, pagina: 1, porPagina: INVESTIGACION_RUNS_POR_PAGINA, run: null, filas: [], cuentaDataforseo: false, funcionApagada: false };
       return lectura(q.siteId, vacio, async (s) => {
         const cuenta = await getDataforseoState(dataforseoDeps(), s.workspaceId);
         const { runs, total } = await s.data.seoResearch.listarRuns(q.siteId, q.pagina);
@@ -214,6 +216,7 @@ export const getSeoInvestigacion = createServerFn({ method: "GET" })
           run: q.run ?? null,
           filas: filas.map(serializeFilaInvestigada),
           cuentaDataforseo: cuentaDataforseoLista(cuenta),
+          funcionApagada: !(await s.data.seoFeatures.isEnabled(q.siteId, "investigacion")),
         };
       });
     }),

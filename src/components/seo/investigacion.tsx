@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { investigarPalabrasClave, promoverPalabraInvestigada, type InvestigacionSeoUi } from "@/server/ui/seo-functions";
 import type { BusquedaInvestigacion } from "@/shared/seo-ui";
 import { EstadoVacio } from "./dato";
+import { ConsumoEnlace } from "./frescura";
 import { formatearDecimal, formatearEntero } from "./formato";
 
 const ETIQUETAS_FUENTE: Record<string, string> = {
@@ -180,6 +181,7 @@ function HistorialInvestigaciones({ datos, onBuscar }: { datos: InvestigacionSeo
 /** Pantalla de investigación: formulario de semilla, resultado de la investigación abierta e histórico. */
 export function InvestigacionSeo({ siteId, datos, onBuscar }: { siteId: string; datos: InvestigacionSeoUi; onBuscar: (cambio: Partial<BusquedaInvestigacion>) => void }) {
   const puedeGestionar = datos.puedeGestionar && datos.moduloActivo;
+  const puedeInvestigar = puedeGestionar && !datos.funcionApagada;
   const { mutate, isPending } = useInvestigar(siteId, (runId) => onBuscar({ run: runId, pagina: 1 }));
   const runAbierta = datos.run !== null ? datos.filas : [];
   return (
@@ -190,6 +192,13 @@ export function InvestigacionSeo({ siteId, datos, onBuscar }: { siteId: string; 
           Escribe una palabra semilla y Datos SEO avanzados devuelve sugerencias y palabras relacionadas con su volumen de búsqueda, competencia y CPC.
           Cada investigación se guarda en el histórico de esta web; gastar consume del presupuesto mensual de SEO.
         </p>
+        {datos.funcionApagada ? (
+          <InlineNotice nivel="aviso" title="La investigación de palabras clave está apagada en esta web">
+            <p>
+              No se hará ninguna petición ni se gastará nada mientras esté apagada. Enciéndela en <ConsumoEnlace />.
+            </p>
+          </InlineNotice>
+        ) : null}
         {datos.cuentaDataforseo ? null : (
           <InlineNotice nivel="aviso" title="Falta la cuenta de Datos SEO avanzados">
             <p>
@@ -223,12 +232,12 @@ export function InvestigacionSeo({ siteId, datos, onBuscar }: { siteId: string; 
               autoComplete="off"
               autoCapitalize="off"
               autoCorrect="off"
-              disabled={!puedeGestionar || !datos.cuentaDataforseo}
+              disabled={!puedeInvestigar || !datos.cuentaDataforseo}
               placeholder="p. ej. fontanero zaragoza"
               className="min-h-11 rounded-md border border-campo bg-panel px-3.5 py-2.5 text-texto placeholder:text-tenue disabled:cursor-not-allowed disabled:opacity-60"
             />
           </div>
-          <Button type="submit" disabled={!puedeGestionar || !datos.cuentaDataforseo || isPending}>
+          <Button type="submit" disabled={!puedeInvestigar || !datos.cuentaDataforseo || isPending}>
             <Search className="size-4" aria-hidden="true" />
             {isPending ? "Investigando…" : "Investigar"}
           </Button>

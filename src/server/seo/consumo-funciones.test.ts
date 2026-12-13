@@ -9,7 +9,8 @@ import { SEO_FEATURES, type SeoFeature } from "../../shared/seo";
 import { createSeoBudget, FeatureDisabledError } from "./budget";
 import { SeoAuditInProgressError } from "../db/repositories/seo";
 import { montarSeo } from "../sources/dataforseo/test-support";
-import { readRanksForSite } from "../sources/dataforseo/ranks-job";
+import { RANKS_SOURCE, readRanksForSite, runRanksTask } from "../sources/dataforseo/ranks-job";
+import { BACKLINKS_SOURCE, COMPETITORS_SOURCE, runBacklinksTask, runCompetitorsTask } from "../sources/dataforseo/competitors-job";
 import { runDailyReads } from "../sync/daily";
 import type { SyncEnqueuePayload } from "../sync/collect";
 import { buildJobContext } from "../worker/test/helpers";
@@ -111,5 +112,33 @@ describe("interruptor de funciones de pago por web", () => {
     };
     recorrer(raiz);
     expect(hallados.filter((h) => !permitidos.has(h))).toEqual([]);
+  });
+});
+
+describe("apagar una función con trabajo ya encolado", () => {
+  const casos = [
+    { feature: "posiciones", fuente: RANKS_SOURCE, ejecutar: runRanksTask, preparar: (s: Awaited<ReturnType<typeof montarSeo>>) => s.data.seoKeywords.addMany(s.site.id, "uno\ndos") },
+    { feature: "competidores", fuente: COMPETITORS_SOURCE, ejecutar: runCompetitorsTask, preparar: (s: Awaited<ReturnType<typeof montarSeo>>) => s.data.seoCompetitors.add(s.site.id, "rival.es") },
+    { feature: "backlinks", fuente: BACKLINKS_SOURCE, ejecutar: runBacklinksTask, preparar: async () => undefined },
+  ] as const;
+
+  it.each(casos)("$feature: el trabajo ya creado no hace peticiones de pago, no reserva gasto y se cierra sin reintento", async ({ feature, fuente, ejecutar, preparar }) => {
+    const s = await montarSeo({ presupuesto: 40 });
+    await preparar(s);
+    const datos = s.contexto.getData(s.workspaceId);
+    // El trabajo se encola con la función encendida y se apaga antes de que el trabajador lo recoja.
+    const trabajo = await datos.syncJobs.create({ siteId: s.site.id, source: fuente, kind: "diaria", rangeFrom: "2026-12-10", rangeTo: "2026-12-10" });
+    await s.data.seoFeatures.set(s.site.id, feature, false);
+
+    // Si lanzara un error, pg-boss reintentaría el trabajo: debe resolver con normalidad.
+    await expect(ejecutar({ workspaceId: s.workspaceId, siteId: s.site.id, syncJobId: trabajo.id }, s.contexto)).resolves.toBeUndefined();
+
+    expect(s.rec.calls).toHaveLength(0);
+    expect(await ownerDb().select().from(seoCostLedger).where(eq(seoCostLedger.workspaceId, s.workspaceId))).toHaveLength(0);
+    expect(await datos.syncJobs.get(trabajo.id)).toMatchObject({ status: "error", errorCode: "descartado_funcion_apagada" });
+
+    // Una segunda entrega del mismo trabajo tampoco sale a la red.
+    await expect(ejecutar({ workspaceId: s.workspaceId, siteId: s.site.id, syncJobId: trabajo.id }, s.contexto)).resolves.toBeUndefined();
+    expect(s.rec.calls).toHaveLength(0);
   });
 });

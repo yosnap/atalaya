@@ -4,7 +4,7 @@ import { InlineNotice } from "@/components/inline-notice";
 import type { Freshness } from "@/server/seo/freshness";
 import { formatearDia } from "./formato";
 
-function ConsumoEnlace() {
+export function ConsumoEnlace() {
   const { webId } = useParams({ strict: false });
   if (!webId) return <>Configuración, pestaña Consumo</>;
   return (

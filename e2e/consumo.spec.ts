@@ -78,3 +78,34 @@ test("ninguna pantalla nombra al proveedor de datos SEO y la ruta antigua rediri
   await page.goto("/integraciones/dataforseo");
   await expect(page).toHaveURL(/\/integraciones\/datos-seo$/);
 });
+
+test("con Investigación apagada, la pantalla explica el motivo, enlaza a Consumo y no gasta", async ({ page }) => {
+  await page.goto(`/webs/${webId}/configuracion?pestana=consumo`);
+  const interruptor = page.getByRole("switch", { name: "Investigación de palabras clave" });
+  await expect(interruptor).toBeChecked();
+  await interruptor.focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("Función apagada: no se hará ninguna petición nueva.").first()).toBeVisible();
+  await expect(interruptor).not.toBeChecked();
+
+  const escrituras: string[] = [];
+  page.on("request", (peticion) => {
+    if (peticion.method() === "POST") escrituras.push(peticion.url());
+  });
+  await page.goto(`/webs/${webId}/seo/investigacion`, { waitUntil: "networkidle" });
+  const aviso = page.getByText("La investigación de palabras clave está apagada en esta web");
+  await expect(aviso).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Palabra semilla" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Investigar", exact: true })).toBeDisabled();
+  await sinErroresDeAccesibilidad(page);
+  expect(escrituras).toEqual([]);
+
+  await page.getByRole("link", { name: "Configuración, pestaña Consumo" }).click();
+  await expect(page).toHaveURL(/pestana=consumo/);
+  const volver = page.getByRole("switch", { name: "Investigación de palabras clave" });
+  await expect(volver).not.toBeChecked();
+  // Se deja encendida para no afectar a otras pruebas de la web.
+  await volver.focus();
+  await page.keyboard.press("Space");
+  await expect(volver).toBeChecked();
+});
