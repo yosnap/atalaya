@@ -2,6 +2,20 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.36.0] - 2026-12-13
+
+Rastreador de enlaces e imágenes: dos pantallas nuevas sobre el detalle guardado del rastreo.
+
+### Añadido
+- **Enlaces** (`/webs/{web}/rastreador/enlaces`) e **Imágenes** (`/webs/{web}/rastreador/imagenes`): filtros con recuento desde el catálogo único, búsqueda, ordenación, paginación y estado en la URL; columnas de objetivo con etiqueta Interno/Externo, estado, uso, seguimiento (dofollow, nofollow o mixto), alt, dimensiones y problemas. Destinos únicos y apariciones rotulados por separado y aviso si el rastreo quedó truncado por el tope de apariciones.
+- **Páginas de origen**: panel lateral (parámetro `origen` en la URL) con cada página que contiene el destino, su ancla o alt y si es nofollow. Un filtro cuenta el destino si alguna aparición lo cumple.
+- Exportación CSV de ambas pantallas con la misma ruta en streaming y las fórmulas neutralizadas.
+- Las imágenes nunca se cargan en la pantalla (ni siquiera de la propia web): se muestra la ruta y un enlace a pestaña nueva; la CSP no cambia. Ancla, título y alt se pintan como texto escapado.
+
+### Cambiado
+- El SQL compartido de lectura del rastreador pasa a `seo-crawler-sql.ts`.
+- La columna «Srcset» y su problema se omiten: el rastreo no guarda ese dato.
+
 ## [0.35.0] - 2026-12-13
 
 Rastreador de páginas: el rastreo guarda el detalle de cada página, enlace e imagen y la pantalla Páginas lo lee con filtros.

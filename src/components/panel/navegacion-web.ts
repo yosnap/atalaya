@@ -63,7 +63,7 @@ export function entradasWeb({ gestor, permisos, activos }: ReglasWeb): GrupoWeb[
       clave: "rastreador",
       titulo: "Rastreador",
       icono: Radar,
-      entradas: seo ? [e("seo-resumen", "Resumen SEO", SEO, true), e("seo-auditoria", "Auditoría", AUDITORIA), e("seo-problemas", "Problemas", `${SEO}/problemas`), e("rastreador-paginas", "Páginas", "/webs/$webId/rastreador/paginas")] : [],
+      entradas: seo ? [e("seo-resumen", "Resumen SEO", SEO, true), e("seo-auditoria", "Auditoría", AUDITORIA), e("seo-problemas", "Problemas", `${SEO}/problemas`), e("rastreador-paginas", "Páginas", "/webs/$webId/rastreador/paginas"), e("rastreador-enlaces", "Enlaces", "/webs/$webId/rastreador/enlaces"), e("rastreador-imagenes", "Imágenes", "/webs/$webId/rastreador/imagenes")] : [],
     },
     {
       clave: "buscar",
@@ -199,6 +199,8 @@ export const EQUIVALENCIAS: Readonly<Record<string, Equivalencia>> = {
   [`${RAIZ}/seo/search-console`]: mismo(`${SEO}/search-console`),
   [`${RAIZ}/ganancias-rapidas`]: mismo("/webs/$webId/ganancias-rapidas"),
   [`${RAIZ}/rastreador/paginas`]: mismo("/webs/$webId/rastreador/paginas"),
+  [`${RAIZ}/rastreador/enlaces`]: mismo("/webs/$webId/rastreador/enlaces"),
+  [`${RAIZ}/rastreador/imagenes`]: mismo("/webs/$webId/rastreador/imagenes"),
 };
 
 /**
