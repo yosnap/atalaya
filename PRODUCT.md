@@ -54,9 +54,9 @@ Norte (confirmado el 09/12/2026): **Atalaya es la herramienta completa — compl
 
 Ruta confirmada el 09/12/2026; el detalle operativo vive en `plans/261130-1939-atalaya-v1/plan.md`:
 
-1. **SEO avanzado (fase 7, 0.24.0)**: Search Console → añadir al seguimiento (tramo A), investigación de palabras clave (tramo B), competidores + backlinks de DataForSEO (tramo C) y visibilidad en IA con tope de 3 modelos de LLM por web (tramo D).
-2. **Analíticas más profundas**: vista de bots y tráfico de IA con Cloudflare, bloque «cambios en búsquedas» en el panel de inicio y Clarity en pantalla.
-3. **SEO restante**: uptime monitorizado en el trabajador y, en la auditoría, vista por página con comparativa entre rastreos.
+1. **SEO avanzado (fase 7)**: Search Console → añadir al seguimiento (tramo A, 0.24.0), investigación de palabras clave (tramo B, 0.24.0), competidores y backlinks de DataForSEO (tramo C, 0.31.0). La visibilidad en IA con tope de 3 modelos de LLM por web (tramo D) tiene sus tablas en la migración `0031`, pero no consta publicada: sin pantalla ni lógica de negocio todavía.
+2. **Analíticas más profundas**: tráfico de IA y bots con Cloudflare (0.39.0, verificado con fixtures; falta comprobarlo con un token real). El bloque «cambios en búsquedas» ya vive en Search Console (0.28.0) porque el panel de inicio se retiró en la 0.26.0. Clarity en pantalla sigue pendiente.
+3. **SEO restante**: uptime monitorizado en el trabajador (0.29.0) y, en el rastreador, vista por página y comparativa entre rastreos (0.35.0 y 0.37.0). Pendientes las tres vistas de Ganancias rápidas que cruzan con el rastreador (fallos de rastreo, trampas y redirecciones desperdiciadas).
 4. **Marketing completo**: verificación real de las escrituras (aprobación `ads_management` de Meta y alcances de edición de GTM) y publicación de la 0.7.0.
 
 No se adopta: generador de artículos, SEO local (cuadrícula de Maps) y SMTP por proyecto (Atalaya envía con Resend a nivel de plataforma).
