@@ -23,3 +23,13 @@ Rama `feat/0.31.0-competidores-backlinks`. No se ha hecho push, merge ni cambio 
 Status: DONE_WITH_CONCERNS
 Summary: Tramo C implementado y verificado en local (tsc, lint, build, vitest, e2e con axe); commits en la rama, sin push.
 Concerns: ver sección Concerns (sin llamadas reales a DataForSEO; revisar diff de seo-functions.ts).
+
+## Correcciones de la revisión de código
+
+- **A1 (Alto)**: la posición guardada es `ranked_serp_element.serp_item.rank_group` (confirmado en la documentación de DataForSEO Labs), con empates tal cual (3, 3, 5). Un item sin rank se descarta con log de depuración. Fixture y pruebas actualizados.
+- **M1**: `tareaConGasto` confirma el gasto con `sobre.cost` antes de interpretar el resultado. Si `leer` falla tras una respuesta pagada se registra `*.pagado_sin_guardar` (error) y no se libera nada. El trabajo registra también como error una semana o un mes con gasto previo y sin lectura guardada. Una semana cuenta como leída aunque no traiga filas gracias al marcador `last_read_week` / `last_read_at` de `seo_competitor`.
+- **M2**: los dominios solo tragan el rechazo seguro; presupuesto agotado y fallos ambiguos se propagan, y el resumen ya pagado se guarda desde el trabajo con `backlinksParcial(error)`. Columna `domains_complete` en `seo_backlink_snapshot`; la pantalla dice «no se pudieron obtener los dominios». Se comprueba `hasCommittedReference` de `:dom` antes de reservar.
+- **M3**: competidores y backlinks se encolan cada día mientras falte la lectura de la semana o del mes de Madrid.
+- **B1**: el aviso al desactivar dice que el histórico se conserva. **B2**: el selector de meses incluye el mes activo de la URL aunque sea antiguo y la variación nombra el mes con el que compara si no es el anterior. **B3**: `ultimaLectura.obsoleta` (más de 14 días) aditivo en vista, REST y MCP, visible en la pantalla. **B4**: se rechaza el dominio de la propia web, con el error junto al campo. **B5**: la pantalla distingue «Leído sin datos» de «Pendiente». **B6**: aceptado, sin cambio.
+- **Migración 0039** (sin publicar) regenerada con drizzle-kit tras `pg_dump` (`/tmp/atalaya-antes-0039b.dump`): incluye las dos columnas nuevas de `seo_competitor` (`ALTER`, porque la tabla viene de la 0031) y `domains_complete`. En local se revirtió a mano lo de la 0039 anterior y se reaplicó con `db:migrate`.
+- **Permisos**: el rol del trabajador pasa a `SELECT, UPDATE` sobre `seo_competitor` (marcador de lectura); sigue sin `DELETE`. Test de roles actualizado.
