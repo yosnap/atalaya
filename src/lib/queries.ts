@@ -25,6 +25,7 @@ import { listColaboradores } from "@/server/ui/colaboradores-functions";
 import { getIndexacion } from "@/server/ui/indexacion-functions";
 import { getCwvUrls, getUptime } from "@/server/ui/disponibilidad-functions";
 import type { RangoUptime } from "@/shared/disponibilidad";
+import { getSeoBacklinks, getSeoCompetidores } from "@/server/ui/competidores-functions";
 import { getAuditoriaDetalle, getEstadoCuentaGoogle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoInvestigacion, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
 
 export const espacioQuery = () =>
@@ -150,6 +151,10 @@ export const seoInvestigacionQuery = (siteId: string, busqueda: { run?: string; 
     queryFn: async () => unwrap(await getSeoInvestigacion({ data: { siteId, run: busqueda.run, pagina: busqueda.pagina } })),
     placeholderData: keepPreviousData,
   });
+export const seoCompetidoresQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["seo", siteId, "competidores"], queryFn: async () => unwrap(await getSeoCompetidores({ data: { siteId } })) });
+export const seoBacklinksQuery = (siteId: string, mes?: string) =>
+  queryOptions({ queryKey: ["seo", siteId, "backlinks", mes ?? ""], queryFn: async () => unwrap(await getSeoBacklinks({ data: { siteId, mes } })), placeholderData: keepPreviousData });
 export const seoCwvQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "cwv"], queryFn: async () => unwrap(await getSeoCwv({ data: { siteId } })) });
 export const seoPalabrasQuery = (siteId: string) =>

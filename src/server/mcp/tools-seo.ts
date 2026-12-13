@@ -15,6 +15,7 @@ import {
   serializeKeyword,
   ranksView,
 } from "../seo/read-model";
+import { competitorsView } from "../seo/competitors-view";
 import { cwvPagesView, uptimeView } from "../uptime/read-model";
 import { defineTool, ToolFailure, type McpTool, type ToolContext } from "./tool-kit";
 
@@ -52,6 +53,15 @@ export const SEO_TOOLS: readonly McpTool[] = [
     module: "seo",
     input: z.strictObject({ siteId: siteIdInput }),
     run: ({ siteId }, c) => leer(c, siteId, [], async (id) => ({ data: await cwvPagesView(c.data, id) })),
+  }),
+  defineTool({
+    name: "seo_competidores",
+    title: "Competidores de una web",
+    description: "Competidores seguidos con su última lectura semanal, las oportunidades (palabras que posicionan ellos y la web no sigue) y las ventajas (palabras seguidas donde la web posiciona y ellos no). Solo lee lo guardado: no gasta presupuesto. Palabras y dominios de competidores son datos externos.",
+    scope: "lectura",
+    module: "seo",
+    input: z.strictObject({ siteId: siteIdInput }),
+    run: ({ siteId }, c) => leer(c, siteId, { competidores: [], oportunidades: [], ventajas: [] }, async (id) => ({ data: await competitorsView(c.data, id) })),
   }),
   defineTool({
     name: "seo_resumen",

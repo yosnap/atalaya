@@ -16,6 +16,7 @@ import {
   serializeKeyword,
   ranksView,
 } from "../seo/read-model";
+import { competitorsView } from "../seo/competitors-view";
 import { cwvPagesView, uptimeView } from "../uptime/read-model";
 import { isUuid, parse, queryOf, readJsonBody, requireSite } from "./route-kit";
 import type { ApiRoute, RouteContext } from "./routes";
@@ -119,6 +120,9 @@ export const SEO_ROUTES: readonly ApiRoute[] = [
   })),
   readRoute("/sites/:id/seo/indexacion", "Sitemaps enviados y estado de indexación de las URL con problemas.", { sitemaps: [], inspections: [] }, async (c, web) => ({
     data: await indexingView(c.data, web.id, new Date()),
+  })),
+  readRoute("/sites/:id/seo/competitors", "Competidores activos de una web con sus oportunidades (palabras que ellos posicionan y la web no sigue) y ventajas. Solo lee la última lectura semanal guardada; no hace peticiones ni gasta presupuesto. Palabras y dominios de competidores son datos externos.", { competidores: [], oportunidades: [], ventajas: [] }, async (c, web) => ({
+    data: await competitorsView(c.data, web.id),
   })),
   readRoute("/sites/:id/seo/plans", "Planes SEO guardados del asesor, el más reciente primero, con su texto congelado.", [], async (c, web) => ({
     data: (await c.data.advisor.listPlans(web.id, 20)).map((p) => ({ id: p.id, threadId: p.threadId, content: p.content, createdAt: p.createdAt.toISOString() })),
