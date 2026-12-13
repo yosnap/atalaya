@@ -6,10 +6,10 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Pendiente |
-| Commit | — |
-| Fecha | — |
-| Verificación | — |
+| Estado | Hecha (0.35.0) |
+| Commit | e937721 |
+| Fecha | 13/12/2026 |
+| Verificación | Migración 0041 aplicada en local tras copia previa; ingesta medida: 50.000 destinos y 300.000 apariciones se construyen en 676 ms y se guardan en 23,4 s; datos reales pendiente de saldo en el proveedor |
 
 ## Requisitos
 

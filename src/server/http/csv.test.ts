@@ -42,3 +42,26 @@ describe("csv", () => {
     expect(recortado).toBe(true);
   });
 });
+
+describe("csvEnStreamingAsync", () => {
+  it("emite las filas de un iterador asíncrono y neutraliza fórmulas", async () => {
+    const { csvEnStreamingAsync } = await import("./csv");
+    async function* filas() {
+      yield [texto('=HYPERLINK("http://x","clic")'), numero(1)];
+      yield [texto("b"), numero(2)];
+    }
+    const cuerpo = await leer(csvEnStreamingAsync(["a", "n"], filas()));
+    expect(cuerpo).toContain(`"'=HYPERLINK(""http://x"",""clic"")";1`);
+    expect(cuerpo).toContain("b;2");
+  });
+  it("avisa del error del iterador y corta el flujo", async () => {
+    const { csvEnStreamingAsync } = await import("./csv");
+    let avisado = false;
+    async function* roto() {
+      yield [numero(1)];
+      throw new Error("fallo");
+    }
+    await expect(leer(csvEnStreamingAsync(["n"], roto(), { onError: () => (avisado = true) }))).rejects.toThrow();
+    expect(avisado).toBe(true);
+  });
+});

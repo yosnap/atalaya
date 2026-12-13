@@ -67,6 +67,8 @@ export type TipoApiGsc = "web" | "image" | "video" | "news";
 export interface OpcionesClaveGsc {
   tipo?: TipoApiGsc;
   consulta?: string;
+  /** Expresión RE2 que acota la lectura a las URL de una página (variantes de barra final y `www`). */
+  pagina?: string;
 }
 
 /**
@@ -78,7 +80,8 @@ export function claveCache(propiedad: PropiedadCache, periodo: { from: string; t
   const base = `${prefijoCache(propiedad, periodo)}${dimensiones.length === 0 ? "total" : dimensiones.join("+")}`;
   const tipo = opciones.tipo && opciones.tipo !== "web" ? `@${opciones.tipo}` : "";
   const consulta = opciones.consulta !== undefined ? `|q:${createHash("sha256").update(opciones.consulta).digest("hex").slice(0, 16)}` : "";
-  return `${base}${tipo}${consulta}`;
+  const pagina = opciones.pagina !== undefined ? `|p:${createHash("sha256").update(opciones.pagina).digest("hex").slice(0, 16)}` : "";
+  return `${base}${tipo}${consulta}${pagina}`;
 }
 
 /** Dimensiones de una clave ya construida (sin tipo ni consulta). */

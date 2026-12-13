@@ -1,5 +1,7 @@
 import type { Logger } from "pino";
 import { normalizeKeyword } from "../../shared/seo";
+import { patronPaginaGsc } from "../../shared/rastreador-gsc";
+import { TOPE_CONSULTAS_PAGINA, type ConsultasDePaginaUi } from "../../shared/rastreador-ui";
 import {
   GSC_FILAS_POR_PAGINA,
   GSC_PAGINAS_CONSULTA_MAX,
@@ -54,6 +56,9 @@ export const MENSAJES: Record<Exclude<EstadoInformeGsc, "ok">, string> = {
 interface OpcionesLectura {
   tipo: TipoApiGsc;
   consulta?: string;
+  pagina?: string;
+  /** Filas que se piden a Google (por defecto el máximo). Las lecturas acotadas a una URL piden solo las que se van a enseñar. */
+  limite?: number;
 }
 
 /** Una lectura a Google: una sola petición de hasta 25.000 filas, ordenadas por clics (la API no ordena de otro modo). */
@@ -65,8 +70,9 @@ async function pedirGoogle(deps: InformeDeps, ids: Ids, propiedad: GscProperty, 
     ...(dimensiones.length > 0 ? { dimensions: dimensiones } : {}),
     type: opciones.tipo,
     dataState: "final",
-    rowLimit: GSC_FILAS_MAXIMAS,
+    rowLimit: opciones.limite ?? GSC_FILAS_MAXIMAS,
     ...(opciones.consulta !== undefined ? { dimensionFilterGroups: [{ groupType: "and", filters: [{ dimension: "query", operator: "equals", expression: opciones.consulta }] }] } : {}),
+    ...(opciones.pagina !== undefined ? { dimensionFilterGroups: [{ groupType: "and", filters: [{ dimension: "page", operator: "includingRegex", expression: opciones.pagina }] }] } : {}),
   };
   const json = await callGscForSeo(deps, ids, propiedad.accountId, {
     url: `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(propiedad.site)}/searchAnalytics/query`,
@@ -75,7 +81,7 @@ async function pedirGoogle(deps: InformeDeps, ids: Ids, propiedad: GscProperty, 
   });
   const valido = queryResponseSchema.parse(json);
   const filas: FilaCruda[] = valido.rows.map((r) => ({ keys: r.keys, clicks: r.clicks, impressions: r.impressions, position: r.position ?? 0 }));
-  return { filas, truncado: filas.length >= GSC_FILAS_MAXIMAS };
+  return { filas, truncado: filas.length >= (opciones.limite ?? GSC_FILAS_MAXIMAS) };
 }
 
 export function lector(deps: InformeDeps, ids: Ids, propiedad: GscProperty, ahora: () => Date, tipoBusqueda: GscTipoBusqueda = "web") {
@@ -83,8 +89,8 @@ export function lector(deps: InformeDeps, ids: Ids, propiedad: GscProperty, ahor
   let truncado = false;
   return {
     /** Lee una lectura cruda (caché o Google) y deja constancia de si venía truncada. */
-    async leerCompleta(periodo: { from: string; to: string }, dimensiones: readonly string[], consulta?: string): Promise<LecturaCruda> {
-      const opciones: OpcionesLectura = consulta === undefined ? { tipo } : { tipo, consulta };
+    async leerCompleta(periodo: { from: string; to: string }, dimensiones: readonly string[], consulta?: string, pagina?: string, limite?: number): Promise<LecturaCruda> {
+      const opciones: OpcionesLectura = { tipo, ...(consulta === undefined ? {} : { consulta }), ...(pagina === undefined ? {} : { pagina }), ...(limite === undefined ? {} : { limite }) };
       const lectura = await leerConCache(deps.db, ids, claveCache(propiedad, periodo, dimensiones, opciones), () => pedirGoogle(deps, ids, propiedad, periodo, dimensiones, opciones), ahora);
       if (lectura.truncado) truncado = true;
       return lectura;
@@ -309,6 +315,42 @@ export async function paginasDeConsulta(
   } catch (error) {
     if (esErrorDeLimite(error)) throw error;
     deps.logger.error({ evento: "seo.search_console.paginas_consulta_fallidas", workspaceId: ids.workspaceId, siteId: ids.siteId, rango: entrada.rango, tipoBusqueda: entrada.tipoBusqueda, err: error instanceof Error ? error : { tipo: typeof error } }, "No se pudieron leer las páginas de la consulta");
+    return vacio("error", mensajeDeError(error));
+  }
+}
+
+/**
+ * Consultas con las que una página rastreada recibe impresiones en Search Console (últimos 28 días, búsqueda web).
+ * Si la URL no pertenece a la propiedad conectada no se pide nada a Google y se dice con claridad; «sin datos» y
+ * «fuera de la propiedad» son respuestas distintas.
+ */
+export async function consultasDePagina(
+  deps: InformeDeps,
+  ids: Ids,
+  entrada: { url: string; tipoBusqueda?: GscTipoBusqueda },
+  ahora: () => Date = () => new Date(),
+): Promise<Omit<ConsultasDePaginaUi, "web" | "moduloActivo" | "puedeGestionar">> {
+  const vacio = (estado: EstadoInformeGsc, mensaje: string | null, enPropiedad = true) => ({ estado, mensaje, url: entrada.url, enPropiedad, consultas: [], hayMas: false });
+  const propiedad = await propiedadDe(deps, ids);
+  if (!propiedad) return vacio("sin-conexion", MENSAJES["sin-conexion"]);
+  const patron = patronPaginaGsc(entrada.url, propiedad.site);
+  if (patron.estado === "url-invalida") return vacio("ok", "Esta URL no es una dirección http o https que Search Console pueda consultar.", false);
+  if (patron.estado === "fuera-de-propiedad") return vacio("ok", "Esta URL no pertenece a la propiedad de Search Console conectada, así que Google no tiene datos para ella.", false);
+  const periodos = calcularPeriodos("28d", ahora());
+  try {
+    const lectura = await lector(deps, ids, propiedad, ahora, entrada.tipoBusqueda ?? "web").leerCompleta(periodos.actual, ["query"], undefined, patron.regex, TOPE_CONSULTAS_PAGINA + 1);
+    const ordenadas = ordenarFilas(agruparPor(lectura.filas, 0), "clics");
+    return {
+      estado: "ok",
+      mensaje: null,
+      url: entrada.url,
+      enPropiedad: true,
+      consultas: ordenadas.slice(0, TOPE_CONSULTAS_PAGINA).map(({ clave, clics, impresiones, ctr, posicion }) => ({ consulta: clave, clics, impresiones, ctr, posicion })),
+      hayMas: lectura.truncado || ordenadas.length > TOPE_CONSULTAS_PAGINA,
+    };
+  } catch (error) {
+    if (esErrorDeLimite(error)) throw error;
+    deps.logger.error({ evento: "seo.search_console.consultas_pagina_fallidas", workspaceId: ids.workspaceId, siteId: ids.siteId, err: error instanceof Error ? error : { tipo: typeof error } }, "No se pudieron leer las consultas de la página");
     return vacio("error", mensajeDeError(error));
   }
 }

@@ -1,0 +1,4 @@
+{"status_code":20000,"cost":0.0001,"tasks":[{"id":"08021234-0000-0000-0000-000000000001","status_code":20000,"cost":0.0001,"result":[{"items_count":2,"items":[
+{"resource_type":"image","url":"https://tienda.es/logo.png","status_code":200,"size":300000,"meta":{"original_width":800,"original_height":600}},
+{"resource_type":"script","url":"https://tienda.es/app.js","status_code":200,"size":1000}
+]}]}]}

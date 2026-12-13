@@ -15,6 +15,7 @@ import { Route as PanelIndexRouteImport } from './routes/_panel/index'
 import { Route as PanelAjustesRouteRouteImport } from './routes/_panel/ajustes/route'
 import { Route as PanelInicioRouteImport } from './routes/_panel/inicio'
 import { Route as PanelIntegracionesRouteRouteImport } from './routes/_panel/integraciones/route'
+import { Route as ApiExportarRastreadorRouteImport } from './routes/api/exportar-rastreador'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as InvitacionTokenRouteImport } from './routes/invitacion/$token'
 import { Route as PanelAjustesCostesRouteImport } from './routes/_panel/ajustes/costes'
@@ -69,6 +70,7 @@ import { Route as PanelWebsWebIdDisponibilidadUptimeRouteImport } from './routes
 import { Route as PanelWebsWebIdInformesIndexRouteImport } from './routes/_panel/webs/$webId/informes/index'
 import { Route as PanelWebsWebIdInformesInformeIdRouteImport } from './routes/_panel/webs/$webId/informes/$informeId'
 import { Route as PanelWebsWebIdInformesNuevoRouteImport } from './routes/_panel/webs/$webId/informes/nuevo'
+import { Route as PanelWebsWebIdRastreadorPaginasRouteImport } from './routes/_panel/webs/$webId/rastreador/paginas'
 import { Route as PanelWebsWebIdSeoIndexRouteImport } from './routes/_panel/webs/$webId/seo/index'
 import { Route as PanelWebsWebIdSeoAuditoriaRouteRouteImport } from './routes/_panel/webs/$webId/seo/auditoria/route'
 import { Route as PanelWebsWebIdSeoBacklinksRouteImport } from './routes/_panel/webs/$webId/seo/backlinks'
@@ -112,6 +114,11 @@ const PanelIntegracionesRouteRoute = PanelIntegracionesRouteRouteImport.update({
   id: '/integraciones',
   path: '/integraciones',
   getParentRoute: () => PanelRoute,
+} as any)
+const ApiExportarRastreadorRoute = ApiExportarRastreadorRouteImport.update({
+  id: '/api/exportar-rastreador',
+  path: '/api/exportar-rastreador',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMcpRoute = ApiMcpRouteImport.update({
   id: '/api/mcp',
@@ -412,6 +419,12 @@ const PanelWebsWebIdInformesNuevoRoute =
     path: '/nuevo',
     getParentRoute: () => PanelWebsWebIdInformesRouteRoute,
   } as any)
+const PanelWebsWebIdRastreadorPaginasRoute =
+  PanelWebsWebIdRastreadorPaginasRouteImport.update({
+    id: '/rastreador/paginas',
+    path: '/rastreador/paginas',
+    getParentRoute: () => PanelWebsWebIdRouteRoute,
+  } as any)
 const PanelWebsWebIdSeoIndexRoute = PanelWebsWebIdSeoIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -502,6 +515,7 @@ export interface FileRoutesByFullPath {
   '/ajustes': typeof PanelAjustesRouteRouteWithChildren
   '/integraciones': typeof PanelIntegracionesRouteRouteWithChildren
   '/inicio': typeof PanelInicioRoute
+  '/api/exportar-rastreador': typeof ApiExportarRastreadorRoute
   '/api/mcp': typeof ApiMcpRoute
   '/invitacion/$token': typeof InvitacionTokenRoute
   '/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
@@ -554,6 +568,7 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/disponibilidad/uptime': typeof PanelWebsWebIdDisponibilidadUptimeRoute
   '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
+  '/webs/$webId/rastreador/paginas': typeof PanelWebsWebIdRastreadorPaginasRoute
   '/webs/$webId/seo/backlinks': typeof PanelWebsWebIdSeoBacklinksRoute
   '/webs/$webId/seo/competidores': typeof PanelWebsWebIdSeoCompetidoresRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
@@ -575,6 +590,7 @@ export interface FileRoutesByTo {
   '/acceder': typeof AccederRoute
   '/ajustes': typeof PanelAjustesRouteRouteWithChildren
   '/inicio': typeof PanelInicioRoute
+  '/api/exportar-rastreador': typeof ApiExportarRastreadorRoute
   '/api/mcp': typeof ApiMcpRoute
   '/invitacion/$token': typeof InvitacionTokenRoute
   '/': typeof PanelIndexRoute
@@ -623,6 +639,7 @@ export interface FileRoutesByTo {
   '/webs/$webId/disponibilidad/uptime': typeof PanelWebsWebIdDisponibilidadUptimeRoute
   '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
+  '/webs/$webId/rastreador/paginas': typeof PanelWebsWebIdRastreadorPaginasRoute
   '/webs/$webId/seo/backlinks': typeof PanelWebsWebIdSeoBacklinksRoute
   '/webs/$webId/seo/competidores': typeof PanelWebsWebIdSeoCompetidoresRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
@@ -647,6 +664,7 @@ export interface FileRoutesById {
   '/_panel/ajustes': typeof PanelAjustesRouteRouteWithChildren
   '/_panel/integraciones': typeof PanelIntegracionesRouteRouteWithChildren
   '/_panel/inicio': typeof PanelInicioRoute
+  '/api/exportar-rastreador': typeof ApiExportarRastreadorRoute
   '/api/mcp': typeof ApiMcpRoute
   '/invitacion/$token': typeof InvitacionTokenRoute
   '/_panel/': typeof PanelIndexRoute
@@ -700,6 +718,7 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/disponibilidad/uptime': typeof PanelWebsWebIdDisponibilidadUptimeRoute
   '/_panel/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/_panel/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
+  '/_panel/webs/$webId/rastreador/paginas': typeof PanelWebsWebIdRastreadorPaginasRoute
   '/_panel/webs/$webId/seo/backlinks': typeof PanelWebsWebIdSeoBacklinksRoute
   '/_panel/webs/$webId/seo/competidores': typeof PanelWebsWebIdSeoCompetidoresRoute
   '/_panel/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
@@ -725,6 +744,7 @@ export interface FileRouteTypes {
     | '/ajustes'
     | '/integraciones'
     | '/inicio'
+    | '/api/exportar-rastreador'
     | '/api/mcp'
     | '/invitacion/$token'
     | '/webs/$webId'
@@ -777,6 +797,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/disponibilidad/uptime'
     | '/webs/$webId/informes/$informeId'
     | '/webs/$webId/informes/nuevo'
+    | '/webs/$webId/rastreador/paginas'
     | '/webs/$webId/seo/backlinks'
     | '/webs/$webId/seo/competidores'
     | '/webs/$webId/seo/core-web-vitals'
@@ -798,6 +819,7 @@ export interface FileRouteTypes {
     | '/acceder'
     | '/ajustes'
     | '/inicio'
+    | '/api/exportar-rastreador'
     | '/api/mcp'
     | '/invitacion/$token'
     | '/'
@@ -846,6 +868,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/disponibilidad/uptime'
     | '/webs/$webId/informes/$informeId'
     | '/webs/$webId/informes/nuevo'
+    | '/webs/$webId/rastreador/paginas'
     | '/webs/$webId/seo/backlinks'
     | '/webs/$webId/seo/competidores'
     | '/webs/$webId/seo/core-web-vitals'
@@ -869,6 +892,7 @@ export interface FileRouteTypes {
     | '/_panel/ajustes'
     | '/_panel/integraciones'
     | '/_panel/inicio'
+    | '/api/exportar-rastreador'
     | '/api/mcp'
     | '/invitacion/$token'
     | '/_panel/'
@@ -922,6 +946,7 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/disponibilidad/uptime'
     | '/_panel/webs/$webId/informes/$informeId'
     | '/_panel/webs/$webId/informes/nuevo'
+    | '/_panel/webs/$webId/rastreador/paginas'
     | '/_panel/webs/$webId/seo/backlinks'
     | '/_panel/webs/$webId/seo/competidores'
     | '/_panel/webs/$webId/seo/core-web-vitals'
@@ -943,6 +968,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   PanelRoute: typeof PanelRouteWithChildren
   AccederRoute: typeof AccederRoute
+  ApiExportarRastreadorRoute: typeof ApiExportarRastreadorRoute
   ApiMcpRoute: typeof ApiMcpRoute
   InvitacionTokenRoute: typeof InvitacionTokenRoute
   ApiAsesorAdjuntosRoute: typeof ApiAsesorAdjuntosRoute
@@ -1003,6 +1029,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/integraciones'
       preLoaderRoute: typeof PanelIntegracionesRouteRouteImport
       parentRoute: typeof PanelRoute
+    }
+    '/api/exportar-rastreador': {
+      id: '/api/exportar-rastreador'
+      path: '/api/exportar-rastreador'
+      fullPath: '/api/exportar-rastreador'
+      preLoaderRoute: typeof ApiExportarRastreadorRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/mcp': {
       id: '/api/mcp'
@@ -1382,6 +1415,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelWebsWebIdInformesNuevoRouteImport
       parentRoute: typeof PanelWebsWebIdInformesRouteRoute
     }
+    '/_panel/webs/$webId/rastreador/paginas': {
+      id: '/_panel/webs/$webId/rastreador/paginas'
+      path: '/rastreador/paginas'
+      fullPath: '/webs/$webId/rastreador/paginas'
+      preLoaderRoute: typeof PanelWebsWebIdRastreadorPaginasRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
     '/_panel/webs/$webId/seo/': {
       id: '/_panel/webs/$webId/seo/'
       path: '/'
@@ -1632,6 +1672,7 @@ interface PanelWebsWebIdRouteRouteChildren {
   PanelWebsWebIdIndexRoute: typeof PanelWebsWebIdIndexRoute
   PanelWebsWebIdDisponibilidadCoreWebVitalsRoute: typeof PanelWebsWebIdDisponibilidadCoreWebVitalsRoute
   PanelWebsWebIdDisponibilidadUptimeRoute: typeof PanelWebsWebIdDisponibilidadUptimeRoute
+  PanelWebsWebIdRastreadorPaginasRoute: typeof PanelWebsWebIdRastreadorPaginasRoute
   PanelWebsWebIdAsesorIndexRoute: typeof PanelWebsWebIdAsesorIndexRoute
   PanelWebsWebIdAsesorPlanesPlanIdRoute: typeof PanelWebsWebIdAsesorPlanesPlanIdRoute
 }
@@ -1658,6 +1699,7 @@ const PanelWebsWebIdRouteRouteChildren: PanelWebsWebIdRouteRouteChildren = {
     PanelWebsWebIdDisponibilidadCoreWebVitalsRoute,
   PanelWebsWebIdDisponibilidadUptimeRoute:
     PanelWebsWebIdDisponibilidadUptimeRoute,
+  PanelWebsWebIdRastreadorPaginasRoute: PanelWebsWebIdRastreadorPaginasRoute,
   PanelWebsWebIdAsesorIndexRoute: PanelWebsWebIdAsesorIndexRoute,
   PanelWebsWebIdAsesorPlanesPlanIdRoute: PanelWebsWebIdAsesorPlanesPlanIdRoute,
 }
@@ -1694,6 +1736,7 @@ const PanelRouteWithChildren = PanelRoute._addFileChildren(PanelRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   PanelRoute: PanelRouteWithChildren,
   AccederRoute: AccederRoute,
+  ApiExportarRastreadorRoute: ApiExportarRastreadorRoute,
   ApiMcpRoute: ApiMcpRoute,
   InvitacionTokenRoute: InvitacionTokenRoute,
   ApiAsesorAdjuntosRoute: ApiAsesorAdjuntosRoute,

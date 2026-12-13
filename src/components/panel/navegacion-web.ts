@@ -63,7 +63,7 @@ export function entradasWeb({ gestor, permisos, activos }: ReglasWeb): GrupoWeb[
       clave: "rastreador",
       titulo: "Rastreador",
       icono: Radar,
-      entradas: seo ? [e("seo-resumen", "Resumen SEO", SEO, true), e("seo-auditoria", "Auditoría", AUDITORIA), e("seo-problemas", "Problemas", `${SEO}/problemas`)] : [],
+      entradas: seo ? [e("seo-resumen", "Resumen SEO", SEO, true), e("seo-auditoria", "Auditoría", AUDITORIA), e("seo-problemas", "Problemas", `${SEO}/problemas`), e("rastreador-paginas", "Páginas", "/webs/$webId/rastreador/paginas")] : [],
     },
     {
       clave: "buscar",
@@ -135,6 +135,7 @@ export function entradasConfiguracion({ gestor }: Pick<ReglasWeb, "gestor">): En
     { clave: "modulos", etiqueta: "Módulos", to: "/webs/$webId/modulos" },
     { clave: "colaboradores", etiqueta: "Colaboradores", to: "/webs/$webId/colaboradores" },
     { clave: "uptime", etiqueta: "Uptime", to: "/webs/$webId/configuracion", search: { pestana: "uptime" } },
+    { clave: "rastreador", etiqueta: "Rastreador", to: "/webs/$webId/configuracion", search: { pestana: "rastreador" } },
     { clave: "consumo", etiqueta: "Consumo", to: "/webs/$webId/configuracion", search: { pestana: "consumo" } },
   ];
 }
@@ -197,6 +198,7 @@ export const EQUIVALENCIAS: Readonly<Record<string, Equivalencia>> = {
   [`${RAIZ}/seo/problemas`]: mismo(`${SEO}/problemas`),
   [`${RAIZ}/seo/search-console`]: mismo(`${SEO}/search-console`),
   [`${RAIZ}/ganancias-rapidas`]: mismo("/webs/$webId/ganancias-rapidas"),
+  [`${RAIZ}/rastreador/paginas`]: mismo("/webs/$webId/rastreador/paginas"),
 };
 
 /**

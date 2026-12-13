@@ -17,6 +17,20 @@ const summarySchema = z.looseObject({
 });
 const readySchema = z.looseObject({ id: z.string(), tag: z.string().nullish() });
 const pagesSchema = z.looseObject({ items: z.array(z.unknown()).nullish() });
+const detalleSchema = z.looseObject({ items: z.array(z.unknown()).nullish(), search_after_token: z.string().nullish().catch(undefined) });
+
+/** Filas por petición de `links` y `resources`; con `offset` por encima de este valor el proveedor exige `search_after_token`. */
+export const DETALLE_POR_PETICION = 1000;
+const OFFSET_MAXIMO = 20_000;
+
+export type EndpointDetalle = "links" | "resources";
+export interface LecturaDetalle {
+  /** Elementos tal como llegan: quien los usa los valida (es texto de fuera). */
+  items: unknown[];
+  costUsd: number;
+  /** La lectura se cortó por el tope y quedan filas sin leer. */
+  truncada: boolean;
+}
 
 export interface AuditScope {
   workspaceId: string;
@@ -60,7 +74,7 @@ export function createOnPageClient(deps: DataforseoDeps) {
         url: `${BASE}/task_post`,
         method: "POST",
         spendPermit,
-        body: [{ target: tarea.domain, max_crawl_pages: tarea.maxPages, tag: tarea.auditId, enable_javascript: tarea.javascript, load_resources: false, store_raw_html: false }],
+        body: [{ target: tarea.domain, max_crawl_pages: tarea.maxPages, tag: tarea.auditId, enable_javascript: tarea.javascript, load_resources: true, store_raw_html: false }],
       });
       const id = sobre.tasks[0]?.id;
       if (!id) throw new AmbiguousChargeError("DataForSEO no devolvió el identificador de la tarea de rastreo: la tarea pudo crearse y cobrarse.", 200);
@@ -103,6 +117,41 @@ export function createOnPageClient(deps: DataforseoDeps) {
         if (items.length < limit) break;
       }
       return { pages: pages.slice(0, maxPages), costUsd };
+    },
+
+    /**
+     * Lee enlaces o recursos de un rastreo en bloques de 1.000 hasta `max` filas: con `offset` mientras el proveedor lo admite y con
+     * `search_after_token` a partir de 20.000. Los elementos se devuelven sin validar.
+     */
+    async readDetalle(scope: AuditScope, endpoint: EndpointDetalle, taskId: string, max: number): Promise<LecturaDetalle> {
+      const items: unknown[] = [];
+      let costUsd = 0;
+      let offset = 0;
+      let token: string | undefined;
+      let truncada = false;
+      while (items.length < max) {
+        const limit = Math.min(DETALLE_POR_PETICION, max - items.length);
+        const cuerpo = token ? { id: taskId, limit, search_after_token: token } : { id: taskId, limit, offset };
+        const sobre = await pedir(scope, { url: `${BASE}/${endpoint}`, method: "POST", body: [cuerpo] });
+        costUsd += sobre.cost;
+        const r = detalleSchema.safeParse(sobre.tasks[0]?.result[0]);
+        const lote = r.success ? (r.data.items ?? []) : [];
+        items.push(...lote);
+        if (lote.length < limit) return { items, costUsd, truncada };
+        const siguiente = r.success ? (r.data.search_after_token ?? undefined) : undefined;
+        offset += lote.length;
+        if (token || offset >= OFFSET_MAXIMO) {
+          if (!siguiente) {
+            truncada = true;
+            break;
+          }
+          token = siguiente;
+        } else if (siguiente) {
+          token = undefined;
+        }
+      }
+      if (items.length >= max) truncada = true;
+      return { items, costUsd, truncada };
     },
   };
 }

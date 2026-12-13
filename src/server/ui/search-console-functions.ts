@@ -18,7 +18,8 @@ import { getLogger } from "../logger";
 import { getGoogleDeps, getGoogleTokens } from "../oauth/runtime";
 import { createSeoBudget } from "../seo/budget";
 import { gananciasRapidas } from "../seo/ganancias/lectura";
-import { cambiosBusquedas, consultasConocidas, informeSearchConsole, paginasDeConsulta, type InformeDeps } from "../seo/gsc-informe";
+import { entradaConsultasDePagina, type ConsultasDePaginaUi } from "../../shared/rastreador-ui";
+import { cambiosBusquedas, consultasConocidas, consultasDePagina, informeSearchConsole, paginasDeConsulta, type InformeDeps } from "../seo/gsc-informe";
 import { enriquecerWeb, type ResultadoEnriquecer } from "../seo/gsc-enriquecimiento";
 import { redondearUsd } from "../seo/prices";
 import { createEnriquecedor } from "../sources/dataforseo/enriquecer";
@@ -132,6 +133,21 @@ export const getPaginasDeConsulta = createServerFn({ method: "GET" })
       const deps = depsInforme();
       if (!deps) return { ...s.comun, ...vacio, estado: "error", mensaje: SIN_OAUTH };
       return { ...s.comun, ...(await paginasDeConsulta({ ...deps, antesDeGoogle: limitarGoogle(s.userId) }, { workspaceId: s.workspaceId, siteId: q.siteId }, q)) };
+    }),
+  );
+
+/** Consultas de una página rastreada en Search Console (panel «Consultas» del rastreador): misma puerta y mismo límite por usuario. */
+export const getConsultasDePagina = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<ConsultasDePaginaUi>("rastreador.consultas-pagina", {}, async () => {
+      const q = entradaConsultasDePagina.parse(bruto);
+      const s = await seccion(q.siteId);
+      const vacio = { url: q.url, enPropiedad: true, consultas: [], hayMas: false };
+      if (!s.comun.moduloActivo) return { ...s.comun, ...vacio, estado: "modulo-apagado", mensaje: "El módulo de SEO está apagado en esta web." };
+      const deps = depsInforme();
+      if (!deps) return { ...s.comun, ...vacio, estado: "error", mensaje: SIN_OAUTH };
+      return { ...s.comun, ...(await consultasDePagina({ ...deps, antesDeGoogle: limitarGoogle(s.userId) }, { workspaceId: s.workspaceId, siteId: q.siteId }, { url: q.url })) };
     }),
   );
 

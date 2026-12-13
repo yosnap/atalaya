@@ -194,7 +194,7 @@ test("la raíz abre la última web visitada, también tras recargar", async ({ p
 test("el gestor recorre todas las entradas: URL propia y aria-current", async ({ page }) => {
   await page.goto(`/webs/${ids.a}`);
   const total = await barra(page).getByRole("link").count();
-  expect(total).toBe(22);
+  expect(total).toBe(23);
   for (let i = 0; i < total; i++) {
     const enlace = barra(page).getByRole("link").nth(i);
     const etiqueta = (await enlace.innerText()).trim();
