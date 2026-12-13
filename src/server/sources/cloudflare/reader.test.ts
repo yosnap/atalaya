@@ -134,20 +134,54 @@ describe("lector de Cloudflare", () => {
       expect(cuerpo.query).not.toContain(TOKEN);
     });
 
-    it("sin acceso al conjunto adaptativo del plan se guardan las demás métricas sin bots", async () => {
+    it("con la lectura hecha deja la marca bots_leidos y sin truncar", async () => {
+      const s = await montar();
+      const filas = await s.lector.readDay(s.alcance, "2026-11-25");
+      expect(valor(filas, "bots_leidos")).toBe(1);
+      expect(filas.some((f) => f.metric === "bots_truncado")).toBe(false);
+    });
+
+    it("sin acceso al conjunto adaptativo del plan se guardan las demás métricas, sin bots y sin marca de lectura", async () => {
       const s = await montar();
       s.responderBots(() => ok({ data: null, errors: [{ message: "zone does not have access to the path", extensions: { code: "authz" } }] }));
       const filas = await s.lector.readDay(s.alcance, "2026-11-25");
       expect(valor(filas, "peticiones")).toBe(10000);
+      expect(valor(filas, "ancho_banda")).toBe(52428800);
+      expect(filas.some((f) => f.metric === "peticiones_bot" || f.metric === "bots_leidos")).toBe(false);
+    });
+
+    it("un error de retención o de plan al leer bots no bloquea el día y el token no sale en el resultado", async () => {
+      const s = await montar();
+      s.responderBots(() => ok({ data: null, errors: [{ message: `time range exceeds retention ${TOKEN}`, extensions: { code: "bad_request" } }] }));
+      const filas = await s.lector.readDay(s.alcance, "2026-11-25");
+      expect(valor(filas, "peticiones")).toBe(10000);
+      expect(filas.some((f) => f.metric === "bots_leidos")).toBe(false);
+      expect(JSON.stringify(filas)).not.toContain(TOKEN);
+    });
+
+    it("una respuesta ilegible al leer bots tampoco bloquea el día", async () => {
+      const s = await montar();
+      s.responderBots(() => ({ status: 200, headers: {}, body: "no es json" }));
+      const filas = await s.lector.readDay(s.alcance, "2026-11-25");
+      expect(valor(filas, "ancho_banda")).toBe(52428800);
+      expect(filas.some((f) => f.metric === "bots_leidos")).toBe(false);
+    });
+
+    it("distingue un día sin bots (cero real, con marca) de un día sin acceso (sin marca)", async () => {
+      const s = await montar();
+      s.responderBots(() => ok({ data: { viewer: { zones: [{ httpRequestsAdaptiveGroups: [] }] } } }));
+      const filas = await s.lector.readDay(s.alcance, "2026-11-25");
+      expect(valor(filas, "bots_leidos")).toBe(1);
       expect(filas.some((f) => f.metric === "peticiones_bot")).toBe(false);
     });
 
-    it("un error transitorio al leer bots propaga el fallo y el error no contiene el token", async () => {
+    it("un resultado que llega al límite de filas se marca como truncado", async () => {
       const s = await montar();
-      s.responderBots(() => ok({ data: null, errors: [{ message: `boom ${TOKEN}` }] }));
-      const e = await s.lector.readDay(s.alcance, "2026-11-25").catch((x: Error) => x);
-      expect(e).toBeInstanceOf(TransientError);
-      expect((e as Error).message).not.toContain(TOKEN);
+      const grupos = Array.from({ length: 10_000 }, (_, i) => ({ count: 1, dimensions: { userAgent: `GPTBot/${i}` } }));
+      s.responderBots(() => ok({ data: { viewer: { zones: [{ httpRequestsAdaptiveGroups: grupos }] } } }));
+      const filas = await s.lector.readDay(s.alcance, "2026-11-25");
+      expect(valor(filas, "bots_truncado")).toBe(1);
+      expect(familias(filas)).toEqual({ gptbot: 10_000 });
     });
 
     it("con el módulo apagado no sale ni la consulta de bots", async () => {

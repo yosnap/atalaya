@@ -31,7 +31,7 @@ test.beforeAll(async () => {
     const filas = Array.from({ length: 40 }, (_, n) => {
       const base = { siteId: web.id, module: "analiticas" as const, source: "cloudflare", date: addDays(ayer, -n) };
       const bot = (familia: string, value: number) => ({ ...base, metric: "peticiones_bot", dimensionKey: "bot", dimensionValue: familia, value });
-      return [{ ...base, metric: "peticiones", value: 2000 + n }, bot("gptbot", 120 + n), bot("claudebot", 80), bot("googlebot", 300), bot("otros", 25)];
+      return [{ ...base, metric: "peticiones", value: 2000 + n }, { ...base, metric: "bots_leidos", value: 1 }, bot("gptbot", 120 + n), bot("claudebot", 80), bot("googlebot", 300), bot("otros", 25)];
     }).flat();
     await data.metrics.upsertMany(filas);
     conDatos = web.id;
@@ -44,7 +44,7 @@ test.beforeAll(async () => {
 test("con datos: KPIs, gráfica con tabla alternativa, tabla por familia y rango en la URL, sin errores de accesibilidad", async ({ page }) => {
   await page.goto(`/webs/${conDatos}/analiticas/trafico-ia-bots`);
   await expect(page.getByRole("heading", { level: 2, name: "Tráfico de IA y bots" })).toBeVisible();
-  await expect(page.getByText("Peticiones de IA").first()).toBeVisible();
+  await expect(page.getByText("Rastreadores de IA").first()).toBeVisible();
   await expect(page.getByRole("table", { name: "Peticiones del periodo por familia de bot" })).toContainText("GPTBot");
   await page.getByRole("button", { name: "Ver como tabla" }).first().click();
   expect(await page.content()).not.toContain(CANARIO);

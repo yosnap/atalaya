@@ -9,7 +9,15 @@ Tráfico de IA y bots con Cloudflare.
 ### Añadido
 - Pantalla **Tráfico de IA y bots** (`/webs/{web}/analiticas/trafico-ia-bots`, entrada en Analytics): rango en la URL (`?periodo=`), KPIs (peticiones de bots, de IA y porcentaje sobre el total), gráfica por familia con tabla alternativa y tabla por familia. Los días son los de Cloudflare (UTC). Sin zona de Cloudflare, o con el módulo apagado, muestra el estado «Actualizar token de Cloudflare» con enlace a Conexiones, sin error.
 - El lector de Cloudflare del trabajador pide además `httpRequestsAdaptiveGroups` agrupado por agente de usuario (solo peticiones de personas y bots reales de la zona, no del origen), clasifica cada agente (GPTBot, ClaudeBot, PerplexityBot, otros de IA, Googlebot, Bingbot, otros) y guarda `peticiones_bot` con `dimension_key = bot` en `metric_daily`. Sin migración, sin gasto y solo con el módulo encendido.
-- Si el plan o el token no dan acceso a ese conjunto de datos, el día se guarda igualmente con las métricas de siempre y sin bots; un fallo transitorio reintenta como el resto de la lectura.
+- Si el plan o el token no dan acceso a ese conjunto de datos, o falla por cualquier motivo (retención, límite, red), el día se guarda igualmente con las métricas de siempre y sin bots; el fallo se registra sin el token.
+
+### Hallazgos corregidos de la revisión
+- Un resultado que llega al límite de 10.000 agentes por día se marca (`bots_truncado`) y la pantalla muestra los totales como «≥ N» con un aviso, en lugar de presentarlos como reales.
+- Un día sin lectura de bots ya no se pinta como cero: el lector deja `bots_leidos` en cada día leído y la pantalla distingue «sin dato» (fuera de totales y porcentaje, hueco en la gráfica) de un cero real; muestra además la última lectura.
+- La pantalla avisa de que el conjunto de datos de Cloudflare es muestreado y el porcentaje, aproximado; el porcentaje usa solo los días con lectura.
+- Familias revisadas: se quitan los fragmentos ambiguos (`bot`, `crawl`, `spider`, `slurp`) y `Google-Extended` (no es un agente de usuario), se añaden Applebot-Extended, DuckAssistBot y MistralAI-User, y el filtro envía cada fragmento también en minúsculas por si `userAgent_like` distingue mayúsculas.
+- El KPI de IA se separa en «Rastreadores de IA» y «Asistentes de IA» (ChatGPT-User, Claude-User y similares, que actúan a petición de una persona).
+- Las claves de familia desconocidas se agrupan en «otros» en lugar de descartarse, y la gráfica tiene margen de colores.
 
 ### Notas
 - Sin token de Cloudflare real todavía: el código se prueba con fixtures y un transporte simulado basados en la documentación vigente de la API GraphQL. Los nombres de campo, el tipo de las variables, el filtro `userAgent_like` en planes gratuitos, los límites reales de `maxDuration` y `notOlderThan` y la retención (documentada como mínimo 31 días) quedan por verificar contra una zona real.

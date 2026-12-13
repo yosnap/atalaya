@@ -89,7 +89,12 @@ export const zonesSchema = z.object({
 /** Máximo de filas por consulta de la API de Cloudflare para este conjunto de datos. */
 export const CF_BOT_LIMITE = 10_000;
 
-const FILTRO_AGENTES = FRAGMENTOS_BOT.map((f) => `{ userAgent_like: "%${f}%" }`).join(", ");
+/**
+ * `userAgent_like` podría distinguir mayúsculas (sin verificar contra una zona real): se piden el fragmento tal cual y
+ * en minúsculas, y la familia se decide luego en el código, sin distinguirlas.
+ */
+const VARIANTES = [...new Set(FRAGMENTOS_BOT.flatMap((f) => [f, f.toLowerCase()]))];
+const FILTRO_AGENTES = VARIANTES.map((f) => `{ userAgent_like: "%${f}%" }`).join(", ");
 
 /**
  * Peticiones del día agrupadas por agente de usuario, solo las que se identifican como bot. Los fragmentos son

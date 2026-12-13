@@ -3,8 +3,9 @@ import { withReadAllowlist } from "../../connectors/read-endpoints";
 import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError, errorFromStatus, type SourceReader } from "../../connectors/source-reader";
 import type { Database, WorkspaceData } from "../../db";
 import type { MetricRowInput } from "../../db/repositories/metrics";
-import { clasificarAgente, DIMENSION_BOT, METRICA_BOT } from "../../../shared/bots-ia";
-import { botsGraphqlSchema, botsQuery, CF_DAY_BASIS, CF_DERIVED_METRICS, CF_SUM_METRICS, dailyQuery, graphqlSchema, type CloudflareBotsGraphql, type CloudflareGraphql, type CloudflareGraphqlBody } from "./queries";
+import { clasificarAgente, DIMENSION_BOT, METRICA_BOT, METRICA_BOTS_LEIDOS, METRICA_BOTS_TRUNCADO } from "../../../shared/bots-ia";
+import { getLogger } from "../../logger";
+import { botsGraphqlSchema, botsQuery, CF_BOT_LIMITE, CF_DAY_BASIS, CF_DERIVED_METRICS, CF_SUM_METRICS, dailyQuery, graphqlSchema, type CloudflareBotsGraphql, type CloudflareGraphql, type CloudflareGraphqlBody } from "./queries";
 
 export interface CloudflareReaderDeps {
   db: Database;
@@ -108,7 +109,9 @@ export function createCloudflareReader(deps: CloudflareReaderDeps): SourceReader
       };
       const bots = await leerBots(consultar, zona, day);
       return [
-        ...bots.map((b) => ({ ...fila(METRICA_BOT, b.valor), dimensionKey: DIMENSION_BOT, dimensionValue: b.familia })),
+        ...(bots.leido ? [fila(METRICA_BOTS_LEIDOS, 1)] : []),
+        ...(bots.truncado ? [fila(METRICA_BOTS_TRUNCADO, 1)] : []),
+        ...bots.familias.map((b) => ({ ...fila(METRICA_BOT, b.valor), dimensionKey: DIMENSION_BOT, dimensionValue: b.familia })),
         ...CF_SUM_METRICS.map((m) => fila(m.metric, grupo?.sum[m.api] ?? 0)),
         ...CF_DERIVED_METRICS.map((m) => fila(m, derivadas[m])),
       ];
@@ -117,26 +120,28 @@ export function createCloudflareReader(deps: CloudflareReaderDeps): SourceReader
 }
 
 /**
- * Peticiones de bots del día por familia. Es un dato opcional: si el token o el plan de la zona no dan acceso al
- * conjunto de datos adaptativo se devuelve vacío (las demás métricas del día se guardan igual); el resto de
- * errores (límite, red, respuesta ilegible) se propagan para que el día se reintente entero.
+ * Peticiones de bots del día por familia. Es un dato opcional: cualquier fallo del conjunto de datos adaptativo
+ * (permiso o plan sin acceso, retención, límite, red, respuesta ilegible) se registra y deja el día sin dato de bots,
+ * sin bloquear las peticiones y el ancho de banda. Si el resultado llega al límite de filas se marca como truncado.
  */
 async function leerBots(
   consultar: (cuerpo: CloudflareGraphqlBody, esquema: typeof botsGraphqlSchema) => Promise<CloudflareBotsGraphql>,
   zona: string,
   day: string,
-): Promise<{ familia: string; valor: number }[]> {
+): Promise<{ leido: boolean; truncado: boolean; familias: { familia: string; valor: number }[] }> {
   let respuesta: CloudflareBotsGraphql;
   try {
     respuesta = await consultar(botsQuery(zona, day), botsGraphqlSchema);
   } catch (error) {
-    if (error instanceof AuthExpiredError) return [];
-    throw error;
+    // Solo el tipo y el mensaje propio del lector: nunca la petición ni sus cabeceras (llevan el token).
+    getLogger().warn({ evento: "cloudflare.bots.sin_dato", dia: day, tipo: error instanceof Error ? error.name : "desconocido", motivo: error instanceof Error ? error.message : "" }, "Cloudflare no dio las peticiones de bots del día");
+    return { leido: false, truncado: false, familias: [] };
   }
+  const grupos = respuesta.data?.viewer.zones[0]?.httpRequestsAdaptiveGroups ?? [];
   const porFamilia = new Map<string, number>();
-  for (const g of respuesta.data?.viewer.zones[0]?.httpRequestsAdaptiveGroups ?? []) {
+  for (const g of grupos) {
     const familia = clasificarAgente(g.dimensions.userAgent);
     if (familia) porFamilia.set(familia.clave, (porFamilia.get(familia.clave) ?? 0) + g.count);
   }
-  return [...porFamilia.entries()].map(([familia, valor]) => ({ familia, valor }));
+  return { leido: true, truncado: grupos.length >= CF_BOT_LIMITE, familias: [...porFamilia.entries()].map(([familia, valor]) => ({ familia, valor })) };
 }

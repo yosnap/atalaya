@@ -23,7 +23,7 @@ export const getTraficoBotsWeb = createServerFn({ method: "GET" })
       const [conexiones, moduloActivo] = await Promise.all([data.connections.list(web.id), data.modules.isActive("analiticas", web.id)]);
       const conectada = conexiones.some((c) => c.source === "cloudflare" && c.status === "active");
       const base = { web: { id: web.id, name: web.name, domain: web.domain }, periodo: entrada.periodo, desde: rango.desde, hasta: rango.hasta, conectada, moduloActivo };
-      if (!conectada || !moduloActivo) return { ...base, totalPeticiones: 0, totalBots: 0, totalIa: 0, familias: [] };
+      if (!conectada || !moduloActivo) return { ...base, totalPeticiones: 0, totalBots: 0, totalRastreadoresIa: 0, totalAsistentesIa: 0, diasSinDato: 0, diasTruncados: 0, ultimaLectura: null, familias: [] };
       const lectura = await data.metrics.query({ siteId: web.id, module: "analiticas", source: "cloudflare", from: rango.desde, to: rango.hasta });
       return { ...base, ...resumirTraficoBots(lectura.rows, daysInRange(rango.desde, rango.hasta)) };
     }),
