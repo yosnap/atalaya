@@ -8,13 +8,13 @@ const gestor: ReglasWeb = { gestor: true, permisos: [], activos: todos };
 const claves = (r: ReglasWeb) => entradasWeb(r).flatMap((g) => g.entradas.map((e) => e.clave));
 
 describe("entradasWeb", () => {
-  it("el gestor con todos los módulos ve 8 grupos y 22 entradas en orden, una fila por ruta", () => {
+  it("el gestor con todos los módulos ve 8 grupos y 24 entradas en orden, una fila por ruta", () => {
     const grupos = entradasWeb(gestor);
     expect(grupos.map((g) => g.titulo)).toEqual([null, "Rastreador", "Buscar", "Analytics", "Disponibilidad", "Contenido", "Marketing", "Seguimiento"]);
     const lista = claves(gestor);
     expect(lista).toEqual([
       "resumen", "asesor",
-      "seo-resumen", "seo-auditoria", "seo-problemas", "rastreador-paginas",
+      "seo-resumen", "seo-auditoria", "seo-problemas", "rastreador-paginas", "rastreador-enlaces", "rastreador-imagenes",
       "seo-search-console", "seo-ganancias-rapidas", "seo-palabras-clave", "seo-investigacion", "seo-indexacion", "seo-competidores", "seo-backlinks",
       "analiticas", "etiquetas",
       "uptime", "core-web-vitals", "informes", "campanas",
@@ -62,7 +62,7 @@ describe("entradasWeb", () => {
   });
 
   it("activos null deja todo visible", () => {
-    expect(claves({ ...gestor, activos: null })).toHaveLength(23);
+    expect(claves({ ...gestor, activos: null })).toHaveLength(25);
   });
 
   it("marca como exactas solo Resumen y Resumen SEO", () => {
