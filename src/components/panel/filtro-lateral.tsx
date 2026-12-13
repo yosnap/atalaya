@@ -10,6 +10,8 @@ export interface OpcionFiltro {
   cuenta?: number;
   /** El recuento es un mínimo y se muestra como «≥N». */
   cuentaMinima?: boolean;
+  /** Sin cifra hasta que se abra la opción: se muestra un guion y el motivo a los lectores de pantalla. */
+  sinCifra?: boolean;
   gravedad?: NivelGravedad;
 }
 
@@ -46,6 +48,12 @@ function Grupos({ grupos }: { grupos: GrupoFiltro[] }) {
                     {opcion.gravedad ? <PuntoGravedad nivel={opcion.gravedad} /> : null}
                     <span className="flex-1">{opcion.etiqueta}</span>
                     {opcion.cuenta !== undefined ? <span className="tabular-nums">{opcion.cuentaMinima ? "≥" : ""}{opcion.cuenta}</span> : null}
+                    {opcion.sinCifra ? (
+                      <span>
+                        <span aria-hidden="true">—</span>
+                        <span className="sr-only">sin calcular hasta abrir la vista</span>
+                      </span>
+                    ) : null}
                   </button>
                 </li>
               );

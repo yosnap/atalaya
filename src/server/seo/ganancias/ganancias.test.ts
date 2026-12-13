@@ -178,7 +178,7 @@ describe("cruces consulta x página", () => {
       [f("conocida", 2, 500, 9), f("residual", 0, 9, 30)],
     );
     expect(claves(r, "oportunidades-de-contenido").sort()).toEqual(["lejos", "residual"]);
-    expect(r["oportunidades-de-contenido"].filas.find((x) => x.clave === "lejos")).toMatchObject({ pagina: "/a", posicion: 20.1, impresiones: 70 });
+    expect(r["oportunidades-de-contenido"].filas.find((x) => x.clave === "lejos")).toMatchObject({ pagina: "/a", posicion: 20.1, impresiones: 60, ctr: 0 });
   });
 
   it("ignora (otros), claves vacías y páginas vacías", () => {
@@ -186,14 +186,38 @@ describe("cruces consulta x página", () => {
     expect(r["paginas-distancia-sorprendente"].total).toBe(0);
   });
 
-  it("lectura cruzada truncada: dos vistas con «≥N» y contenido sin listar; previo truncado también oculta contenido", () => {
-    const filas = [cp("q", "/a", 0, 80, 30), cp("q2", "/a", 0, 80, 12)];
+  it("lectura cruzada truncada: distancia con «≥N»; canibalización y contenido sin listar; previo truncado también oculta contenido", () => {
+    const filas = [cp("q", "/a", 0, 80, 30), cp("q2", "/a", 0, 80, 12), cp("c", "/a", 0, 80, 4), cp("c", "/b", 0, 30, 6)];
     const t = conCruce(filas, [], true);
+    expect(t["riesgos-de-canibalizacion"]).toEqual({ total: 0, filas: [], fiable: false, incompleto: true });
+    expect(conCruce(filas)["riesgos-de-canibalizacion"].total).toBe(1);
     expect(t["paginas-distancia-sorprendente"]).toMatchObject({ total: 1, fiable: true, incompleto: true });
     expect(t["oportunidades-de-contenido"]).toEqual({ total: 0, filas: [], fiable: false, incompleto: true });
     const p = conCruce(filas, [], false, true);
     expect(p["oportunidades-de-contenido"].fiable).toBe(false);
     expect(p["paginas-distancia-sorprendente"].incompleto).toBe(false);
+  });
+
+  it("sin lectura cruzada las tres vistas quedan sin calcular, sin cifra ni cero engañoso", () => {
+    const r = calcularGanancias({ ...lecturas({ actual: [], previo: [] }), cruce: null });
+    for (const v of ["riesgos-de-canibalizacion", "paginas-distancia-sorprendente", "oportunidades-de-contenido"] as const) {
+      expect(r[v]).toEqual({ total: 0, filas: [], fiable: false, incompleto: false, sinCalcular: true });
+    }
+    expect(r["consultas-perdidas"].sinCalcular).toBeUndefined();
+  });
+
+  it("la posición se compara con el decimal que se muestra", () => {
+    const r = conCruce([cp("a", "/x", 1, 60, 7.96), cp("b", "/x", 1, 60, 7.94), cp("c", "/x", 1, 60, 20.04), cp("d", "/x", 1, 60, 20.06)]);
+    expect(r["paginas-distancia-sorprendente"].filas.map((x) => x.clave).sort()).toEqual(["a", "c"]);
+    const c = conCruce([cp("ok", "/x", 0, 60, 20.04), cp("entra", "/x", 0, 60, 20.06)]);
+    expect(claves(c, "oportunidades-de-contenido")).toEqual(["entra"]);
+  });
+
+  it("canibalización pondera la posición sobre todas las URLs de la consulta y contenido describe una sola URL", () => {
+    const r = conCruce([cp("q", "/a", 0, 80, 4), cp("q", "/b", 0, 25, 6), cp("q", "/c", 0, 5, 10), cp("n", "/a", 3, 40, 25), cp("n", "/b", 1, 40, 30)]);
+    expect(r["riesgos-de-canibalizacion"].filas.find((x) => x.clave === "q")?.posicion).toBeCloseTo((80 * 4 + 25 * 6 + 5 * 10) / 110);
+    expect(r["oportunidades-de-contenido"].filas[0]).toMatchObject({ clave: "n", pagina: "/a", clics: 3, impresiones: 40, posicion: 25 });
+    expect(r["oportunidades-de-contenido"].filas[0]?.ctr).toBeCloseTo(3 / 40);
   });
 
   it("25.000 filas se clasifican rápido y con memoria acotada, y el total coincide con las filas contadas", () => {
@@ -283,7 +307,7 @@ describe("páginas que caen, truncado, umbrales enteros y tipo inválido", () =>
   it("solo enlaza URLs http(s)", () => {
     expect(esUrlHttp("https://a.es/x")).toBe(true);
     expect(esUrlHttp("HTTP://a.es")).toBe(true);
-    for (const malo of ["javascript:alert(1)", "data:text/html,x", "//a.es", "/ruta"]) expect(esUrlHttp(malo)).toBe(false);
+    for (const malo of ["javascript:alert(1)", "data:text/html,x", "//a.es", "/ruta", "https://a b.es", "https://\u0001a.es", "ftp://a.es"]) expect(esUrlHttp(malo)).toBe(false);
   });
 
   it("detecta un tipo inválido y acepta los válidos o ausentes", () => {
@@ -310,6 +334,21 @@ describe("lectura de ganancias rápidas", () => {
     expect(ra.ganancias?.vistas["paginas-distancia-sorprendente"].filas.map((x) => x.pagina)).toEqual(["/a"]);
     expect(rb.ganancias?.vistas["paginas-distancia-sorprendente"].filas.map((x) => x.pagina)).toEqual(["/b"]);
     // Cambiar de vista no hace nada: solo se lee lo cacheado y no hay peticiones nuevas.
+    expect(peticiones).toEqual([]);
+  });
+
+  it("solo lee consulta x página cuando se pide", async () => {
+    vaciarMemoGsc();
+    const s = await seedSpaceWithSite();
+    const ids = { workspaceId: s.workspaceId, siteId: s.site.id };
+    await sembrarDos(ids, [f("q", 1, 100, 12)], []);
+    const p = calcularPeriodos("28d", AHORA);
+    await leerConCache(webDb(), ids, claveCache(PROP, p.actual, ["query", "page"]), async () => { throw new Error("no debería leerse"); }, () => new Date(AHORA.getTime() + 13 * 3_600_000)).catch(() => undefined);
+    const peticiones: string[] = [];
+    const sin = await gananciasRapidas(depsDe(peticiones), ids, () => AHORA, false);
+    expect(sin.estado).toBe("ok");
+    expect(sin.ganancias?.vistas["riesgos-de-canibalizacion"].sinCalcular).toBe(true);
+    expect(sin.ganancias?.vistas["palabras-segunda-pagina"].total).toBe(1);
     expect(peticiones).toEqual([]);
   });
 

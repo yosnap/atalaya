@@ -32,6 +32,8 @@ export function agruparCruce(filas: readonly FilaCruda[]): Cruce {
 
 const suma = (pares: readonly Par[], campo: "clics" | "impresiones") => pares.reduce((t, p) => t + p[campo], 0);
 const porImpresiones = (a: Par, b: Par) => b.impresiones - a.impresiones || a.pagina.localeCompare(b.pagina);
+/** La posición se compara tal como se muestra, con un decimal. */
+const aUnDecimal = (p: number) => Math.round(p * 10) / 10;
 const posicionOCero = (p: number) => (p > 0 ? p : null);
 
 /** Orden estable: impresiones descendentes y, a igualdad, consulta y página. */
@@ -55,7 +57,8 @@ export function canibalizacion(cruce: Cruce): FilaGanancia[] {
     const relevantes = pares.filter((p) => p.impresiones >= C.impresionesPorUrl).sort(porImpresiones);
     const segunda = relevantes[1];
     if (!segunda || segunda.impresiones * 100 < total * pc(C.cuotaSegunda)) continue;
-    const pesadas = relevantes.filter((p) => p.posicion > 0);
+    // Misma base que clics e impresiones de la fila: todas las URLs de la consulta con posición.
+    const pesadas = pares.filter((p) => p.posicion > 0);
     const pesoTotal = suma(pesadas, "impresiones");
     const posicion = pesoTotal > 0 ? pesadas.reduce((t, p) => t + p.posicion * p.impresiones, 0) / pesoTotal : null;
     const urls: UrlGanancia[] = relevantes.slice(0, C.urlsMostradas).map((p) => ({ url: p.pagina, clics: p.clics, impresiones: p.impresiones, posicion: posicionOCero(p.posicion) }));
@@ -70,7 +73,8 @@ export function distanciaSorprendente(cruce: Cruce): FilaGanancia[] {
   const salida: FilaGanancia[] = [];
   for (const [consulta, pares] of cruce) {
     for (const p of pares) {
-      if (p.impresiones < D.impresiones || !(p.posicion >= D.desde) || p.posicion > D.hasta) continue;
+      const posicion = aUnDecimal(p.posicion);
+      if (p.impresiones < D.impresiones || !(posicion >= D.desde) || posicion > D.hasta) continue;
       salida.push(filaDe(consulta, p.pagina, [p], p.posicion));
     }
   }
@@ -88,8 +92,9 @@ export function oportunidadesDeContenido(cruce: Cruce, consultasPrevio: Indice):
     const conPosicion = pares.filter((p) => p.posicion > 0);
     if (conPosicion.length === 0) continue;
     const mejor = conPosicion.reduce((m, p) => (p.posicion < m.posicion || (p.posicion === m.posicion && p.pagina < m.pagina) ? p : m));
-    if (mejor.posicion <= K.posicionMinima) continue;
-    salida.push(filaDe(consulta, mejor.pagina, pares, mejor.posicion));
+    // La fila entera describe la mejor URL: página, clics, impresiones, CTR y posición salen del mismo par.
+    if (aUnDecimal(mejor.posicion) <= K.posicionMinima) continue;
+    salida.push(filaDe(consulta, mejor.pagina, [mejor], mejor.posicion));
   }
   return ordenarPorImpresiones(salida);
 }

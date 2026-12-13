@@ -80,11 +80,16 @@ function Panel({ siteId, vista, datos }: { siteId: string; vista: GananciaVista;
         <p className="text-tenue">{def.descripcion}</p>
         <p className="text-xs text-tenue">Criterio: {def.criterio}</p>
       </div>
+      {resultado.sinCalcular ? (
+        <div role="status"><span className="sr-only">Leyendo consulta y página</span><Skeleton className="h-40 w-full" /></div>
+      ) : null}
       {resultado.fiable && resultado.incompleto ? (
         <InlineNotice nivel="aviso">Google ha devuelto el máximo de filas en una de las lecturas de esta vista: las filas con menos clics no se han podido clasificar y el recuento puede quedarse corto.</InlineNotice>
       ) : null}
-      {!resultado.fiable ? (
-        <InlineNotice nivel="aviso">Google ha devuelto el máximo de filas en una de las lecturas: no se puede afirmar qué ha desaparecido o qué es nuevo, así que esta lista no se muestra.</InlineNotice>
+      {resultado.sinCalcular ? null : !resultado.fiable ? (
+        <InlineNotice nivel="aviso">{def.slug === "riesgos-de-canibalizacion"
+          ? "Google ha devuelto el máximo de filas en la lectura de consulta y página: pueden faltar URLs de cada consulta y no se puede afirmar cómo se reparten las impresiones, así que esta lista no se muestra."
+          : "Google ha devuelto el máximo de filas en una de las lecturas: no se puede afirmar qué ha desaparecido o qué es nuevo, así que esta lista no se muestra."}</InlineNotice>
       ) : resultado.total === 0 ? (
         <EstadoVacio titulo="Sin resultados">Nada cumple este criterio en el periodo.</EstadoVacio>
       ) : (
@@ -154,7 +159,7 @@ export function GananciasRapidas({ siteId, consulta, vista, onVista }: { siteId:
       titulo: "Ganancias rápidas",
       value: vista,
       onValueChange: (v: string) => onVista(v as GananciaVista),
-      opciones: GANANCIAS_CATALOGO.map((def) => ({ value: def.slug, etiqueta: `${def.etiqueta} (${NIVEL_TEXTO[def.nivel]})`, cuenta: g.vistas[def.slug].fiable ? g.vistas[def.slug].total : undefined, cuentaMinima: g.vistas[def.slug].incompleto, gravedad: NIVEL_GRAVEDAD[def.nivel] })),
+      opciones: GANANCIAS_CATALOGO.map((def) => ({ value: def.slug, etiqueta: `${def.etiqueta} (${NIVEL_TEXTO[def.nivel]})`, cuenta: g.vistas[def.slug].fiable ? g.vistas[def.slug].total : undefined, sinCifra: g.vistas[def.slug].sinCalcular === true, cuentaMinima: g.vistas[def.slug].incompleto, gravedad: NIVEL_GRAVEDAD[def.nivel] })),
     },
   ];
   return (

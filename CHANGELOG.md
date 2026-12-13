@@ -11,7 +11,9 @@ Ganancias rápidas II: cruces consulta x página. La vista de oportunidades de e
   - **Riesgos de canibalización** (grave): consultas con al menos 50 impresiones en las que dos o más páginas tienen 10 impresiones o más y la segunda reparte el 20 % o más de ellas; se listan hasta 5 páginas con sus impresiones y posición.
   - **Páginas de distancia sorprendente** (informativo): pares consulta x página con 50 impresiones o más y posición de 8 a 20.
   - **Nuevas oportunidades de contenido** (informativo): consultas con menos de 10 impresiones en el periodo anterior, 50 o más ahora y ninguna página mejor que la posición 20.
-- Con una lectura truncada (25.000 filas) las dos primeras muestran «≥N» y la tercera no se lista, porque la ausencia de filas no prueba nada.
+- Con una lectura truncada (25.000 filas) la distancia muestra «≥N»; canibalización y contenido no se listan, con un aviso que explica el motivo, porque el truncado recorta la cola de impresiones y puede falsear el reparto o esconder la URL bien posicionada.
+- La lectura de consulta y página solo se hace al abrir una vista de cruce; mientras tanto sus recuentos en la lista salen sin cifra («—», «sin calcular hasta abrir la vista» para lectores de pantalla).
+- La posición se compara con el decimal que se muestra; en canibalización se pondera sobre todas las URLs de la consulta y en contenido la fila entera describe la mejor URL.
 - Los umbrales nuevos viven en `src/shared/ganancias.ts`. Las páginas se enlazan solo si son http(s) y con `rel="noreferrer noopener"`.
 
 ## [0.33.0] - 2026-12-13

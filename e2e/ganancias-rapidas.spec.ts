@@ -46,7 +46,7 @@ test.beforeAll(async () => {
         { keys: ["tema nuevo", "https://ganancias.example.com/lejos"], clicks: 0, impressions: 70, position: 31 },
       ]],
     ] as const;
-    for (const [periodo, dims, filas] of lecturas) await sembrarLecturaGsc(ids, propiedad, periodo, [...dims], { filas: [...filas], truncado: false }, ahora);
+    for (const [periodo, dims, filas] of lecturas) await sembrarLecturaGsc(ids, propiedad, periodo, [...dims], { filas: filas.map((x) => ({ ...x, keys: [...x.keys] })), truncado: false }, ahora);
   } finally {
     await closeDatabases();
   }
@@ -83,6 +83,16 @@ test("cada vista tiene su URL, recuentos coherentes con la tabla y pasa axe", as
   await expect(page.getByRole("button", { name: /Consultas crecientes/ })).toContainText("1");
   await page.getByRole("button", { name: /Consultas perdidas/ }).click();
   await expect(page.getByText("1 resultado.")).toBeVisible();
+});
+
+test("las vistas de cruce no enseñan cifra hasta abrirlas y no ponen un cero engañoso", async ({ page }) => {
+  await page.goto(`/webs/${webConectada}/ganancias-rapidas?tipo=consultas-crecientes`, { waitUntil: "networkidle" });
+  const boton = page.getByRole("button", { name: /Riesgos de canibalización/ });
+  await expect(boton).toContainText("sin calcular hasta abrir la vista");
+  await expect(boton).not.toContainText(/\b0\b/);
+  await boton.click();
+  await expect(page.getByRole("row", { name: /consulta canibal/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Riesgos de canibalización/ })).toContainText("1");
 });
 
 test("la canibalización lista sus URLs con enlaces seguros y los cruces se pueden seguir", async ({ page }) => {

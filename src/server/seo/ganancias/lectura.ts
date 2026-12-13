@@ -9,9 +9,9 @@ export type ResultadoLecturaGanancias = { estado: EstadoInformeGsc; mensaje: str
 
 /**
  * Ganancias rápidas: los últimos 28 días frente a los 28 anteriores, por consulta y por página, con las lecturas
- * cacheadas de 12 horas de Search Console y el cruce consulta x página del periodo actual. Solo lee Search Console (gratuita): no pasa por la reserva de gasto.
+ * cacheadas de 12 horas de Search Console. El cruce consulta x página del periodo actual solo se lee con `conCruce` (cuando la vista activa es de cruce). Solo lee Search Console (gratuita): no pasa por la reserva de gasto.
  */
-export async function gananciasRapidas(deps: InformeDeps, ids: Ids, ahora: () => Date = () => new Date()): Promise<ResultadoLecturaGanancias> {
+export async function gananciasRapidas(deps: InformeDeps, ids: Ids, ahora: () => Date = () => new Date(), conCruce = true): Promise<ResultadoLecturaGanancias> {
   const periodos = calcularPeriodos("28d", ahora());
   const propiedad = await propiedadDe(deps, ids);
   if (!propiedad) return { estado: "sin-conexion", mensaje: MENSAJES["sin-conexion"], ganancias: null };
@@ -24,7 +24,7 @@ export async function gananciasRapidas(deps: InformeDeps, ids: Ids, ahora: () =>
       acciones.leerCompleta(anterior, ["query"]),
       acciones.leerCompleta(periodos.actual, ["page"]),
       acciones.leerCompleta(anterior, ["page"]),
-      acciones.leerCompleta(periodos.actual, ["query", "page"]),
+      conCruce ? acciones.leerCompleta(periodos.actual, ["query", "page"]) : Promise.resolve(null),
     ]);
     return {
       estado: "ok",
@@ -36,7 +36,7 @@ export async function gananciasRapidas(deps: InformeDeps, ids: Ids, ahora: () =>
         vistas: calcularGanancias({
           consultas: { actual: consultasActual.filas, previo: consultasPrevio.filas, actualTruncado: consultasActual.truncado, previoTruncado: consultasPrevio.truncado },
           paginas: { actual: paginasActual.filas, previo: paginasPrevio.filas, actualTruncado: paginasActual.truncado, previoTruncado: paginasPrevio.truncado },
-          cruce: { actual: cruceActual.filas, truncado: cruceActual.truncado },
+          cruce: cruceActual ? { actual: cruceActual.filas, truncado: cruceActual.truncado } : null,
         }),
       },
     };

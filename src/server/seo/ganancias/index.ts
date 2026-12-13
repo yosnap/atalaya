@@ -7,8 +7,8 @@ import { ascensos, caidas, ctrOportunidades, deterioro, nuevas, paginasQueCaen, 
 export interface LecturasGanancias {
   consultas: { actual: readonly FilaCruda[]; previo: readonly FilaCruda[]; actualTruncado: boolean; previoTruncado: boolean };
   paginas: { actual: readonly FilaCruda[]; previo: readonly FilaCruda[]; actualTruncado: boolean; previoTruncado: boolean };
-  /** Lectura `query` + `page` del periodo actual. */
-  cruce: { actual: readonly FilaCruda[]; truncado: boolean };
+  /** Lectura `query` + `page` del periodo actual; `null` si no se ha pedido (la vista activa no es de cruce). */
+  cruce: { actual: readonly FilaCruda[]; truncado: boolean } | null;
 }
 
 type VistaSimple = Exclude<GananciaVista, VistaCruce>;
@@ -39,18 +39,25 @@ export function calcularGanancias(l: LecturasGanancias): Record<GananciaVista, R
     paginas: { actual: indexar(l.paginas.actual), previo: indexar(l.paginas.previo) },
   };
   const resultado = {} as Record<GananciaVista, ResultadoVista>;
-  const cruce: Cruce = agruparCruce(l.cruce.actual);
-  const deCruce = (lista: FilaGanancia[], fiable: boolean): ResultadoVista => ({
-    total: fiable ? lista.length : 0,
-    filas: fiable ? lista.slice(0, UMBRALES.filasPorVista) : [],
-    fiable,
-    incompleto: !fiable || l.cruce.truncado,
-  });
-  resultado["riesgos-de-canibalizacion"] = deCruce(canibalizacion(cruce), true);
-  resultado["paginas-distancia-sorprendente"] = deCruce(distanciaSorprendente(cruce), true);
-  // Con la lectura cruzada truncada puede faltar la URL bien posicionada de una consulta: no se afirma que no exista.
-  const fiableContenido = !l.cruce.truncado && !l.consultas.previoTruncado;
-  resultado["oportunidades-de-contenido"] = deCruce(fiableContenido ? oportunidadesDeContenido(cruce, indices.consultas.previo) : [], fiableContenido);
+  const lecturaCruce = l.cruce;
+  const cruce: Cruce = agruparCruce(lecturaCruce?.actual ?? []);
+  const sinCalcular: ResultadoVista = { total: 0, filas: [], fiable: false, incompleto: false, sinCalcular: true };
+  const deCruce = (clasificar: () => FilaGanancia[], fiable: boolean): ResultadoVista => {
+    if (!lecturaCruce) return sinCalcular;
+    const todas = fiable ? clasificar() : [];
+    return {
+      total: todas.length,
+      filas: todas.slice(0, UMBRALES.filasPorVista),
+      fiable,
+      incompleto: !fiable || lecturaCruce.truncado,
+    };
+  };
+  const truncadoCruce = lecturaCruce?.truncado ?? false;
+  // Con la lectura cruzada truncada faltan URLs: en canibalización cambiaría el reparto y en contenido podría faltar la URL bien posicionada. No se afirma nada.
+  resultado["riesgos-de-canibalizacion"] = deCruce(() => canibalizacion(cruce), !truncadoCruce);
+  resultado["paginas-distancia-sorprendente"] = deCruce(() => distanciaSorprendente(cruce), true);
+  const fiableContenido = !truncadoCruce && !l.consultas.previoTruncado;
+  resultado["oportunidades-de-contenido"] = deCruce(() => oportunidadesDeContenido(cruce, indices.consultas.previo), fiableContenido);
   for (const vista of GANANCIAS_VISTAS) {
     if (vista in resultado) continue;
     const { dimension, clasificar } = CLASIFICADORES[vista as VistaSimple];

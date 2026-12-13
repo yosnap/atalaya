@@ -211,7 +211,8 @@ export function tipoGananciasInvalido(valor: unknown): string | undefined {
 }
 export type BusquedaGanancias = z.infer<typeof busquedaGananciasSchema>;
 
-export const entradaGanancias = z.object({ siteId: z.uuid() });
+/** `cruce`: la vista activa es de cruce y hace falta la lectura consulta x página. */
+export const entradaGanancias = z.object({ siteId: z.uuid(), cruce: z.boolean().optional() });
 export const entradaTipoInvalido = z.object({ siteId: z.uuid(), tipo: z.string().max(100) });
 
 /** Una URL de una consulta que se reparte entre varias (canibalización). */
@@ -249,6 +250,8 @@ export interface ResultadoVista {
   fiable: boolean;
   /** La lectura de la que depende llegó truncada: el recuento es un mínimo («≥N»). */
   incompleto: boolean;
+  /** Vista de cruce cuya lectura no se ha pedido todavía (solo se lee al abrir una vista de cruce): no hay cifra. */
+  sinCalcular?: boolean;
 }
 
 export interface GananciasData {
@@ -262,4 +265,14 @@ export interface GananciasData {
 export type GananciasUi = SeccionUi & { estado: EstadoInformeGsc; mensaje: string | null; ganancias: GananciasData | null };
 
 /** Dato externo: solo se enlaza si es http(s). */
-export const esUrlHttp = (valor: string): boolean => /^https?:\/\//i.test(valor);
+export function esUrlHttp(valor: string): boolean {
+  try {
+    const { protocol } = new URL(valor);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/** La vista necesita la lectura consulta x página. */
+export const esVistaDeCruce = (vista: GananciaVista): boolean => definicionDeVista(vista).dimension === "cruce";
