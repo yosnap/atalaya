@@ -88,3 +88,29 @@ describe("lectura del detalle del rastreo", () => {
     expect(ms).toBeLessThan(300);
   }, 60_000);
 });
+
+describe("detalle de una página", () => {
+  it("devuelve problemas, enlaces entrantes y salientes de esa página y nada de otro espacio", async () => {
+    const { m, lector } = await montar();
+    const lista = await lector.listaPaginas(m.site.id, { ...entrada("todas"), q: "/a" });
+    const id = lista.filas[0]!.id;
+    const d = await lector.detallePagina(m.site.id, id);
+    expect(d?.pagina.url).toBe(`${D}/a`);
+    expect(d?.problemas).toContain("titulo-faltante");
+    expect(d?.entrantes.map((e) => e.origen)).toEqual([`${D}/`]);
+    expect(d?.salientes.map((e) => e.url)).toContain(`${D}/b`);
+    const otro = await montarSeo({ fixtures: {} });
+    expect(await createSeoCrawlerRepository(webDb(), otro.workspaceId).detallePagina(m.site.id, id)).toBeNull();
+  });
+
+  it("el lote de la exportación recorre las mismas páginas que la lista, por tramos", async () => {
+    const { m, lector } = await montar();
+    const r = await lector.resumen(m.site.id);
+    const e = entrada("todas");
+    const a = await lector.lotePaginas(m.site.id, r.auditId!, e, 0, 2);
+    const b = await lector.lotePaginas(m.site.id, r.auditId!, e, 2, 2);
+    expect(a.length).toBe(2);
+    expect(b.length).toBe(1);
+    expect(new Set([...a, ...b].map((f) => f.id)).size).toBe(3);
+  });
+});

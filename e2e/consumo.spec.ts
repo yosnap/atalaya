@@ -28,8 +28,7 @@ test.beforeAll(async () => {
 test("la pestaña Consumo tiene URL propia, lista las funciones y el interruptor persiste", async ({ page }) => {
   await page.goto(`/webs/${webId}/configuracion?pestana=consumo`);
   await expect(page.getByRole("heading", { level: 3, name: "Posiciones" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 3, name: "Rastreador de páginas" })).toBeVisible();
-  await expect(page.getByText("Próximamente")).toBeVisible();
+  await expect(page.getByText("Próximamente")).toHaveCount(0);
   await sinErroresDeAccesibilidad(page);
 
   const interruptor = page.getByRole("switch", { name: "Backlinks" });

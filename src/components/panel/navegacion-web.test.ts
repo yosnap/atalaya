@@ -14,7 +14,7 @@ describe("entradasWeb", () => {
     const lista = claves(gestor);
     expect(lista).toEqual([
       "resumen", "asesor",
-      "seo-resumen", "seo-auditoria", "seo-problemas",
+      "seo-resumen", "seo-auditoria", "seo-problemas", "rastreador-paginas",
       "seo-search-console", "seo-ganancias-rapidas", "seo-palabras-clave", "seo-investigacion", "seo-indexacion", "seo-competidores", "seo-backlinks",
       "analiticas", "etiquetas",
       "uptime", "core-web-vitals", "informes", "campanas",
@@ -62,7 +62,7 @@ describe("entradasWeb", () => {
   });
 
   it("activos null deja todo visible", () => {
-    expect(claves({ ...gestor, activos: null })).toHaveLength(22);
+    expect(claves({ ...gestor, activos: null })).toHaveLength(23);
   });
 
   it("marca como exactas solo Resumen y Resumen SEO", () => {

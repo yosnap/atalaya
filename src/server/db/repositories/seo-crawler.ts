@@ -170,6 +170,43 @@ export interface ResumenRastreador {
 type Fila = Record<string, unknown>;
 const num = (v: unknown): number => Number(v ?? 0);
 
+const LIMITE_DETALLE = 100;
+
+function filaPagina(x: Fila): FilaPaginaRastreo {
+  return {
+    id: String(x.id),
+    url: String(x.url),
+    finalUrl: (x.final_url as string | null) ?? null,
+    statusCode: x.status_code === null ? null : num(x.status_code),
+    responseMs: x.response_ms === null ? null : num(x.response_ms),
+    words: x.words === null ? null : num(x.words),
+    clickDepth: x.click_depth === null ? null : num(x.click_depth),
+    title: (x.title as string | null) ?? null,
+    description: (x.description as string | null) ?? null,
+    h1Count: num(x.h1_count),
+    inboundLinks: num(x.inbound_links),
+    internalLinksOut: num(x.internal_links_out),
+    externalLinksOut: num(x.external_links_out),
+    canonicalState: String(x.canonical_state),
+    canonicalUrl: (x.canonical_url as string | null) ?? null,
+    sizeBytes: x.size_bytes === null ? null : num(x.size_bytes),
+  };
+}
+
+export interface DetallePaginaRastreo {
+  pagina: FilaPaginaRastreo;
+  h1Text: string | null;
+  h2Count: number;
+  resourceType: string | null;
+  titleLength: number | null;
+  descriptionLength: number | null;
+  /** Claves de los filtros de problema que cumple la página. */
+  problemas: string[];
+  salientes: { url: string; tipo: string; ambito: string; roto: boolean; statusCode: number | null; anchor: string | null; nofollow: boolean }[];
+  entrantes: { origen: string; anchor: string | null; nofollow: boolean }[];
+  imagenes: { url: string; alt: string | null; rota: boolean; sizeBytes: number | null }[];
+}
+
 /** Lectura del detalle del rastreo de la última auditoría terminada; todo filtra por espacio y web. */
 export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
   async function ultimaAuditoria(siteId: string) {
@@ -177,6 +214,19 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
       from seo_audit where workspace_id = ${workspaceId} and site_id = ${siteId} and status = 'terminada' and detalle_guardado_at is not null
       order by finished_at desc nulls last limit 1`);
     return (r.rows as Fila[])[0];
+  }
+  async function seleccionarPaginas(siteId: string, auditId: string, entrada: EntradaLecturaRastreador, desde: number, limite: number): Promise<{ filas: FilaPaginaRastreo[]; total: number }> {
+    const filtro = filtroValido("paginas", entrada.filtro);
+    const q = entrada.q === "" ? sql`true` : sql`(b.url ilike ${`%${escaparLike(entrada.q)}%`} or b.final_url ilike ${`%${escaparLike(entrada.q)}%`} or b.title ilike ${`%${escaparLike(entrada.q)}%`})`;
+    const sentido = entrada.sentido === "desc" ? sql`desc` : sql`asc`;
+    const r = await db.execute(sql`select b.id, b.url, b.final_url, b.status_code, b.response_ms, b.words, b.click_depth, b.title, b.description, b.h1_count,
+        b.inbound_links, b.internal_links_out, b.external_links_out, b.canonical_state, b.canonical_url, b.size_bytes, count(*) over () as total
+      from ${origen("paginas", workspaceId, siteId, auditId)}
+      where ${PREDICADOS.paginas[filtro]!} and ${q}
+      order by ${ORDEN_SQL[entrada.orden]} ${sentido} nulls last, b.position
+      limit ${limite} offset ${desde}`);
+    const filas = r.rows as Fila[];
+    return { total: num(filas[0]?.total), filas: filas.map(filaPagina) };
   }
   return {
     ultimaAuditoria,
@@ -209,38 +259,48 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
     async listaPaginas(siteId: string, entrada: EntradaLecturaRastreador): Promise<{ filas: FilaPaginaRastreo[]; total: number; pagina: number }> {
       const a = await ultimaAuditoria(siteId);
       if (!a) return { filas: [], total: 0, pagina: 1 };
-      const filtro = filtroValido("paginas", entrada.filtro);
-      const q = entrada.q === "" ? sql`true` : sql`(b.url ilike ${`%${escaparLike(entrada.q)}%`} or b.final_url ilike ${`%${escaparLike(entrada.q)}%`} or b.title ilike ${`%${escaparLike(entrada.q)}%`})`;
-      const sentido = entrada.sentido === "desc" ? sql`desc` : sql`asc`;
-      const desplazamiento = (entrada.pagina - 1) * TAMANO_PAGINA_RASTREADOR;
-      const r = await db.execute(sql`select b.id, b.url, b.final_url, b.status_code, b.response_ms, b.words, b.click_depth, b.title, b.description, b.h1_count,
-          b.inbound_links, b.internal_links_out, b.external_links_out, b.canonical_state, b.canonical_url, b.size_bytes, count(*) over () as total
-        from ${origen("paginas", workspaceId, siteId, String(a.id))}
-        where ${PREDICADOS.paginas[filtro]!} and ${q}
-        order by ${ORDEN_SQL[entrada.orden]} ${sentido} nulls last, b.position
-        limit ${TAMANO_PAGINA_RASTREADOR} offset ${desplazamiento}`);
-      const filas = r.rows as Fila[];
+      const { filas, total } = await seleccionarPaginas(siteId, String(a.id), entrada, (entrada.pagina - 1) * TAMANO_PAGINA_RASTREADOR, TAMANO_PAGINA_RASTREADOR);
+      return { filas, total, pagina: entrada.pagina };
+    },
+
+    /** Lote de la exportación: mismas condiciones y orden que la lista, sobre una auditoría fija para que los lotes casen. */
+    async lotePaginas(siteId: string, auditId: string, entrada: EntradaLecturaRastreador, desde: number, limite: number): Promise<FilaPaginaRastreo[]> {
+      return (await seleccionarPaginas(siteId, auditId, entrada, desde, limite)).filas;
+    },
+
+    /** Todo lo que se sabe de una página del último rastreo: campos, problemas que cumple y enlaces e imágenes con ella. */
+    async detallePagina(siteId: string, pageId: string): Promise<DetallePaginaRastreo | null> {
+      const a = await ultimaAuditoria(siteId);
+      if (!a) return null;
+      const auditId = String(a.id);
+      const alcance = (t: string) => sql`${sql.raw(t)}.workspace_id = ${workspaceId} and ${sql.raw(t)}.site_id = ${siteId} and ${sql.raw(t)}.audit_id = ${auditId}`;
+      const claves = CLAVES_PAGINAS.filter((k) => k !== "todas" && k !== "todos-problemas");
+      const columnas = claves.map((k) => sql`(${PREDICADOS.paginas[k]!}) as ${sql.identifier(k)}`);
+      const r = await db.execute(sql`select b.*, ${sql.join(columnas, sql`, `)} from ${origen("paginas", workspaceId, siteId, auditId)} where b.id = ${pageId} limit 1`);
+      const x = (r.rows as Fila[])[0];
+      if (!x) return null;
+      const url = String(x.url);
+      const salientes = await db.execute(sql`select l.url, l.kind, l.scope, l.is_broken, l.status_code, s.anchor, s.nofollow
+        from seo_link_source s join seo_link l on l.id = s.link_id and l.workspace_id = s.workspace_id
+        where ${alcance("s")} and s.page_url = ${url} order by s.position limit ${LIMITE_DETALLE}`);
+      const entrantes = await db.execute(sql`select s.page_url, s.anchor, s.nofollow
+        from seo_link l join seo_link_source s on s.link_id = l.id
+        where ${alcance("l")} and l.url = ${url} order by s.position limit ${LIMITE_DETALLE}`);
+      const imagenes = await db.execute(sql`select i.url, s.alt, i.is_broken, i.size_bytes
+        from seo_image_source s join seo_image i on i.id = s.image_id and i.workspace_id = s.workspace_id
+        where ${alcance("s")} and s.page_url = ${url} order by s.position limit ${LIMITE_DETALLE}`);
+      const problemas = CATALOGO_RASTREADOR.paginas.filter((f) => f.problema && x[f.clave] === true).map((f) => f.clave);
       return {
-        total: num(filas[0]?.total),
-        pagina: entrada.pagina,
-        filas: filas.map((x) => ({
-          id: String(x.id),
-          url: String(x.url),
-          finalUrl: (x.final_url as string | null) ?? null,
-          statusCode: x.status_code === null ? null : num(x.status_code),
-          responseMs: x.response_ms === null ? null : num(x.response_ms),
-          words: x.words === null ? null : num(x.words),
-          clickDepth: x.click_depth === null ? null : num(x.click_depth),
-          title: (x.title as string | null) ?? null,
-          description: (x.description as string | null) ?? null,
-          h1Count: num(x.h1_count),
-          inboundLinks: num(x.inbound_links),
-          internalLinksOut: num(x.internal_links_out),
-          externalLinksOut: num(x.external_links_out),
-          canonicalState: String(x.canonical_state),
-          canonicalUrl: (x.canonical_url as string | null) ?? null,
-          sizeBytes: x.size_bytes === null ? null : num(x.size_bytes),
-        })),
+        pagina: filaPagina(x),
+        h1Text: (x.h1_text as string | null) ?? null,
+        h2Count: num(x.h2_count),
+        resourceType: (x.resource_type as string | null) ?? null,
+        titleLength: x.title_length === null ? null : num(x.title_length),
+        descriptionLength: x.description_length === null ? null : num(x.description_length),
+        problemas,
+        salientes: (salientes.rows as Fila[]).map((e) => ({ url: String(e.url), tipo: String(e.kind), ambito: String(e.scope), roto: e.is_broken === true, statusCode: e.status_code === null ? null : num(e.status_code), anchor: (e.anchor as string | null) ?? null, nofollow: e.nofollow === true })),
+        entrantes: (entrantes.rows as Fila[]).map((e) => ({ origen: String(e.page_url), anchor: (e.anchor as string | null) ?? null, nofollow: e.nofollow === true })),
+        imagenes: (imagenes.rows as Fila[]).map((e) => ({ url: String(e.url), alt: (e.alt as string | null) ?? null, rota: e.is_broken === true, sizeBytes: e.size_bytes === null ? null : num(e.size_bytes) })),
       };
     },
   };

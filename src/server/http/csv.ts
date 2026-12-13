@@ -58,4 +58,45 @@ export function csvEnStreaming(cabecera: readonly string[], filas: Iterable<read
   });
 }
 
+/**
+ * Variante asíncrona y por lotes: no mantiene en memoria más que un lote. El iterable asíncrono lee de la base de datos;
+ * si falla a mitad, el flujo se aborta (el cliente ve una descarga incompleta, no un CSV que parece entero).
+ */
+export function csvEnStreamingAsync(cabecera: readonly string[], filas: AsyncIterable<readonly CeldaCsv[]>, opciones: { onRecortado?: () => void; onError?: (error: unknown) => void } = {}): ReadableStream<Uint8Array> {
+  const codificador = new TextEncoder();
+  const iterador = filas[Symbol.asyncIterator]();
+  let enviadas = 0;
+  let inicio = true;
+  return new ReadableStream<Uint8Array>({
+    async pull(controlador) {
+      if (inicio) {
+        inicio = false;
+        controlador.enqueue(codificador.encode(`${BOM}${lineaCsv(cabecera.map((c) => texto(c)))}\r\n`));
+        return;
+      }
+      try {
+        const siguiente = await iterador.next();
+        if (siguiente.done) {
+          controlador.close();
+          return;
+        }
+        if (enviadas >= CSV_FILAS_MAX) {
+          opciones.onRecortado?.();
+          await iterador.return?.();
+          controlador.close();
+          return;
+        }
+        enviadas += 1;
+        controlador.enqueue(codificador.encode(`${lineaCsv(siguiente.value)}\r\n`));
+      } catch (error) {
+        opciones.onError?.(error);
+        controlador.error(error);
+      }
+    },
+    async cancel() {
+      await iterador.return?.();
+    },
+  });
+}
+
 export const CSV_CABECERAS = { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } as const;

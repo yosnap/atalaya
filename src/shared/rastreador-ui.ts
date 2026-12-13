@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { SeccionUi } from "./alertas-ui";
 import { ORDENES_PAGINAS, SENTIDOS } from "./rastreador-filtros";
+import type { EstadoInformeGsc, MetricasGsc } from "./search-console-ui";
 
 export const entradaRastreadorPaginas = z.object({
   siteId: z.uuid(),
@@ -48,3 +49,37 @@ export interface ListaPaginasUi extends SeccionUi {
   tamano: number;
   filas: FilaPaginaUi[];
 }
+
+export const entradaDetallePagina = z.object({ siteId: z.uuid(), paginaId: z.uuid() });
+
+export interface DetallePaginaUi extends SeccionUi {
+  detalle: {
+    pagina: FilaPaginaUi;
+    h1Text: string | null;
+    h2Count: number;
+    resourceType: string | null;
+    titleLength: number | null;
+    descriptionLength: number | null;
+    problemas: string[];
+    salientes: { url: string; tipo: string; ambito: string; roto: boolean; statusCode: number | null; anchor: string | null; nofollow: boolean }[];
+    entrantes: { origen: string; anchor: string | null; nofollow: boolean }[];
+    imagenes: { url: string; alt: string | null; rota: boolean; sizeBytes: number | null }[];
+  } | null;
+}
+
+export const entradaConsultasDePagina = z.object({ siteId: z.uuid(), url: z.string().trim().min(1).max(2048) });
+export const TOPE_CONSULTAS_PAGINA = 100;
+
+export interface ConsultaDePaginaUi extends MetricasGsc {
+  consulta: string;
+}
+
+export type ConsultasDePaginaUi = SeccionUi & {
+  estado: EstadoInformeGsc;
+  mensaje: string | null;
+  url: string;
+  /** La URL pertenece a la propiedad conectada; si no, no se ha pedido nada a Google. */
+  enPropiedad: boolean;
+  consultas: ConsultaDePaginaUi[];
+  hayMas: boolean;
+};
