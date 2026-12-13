@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seoAudit, seoCostLedger, seoIssue } from "../db/schema/seo";
+import { seoAuditCheckCount, seoImage, seoLink, seoLinkSource, seoPage } from "../db/schema/crawler";
 import { providerAccount } from "../db/schema/accounts";
 import { ownerDb } from "../db/test/helpers";
 import { montarSeo } from "../sources/dataforseo/test-support";
@@ -11,6 +12,8 @@ const BASE = "api.dataforseo.com/v3/on_page";
 const TASK = `POST ${BASE}/task_post`;
 const READY = `GET ${BASE}/tasks_ready`;
 const PAGES = `POST ${BASE}/pages`;
+const LINKS = `POST ${BASE}/links`;
+const RESOURCES = `POST ${BASE}/resources`;
 // La tarea de DataForSEO es única por auditoría: en las pruebas su id es el de la auditoría.
 const fx = (n: string, auditId = "") => ({ body: readFileSync(new URL(`../sources/dataforseo/fixtures/${n}`, import.meta.url), "utf8").replaceAll("08021234-0000-0000-0000-000000000001", auditId).replace("__AUDIT__", auditId) });
 
@@ -21,7 +24,7 @@ async function montar(opciones: Parameters<typeof montarSeo>[0] = {}, sustituir:
   const [a] = await ownerDb().insert(seoAudit).values({ workspaceId: m.workspaceId, siteId: m.site.id, maxPages: 50 }).returning({ id: seoAudit.id });
   const SUMMARY = `GET ${BASE}/summary/${a!.id}`;
   const resumen = (n: string) => fx(n, a!.id);
-  Object.assign(fixtures, { [TASK]: resumen("on-page-task-post.json"), [READY]: resumen("on-page-tasks-ready.json"), [SUMMARY]: resumen("on-page-summary-finished.json"), [PAGES]: resumen("on-page-pages.json") });
+  Object.assign(fixtures, { [TASK]: resumen("on-page-task-post.json"), [READY]: resumen("on-page-tasks-ready.json"), [SUMMARY]: resumen("on-page-summary-finished.json"), [PAGES]: resumen("on-page-pages.json"), [LINKS]: resumen("on-page-links.json"), [RESOURCES]: resumen("on-page-resources.json") });
   for (const [clave, nombre] of Object.entries(sustituir(a!.id))) fixtures[clave === "SUMMARY" ? SUMMARY : clave] = resumen(nombre);
   const carga = { workspaceId: m.workspaceId, siteId: m.site.id, auditId: a!.id };
   const audit = async () => (await ownerDb().select().from(seoAudit).where(eq(seoAudit.id, a!.id)))[0]!;
@@ -35,14 +38,51 @@ describe("auditoría con DataForSEO On-Page", () => {
     expect(await runAuditStep(s.carga, s.contexto)).toBe("esperar");
     expect(await s.audit()).toMatchObject({ status: "rastreando", providerTaskId: s.carga.auditId });
     const cuerpo = JSON.parse(s.rec.calls.find((c) => c.url.endsWith("task_post"))!.body!)[0];
-    expect(cuerpo).toMatchObject({ target: "tienda.es", max_crawl_pages: 50, tag: s.carga.auditId, enable_javascript: false });
+    expect(cuerpo).toMatchObject({ target: "tienda.es", max_crawl_pages: 50, tag: s.carga.auditId, enable_javascript: false, load_resources: true });
     expect(await runAuditStep(s.carga, s.contexto)).toBe("terminada");
     expect(await s.audit()).toMatchObject({ status: "terminada", pagesCrawled: 2, healthScore: 50 });
     const problemas = await ownerDb().select().from(seoIssue).where(eq(seoIssue.siteId, s.site.id));
     expect(problemas.map((p) => p.checkCode).sort()).toEqual(["is_4xx_code", "no_description", "no_title"]);
     const [gasto] = await s.ledger();
-    expect(gasto).toMatchObject({ status: "confirmado", actualUsd: "0.032800" });
+    expect(gasto).toMatchObject({ status: "confirmado", actualUsd: "0.033100" });
     expect(await runAuditStep(s.carga, s.contexto)).toBe("omitida");
+  });
+
+  it("guarda el detalle del rastreo (páginas, enlaces, imágenes y recuento por regla) y lo reemplaza sin duplicar", async () => {
+    const s = await montar();
+    await runAuditStep(s.carga, s.contexto);
+    expect(await runAuditStep(s.carga, s.contexto)).toBe("terminada");
+    const donde = (t: { auditId: never }) => eq(t.auditId, s.carga.auditId);
+    const paginas = await ownerDb().select().from(seoPage).where(donde(seoPage as never));
+    expect(paginas.map((p) => p.url).sort()).toEqual(["https://tienda.es/", "https://tienda.es/rota"]);
+    const enlaces = await ownerDb().select().from(seoLink).where(donde(seoLink as never));
+    expect(enlaces.find((e) => e.url === "https://tienda.es/rota")).toMatchObject({ uses: 2, isBroken: true, scope: "interno", nofollowUses: 1, emptyAnchorUses: 1 });
+    expect(enlaces.find((e) => e.url === "https://externo.com/x")).toMatchObject({ scope: "externo" });
+    const imagenes = await ownerDb().select().from(seoImage).where(donde(seoImage as never));
+    expect(imagenes).toHaveLength(1);
+    expect(imagenes[0]).toMatchObject({ url: "https://tienda.es/logo.png", sizeBytes: 300_000, uses: 1, missingAltUses: 0 });
+    const conteos = await ownerDb().select().from(seoAuditCheckCount).where(donde(seoAuditCheckCount as never));
+    expect(Object.fromEntries(conteos.map((c) => [c.checkCode, c.count]))).toEqual({ is_4xx_code: 1, no_description: 1, no_title: 1 });
+    const auditada = await s.audit();
+    expect(auditada.detalleGuardadoAt).not.toBeNull();
+    expect(auditada.detalleIncompleto).toBe(false);
+    // Una segunda ingesta de la misma auditoría reemplaza, no duplica.
+    const { guardarDetalleRastreo } = await import("./crawler-persist");
+    const { construirDetalle } = await import("./crawler-detail");
+    const detalle = construirDetalle({ ids: s.carga, dominio: "tienda.es", paginas: [{ url: "https://tienda.es/", resource_type: "html" }], enlaces: [], recursos: [] });
+    await guardarDetalleRastreo(ownerDb() as never, s.carga, detalle, new Date(), false);
+    expect(await ownerDb().select().from(seoPage).where(donde(seoPage as never))).toHaveLength(1);
+    expect(await ownerDb().select().from(seoLinkSource).where(eq(seoLinkSource.auditId, s.carga.auditId))).toHaveLength(0);
+  });
+
+  it("si falla la lectura de enlaces, las páginas y los problemas se conservan y el detalle queda marcado incompleto", async () => {
+    const s = await montar();
+    s.fixtures[LINKS] = { body: JSON.stringify({ status_code: 50000, status_message: "x", tasks: [] }) } as never;
+    await runAuditStep(s.carga, s.contexto);
+    expect(await runAuditStep(s.carga, s.contexto)).toBe("terminada");
+    expect((await s.audit()).detalleIncompleto).toBe(true);
+    expect(await ownerDb().select().from(seoPage).where(eq(seoPage.auditId, s.carga.auditId))).toHaveLength(2);
+    expect((await ownerDb().select().from(seoIssue).where(eq(seoIssue.siteId, s.site.id))).length).toBe(3);
   });
 
   it("si el lanzamiento se perdió con reserva abierta, no repite task_post y recupera la tarea por su etiqueta", async () => {

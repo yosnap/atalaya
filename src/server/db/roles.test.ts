@@ -92,6 +92,12 @@ describe("roles de base de datos", () => {
       uptime_incident: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
       cwv_watched_url: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
       cwv_url_reading: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
+      seo_page: { web: ["SELECT"], worker: ["DELETE", "INSERT", "SELECT"] },
+      seo_link: { web: ["SELECT"], worker: ["DELETE", "INSERT", "SELECT"] },
+      seo_link_source: { web: ["SELECT"], worker: ["DELETE", "INSERT", "SELECT"] },
+      seo_image: { web: ["SELECT"], worker: ["DELETE", "INSERT", "SELECT"] },
+      seo_image_source: { web: ["SELECT"], worker: ["DELETE", "INSERT", "SELECT"] },
+      seo_audit_check_count: { web: ["SELECT"], worker: ["DELETE", "INSERT", "SELECT"] },
       seo_url_index_status: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["INSERT", "SELECT", "UPDATE"] },
       // Fase 7: investigación (la web poda el histórico al insertar), competidores y GEO.
       seo_keyword_research: { web: ["DELETE", "INSERT", "SELECT", "UPDATE"], worker: [] },

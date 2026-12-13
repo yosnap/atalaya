@@ -1,0 +1,6 @@
+{"status_code":20000,"cost":0.0002,"tasks":[{"id":"08021234-0000-0000-0000-000000000001","status_code":20000,"cost":0.0002,"result":[{"items_count":4,"items":[
+{"type":"anchor","page_from":"https://tienda.es/","page_to":"https://tienda.es/rota/","dofollow":true,"is_broken":true,"text":"Rota","page_to_status_code":404},
+{"type":"anchor","page_from":"https://www.tienda.es/otra","page_to":"https://tienda.es/rota","dofollow":false,"is_broken":true,"text":"","page_to_status_code":404},
+{"type":"anchor","page_from":"https://tienda.es/","page_to":"https://externo.com/x#a","dofollow":true,"text":"Externo","link_attribute":["nofollow"]},
+{"type":"image","page_from":"https://tienda.es/","page_to":"https://tienda.es/logo.png","image_alt":"Logo"}
+]}]}]}

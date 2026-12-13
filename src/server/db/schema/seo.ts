@@ -176,6 +176,14 @@ export const seoAudit = pgTable(
     crawlingSince: fecha("crawling_since"),
     finishedAt: fecha("finished_at"),
     errorCode: text("error_code"),
+    /** Marcas de truncado del detalle de enlaces e imágenes (topes por auditoría); el detalle se guarda hasta el tope. */
+    linksTruncados: boolean("links_truncados").notNull().default(false),
+    imagenesTruncadas: boolean("imagenes_truncadas").notNull().default(false),
+    aparicionesTruncadas: boolean("apariciones_truncadas").notNull().default(false),
+    /** Detalle guardado (páginas, enlaces, imágenes): nulo mientras no se ha ingerido o si se podó. */
+    detalleGuardadoAt: fecha("detalle_guardado_at"),
+    /** Una de las lecturas de enlaces o imágenes falló: el detalle de esa fuente está incompleto. */
+    detalleIncompleto: boolean("detalle_incompleto").notNull().default(false),
   },
   (tabla) => [
     fkWeb("seo_audit_site_fk", tabla as never),

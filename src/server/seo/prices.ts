@@ -3,7 +3,8 @@ import type { SeoCostKind } from "../../shared/seo";
 /**
  * Precios de DataForSEO comprobados en su documentación oficial, en USD:
  * - SERP orgánico en vivo, modo regular: 0,002 por SERP de 10 resultados; con profundidad 20 son 2 SERP, es decir 0,004 por palabra.
- * - On-Page: 0,000125 por página rastreada sin JavaScript y 0,00125 con JavaScript (renderizado).
+ * - On-Page (página oficial, 10/12/2026): 0,00015 por página rastreada sin JavaScript y 0,0015 con JavaScript (renderizado);
+ *   cargar recursos (`load_resources`) suma 0,0003 por página (0,00045 en total sin JavaScript).
  * - `user_data` (saldo) es gratuita.
  * - Fase 7 (verificados el 04/12/2026 en dataforseo.com/pricing/*, informe
  *   `plans/reports/261204-2100-tramo0-precios-fase-7.md`):
@@ -16,8 +17,10 @@ import type { SeoCostKind } from "../../shared/seo";
  */
 export const DATAFORSEO_PRICES = {
   serpPerKeywordUsd: 0.004,
-  onPagePerPageUsd: 0.000125,
-  onPagePerPageJsUsd: 0.00125,
+  onPagePerPageUsd: 0.00015,
+  onPagePerPageJsUsd: 0.0015,
+  /** Suplemento por página de `load_resources`, que habilita `/links` y `/resources`. */
+  onPageResourcesPerPageUsd: 0.0003,
   /** Labs Google: precio por tarea en vivo (cualquier endpoint salvo las excepciones históricas). */
   labsTaskUsd: 0.012,
   /** Labs Google: precio por ítem (fila) devuelta. */
@@ -47,9 +50,9 @@ export function estimateRanksUsd(keywords: number): number {
 }
 
 /** Estimación de una auditoría: páginas por el precio de la página (el de JavaScript si se renderiza) más un margen. */
-export function estimateAuditUsd(maxPages: number, javascript: boolean): number {
+export function estimateAuditUsd(maxPages: number, javascript: boolean, recursos = true): number {
   if (!Number.isInteger(maxPages) || maxPages < 0) throw new RangeError("El número de páginas debe ser un entero no negativo.");
-  const porPagina = javascript ? DATAFORSEO_PRICES.onPagePerPageJsUsd : DATAFORSEO_PRICES.onPagePerPageUsd;
+  const porPagina = (javascript ? DATAFORSEO_PRICES.onPagePerPageJsUsd : DATAFORSEO_PRICES.onPagePerPageUsd) + (recursos ? DATAFORSEO_PRICES.onPageResourcesPerPageUsd : 0);
   return redondearUsd(maxPages * porPagina * MARGEN + AUDIT_FIXED_USD);
 }
 

@@ -59,6 +59,13 @@ export const PERMISOS_WEB: MapaDePermisos = {
   seo_keyword: ["SELECT", "INSERT", "UPDATE"],
   seo_rank: ["SELECT"],
   seo_audit: ["SELECT", "INSERT"],
+  // Detalle del rastreo: solo lectura para la web; escribe el trabajador.
+  seo_page: ["SELECT"],
+  seo_link: ["SELECT"],
+  seo_link_source: ["SELECT"],
+  seo_image: ["SELECT"],
+  seo_image_source: ["SELECT"],
+  seo_audit_check_count: ["SELECT"],
   seo_issue: ["SELECT", "UPDATE"],
   seo_cost_ledger: ["INSERT", "SELECT", "UPDATE"],
   // Interruptor de cada función de pago por web: la web lo enciende y apaga; nunca se borra.
@@ -151,6 +158,13 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   seo_rank: ["SELECT", "INSERT", "UPDATE"],
   // INSERT: la auditoría mensual la programa el trabajador; las demás las solicita la web.
   seo_audit: ["SELECT", "INSERT", "UPDATE"],
+  // El detalle de las auditorías se reemplaza entero por auditoría y se poda a las dos últimas terminadas: de ahí el DELETE.
+  seo_page: ["SELECT", "INSERT", "DELETE"],
+  seo_link: ["SELECT", "INSERT", "DELETE"],
+  seo_link_source: ["SELECT", "INSERT", "DELETE"],
+  seo_image: ["SELECT", "INSERT", "DELETE"],
+  seo_image_source: ["SELECT", "INSERT", "DELETE"],
+  seo_audit_check_count: ["SELECT", "INSERT", "DELETE"],
   seo_issue: ["SELECT", "INSERT", "UPDATE"],
   seo_cost_ledger: ["SELECT", "INSERT", "UPDATE"],
   // El trabajador solo lee los interruptores: apagado, no encola ni lee.

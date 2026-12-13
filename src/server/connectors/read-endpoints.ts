@@ -90,6 +90,8 @@ export const READ_ENDPOINTS: readonly ReadEndpoint[] = [
   endpoint("dataforseo.onPageTasksReady", "api.dataforseo.com", "GET", "/v3/on_page/tasks_ready", "/v3/on_page/tasks_ready", 20_000, 256 * KB),
   endpoint("dataforseo.onPageSummary", "api.dataforseo.com", "GET", `/v3/on_page/summary/${SEG}`, "/v3/on_page/summary/00000000-0000-0000-0000-000000000000", 20_000, 512 * KB),
   endpoint("dataforseo.onPagePages", "api.dataforseo.com", "POST", "/v3/on_page/pages", "/v3/on_page/pages", 30_000, 4 * MB),
+  endpoint("dataforseo.onPageLinks", "api.dataforseo.com", "POST", "/v3/on_page/links", "/v3/on_page/links", 30_000, 4 * MB),
+  endpoint("dataforseo.onPageResources", "api.dataforseo.com", "POST", "/v3/on_page/resources", "/v3/on_page/resources", 30_000, 4 * MB),
   endpoint("dataforseo.rankedKeywords", "api.dataforseo.com", "POST", "/v3/dataforseo_labs/google/ranked_keywords/live", "/v3/dataforseo_labs/google/ranked_keywords/live", 30_000, 2 * MB, true),
   endpoint("dataforseo.backlinksSummary", "api.dataforseo.com", "POST", "/v3/backlinks/summary/live", "/v3/backlinks/summary/live", 30_000, 512 * KB, true),
   endpoint("dataforseo.backlinksReferringDomains", "api.dataforseo.com", "POST", "/v3/backlinks/referring_domains/live", "/v3/backlinks/referring_domains/live", 30_000, 4 * MB, true),
