@@ -31,11 +31,15 @@ export const SEO_AUDIT_HARD_MAX_PAGES = 1000;
 export const ERRORES_AUDITORIA: Record<string, { etiqueta: string; explicacion: string }> = {
   lanzamiento_sin_confirmar: {
     etiqueta: "El rastreo no arrancó",
-    explicacion: "DataForSEO no confirmó el lanzamiento de la tarea; puede que se cobre igualmente.",
+    explicacion: "Datos SEO avanzados no confirmó el lanzamiento de la tarea; puede que se cobre igualmente.",
   },
   modulo_apagado: {
     etiqueta: "El módulo de SEO estaba apagado",
     explicacion: "La auditoría se canceló porque el módulo de SEO de esta web estaba desactivado.",
+  },
+  funcion_apagada: {
+    etiqueta: "La función estaba apagada",
+    explicacion: "La auditoría se cerró porque la función de auditoría de esta web estaba apagada. Enciéndela en Consumo para volver a solicitarla.",
   },
   presupuesto_agotado: {
     etiqueta: "Presupuesto mensual agotado",
@@ -46,8 +50,8 @@ export const ERRORES_AUDITORIA: Record<string, { etiqueta: string; explicacion: 
     explicacion: "La tarea de rastreo caducó antes de empezar; vuelve a solicitar la auditoría.",
   },
   sin_cuenta: {
-    etiqueta: "Sin cuenta de DataForSEO",
-    explicacion: "No hay cuenta de DataForSEO conectada en Integraciones.",
+    etiqueta: "Sin cuenta de Datos SEO avanzados",
+    explicacion: "No hay cuenta de Datos SEO avanzados conectada en Integraciones.",
   },
   sin_tarea: {
     etiqueta: "Sin tarea de rastreo",
@@ -77,6 +81,35 @@ export type SeoIssueStatus = (typeof SEO_ISSUE_STATUSES)[number];
 
 export const SEO_COST_KINDS = ["posiciones", "auditoria", "investigacion", "competidores", "backlinks", "llm"] as const;
 export type SeoCostKind = (typeof SEO_COST_KINDS)[number];
+/** Funciones de pago que se encienden y apagan por web. Lista cerrada; el rastreador de páginas entrará con su propia migración. */
+export const SEO_FEATURES = ["auditoria", "posiciones", "competidores", "backlinks", "investigacion", "enriquecimiento"] as const;
+export type SeoFeature = (typeof SEO_FEATURES)[number];
+export const featureSchema = z.enum(SEO_FEATURES);
+/** Prefijo de la referencia de gasto que distingue la investigación del enriquecimiento (ambos son `kind = "investigacion"`). */
+export const SEO_REFERENCE_PREFIX = { investigacion: "inv:", enriquecimiento: "enr:" } as const;
+
+/** Función que gobierna cada tipo de gasto; `investigacion` se reparte entre dos funciones por el prefijo de la referencia. `llm` no tiene interruptor propio. */
+export function funcionesDeGasto(kind: SeoCostKind): readonly SeoFeature[] {
+  switch (kind) {
+    case "posiciones": return ["posiciones"];
+    case "auditoria": return ["auditoria"];
+    case "competidores": return ["competidores"];
+    case "backlinks": return ["backlinks"];
+    case "investigacion": return ["investigacion", "enriquecimiento"];
+    case "llm": return [];
+  }
+}
+
+/** Nombre en claro de cada función de pago, para la interfaz. */
+export const SEO_FEATURE_LABELS: Record<SeoFeature, string> = {
+  auditoria: "Auditoría",
+  posiciones: "Posiciones",
+  competidores: "Competidores",
+  backlinks: "Backlinks",
+  investigacion: "Investigación de palabras clave",
+  enriquecimiento: "Enriquecimiento de consultas",
+};
+
 export const SEO_COST_STATUSES = ["reservado", "confirmado", "liberado"] as const;
 export type SeoCostStatus = (typeof SEO_COST_STATUSES)[number];
 
@@ -86,6 +119,11 @@ export type SeoCostStatus = (typeof SEO_COST_STATUSES)[number];
  *  Los espacios existentes conservan el valor que tengan guardado; el defecto solo afecta a los nuevos. */
 export const SEO_DEFAULT_MONTHLY_BUDGET_USD = 40;
 /** Presupuesto mensual editable: de 0 (apaga todo gasto) a un tope razonable, con céntimos. */
+/** Tipo de cambio USD a EUR del espacio: acepta coma decimal, entre 0,1 y 10 y hasta 4 decimales. */
+export const tipoCambioSchema = z
+  .preprocess((v) => (typeof v === "string" ? Number(v.trim().replace(",", ".") || Number.NaN) : v), z.number({ error: "Escribe un tipo de cambio, por ejemplo 0,92" }).finite("Escribe un tipo de cambio, por ejemplo 0,92").min(0.1, "El tipo de cambio debe estar entre 0,1 y 10").max(10, "El tipo de cambio debe estar entre 0,1 y 10"))
+  .refine((v) => Math.abs(v * 10_000 - Math.round(v * 10_000)) < 1e-6, "Usa como máximo 4 decimales");
+
 export const seoBudgetSchema = z.number({ error: "Escribe un importe" }).finite("Escribe un importe").min(0, "El presupuesto no puede ser negativo").max(10_000, "El presupuesto es demasiado alto");
 
 /** Minúsculas, espacios colapsados y recortados; sin saltos de línea. Devuelve `null` si queda vacía o es demasiado larga. */

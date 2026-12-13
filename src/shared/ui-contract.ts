@@ -24,7 +24,7 @@ export type CodigoErrorUi =
   | "asesor_credenciales"
   | "asesor_sin_datos"
   | "asesor_tope"
-  | "dataforseo_sin_cuenta"
+  | "datos_seo_sin_cuenta"
   | "cambio_estado_cambiado"
   | "cambio_cuenta_cambiada"
   | "cambio_cerrado"

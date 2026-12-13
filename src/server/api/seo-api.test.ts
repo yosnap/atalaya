@@ -73,6 +73,16 @@ describe("API de SEO", () => {
     expect((await json(otra)).error.code).toBe("auditoria_en_curso");
   });
 
+  it("con la auditoría apagada para la web, solicitar una auditoría da 409 y no crea nada", async () => {
+    const { deps } = buildApiDeps();
+    const p = await prepare();
+    await p.owner.seoFeatures.set(p.web.id, "auditoria", false);
+    const respuesta = await callApi(deps, apiRequest(`/api/v1/sites/${p.web.id}/seo/audits`, { key: p.key, method: "POST", body: {} }));
+    expect(respuesta.status).toBe(409);
+    expect((await json(respuesta)).error.code).toBe("funcion_apagada");
+    expect(await p.owner.seo.listAudits(p.web.id, 5)).toHaveLength(0);
+  });
+
   it("el texto externo (palabras, direcciones, consultas) sale solo bajo datosExternos", async () => {
     const { deps } = buildApiDeps();
     const p = await prepare();

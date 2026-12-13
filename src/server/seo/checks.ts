@@ -82,7 +82,7 @@ export const OTHER_CHECK: CheckDefinition = {
   code: OTHER_CHECK_CODE,
   severity: "baja",
   title: "Otras comprobaciones señaladas",
-  advice: "DataForSEO ha marcado comprobaciones que Atalaya aún no clasifica; el detalle indica cuáles.",
+  advice: "Datos SEO avanzados ha marcado comprobaciones que Atalaya aún no clasifica; el detalle indica cuáles.",
   problemWhen: true,
   // Señal del rastreador, no de redacción: se trata como técnico y la clasificación es provisional.
   tipo: "tecnico",

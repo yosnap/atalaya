@@ -17,6 +17,7 @@ import { Route as PanelInicioRouteImport } from './routes/_panel/inicio'
 import { Route as PanelIntegracionesRouteRouteImport } from './routes/_panel/integraciones/route'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as InvitacionTokenRouteImport } from './routes/invitacion/$token'
+import { Route as PanelAjustesCostesRouteImport } from './routes/_panel/ajustes/costes'
 import { Route as PanelAjustesMarcaRouteImport } from './routes/_panel/ajustes/marca'
 import { Route as PanelAjustesResumenesIaRouteImport } from './routes/_panel/ajustes/resumenes-ia'
 import { Route as PanelClavesDeApiIndexRouteImport } from './routes/_panel/claves-de-api/index'
@@ -24,6 +25,7 @@ import { Route as PanelClavesDeApiNuevaRouteImport } from './routes/_panel/clave
 import { Route as PanelIntegracionesIndexRouteImport } from './routes/_panel/integraciones/index'
 import { Route as PanelIntegracionesCrmdevRouteImport } from './routes/_panel/integraciones/crmdev'
 import { Route as PanelIntegracionesDataforseoRouteImport } from './routes/_panel/integraciones/dataforseo'
+import { Route as PanelIntegracionesDatosSeoRouteImport } from './routes/_panel/integraciones/datos-seo'
 import { Route as PanelIntegracionesGoogleRouteImport } from './routes/_panel/integraciones/google'
 import { Route as PanelWebsIndexRouteImport } from './routes/_panel/webs/index'
 import { Route as PanelWebsWebIdRouteRouteImport } from './routes/_panel/webs/$webId/route'
@@ -120,6 +122,11 @@ const InvitacionTokenRoute = InvitacionTokenRouteImport.update({
   path: '/invitacion/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PanelAjustesCostesRoute = PanelAjustesCostesRouteImport.update({
+  id: '/costes',
+  path: '/costes',
+  getParentRoute: () => PanelAjustesRouteRoute,
+} as any)
 const PanelAjustesMarcaRoute = PanelAjustesMarcaRouteImport.update({
   id: '/marca',
   path: '/marca',
@@ -155,6 +162,12 @@ const PanelIntegracionesDataforseoRoute =
   PanelIntegracionesDataforseoRouteImport.update({
     id: '/dataforseo',
     path: '/dataforseo',
+    getParentRoute: () => PanelIntegracionesRouteRoute,
+  } as any)
+const PanelIntegracionesDatosSeoRoute =
+  PanelIntegracionesDatosSeoRouteImport.update({
+    id: '/datos-seo',
+    path: '/datos-seo',
     getParentRoute: () => PanelIntegracionesRouteRoute,
   } as any)
 const PanelIntegracionesGoogleRoute =
@@ -485,11 +498,13 @@ export interface FileRoutesByFullPath {
   '/api/mcp': typeof ApiMcpRoute
   '/invitacion/$token': typeof InvitacionTokenRoute
   '/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
+  '/ajustes/costes': typeof PanelAjustesCostesRoute
   '/ajustes/marca': typeof PanelAjustesMarcaRoute
   '/ajustes/resumenes-ia': typeof PanelAjustesResumenesIaRoute
   '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
   '/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
+  '/integraciones/datos-seo': typeof PanelIntegracionesDatosSeoRoute
   '/integraciones/google': typeof PanelIntegracionesGoogleRoute
   '/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/asesor/adjuntos': typeof ApiAsesorAdjuntosRoute
@@ -555,11 +570,13 @@ export interface FileRoutesByTo {
   '/api/mcp': typeof ApiMcpRoute
   '/invitacion/$token': typeof InvitacionTokenRoute
   '/': typeof PanelIndexRoute
+  '/ajustes/costes': typeof PanelAjustesCostesRoute
   '/ajustes/marca': typeof PanelAjustesMarcaRoute
   '/ajustes/resumenes-ia': typeof PanelAjustesResumenesIaRoute
   '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
   '/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
+  '/integraciones/datos-seo': typeof PanelIntegracionesDatosSeoRoute
   '/integraciones/google': typeof PanelIntegracionesGoogleRoute
   '/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/asesor/adjuntos': typeof ApiAsesorAdjuntosRoute
@@ -625,11 +642,13 @@ export interface FileRoutesById {
   '/invitacion/$token': typeof InvitacionTokenRoute
   '/_panel/': typeof PanelIndexRoute
   '/_panel/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
+  '/_panel/ajustes/costes': typeof PanelAjustesCostesRoute
   '/_panel/ajustes/marca': typeof PanelAjustesMarcaRoute
   '/_panel/ajustes/resumenes-ia': typeof PanelAjustesResumenesIaRoute
   '/_panel/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
   '/_panel/integraciones/crmdev': typeof PanelIntegracionesCrmdevRoute
   '/_panel/integraciones/dataforseo': typeof PanelIntegracionesDataforseoRoute
+  '/_panel/integraciones/datos-seo': typeof PanelIntegracionesDatosSeoRoute
   '/_panel/integraciones/google': typeof PanelIntegracionesGoogleRoute
   '/_panel/webs/nueva': typeof PanelWebsNuevaRoute
   '/api/asesor/adjuntos': typeof ApiAsesorAdjuntosRoute
@@ -699,11 +718,13 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/invitacion/$token'
     | '/webs/$webId'
+    | '/ajustes/costes'
     | '/ajustes/marca'
     | '/ajustes/resumenes-ia'
     | '/claves-de-api/nueva'
     | '/integraciones/crmdev'
     | '/integraciones/dataforseo'
+    | '/integraciones/datos-seo'
     | '/integraciones/google'
     | '/webs/nueva'
     | '/api/asesor/adjuntos'
@@ -769,11 +790,13 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/invitacion/$token'
     | '/'
+    | '/ajustes/costes'
     | '/ajustes/marca'
     | '/ajustes/resumenes-ia'
     | '/claves-de-api/nueva'
     | '/integraciones/crmdev'
     | '/integraciones/dataforseo'
+    | '/integraciones/datos-seo'
     | '/integraciones/google'
     | '/webs/nueva'
     | '/api/asesor/adjuntos'
@@ -838,11 +861,13 @@ export interface FileRouteTypes {
     | '/invitacion/$token'
     | '/_panel/'
     | '/_panel/webs/$webId'
+    | '/_panel/ajustes/costes'
     | '/_panel/ajustes/marca'
     | '/_panel/ajustes/resumenes-ia'
     | '/_panel/claves-de-api/nueva'
     | '/_panel/integraciones/crmdev'
     | '/_panel/integraciones/dataforseo'
+    | '/_panel/integraciones/datos-seo'
     | '/_panel/integraciones/google'
     | '/_panel/webs/nueva'
     | '/api/asesor/adjuntos'
@@ -980,6 +1005,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InvitacionTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_panel/ajustes/costes': {
+      id: '/_panel/ajustes/costes'
+      path: '/costes'
+      fullPath: '/ajustes/costes'
+      preLoaderRoute: typeof PanelAjustesCostesRouteImport
+      parentRoute: typeof PanelAjustesRouteRoute
+    }
     '/_panel/ajustes/marca': {
       id: '/_panel/ajustes/marca'
       path: '/marca'
@@ -1027,6 +1059,13 @@ declare module '@tanstack/react-router' {
       path: '/dataforseo'
       fullPath: '/integraciones/dataforseo'
       preLoaderRoute: typeof PanelIntegracionesDataforseoRouteImport
+      parentRoute: typeof PanelIntegracionesRouteRoute
+    }
+    '/_panel/integraciones/datos-seo': {
+      id: '/_panel/integraciones/datos-seo'
+      path: '/datos-seo'
+      fullPath: '/integraciones/datos-seo'
+      preLoaderRoute: typeof PanelIntegracionesDatosSeoRouteImport
       parentRoute: typeof PanelIntegracionesRouteRoute
     }
     '/_panel/integraciones/google': {
@@ -1425,11 +1464,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface PanelAjustesRouteRouteChildren {
+  PanelAjustesCostesRoute: typeof PanelAjustesCostesRoute
   PanelAjustesMarcaRoute: typeof PanelAjustesMarcaRoute
   PanelAjustesResumenesIaRoute: typeof PanelAjustesResumenesIaRoute
 }
 
 const PanelAjustesRouteRouteChildren: PanelAjustesRouteRouteChildren = {
+  PanelAjustesCostesRoute: PanelAjustesCostesRoute,
   PanelAjustesMarcaRoute: PanelAjustesMarcaRoute,
   PanelAjustesResumenesIaRoute: PanelAjustesResumenesIaRoute,
 }
@@ -1440,6 +1481,7 @@ const PanelAjustesRouteRouteWithChildren =
 interface PanelIntegracionesRouteRouteChildren {
   PanelIntegracionesCrmdevRoute: typeof PanelIntegracionesCrmdevRoute
   PanelIntegracionesDataforseoRoute: typeof PanelIntegracionesDataforseoRoute
+  PanelIntegracionesDatosSeoRoute: typeof PanelIntegracionesDatosSeoRoute
   PanelIntegracionesGoogleRoute: typeof PanelIntegracionesGoogleRoute
   PanelIntegracionesIndexRoute: typeof PanelIntegracionesIndexRoute
 }
@@ -1448,6 +1490,7 @@ const PanelIntegracionesRouteRouteChildren: PanelIntegracionesRouteRouteChildren
   {
     PanelIntegracionesCrmdevRoute: PanelIntegracionesCrmdevRoute,
     PanelIntegracionesDataforseoRoute: PanelIntegracionesDataforseoRoute,
+    PanelIntegracionesDatosSeoRoute: PanelIntegracionesDatosSeoRoute,
     PanelIntegracionesGoogleRoute: PanelIntegracionesGoogleRoute,
     PanelIntegracionesIndexRoute: PanelIntegracionesIndexRoute,
   }

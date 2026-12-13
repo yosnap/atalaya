@@ -18,7 +18,7 @@ export type EntradaWeb = {
  */
 export type GrupoWeb = { clave: string; titulo: string | null; icono?: LucideIcon; entradas: EntradaWeb[] };
 
-export type EntradaConfiguracion = { clave: string; etiqueta: string; to: string };
+export type EntradaConfiguracion = { clave: string; etiqueta: string; to: string; search?: Record<string, string> };
 
 export type ReglasWeb = {
   /** Gestor de la web (`puedeGestionar` de la ficha). */
@@ -133,7 +133,8 @@ export function entradasConfiguracion({ gestor }: Pick<ReglasWeb, "gestor">): En
     { clave: "conexiones", etiqueta: "Conexiones", to: "/webs/$webId/conexiones" },
     { clave: "modulos", etiqueta: "Módulos", to: "/webs/$webId/modulos" },
     { clave: "colaboradores", etiqueta: "Colaboradores", to: "/webs/$webId/colaboradores" },
-    { clave: "uptime", etiqueta: "Uptime", to: "/webs/$webId/configuracion" },
+    { clave: "uptime", etiqueta: "Uptime", to: "/webs/$webId/configuracion", search: { pestana: "uptime" } },
+    { clave: "consumo", etiqueta: "Consumo", to: "/webs/$webId/configuracion", search: { pestana: "consumo" } },
   ];
 }
 

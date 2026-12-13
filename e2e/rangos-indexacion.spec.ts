@@ -3,7 +3,7 @@ import { like } from "drizzle-orm";
 import config from "../playwright.config";
 import { sinErroresDeAccesibilidad, sufijo } from "./support";
 
-/** Rastreador de rangos (dos dispositivos, selección, CSV) e indexación por URL, sin cuenta de DataForSEO ni de Google. */
+/** Rastreador de rangos (dos dispositivos, selección, CSV) e indexación por URL, sin cuenta de datos SEO ni de Google. */
 
 let webId = "";
 let dominio = "";

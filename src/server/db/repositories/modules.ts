@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { Database } from "../connection";
+import { createSeoFeaturesRepository } from "./seo-features";
 import { siteModule, workspaceModule, type ModuleName } from "../schema/core";
 
 export interface ModuleScope {
@@ -89,6 +90,8 @@ export function createModulesRepository(db: Database, workspaceId: string) {
         .insert(siteModule)
         .values({ workspaceId, siteId, module, enabled })
         .onConflictDoUpdate({ target: [siteModule.siteId, siteModule.module], set: { enabled } });
+      // Al activar SEO en una web se encienden las funciones de pago que falten; las que ya existen no se tocan.
+      if (module === "seo" && enabled) await createSeoFeaturesRepository(db, workspaceId).enableMissing(siteId);
     },
   };
 }

@@ -169,7 +169,7 @@ async function tareaConGasto<T>(
   pedir: ReturnType<typeof createGuardedRequester>,
 ): Promise<{ valor: T; cost: number }> {
   const logger = deps.logger ?? getLogger();
-  const permiso: SpendPermit = await budget.reserveSpend({ siteId: scope.siteId, kind: tarea.kind, referenceId: tarea.referenciaId, estimatedUsd: tarea.estimatedUsd });
+  const permiso: SpendPermit = await budget.reserveSpend({ siteId: scope.siteId, kind: tarea.kind, feature: tarea.kind, referenceId: tarea.referenciaId, estimatedUsd: tarea.estimatedUsd });
   let confirmado = false;
   try {
     const respuesta = await pedir(scope, { url: tarea.url, method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify([tarea.cuerpo]), spendPermit: permiso });

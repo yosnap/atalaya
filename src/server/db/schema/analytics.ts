@@ -58,6 +58,8 @@ export const workspaceSetting = pgTable(
     syncHourMadrid: text("sync_hour_madrid").notNull().default(DEFAULT_SYNC_HOUR_MADRID),
     /** Presupuesto mensual de gasto en SEO (USD, mes natural de Madrid). 0 apaga todo gasto. */
     seoMonthlyBudgetUsd: numeric("seo_monthly_budget_usd", { precision: 10, scale: 2 }).notNull().default(String(SEO_DEFAULT_MONTHLY_BUDGET_USD)),
+    /** Euros por dólar para mostrar los costes del proveedor en euros (aproximado y fijo, editable en Ajustes). */
+    usdEurRate: numeric("usd_eur_rate", { precision: 8, scale: 4 }).notNull().default("0.9200"),
     /** Saldo de DataForSEO en la última comprobación (USD) y cuándo se hizo. */
     dataforseoBalanceUsd: numeric("dataforseo_balance_usd", { precision: 12, scale: 4 }),
     dataforseoBalanceAt: fecha("dataforseo_balance_at"),
@@ -77,6 +79,7 @@ export const workspaceSetting = pgTable(
   (tabla) => [
     check("workspace_setting_sync_hour_ck", sql`${tabla.syncHourMadrid} ~ '^(0[013-9]|1[0-9]|2[0-3]):[0-5][0-9]$'`),
     check("workspace_setting_seo_budget_ck", sql`${tabla.seoMonthlyBudgetUsd} >= 0`),
+    check("workspace_setting_usd_eur_rate_ck", sql`${tabla.usdEurRate} between 0.1 and 10`),
     check("workspace_setting_ai_limit_ck", sql`${tabla.aiAdvisorDailyLimit} between 0 and ${sql.raw(String(AI_ADVISOR_DAILY_LIMIT_MAX))}`),
   ],
 );

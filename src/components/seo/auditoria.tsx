@@ -1,3 +1,4 @@
+import { useCoste } from "@/lib/use-coste";
 import { Play } from "lucide-react";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -11,7 +12,7 @@ import { Select } from "@/components/ui/select";
 import { guardarAjustesAuditoria, solicitarAuditoria, type AuditoriaSeoUi } from "@/server/ui/seo-functions";
 import { descripcionErrorAuditoria } from "@/shared/seo";
 import { EstadoVacio } from "./dato";
-import { ETIQUETA_ESTADO_AUDITORIA, formatearDia, formatearEntero, formatearUsd } from "./formato";
+import { ETIQUETA_ESTADO_AUDITORIA, formatearDia, formatearEntero } from "./formato";
 import { useEscrituraSeo } from "./use-escritura-seo";
 
 const MODOS = [
@@ -54,6 +55,7 @@ function FormularioAjustes({ siteId, datos }: { siteId: string; datos: Auditoria
 
 /** Ajustes por web, botón de auditoría y listado de las últimas auditorías. */
 export function AuditoriaSeo({ siteId, datos }: { siteId: string; datos: AuditoriaSeoUi }) {
+  const coste = useCoste();
   const pedir = useEscrituraSeo<void, unknown>(siteId, () => solicitarAuditoria({ data: { siteId } }), "Auditoría solicitada. Tarda unos minutos.", "No hemos podido solicitar la auditoría. Inténtalo de nuevo.");
   const puedePedir = datos.puedeGestionar && datos.moduloActivo;
   return (
@@ -69,20 +71,20 @@ export function AuditoriaSeo({ siteId, datos }: { siteId: string; datos: Auditor
             datos.enCurso ? (
               <p className="text-tenue" role="status">Hay una auditoría en curso.</p>
             ) : !datos.cuentaLista ? (
-              <p className="text-tenue" role="status">Conecta la cuenta de DataForSEO en Integraciones para poder auditar.</p>
+              <p className="text-tenue" role="status">Conecta la cuenta de Datos SEO avanzados en Integraciones para poder auditar.</p>
             ) : (
-              <Confirmar etiqueta="Solicitar auditoría" icono={<Play className="size-4" aria-hidden="true" />} titulo="Solicitar una auditoría" descripcion={`Se rastrearán hasta ${formatearEntero(datos.ajustes.auditMaxPages)} páginas${datos.ajustes.auditJavascript ? " cargando JavaScript" : ""}. Tiene un coste en DataForSEO que cuenta contra el presupuesto del mes, y si no cabe, no se lanza.`} accion="Solicitar" pendiente={pedir.mutacion.isPending} onConfirmar={() => pedir.mutacion.mutate()} />
+              <Confirmar etiqueta="Solicitar auditoría" icono={<Play className="size-4" aria-hidden="true" />} titulo="Solicitar una auditoría" descripcion={`Se rastrearán hasta ${formatearEntero(datos.ajustes.auditMaxPages)} páginas${datos.ajustes.auditJavascript ? " cargando JavaScript" : ""}. Tiene un coste en Datos SEO avanzados que cuenta contra el presupuesto del mes, y si no cabe, no se lanza.`} accion="Solicitar" pendiente={pedir.mutacion.isPending} onConfirmar={() => pedir.mutacion.mutate()} />
             )
           ) : null}
         </div>
         {pedir.error.general ? <InlineNotice nivel="error" title="No se ha solicitado la auditoría">{pedir.error.general}</InlineNotice> : null}
         {!datos.cuentaLista && !datos.enCurso ? (
-          <InlineNotice nivel="aviso" title="Sin cuenta de DataForSEO no hay auditoría">
-            <p>La auditoría la hace DataForSEO con la cuenta del espacio. Conéctala en Integraciones y podrás solicitarla; mientras tanto, esta web no puede auditarse.</p>
+          <InlineNotice nivel="aviso" title="Sin cuenta de Datos SEO avanzados no hay auditoría">
+            <p>La auditoría la hace Datos SEO avanzados con la cuenta del espacio. Conéctala en Integraciones y podrás solicitarla; mientras tanto, esta web no puede auditarse.</p>
           </InlineNotice>
         ) : null}
         {datos.auditorias.length === 0 ? (
-          <EstadoVacio titulo="Todavía no hay auditorías">Solicita la primera cuando tengas la cuenta de DataForSEO conectada en Integraciones.</EstadoVacio>
+          <EstadoVacio titulo="Todavía no hay auditorías">Solicita la primera cuando tengas la cuenta de Datos SEO avanzados conectada en Integraciones.</EstadoVacio>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left">
@@ -112,7 +114,7 @@ export function AuditoriaSeo({ siteId, datos }: { siteId: string; datos: Auditor
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">{formatearEntero(a.pagesCrawled)} de {formatearEntero(a.maxPages)}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{a.healthScore === null ? "Sin dato" : formatearEntero(a.healthScore)}</td>
-                      <td className="py-2 pl-3 text-right tabular-nums">{formatearUsd(Number(a.costUsd))}</td>
+                      <td className="py-2 pl-3 text-right tabular-nums">{coste(Number(a.costUsd)).texto}</td>
                     </tr>
                   );
                 })}

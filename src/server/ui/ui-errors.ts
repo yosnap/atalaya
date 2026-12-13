@@ -7,6 +7,8 @@ import { CrmdevSelectionError } from "../connectors/crmdev/link";
 import { GooglePublicKeyInvalidError, GooglePublicKeyTransientError } from "../sources/google-public/account";
 import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError } from "../connectors/source-reader";
 import { BudgetExceededError, DuplicateReservationError } from "../seo/budget";
+import { FeatureDisabledError } from "../seo/feature-disabled";
+import { SEO_FEATURE_LABELS } from "../../shared/seo";
 import { SeoAuditInProgressError, SeoKeywordInvalidError, SeoKeywordLimitError } from "../db/repositories/seo";
 import { DataforseoRejectedError } from "../sources/dataforseo/envelope";
 import { DataforseoAccountRequiredError } from "../sources/dataforseo/account";
@@ -219,6 +221,17 @@ export class RangosActivacionRechazadaError extends Error {
   }
 }
 
+/** Encender una función supera el tope mensual y la persona no ha confirmado el aviso. */
+export class ConsumoSuperaTopeError extends Error {
+  constructor(
+    readonly proyectadoUsd: number,
+    readonly topeUsd: number,
+  ) {
+    super(`Con esto el gasto previsto del mes sería ${proyectadoUsd.toFixed(2)} USD y el tope es ${topeUsd.toFixed(2)} USD. Confirma el aviso para encender la función igualmente.`);
+    this.name = "ConsumoSuperaTopeError";
+  }
+}
+
 /** El rol del usuario no permite cambiar las alertas de campañas. */
 export class CampanasPermissionError extends Error {
   constructor() {
@@ -276,7 +289,7 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   if (error instanceof DataforseoAccountRequiredError) {
     return {
       nivel: "warn",
-      error: { code: "dataforseo_sin_cuenta", message: "Conecta la cuenta de DataForSEO en Integraciones antes de seguir: sin ella esta operación no se puede hacer." },
+      error: { code: "datos_seo_sin_cuenta", message: "Conecta la cuenta de Datos SEO avanzados en Integraciones antes de seguir: sin ella esta operación no se puede hacer." },
     };
   }
   if (error instanceof AsesorApagadoError) {
@@ -430,6 +443,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   if (error instanceof RangosActivacionRechazadaError) {
     return { nivel: "warn", error: { code: "validacion", message: error.message } };
   }
+  if (error instanceof ConsumoSuperaTopeError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message } };
+  }
   if (error instanceof SeoModuloApagadoError) {
     return { nivel: "warn", error: { code: "validacion", message: "El módulo SEO está apagado en esta web. Actívalo para guardar cambios." } };
   }
@@ -442,11 +458,14 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   if (error instanceof CampaignRuleError) {
     return { nivel: "warn", error: { code: "validacion", message: error.message, fields: { campaignId: [error.message] } } };
   }
+  if (error instanceof FeatureDisabledError) {
+    return { nivel: "warn", error: { code: "validacion", message: `${SEO_FEATURE_LABELS[error.feature]} está apagada para esta web. Enciéndela en Configuración, pestaña Consumo, para usarla.` } };
+  }
   if (error instanceof SeoKeywordLimitError || error instanceof CompetidoresLimiteError || error instanceof SeoKeywordInvalidError || error instanceof SeoAuditInProgressError || error instanceof BudgetExceededError) {
-    return { nivel: "warn", error: { code: "validacion", message: error instanceof BudgetExceededError ? "Este mes ya no queda presupuesto de DataForSEO para esa operación. Sube el presupuesto en Integraciones o espera al mes que viene." : error.message } };
+    return { nivel: "warn", error: { code: "validacion", message: error instanceof BudgetExceededError ? "Este mes ya no queda presupuesto de Datos SEO avanzados para esa operación. Sube el presupuesto en Integraciones o espera al mes que viene." : error.message } };
   }
   if (error instanceof DataforseoRejectedError) {
-    return { nivel: "warn", error: { code: "validacion", message: "DataForSEO ha rechazado el acceso. Comprueba el correo y la contraseña de la API (no es la contraseña de la web) y vuelve a probar.", fields: { password: ["DataForSEO ha rechazado estas credenciales."] } } };
+    return { nivel: "warn", error: { code: "validacion", message: "Datos SEO avanzados ha rechazado el acceso. Comprueba el correo y la contraseña de la API (no es la contraseña de la web) y vuelve a probar.", fields: { password: ["Datos SEO avanzados ha rechazado estas credenciales."] } } };
   }
   if (error instanceof AlertItemNotFoundError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Ese elemento ya no existe en este espacio. Recarga la lista para ver el estado actual." } };

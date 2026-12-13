@@ -9,6 +9,7 @@ import { createOnPageClient } from "../sources/dataforseo/on-page";
 import { withSourceLock } from "../sync/engine";
 import type { JobContext } from "../worker/jobs";
 import { BudgetExceededError, DuplicateReservationError, createSeoBudget } from "./budget";
+import { FeatureDisabledError } from "./feature-disabled";
 import { isSafeRejection } from "./charge-outcome";
 import { applyAuditIssues } from "./issue-store";
 import { analyzeAudit } from "./issues";
@@ -87,6 +88,8 @@ async function avanzarAuditoria(carga: { workspaceId: string; siteId: string; au
     return cerrar("fallida", "sin_cuenta", await hayReserva());
   }
 
+  // Apagar la función solo corta el lanzamiento (la reserva de gasto de abajo). Una auditoría que ya tiene tarea en el
+  // proveedor se sigue consultando y se confirma hasta el final: ya está pagada y descartarla perdería el resultado.
   if (auditoria.status === "solicitada") {
     let taskId = auditoria.providerTaskId ?? undefined;
     if (!taskId && (await hayReserva())) {
@@ -99,8 +102,9 @@ async function avanzarAuditoria(carga: { workspaceId: string; siteId: string; au
     } else if (!taskId) {
       let permiso;
       try {
-        permiso = await budget.reserveSpend({ siteId, kind: "auditoria", referenceId: auditId, estimatedUsd: estimado });
+        permiso = await budget.reserveSpend({ siteId, kind: "auditoria", feature: "auditoria", referenceId: auditId, estimatedUsd: estimado });
       } catch (error) {
+        if (error instanceof FeatureDisabledError) return cerrar("fallida", "funcion_apagada");
         if (error instanceof BudgetExceededError) return cerrar("cancelada_por_presupuesto", "presupuesto_agotado");
         if (error instanceof DuplicateReservationError) throw new TransientError("Otra ejecución ya reservó el gasto de esta auditoría.");
         throw error;

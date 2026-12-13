@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -42,7 +43,11 @@ export function ModulosWeb({ siteId }: { siteId: string }) {
         <h2 className="text-lg font-semibold">Módulos de esta web</h2>
         <p className="mt-1 text-tenue">
           Un módulo solo lee datos si está encendido <strong>en el espacio y en la web</strong>. Al encenderlo aquí se enciende también en el espacio; al
-          apagarlo aquí, las demás webs siguen como estaban.
+          apagarlo aquí, las demás webs siguen como estaban. Las funciones de pago del SEO (posiciones, auditoría, competidores, backlinks) se encienden una a una en{" "}
+          <Link to="/webs/$webId/configuracion" params={{ webId: siteId }} search={{ pestana: "consumo" } as never} className="underline">
+            Configuración, pestaña Consumo
+          </Link>
+          .
         </p>
       </div>
       {datos.puedeGestionar ? null : <InlineNotice nivel="info">Tu rol permite ver esta pantalla, pero solo el propietario y los administradores pueden encender módulos.</InlineNotice>}

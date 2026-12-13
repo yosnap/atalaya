@@ -279,6 +279,7 @@ La barra de selección es `sticky` bajo la cabecera, con fondo de panel y borde 
 
 - **`Tabs` / `TabsEnlaces`** (`src/components/ui/tabs.tsx`): pestañas de una pantalla, con el valor en la URL (variante con enlaces); flechas, Inicio y Fin mueven el foco; la activa lleva subrayado y `aria-selected`.
 - **`Segmentado`** (`src/components/ui/segmentado.tsx`): elección entre 2 y 6 opciones siempre visibles (`radiogroup`); sustituye al desplegable en filtros de periodo, estado, gravedad, tipo, fuente y orden.
+- **`Interruptor`** (`src/components/ui/interruptor.tsx`): `role="switch"` sobre Base UI para encender o apagar algo con efecto inmediato (las funciones de pago de Consumo). Pista de 44 x 24 px dentro de un objetivo táctil de 44 px, se maneja con Espacio, cursor `pointer` (`not-allowed` si está deshabilitado) y foco visible; se etiqueta con `aria-labelledby` o `aria-label`.
 - **Barra de la web**: grupos con icono y chevron plegables (`aria-expanded`), sub-entradas con punto gris; el plegado se guarda por usuario en servidor. Pie en fila de iconos de 44 px con nombre accesible y tooltip.
 - **`TarjetaKpi`, `FiltroLateral` y `PuntoGravedad`** (`src/components/panel/`): cifra con variación y serie, filtro lateral con recuentos y punto de gravedad con texto equivalente.
 

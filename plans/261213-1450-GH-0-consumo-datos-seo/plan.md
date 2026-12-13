@@ -1,7 +1,7 @@
 ---
 title: "0.32.0 Consumo de datos SEO"
 description: "Pantalla de Consumo por web con interruptor, coste estimado y gasto real por función de pago, marca blanca del proveedor y costes en euros y dólares."
-status: pending
+status: completed
 priority: P1
 effort: 20h
 branch: feat/0.32.0-consumo-datos-seo
@@ -17,7 +17,7 @@ created: 2026-12-13
 |---|---|
 | Versión | 0.32.0, rama `feat/0.32.0-consumo-datos-seo` desde `develop` (50f47ca) |
 | Migración | Una sola, la **0040** (la última es la 0039), con copia previa `/tmp/atalaya-antes-0040.dump` |
-| Estado | **Listo para implementar**: red team aplicado (`plans/reports/261213-1454-red-team-consumo-datos-seo.md`) y decisiones de Paulo del 13/12/2026 cerradas. Sin push hasta que Paulo lo confirme |
+| Estado | **Publicada** el 13/12/2026 (tag `v0.32.0`). Revisión de código: 1 Alto y 3 Medios corregidos (M1 rechazado por decisión 5) |
 | Efecto en otros planes | La fase 12 (Ganancias rápidas I) pasa a 0.33.0 y el rastreador y siguientes suben un número (ver `plans/261210-1000-GH-0-screpy-profesional/plan.md`) |
 
 ## Resultado
@@ -57,12 +57,12 @@ El nombre del proveedor desaparece de todo texto visible y los importes salen en
 
 | Fase | Archivo | Horas | Depende de | Estado |
 |---|---|---|---|---|
-| 1 · Interruptor por función y corte central | [phase-01-interruptor-y-corte.md](phase-01-interruptor-y-corte.md) | 5 | — | Pendiente |
-| 2 · Costes en USD y euros | [phase-02-moneda-dual.md](phase-02-moneda-dual.md) | 3 | 1 (migración compartida) | Pendiente |
-| 3 · Estimación y lectura del consumo | [phase-03-estimacion-y-lectura.md](phase-03-estimacion-y-lectura.md) | 3 | 1 | Pendiente |
-| 4 · Pantalla Consumo | [phase-04-pantalla-consumo.md](phase-04-pantalla-consumo.md) | 5 | 1, 2, 3 | Pendiente |
-| 5 · Marca blanca y URL neutra | [phase-05-marca-blanca.md](phase-05-marca-blanca.md) | 2 | 4 | Pendiente |
-| 6 · Documentación y cierre | [phase-06-cierre.md](phase-06-cierre.md) | 2 | 1 a 5 | Pendiente |
+| 1 · Interruptor por función y corte central | [phase-01-interruptor-y-corte.md](phase-01-interruptor-y-corte.md) | 5 | — | Completada |
+| 2 · Costes en USD y euros | [phase-02-moneda-dual.md](phase-02-moneda-dual.md) | 3 | 1 (migración compartida) | Completada |
+| 3 · Estimación y lectura del consumo | [phase-03-estimacion-y-lectura.md](phase-03-estimacion-y-lectura.md) | 3 | 1 | Completada |
+| 4 · Pantalla Consumo | [phase-04-pantalla-consumo.md](phase-04-pantalla-consumo.md) | 5 | 1, 2, 3 | Completada |
+| 5 · Marca blanca y URL neutra | [phase-05-marca-blanca.md](phase-05-marca-blanca.md) | 2 | 4 | Completada |
+| 6 · Documentación y cierre | [phase-06-cierre.md](phase-06-cierre.md) | 2 | 1 a 5 | Publicada |
 
 Orden estricto 1 -> 2 -> 3 -> 4 -> 5 -> 6, **sin trabajo en paralelo**: las fases 2, 4 y 5 tocan los mismos componentes de
 `src/components/seo/` y la fase 1 y la 2 comparten migración.

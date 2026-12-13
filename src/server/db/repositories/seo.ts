@@ -12,6 +12,8 @@ import {
 } from "../../../shared/seo";
 import type { Database } from "../connection";
 import { SiteNotFoundError, findPgError } from "../errors";
+import { FeatureDisabledError } from "../../seo/feature-disabled";
+import { createSeoFeaturesRepository } from "./seo-features";
 import { seoAudit, seoKeyword, seoSiteSetting } from "../schema/seo";
 
 /** Se supera el tope de palabras clave activas de la web. */
@@ -253,6 +255,7 @@ export function createSeoRepository(db: Database, workspaceId: string) {
 
     /** Registra la solicitud con los ajustes vigentes de la web. Una sola auditoría en curso por web. */
     async requestAudit(siteId: string, requestedBy: string | null): Promise<SeoAuditSummary> {
+      if (!(await createSeoFeaturesRepository(db, workspaceId).isEnabled(siteId, "auditoria"))) throw new FeatureDisabledError("auditoria", siteId);
       const ajustes = await this.getSiteSetting(siteId);
       try {
         const [fila] = await db
