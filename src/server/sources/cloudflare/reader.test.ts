@@ -6,6 +6,7 @@ import { forWorkspace } from "../../db";
 import { seedSpaceWithSite } from "../../worker/test/helpers";
 import { createCloudflareReader } from "./reader";
 import dia from "./fixtures/dia.json";
+import bots from "./fixtures/bots.json";
 
 closeDatabasesAfterAll();
 
@@ -23,14 +24,20 @@ async function montar() {
   });
   const llamadas: ConnectorRequest[] = [];
   let responder: (n: number) => ConnectorResponse = () => ok(dia);
+  const llamadasBots: ConnectorRequest[] = [];
+  let responderBots: () => ConnectorResponse = () => ok(bots);
   const transport = async (p: ConnectorRequest) => {
+    if (p.body?.includes("httpRequestsAdaptiveGroups")) {
+      llamadasBots.push(p);
+      return responderBots();
+    }
     llamadas.push(p);
     return responder(llamadas.length);
   };
   const esperas: number[] = [];
   const lector = createCloudflareReader({ db: workerDb(), getData: (w) => forWorkspace(workerDb(), w), transport, now: () => AHORA, sleep: async (ms) => void esperas.push(ms) });
   const alcance = { workspaceId: s.workspaceId, siteId: s.site.id, connectionId: con.id };
-  return { ...s, lector, alcance, llamadas, esperas, responder: (f: typeof responder) => (responder = f) };
+  return { ...s, lector, alcance, llamadas, llamadasBots, esperas, responder: (f: typeof responder) => (responder = f), responderBots: (f: typeof responderBots) => (responderBots = f) };
 }
 
 const valor = (filas: { metric: string; value: number }[], m: string) => filas.find((f) => f.metric === m)?.value;
@@ -102,5 +109,86 @@ describe("lector de Cloudflare", () => {
     await s.data.modules.setForSite(s.site.id, "analiticas", false);
     await expect(s.lector.readDay(s.alcance, "2026-11-25")).rejects.toBeInstanceOf(ModuleDisabledError);
     expect(s.llamadas).toHaveLength(0);
+  });
+
+  describe("bots", () => {
+    const familias = (filas: { metric: string; dimensionKey?: string; dimensionValue?: string; value: number }[]) =>
+      Object.fromEntries(filas.filter((f) => f.metric === "peticiones_bot").map((f) => [f.dimensionValue, f.value]));
+
+    it("agrupa los agentes de usuario por familia con dimension_key=bot", async () => {
+      const s = await montar();
+      const filas = await s.lector.readDay(s.alcance, "2026-11-25");
+      expect(familias(filas)).toEqual({ gptbot: 500, claudebot: 300, perplexitybot: 50, googlebot: 900, otros: 40 });
+      expect(filas.filter((f) => f.metric === "peticiones_bot").every((f) => f.dimensionKey === "bot")).toBe(true);
+      expect(valor(filas, "peticiones")).toBe(10000);
+    });
+
+    it("la consulta de bots va con el día UTC, la zona y el token, y no filtra el token", async () => {
+      const s = await montar();
+      await s.lector.readDay(s.alcance, "2026-11-25");
+      const p = s.llamadasBots[0]!;
+      expect(p.headers?.authorization).toBe(`Bearer ${TOKEN}`);
+      const cuerpo = JSON.parse(p.body!);
+      expect(cuerpo.variables).toEqual({ zoneTag: ZONA, desde: "2026-11-25T00:00:00Z", hasta: "2026-11-26T00:00:00Z" });
+      expect(cuerpo.query).toContain('requestSource: "eyeball"');
+      expect(cuerpo.query).not.toContain(TOKEN);
+    });
+
+    it("con la lectura hecha deja la marca bots_leidos y sin truncar", async () => {
+      const s = await montar();
+      const filas = await s.lector.readDay(s.alcance, "2026-11-25");
+      expect(valor(filas, "bots_leidos")).toBe(1);
+      expect(filas.some((f) => f.metric === "bots_truncado")).toBe(false);
+    });
+
+    it("sin acceso al conjunto adaptativo del plan se guardan las demás métricas, sin bots y sin marca de lectura", async () => {
+      const s = await montar();
+      s.responderBots(() => ok({ data: null, errors: [{ message: "zone does not have access to the path", extensions: { code: "authz" } }] }));
+      const filas = await s.lector.readDay(s.alcance, "2026-11-25");
+      expect(valor(filas, "peticiones")).toBe(10000);
+      expect(valor(filas, "ancho_banda")).toBe(52428800);
+      expect(filas.some((f) => f.metric === "peticiones_bot" || f.metric === "bots_leidos")).toBe(false);
+    });
+
+    it("un error de retención o de plan al leer bots no bloquea el día y el token no sale en el resultado", async () => {
+      const s = await montar();
+      s.responderBots(() => ok({ data: null, errors: [{ message: `time range exceeds retention ${TOKEN}`, extensions: { code: "bad_request" } }] }));
+      const filas = await s.lector.readDay(s.alcance, "2026-11-25");
+      expect(valor(filas, "peticiones")).toBe(10000);
+      expect(filas.some((f) => f.metric === "bots_leidos")).toBe(false);
+      expect(JSON.stringify(filas)).not.toContain(TOKEN);
+    });
+
+    it("una respuesta ilegible al leer bots tampoco bloquea el día", async () => {
+      const s = await montar();
+      s.responderBots(() => ({ status: 200, headers: {}, body: "no es json" }));
+      const filas = await s.lector.readDay(s.alcance, "2026-11-25");
+      expect(valor(filas, "ancho_banda")).toBe(52428800);
+      expect(filas.some((f) => f.metric === "bots_leidos")).toBe(false);
+    });
+
+    it("distingue un día sin bots (cero real, con marca) de un día sin acceso (sin marca)", async () => {
+      const s = await montar();
+      s.responderBots(() => ok({ data: { viewer: { zones: [{ httpRequestsAdaptiveGroups: [] }] } } }));
+      const filas = await s.lector.readDay(s.alcance, "2026-11-25");
+      expect(valor(filas, "bots_leidos")).toBe(1);
+      expect(filas.some((f) => f.metric === "peticiones_bot")).toBe(false);
+    });
+
+    it("un resultado que llega al límite de filas se marca como truncado", async () => {
+      const s = await montar();
+      const grupos = Array.from({ length: 10_000 }, (_, i) => ({ count: 1, dimensions: { userAgent: `GPTBot/${i}` } }));
+      s.responderBots(() => ok({ data: { viewer: { zones: [{ httpRequestsAdaptiveGroups: grupos }] } } }));
+      const filas = await s.lector.readDay(s.alcance, "2026-11-25");
+      expect(valor(filas, "bots_truncado")).toBe(1);
+      expect(familias(filas)).toEqual({ gptbot: 10_000 });
+    });
+
+    it("con el módulo apagado no sale ni la consulta de bots", async () => {
+      const s = await montar();
+      await s.data.modules.setForSite(s.site.id, "analiticas", false);
+      await expect(s.lector.readDay(s.alcance, "2026-11-25")).rejects.toBeInstanceOf(ModuleDisabledError);
+      expect(s.llamadasBots).toHaveLength(0);
+    });
   });
 });

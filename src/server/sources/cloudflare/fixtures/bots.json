@@ -1,0 +1,19 @@
+{
+  "data": {
+    "viewer": {
+      "zones": [
+        {
+          "httpRequestsAdaptiveGroups": [
+            { "count": 420, "dimensions": { "userAgent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)" } },
+            { "count": 80, "dimensions": { "userAgent": "Mozilla/5.0 (compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot)" } },
+            { "count": 300, "dimensions": { "userAgent": "Mozilla/5.0 AppleWebKit/537.36 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)" } },
+            { "count": 50, "dimensions": { "userAgent": "Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)" } },
+            { "count": 900, "dimensions": { "userAgent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" } },
+            { "count": 40, "dimensions": { "userAgent": "Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)" } }
+          ]
+        }
+      ]
+    }
+  },
+  "errors": null
+}
