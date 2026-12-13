@@ -5,7 +5,9 @@ import {
   SEO_AUDIT_DEFAULT_MAX_PAGES,
   SEO_AUDIT_HARD_MAX_PAGES,
   SEO_AUDIT_MODES,
+  SEO_DEFAULT_DEVICE,
   SEO_MAX_ACTIVE_KEYWORDS,
+  type SeoDevice,
   normalizeKeyword,
 } from "../../../shared/seo";
 import type { Database } from "../connection";
@@ -126,7 +128,10 @@ export function createSeoRepository(db: Database, workspaceId: string) {
         .orderBy(seoKeyword.keyword);
     },
 
-    /** Añade o reactiva una palabra (España, español, móvil por defecto) respetando el tope de activas. */
+    /**
+     * Añade o reactiva una palabra (España, español, escritorio por defecto: el móvil es opcional por palabra) respetando
+     * el tope de activas. Si la palabra ya existe en cualquier dispositivo no se crea una segunda fila.
+     */
     async addKeyword(siteId: string, texto: string): Promise<SeoKeywordSummary> {
       const keyword = normalizeKeyword(texto);
       if (keyword === null) throw new SeoKeywordInvalidError();
@@ -135,22 +140,79 @@ export function createSeoRepository(db: Database, workspaceId: string) {
           .select({ activas: count() })
           .from(seoKeyword)
           .where(and(eq(seoKeyword.workspaceId, workspaceId), eq(seoKeyword.siteId, siteId), eq(seoKeyword.active, true)));
+        const previas = await tx
+          .select(columnasKeyword)
+          .from(seoKeyword)
+          .where(and(eq(seoKeyword.workspaceId, workspaceId), eq(seoKeyword.siteId, siteId), eq(seoKeyword.keyword, keyword)));
+        const activa = previas.find((k) => k.active);
+        if (activa) return activa;
         if ((conteo?.activas ?? 0) >= SEO_MAX_ACTIVE_KEYWORDS) throw new SeoKeywordLimitError();
         try {
-          const [fila] = await tx
-            .insert(seoKeyword)
-            .values({ workspaceId, siteId, keyword })
-            .onConflictDoUpdate({
-              target: [seoKeyword.siteId, seoKeyword.keyword, seoKeyword.locationCode, seoKeyword.languageCode, seoKeyword.device],
-              set: { active: true },
-            })
-            .returning(columnasKeyword);
+          const inactiva = previas[0];
+          if (inactiva) {
+            const [fila] = await tx.update(seoKeyword).set({ active: true }).where(and(eq(seoKeyword.workspaceId, workspaceId), eq(seoKeyword.id, inactiva.id))).returning(columnasKeyword);
+            return fila!;
+          }
+          const [fila] = await tx.insert(seoKeyword).values({ workspaceId, siteId, keyword, device: SEO_DEFAULT_DEVICE }).returning(columnasKeyword);
           return fila!;
         } catch (error) {
           if (findPgError(error)?.code === "23503") throw new SiteNotFoundError();
           throw error;
         }
       });
+    },
+
+    /**
+     * Activa el seguimiento de una palabra en otro dispositivo: crea (o reactiva) la fila hermana con el mismo texto,
+     * país e idioma. Cuenta contra el tope de activas, igual que cualquier palabra. Nula si la palabra no es de la web.
+     */
+    async activateDevice(siteId: string, keywordId: string, device: SeoDevice): Promise<SeoKeywordSummary | null> {
+      return db.transaction(async (tx) => {
+        const [origen] = await tx
+          .select(columnasKeyword)
+          .from(seoKeyword)
+          .where(and(eq(seoKeyword.workspaceId, workspaceId), eq(seoKeyword.siteId, siteId), eq(seoKeyword.id, keywordId)));
+        if (!origen) return null;
+        const [conteo] = await tx
+          .select({ activas: count() })
+          .from(seoKeyword)
+          .where(and(eq(seoKeyword.workspaceId, workspaceId), eq(seoKeyword.siteId, siteId), eq(seoKeyword.active, true)));
+        const [hermana] = await tx
+          .select(columnasKeyword)
+          .from(seoKeyword)
+          .where(and(eq(seoKeyword.workspaceId, workspaceId), eq(seoKeyword.siteId, siteId), eq(seoKeyword.keyword, origen.keyword), eq(seoKeyword.locationCode, origen.locationCode), eq(seoKeyword.languageCode, origen.languageCode), eq(seoKeyword.device, device)));
+        if (hermana?.active) return hermana;
+        if ((conteo?.activas ?? 0) >= SEO_MAX_ACTIVE_KEYWORDS) throw new SeoKeywordLimitError();
+        if (hermana) {
+          const [fila] = await tx.update(seoKeyword).set({ active: true }).where(and(eq(seoKeyword.workspaceId, workspaceId), eq(seoKeyword.id, hermana.id))).returning(columnasKeyword);
+          return fila!;
+        }
+        const [fila] = await tx
+          .insert(seoKeyword)
+          .values({ workspaceId, siteId, keyword: origen.keyword, locationCode: origen.locationCode, languageCode: origen.languageCode, device })
+          .returning(columnasKeyword);
+        return fila!;
+      });
+    },
+
+    /** Desactiva varias palabras de una web de una vez. Solo toca las del espacio y la web; devuelve cuántas cambió. */
+    async deactivateKeywords(siteId: string, keywordIds: readonly string[]): Promise<number> {
+      if (keywordIds.length === 0) return 0;
+      const filas = await db
+        .update(seoKeyword)
+        .set({ active: false })
+        .where(and(eq(seoKeyword.workspaceId, workspaceId), eq(seoKeyword.siteId, siteId), inArray(seoKeyword.id, [...keywordIds]), eq(seoKeyword.active, true)))
+        .returning({ id: seoKeyword.id });
+      return filas.length;
+    },
+
+    /** Palabras de la web por id (solo las del espacio y la web). */
+    async keywordsByIds(siteId: string, keywordIds: readonly string[]): Promise<SeoKeywordSummary[]> {
+      if (keywordIds.length === 0) return [];
+      return db
+        .select(columnasKeyword)
+        .from(seoKeyword)
+        .where(and(eq(seoKeyword.workspaceId, workspaceId), eq(seoKeyword.siteId, siteId), inArray(seoKeyword.id, [...keywordIds])));
     },
 
     /** Las palabras se desactivan; nunca se borran, para conservar el histórico de posiciones. */
