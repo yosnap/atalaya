@@ -2,10 +2,23 @@ import type { GananciasData } from "../../../shared/ganancias";
 import type { EstadoInformeGsc } from "../../../shared/search-console-ui";
 import { calcularPeriodos } from "../../sources/search-console/periodos";
 import { esErrorDeLimite, lector, MENSAJES, mensajeDeError, propiedadDe, type InformeDeps } from "../gsc-informe";
+import { claveUrl } from "./cruces";
 import { calcularGanancias } from "./index";
 
 type Ids = { workspaceId: string; siteId: string };
 export type ResultadoLecturaGanancias = { estado: EstadoInformeGsc; mensaje: string | null; ganancias: GananciasData | null };
+
+/** Inventario de enlaces internos del último rastreo con detalle, por URL normalizada; `null` si la web no tiene rastreo. */
+async function inventarioEnlaces(deps: InformeDeps, ids: Ids): Promise<{ entrantes: Map<string, number>; fecha: string | null } | null> {
+  const rastreo = await deps.getData(ids.workspaceId).crawler.enlacesEntrantes(ids.siteId);
+  if (!rastreo) return null;
+  const entrantes = new Map<string, number>();
+  for (const p of rastreo.paginas) {
+    const clave = claveUrl(p.url);
+    if (clave !== null) entrantes.set(clave, Math.max(entrantes.get(clave) ?? 0, p.entrantes));
+  }
+  return { entrantes, fecha: rastreo.finishedAt ? rastreo.finishedAt.toISOString() : null };
+}
 
 /**
  * Ganancias rápidas: los últimos 28 días frente a los 28 anteriores, por consulta y por página, con las lecturas
@@ -19,12 +32,13 @@ export async function gananciasRapidas(deps: InformeDeps, ids: Ids, ahora: () =>
   const acciones = lector(deps, ids, propiedad, ahora);
   const anterior = periodos.anterior;
   try {
-    const [consultasActual, consultasPrevio, paginasActual, paginasPrevio, cruceActual] = await Promise.all([
+    const [consultasActual, consultasPrevio, paginasActual, paginasPrevio, cruceActual, inventario] = await Promise.all([
       acciones.leerCompleta(periodos.actual, ["query"]),
       acciones.leerCompleta(anterior, ["query"]),
       acciones.leerCompleta(periodos.actual, ["page"]),
       acciones.leerCompleta(anterior, ["page"]),
       conCruce ? acciones.leerCompleta(periodos.actual, ["query", "page"]) : Promise.resolve(null),
+      conCruce ? inventarioEnlaces(deps, ids) : Promise.resolve(null),
     ]);
     return {
       estado: "ok",
@@ -33,10 +47,12 @@ export async function gananciasRapidas(deps: InformeDeps, ids: Ids, ahora: () =>
         periodo: periodos.actual,
         anterior,
         truncado: acciones.truncado,
+        rastreoFecha: inventario?.fecha ?? null,
         vistas: calcularGanancias({
           consultas: { actual: consultasActual.filas, previo: consultasPrevio.filas, actualTruncado: consultasActual.truncado, previoTruncado: consultasPrevio.truncado },
           paginas: { actual: paginasActual.filas, previo: paginasPrevio.filas, actualTruncado: paginasActual.truncado, previoTruncado: paginasPrevio.truncado },
           cruce: cruceActual ? { actual: cruceActual.filas, truncado: cruceActual.truncado } : null,
+          enlaces: inventario ? { entrantes: inventario.entrantes } : null,
         }),
       },
     };

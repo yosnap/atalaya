@@ -1,7 +1,7 @@
 import { GANANCIAS_VISTAS, UMBRALES, type FilaGanancia, type GananciaVista, type ResultadoVista } from "../../../shared/ganancias";
 import type { FilaCruda } from "../gsc-agregacion";
 import { indexar } from "./comun";
-import { agruparCruce, canibalizacion, distanciaSorprendente, oportunidadesDeContenido, type Cruce } from "./cruces";
+import { agruparCruce, canibalizacion, distanciaSorprendente, oportunidadesDeContenido, oportunidadesEnlacesInternos, type Cruce } from "./cruces";
 import { ascensos, caidas, ctrOportunidades, deterioro, nuevas, paginasQueCaen, perdidas, segundaPagina, visibilidadSinClics, type Indice } from "./vistas";
 
 export interface LecturasGanancias {
@@ -9,10 +9,12 @@ export interface LecturasGanancias {
   paginas: { actual: readonly FilaCruda[]; previo: readonly FilaCruda[]; actualTruncado: boolean; previoTruncado: boolean };
   /** Lectura `query` + `page` del periodo actual; `null` si no se ha pedido (la vista activa no es de cruce). */
   cruce: { actual: readonly FilaCruda[]; truncado: boolean } | null;
+  /** Enlaces internos entrantes por URL (clave de `claveUrl`) del último rastreo con detalle; `null`/ausente si la web no tiene ninguno. */
+  enlaces?: { entrantes: ReadonlyMap<string, number> } | null;
 }
 
 type VistaSimple = Exclude<GananciaVista, VistaCruce>;
-type VistaCruce = "riesgos-de-canibalizacion" | "paginas-distancia-sorprendente" | "oportunidades-de-contenido";
+type VistaCruce = "riesgos-de-canibalizacion" | "paginas-distancia-sorprendente" | "oportunidades-de-contenido" | "oportunidades-enlaces-internos";
 
 const CLASIFICADORES: Record<VistaSimple, { dimension: "consultas" | "paginas"; clasificar: (a: Indice, p: Indice) => FilaGanancia[] }> = {
   "consultas-perdidas": { dimension: "consultas", clasificar: perdidas },
@@ -58,6 +60,11 @@ export function calcularGanancias(l: LecturasGanancias): Record<GananciaVista, R
   resultado["paginas-distancia-sorprendente"] = deCruce(() => distanciaSorprendente(cruce), true);
   const fiableContenido = !truncadoCruce && !l.consultas.previoTruncado;
   resultado["oportunidades-de-contenido"] = deCruce(() => oportunidadesDeContenido(cruce, indices.consultas.previo), fiableContenido);
+  resultado["oportunidades-enlaces-internos"] = l.enlaces
+    ? deCruce(() => oportunidadesEnlacesInternos(cruce, l.enlaces!.entrantes), true)
+    : lecturaCruce
+      ? { total: 0, filas: [], fiable: false, incompleto: false, sinRastreo: true }
+      : sinCalcular;
   for (const vista of GANANCIAS_VISTAS) {
     if (vista in resultado) continue;
     const { dimension, clasificar } = CLASIFICADORES[vista as VistaSimple];
