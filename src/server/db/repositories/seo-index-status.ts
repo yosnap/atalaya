@@ -9,7 +9,12 @@ export interface IndexStatusRow {
   indexed: boolean | null;
   requestedAt: Date | null;
   inspectedAt: Date | null;
+  attempts: number;
+  lastError: string | null;
 }
+
+/** Intentos fallidos seguidos tras los que una URL pedida se deja de inspeccionar. */
+export const INSPECCION_INTENTOS_MAX = 3;
 
 export interface IndexInspectionInput {
   url: string;
@@ -26,6 +31,8 @@ const columnas = {
   indexed: seoUrlIndexStatus.indexed,
   requestedAt: seoUrlIndexStatus.requestedAt,
   inspectedAt: seoUrlIndexStatus.inspectedAt,
+  attempts: seoUrlIndexStatus.attempts,
+  lastError: seoUrlIndexStatus.lastError,
 };
 
 /** Estado de indexación por URL; todo filtra por espacio de trabajo y web. */
@@ -38,11 +45,34 @@ export function createSeoIndexStatusRepository(db: Database, workspaceId: string
 
     /** Guarda el resultado de una inspección y vacía la petición pendiente de esa URL. */
     async recordInspection(siteId: string, entrada: IndexInspectionInput): Promise<void> {
-      const valores = { verdict: entrada.verdict.slice(0, 50), coverageState: entrada.coverageState?.slice(0, 300) ?? null, indexed: entrada.indexed, inspectedAt: entrada.inspectedAt, requestedAt: null, updatedAt: entrada.inspectedAt };
+      const valores = { verdict: entrada.verdict.slice(0, 50), coverageState: entrada.coverageState?.slice(0, 300) ?? null, indexed: entrada.indexed, inspectedAt: entrada.inspectedAt, requestedAt: null, attempts: 0, lastError: null, updatedAt: entrada.inspectedAt };
       await db
         .insert(seoUrlIndexStatus)
         .values({ workspaceId, siteId, url: entrada.url, ...valores })
         .onConflictDoUpdate({ target: [seoUrlIndexStatus.siteId, seoUrlIndexStatus.url], set: valores, setWhere: eq(seoUrlIndexStatus.workspaceId, workspaceId) });
+    },
+
+    /**
+     * Anota un fallo de inspección. Cuenta el intento y, al llegar al tope, vacía la petición para que deje de gastar
+     * cuota; el error queda guardado y la tabla lo enseña como fallo. Devuelve `true` si se agotaron los intentos.
+     */
+    async recordFailure(siteId: string, url: string, mensaje: string, ahora: Date): Promise<boolean> {
+      const error = mensaje.replace(/\s+/g, " ").slice(0, 300);
+      const [fila] = await db
+        .insert(seoUrlIndexStatus)
+        .values({ workspaceId, siteId, url, attempts: 1, lastError: error })
+        .onConflictDoUpdate({
+          target: [seoUrlIndexStatus.siteId, seoUrlIndexStatus.url],
+          set: {
+            attempts: sql`${seoUrlIndexStatus.attempts} + 1`,
+            lastError: error,
+            requestedAt: sql`case when ${seoUrlIndexStatus.attempts} + 1 >= ${INSPECCION_INTENTOS_MAX} then null else ${seoUrlIndexStatus.requestedAt} end`,
+            updatedAt: ahora,
+          },
+          setWhere: eq(seoUrlIndexStatus.workspaceId, workspaceId),
+        })
+        .returning({ attempts: seoUrlIndexStatus.attempts });
+      return (fila?.attempts ?? 0) >= INSPECCION_INTENTOS_MAX;
     },
 
     /**
@@ -55,7 +85,7 @@ export function createSeoIndexStatusRepository(db: Database, workspaceId: string
       await db
         .insert(seoUrlIndexStatus)
         .values({ workspaceId, siteId, url, requestedAt: ahora })
-        .onConflictDoUpdate({ target: [seoUrlIndexStatus.siteId, seoUrlIndexStatus.url], set: { requestedAt: ahora, updatedAt: ahora }, setWhere: eq(seoUrlIndexStatus.workspaceId, workspaceId) });
+        .onConflictDoUpdate({ target: [seoUrlIndexStatus.siteId, seoUrlIndexStatus.url], set: { requestedAt: ahora, attempts: 0, lastError: null, updatedAt: ahora }, setWhere: eq(seoUrlIndexStatus.workspaceId, workspaceId) });
       return true;
     },
 

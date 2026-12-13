@@ -1,5 +1,5 @@
 {
-  "id": "01feed8d-0b54-4ddb-af0a-acdecd0f347a",
+  "id": "22e7f381-cf60-4214-9a52-5cde42a3c4cf",
   "prevId": "3b49d225-f478-447b-a174-bd9dcd6755f1",
   "version": "7",
   "dialect": "postgresql",
@@ -5653,7 +5653,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'movil'"
+          "default": "'escritorio'"
         },
         "active": {
           "name": "active",
@@ -6896,6 +6896,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "last_error": {
+          "name": "last_error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -6996,6 +7009,10 @@
         "seo_url_index_status_texts_ck": {
           "name": "seo_url_index_status_texts_ck",
           "value": "(\"seo_url_index_status\".\"verdict\" is null or char_length(\"seo_url_index_status\".\"verdict\") <= 50) and (\"seo_url_index_status\".\"coverage_state\" is null or char_length(\"seo_url_index_status\".\"coverage_state\") <= 300)"
+        },
+        "seo_url_index_status_attempts_ck": {
+          "name": "seo_url_index_status_attempts_ck",
+          "value": "\"seo_url_index_status\".\"attempts\" >= 0 and (\"seo_url_index_status\".\"last_error\" is null or char_length(\"seo_url_index_status\".\"last_error\") <= 300)"
         }
       },
       "isRLSEnabled": false

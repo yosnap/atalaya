@@ -1,8 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { entradaWebSeo } from "../../shared/seo-ui";
-import { entradaInspeccionarUrl, INSPECCIONES_PENDIENTES_MAX, type EstadoUrlIndexacion, type FilaIndexacionUi, type IndexacionUi } from "../../shared/indexacion-ui";
+import { SiteNotFoundError } from "../db";
+import { entradaInspeccionarUrl, exigirUrlDeLaWeb, INSPECCIONES_PENDIENTES_MAX, type EstadoUrlIndexacion, type FilaIndexacionUi, type IndexacionUi } from "../../shared/indexacion-ui";
 import type { SeccionUi } from "../../shared/alertas-ui";
 import { INSPECTION_DAILY_LIMIT, INSPECTION_SOURCE } from "../sources/search-console/inspection";
+import { INSPECCION_INTENTOS_MAX } from "../db/repositories/seo-index-status";
 import { INSPECCION_PEDIR_USER_LIMITS } from "../http/rate-limiter";
 import { construirFilasRangos } from "../seo/ranks-view";
 import { ranksView, seoRange } from "../seo/read-model";
@@ -58,8 +60,9 @@ export const getIndexacion = createServerFn({ method: "GET" })
       const urls = [...new Set([...estados.map((e) => e.url), ...abiertas, ...palabrasPorUrl.keys()])].sort((a, b) => a.localeCompare(b));
       const filas: FilaIndexacionUi[] = urls.slice(0, URLS_MAX).map((url) => {
         const e = porUrl.get(url);
-        const estado: EstadoUrlIndexacion = e?.requestedAt ? "pendiente" : !e || !e.inspectedAt ? "sin-inspeccionar" : e.indexed ? "indexada" : "no-indexada";
-        return { url, estado, cobertura: e?.coverageState ?? null, palabras: [...(palabrasPorUrl.get(url) ?? [])].sort((a, b) => a.localeCompare(b, "es")), inspeccionadaEn: e?.inspectedAt ? compartidos().fechaMadrid(e.inspectedAt) : null };
+        const agotada = !!e && !e.requestedAt && e.attempts >= INSPECCION_INTENTOS_MAX && !!e.lastError;
+        const estado: EstadoUrlIndexacion = e?.requestedAt ? "pendiente" : agotada ? "fallida" : !e || !e.inspectedAt ? "sin-inspeccionar" : e.indexed ? "indexada" : "no-indexada";
+        return { url, estado, cobertura: e?.coverageState ?? null, error: agotada ? e.lastError : null, palabras: [...(palabrasPorUrl.get(url) ?? [])].sort((a, b) => a.localeCompare(b, "es")), inspeccionadaEn: e?.inspectedAt ? compartidos().fechaMadrid(e.inspectedAt) : null };
       });
       return { ...s.comun, filas, truncado: urls.length > URLS_MAX, usadasHoy: contador.rows[0]?.value ?? 0, limiteDiario: INSPECTION_DAILY_LIMIT, pendientes, pendientesMax: INSPECCIONES_PENDIENTES_MAX };
     }),
@@ -75,6 +78,10 @@ export const solicitarInspeccion = createServerFn({ method: "POST" })
     runUi<{ nueva: boolean }>("indexacion.solicitar", {}, async () => {
       const q = entradaInspeccionarUrl.parse(bruto);
       const { data, userId } = await escritura(q.siteId);
+      const web = await data.sites.get(q.siteId);
+      if (!web) throw new SiteNotFoundError();
+      // Solo URLs de la propia web: la cuota de Google es de la propiedad y no se gasta con direcciones ajenas.
+      exigirUrlDeLaWeb(q.url, web.domain);
       const decision = await compartidos().limiterDeCuentasGoogle().consume(`indexacion-pedir:usuario:${userId}`, INSPECCION_PEDIR_USER_LIMITS);
       if (!decision.ok) throw new LimitePeticionesError(decision.retryAfterSeconds);
       if ((await data.seoIndexStatus.countRequested(q.siteId)) >= INSPECCIONES_PENDIENTES_MAX) throw new InspeccionesPendientesError(INSPECCIONES_PENDIENTES_MAX);

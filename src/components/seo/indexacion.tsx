@@ -10,21 +10,26 @@ import { EstadoVacio } from "./dato";
 import { formatearDia } from "./formato";
 import { useEscrituraSeo } from "./use-escritura-seo";
 
-const ETIQUETA_ESTADO: Record<(typeof ESTADOS_INDEXACION)[number], string> = { todas: "Todas", indexada: "Indexadas", "no-indexada": "No indexadas", pendiente: "Pendientes", "sin-inspeccionar": "Sin inspeccionar" };
-const TEXTO_ESTADO: Record<EstadoUrlIndexacion, string> = { indexada: "Indexada", "no-indexada": "No indexada", pendiente: "Pendiente de inspección", "sin-inspeccionar": "Sin inspeccionar" };
-const COLOR_ESTADO: Record<EstadoUrlIndexacion, string> = { indexada: "text-positivo", "no-indexada": "text-error", pendiente: "text-ambar-texto", "sin-inspeccionar": "text-tenue" };
+const ETIQUETA_ESTADO: Record<(typeof ESTADOS_INDEXACION)[number], string> = { todas: "Todas", indexada: "Indexadas", "no-indexada": "No indexadas", pendiente: "Pendientes", fallida: "Con fallo", "sin-inspeccionar": "Sin inspeccionar" };
+const TEXTO_ESTADO: Record<EstadoUrlIndexacion, string> = { indexada: "Indexada", "no-indexada": "No indexada", pendiente: "Pendiente de inspección", fallida: "Falló", "sin-inspeccionar": "Sin inspeccionar" };
+const COLOR_ESTADO: Record<EstadoUrlIndexacion, string> = { indexada: "text-positivo", "no-indexada": "text-error", pendiente: "text-ambar-texto", fallida: "text-error", "sin-inspeccionar": "text-tenue" };
 
 function BotonInspeccionar({ siteId, fila, deshabilitado }: { siteId: string; fila: FilaIndexacionUi; deshabilitado: boolean }) {
-  const { mutacion } = useEscrituraSeo<string, { nueva: boolean }>(
+  const { mutacion, error } = useEscrituraSeo<string, { nueva: boolean }>(
     siteId,
     (url) => solicitarInspeccion({ data: { siteId, url } }),
     (r) => (r.nueva ? "Se inspeccionará en la próxima pasada del trabajador." : "Esa URL ya estaba pedida."),
     "No hemos podido pedir la inspección. Inténtalo de nuevo.",
   );
+  const etiqueta = fila.estado === "pendiente" ? "Pedida" : fila.estado === "fallida" ? "Reintentar" : "Inspeccionar";
+  const rechazo = error.campos.url?.[0];
   return (
-    <Button type="button" variant="secondary" className="min-h-11" disabled={deshabilitado || fila.estado === "pendiente" || mutacion.isPending} aria-label={`${fila.estado === "pendiente" ? "Pedida" : "Inspeccionar"} ${fila.url}`} onClick={() => mutacion.mutate(fila.url)}>
-      {fila.estado === "pendiente" ? "Pedida" : "Inspeccionar"}
-    </Button>
+    <div className="flex flex-col items-start gap-1">
+      <Button type="button" variant="secondary" className="min-h-11" disabled={deshabilitado || fila.estado === "pendiente" || mutacion.isPending} aria-label={`${etiqueta} ${fila.url}`} aria-describedby={rechazo ? `rechazo-${fila.url}` : undefined} onClick={() => mutacion.mutate(fila.url)}>
+        {etiqueta}
+      </Button>
+      {rechazo ? <p id={`rechazo-${fila.url}`} role="alert" className="text-xs text-error">{rechazo}</p> : null}
+    </div>
   );
 }
 
@@ -69,7 +74,7 @@ export function Indexacion({ siteId, datos, busqueda, onCambiar }: { siteId: str
                     {filas.map((f) => (
                       <tr key={f.url}>
                         <th scope="row" className="font-normal break-all">{f.url}</th>
-                        <td><span className={COLOR_ESTADO[f.estado]}>{TEXTO_ESTADO[f.estado]}</span></td>
+                        <td><span className={COLOR_ESTADO[f.estado]}>{TEXTO_ESTADO[f.estado]}</span>{f.error ? <span className="block text-xs text-tenue">{f.error}</span> : null}</td>
                         <td>{f.cobertura ?? <span className="text-tenue">Sin dato</span>}</td>
                         <td>{f.palabras.length === 0 ? <span className="text-tenue">Ninguna</span> : f.palabras.join(", ")}</td>
                         <td>{f.inspeccionadaEn ? formatearDia(f.inspeccionadaEn) : <span className="text-tenue">Nunca</span>}</td>

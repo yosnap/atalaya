@@ -26,6 +26,7 @@ import { deliverReport, DELIVERY_MAX_ATTEMPTS } from "../reports/deliver";
 import { QUEUE_NAMES } from "./queues";
 import { cargaUptimeSchema, runUptimeCheck } from "../uptime/job";
 import { cargaCwvSchema, runCwvUrls } from "../uptime/cwv-job";
+import { INSPECTION_JOB_EXPIRE_SECONDS } from "../sources/search-console/inspection";
 import { CWV_TRABAJO_EXPIRA_S } from "../../shared/disponibilidad";
 
 /** Todo trabajo lleva el espacio de trabajo en su carga: sin él no se procesa. */
@@ -229,7 +230,7 @@ export const seoSearchConsoleJob = defineJob({
   schema: z.object({ workspaceId, siteId: z.uuid(), day: z.iso.date() }).strict(),
   module: "seo",
   dedupeKey: (c) => [c.workspaceId, c.siteId, c.day].join(":"),
-  options: () => ({ expireInSeconds: 900 }),
+  options: () => ({ expireInSeconds: INSPECTION_JOB_EXPIRE_SECONDS }),
   run: (carga, contexto) => runSeoSearchConsole(carga, contexto),
 });
 

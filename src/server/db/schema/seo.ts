@@ -91,7 +91,7 @@ export const seoKeyword = pgTable(
     keyword: text("keyword").notNull(),
     locationCode: integer("location_code").notNull().default(2724),
     languageCode: text("language_code").notNull().default("es"),
-    device: text("device").notNull().default("movil"),
+    device: text("device").notNull().default("escritorio"),
     active: boolean("active").notNull().default(true),
     createdAt: fecha("created_at").defaultNow().notNull(),
   },
@@ -601,6 +601,10 @@ export const seoUrlIndexStatus = pgTable(
     /** Última vez que la web pidió inspeccionarla; el trabajador la atiende primero y la vacía. */
     requestedAt: fecha("requested_at"),
     inspectedAt: fecha("inspected_at"),
+    /** Intentos fallidos seguidos de la petición vigente; al llegar al tope se deja de intentar. */
+    attempts: integer("attempts").notNull().default(0),
+    /** Último fallo de inspección (texto corto sin datos sensibles); se vacía al inspeccionar con éxito. */
+    lastError: text("last_error"),
     createdAt: fecha("created_at").defaultNow().notNull(),
     updatedAt: fecha("updated_at").defaultNow().notNull(),
   },
@@ -610,5 +614,6 @@ export const seoUrlIndexStatus = pgTable(
     index("seo_url_index_status_site_idx").on(tabla.workspaceId, tabla.siteId),
     check("seo_url_index_status_url_ck", sql`char_length(${tabla.url}) between 1 and 2048`),
     check("seo_url_index_status_texts_ck", sql`(${tabla.verdict} is null or char_length(${tabla.verdict}) <= 50) and (${tabla.coverageState} is null or char_length(${tabla.coverageState}) <= 300)`),
+    check("seo_url_index_status_attempts_ck", sql`${tabla.attempts} >= 0 and (${tabla.lastError} is null or char_length(${tabla.lastError}) <= 300)`),
   ],
 );
