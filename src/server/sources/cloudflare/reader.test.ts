@@ -6,6 +6,7 @@ import { forWorkspace } from "../../db";
 import { seedSpaceWithSite } from "../../worker/test/helpers";
 import { createCloudflareReader } from "./reader";
 import dia from "./fixtures/dia.json";
+import bots from "./fixtures/bots.json";
 
 closeDatabasesAfterAll();
 
@@ -23,14 +24,20 @@ async function montar() {
   });
   const llamadas: ConnectorRequest[] = [];
   let responder: (n: number) => ConnectorResponse = () => ok(dia);
+  const llamadasBots: ConnectorRequest[] = [];
+  let responderBots: () => ConnectorResponse = () => ok(bots);
   const transport = async (p: ConnectorRequest) => {
+    if (p.body?.includes("httpRequestsAdaptiveGroups")) {
+      llamadasBots.push(p);
+      return responderBots();
+    }
     llamadas.push(p);
     return responder(llamadas.length);
   };
   const esperas: number[] = [];
   const lector = createCloudflareReader({ db: workerDb(), getData: (w) => forWorkspace(workerDb(), w), transport, now: () => AHORA, sleep: async (ms) => void esperas.push(ms) });
   const alcance = { workspaceId: s.workspaceId, siteId: s.site.id, connectionId: con.id };
-  return { ...s, lector, alcance, llamadas, esperas, responder: (f: typeof responder) => (responder = f) };
+  return { ...s, lector, alcance, llamadas, llamadasBots, esperas, responder: (f: typeof responder) => (responder = f), responderBots: (f: typeof responderBots) => (responderBots = f) };
 }
 
 const valor = (filas: { metric: string; value: number }[], m: string) => filas.find((f) => f.metric === m)?.value;
@@ -102,5 +109,52 @@ describe("lector de Cloudflare", () => {
     await s.data.modules.setForSite(s.site.id, "analiticas", false);
     await expect(s.lector.readDay(s.alcance, "2026-11-25")).rejects.toBeInstanceOf(ModuleDisabledError);
     expect(s.llamadas).toHaveLength(0);
+  });
+
+  describe("bots", () => {
+    const familias = (filas: { metric: string; dimensionKey?: string; dimensionValue?: string; value: number }[]) =>
+      Object.fromEntries(filas.filter((f) => f.metric === "peticiones_bot").map((f) => [f.dimensionValue, f.value]));
+
+    it("agrupa los agentes de usuario por familia con dimension_key=bot", async () => {
+      const s = await montar();
+      const filas = await s.lector.readDay(s.alcance, "2026-11-25");
+      expect(familias(filas)).toEqual({ gptbot: 500, claudebot: 300, perplexitybot: 50, googlebot: 900, otros: 40 });
+      expect(filas.filter((f) => f.metric === "peticiones_bot").every((f) => f.dimensionKey === "bot")).toBe(true);
+      expect(valor(filas, "peticiones")).toBe(10000);
+    });
+
+    it("la consulta de bots va con el día UTC, la zona y el token, y no filtra el token", async () => {
+      const s = await montar();
+      await s.lector.readDay(s.alcance, "2026-11-25");
+      const p = s.llamadasBots[0]!;
+      expect(p.headers?.authorization).toBe(`Bearer ${TOKEN}`);
+      const cuerpo = JSON.parse(p.body!);
+      expect(cuerpo.variables).toEqual({ zoneTag: ZONA, desde: "2026-11-25T00:00:00Z", hasta: "2026-11-26T00:00:00Z" });
+      expect(cuerpo.query).toContain('requestSource: "eyeball"');
+      expect(cuerpo.query).not.toContain(TOKEN);
+    });
+
+    it("sin acceso al conjunto adaptativo del plan se guardan las demás métricas sin bots", async () => {
+      const s = await montar();
+      s.responderBots(() => ok({ data: null, errors: [{ message: "zone does not have access to the path", extensions: { code: "authz" } }] }));
+      const filas = await s.lector.readDay(s.alcance, "2026-11-25");
+      expect(valor(filas, "peticiones")).toBe(10000);
+      expect(filas.some((f) => f.metric === "peticiones_bot")).toBe(false);
+    });
+
+    it("un error transitorio al leer bots propaga el fallo y el error no contiene el token", async () => {
+      const s = await montar();
+      s.responderBots(() => ok({ data: null, errors: [{ message: `boom ${TOKEN}` }] }));
+      const e = await s.lector.readDay(s.alcance, "2026-11-25").catch((x: Error) => x);
+      expect(e).toBeInstanceOf(TransientError);
+      expect((e as Error).message).not.toContain(TOKEN);
+    });
+
+    it("con el módulo apagado no sale ni la consulta de bots", async () => {
+      const s = await montar();
+      await s.data.modules.setForSite(s.site.id, "analiticas", false);
+      await expect(s.lector.readDay(s.alcance, "2026-11-25")).rejects.toBeInstanceOf(ModuleDisabledError);
+      expect(s.llamadasBots).toHaveLength(0);
+    });
   });
 });

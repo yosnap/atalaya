@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FRAGMENTOS_BOT } from "../../../shared/bots-ia";
 
 /** Cloudflare cuenta los días en UTC. */
 export const CF_DAY_BASIS = "cf:UTC";
@@ -84,3 +85,49 @@ export const zonesSchema = z.object({
     .default([]),
   result_info: z.object({ total_pages: z.number().int().min(0).default(1) }).partial().optional(),
 });
+
+/** Máximo de filas por consulta de la API de Cloudflare para este conjunto de datos. */
+export const CF_BOT_LIMITE = 10_000;
+
+const FILTRO_AGENTES = FRAGMENTOS_BOT.map((f) => `{ userAgent_like: "%${f}%" }`).join(", ");
+
+/**
+ * Peticiones del día agrupadas por agente de usuario, solo las que se identifican como bot. Los fragmentos son
+ * constantes del código (nunca entrada de usuario). `requestSource: "eyeball"` deja fuera el tráfico interno.
+ */
+const QUERY_BOTS = `query ZonaBots($zoneTag: string, $desde: Time, $hasta: Time) {
+  viewer {
+    zones(filter: { zoneTag: $zoneTag }) {
+      httpRequestsAdaptiveGroups(
+        limit: ${CF_BOT_LIMITE}
+        orderBy: [count_DESC]
+        filter: { datetime_geq: $desde, datetime_lt: $hasta, requestSource: "eyeball", OR: [${FILTRO_AGENTES}] }
+      ) {
+        count
+        dimensions { userAgent }
+      }
+    }
+  }
+}`;
+
+/** Consulta de bots del día `day` UTC (inclusive) al siguiente (exclusive). */
+export function botsQuery(zoneTag: string, day: string): CloudflareGraphqlBody {
+  const siguiente = new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  return { query: QUERY_BOTS, variables: { zoneTag, desde: `${day}T00:00:00Z`, hasta: `${siguiente}T00:00:00Z` } };
+}
+
+export const botsGraphqlSchema = z.object({
+  data: z
+    .object({
+      viewer: z.object({
+        zones: z.array(
+          z.object({
+            httpRequestsAdaptiveGroups: z.array(z.object({ count: z.number().default(0), dimensions: z.object({ userAgent: z.string().max(2000).default("") }) })).default([]),
+          }),
+        ),
+      }),
+    })
+    .nullish(),
+  errors: graphqlSchema.shape.errors,
+});
+export type CloudflareBotsGraphql = z.infer<typeof botsGraphqlSchema>;

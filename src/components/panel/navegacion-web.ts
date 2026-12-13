@@ -85,7 +85,7 @@ export function entradasWeb({ gestor, permisos, activos }: ReglasWeb): GrupoWeb[
       clave: "analytics",
       titulo: "Analytics",
       icono: ChartNoAxesCombined,
-      entradas: analiticas ? [e("analiticas", "Analítica web", "/webs/$webId/analiticas"), e("etiquetas", "Etiquetas", "/webs/$webId/etiquetas")] : [],
+      entradas: analiticas ? [e("analiticas", "Analítica web", "/webs/$webId/analiticas", true), e("trafico-ia-bots", "Tráfico de IA y bots", "/webs/$webId/analiticas/trafico-ia-bots"), e("etiquetas", "Etiquetas", "/webs/$webId/etiquetas")] : [],
     },
     {
       clave: "disponibilidad",
@@ -162,6 +162,7 @@ export const EQUIVALENCIAS: Readonly<Record<string, Equivalencia>> = {
   [`${RAIZ}/descripcion-general`]: mismo(RESUMEN),
   [`${RAIZ}/alertas`]: mismo("/webs/$webId/alertas"),
   [`${RAIZ}/analiticas`]: mismo("/webs/$webId/analiticas"),
+  [`${RAIZ}/analiticas_/trafico-ia-bots`]: mismo("/webs/$webId/analiticas/trafico-ia-bots"),
   [`${RAIZ}/anotaciones`]: mismo("/webs/$webId/anotaciones"),
   [`${RAIZ}/colaboradores`]: mismo("/webs/$webId/colaboradores"),
   [`${RAIZ}/conexiones`]: mismo("/webs/$webId/conexiones"),

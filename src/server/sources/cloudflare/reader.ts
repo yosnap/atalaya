@@ -3,7 +3,8 @@ import { withReadAllowlist } from "../../connectors/read-endpoints";
 import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError, errorFromStatus, type SourceReader } from "../../connectors/source-reader";
 import type { Database, WorkspaceData } from "../../db";
 import type { MetricRowInput } from "../../db/repositories/metrics";
-import { CF_DAY_BASIS, CF_DERIVED_METRICS, CF_SUM_METRICS, dailyQuery, graphqlSchema, type CloudflareGraphql } from "./queries";
+import { clasificarAgente, DIMENSION_BOT, METRICA_BOT } from "../../../shared/bots-ia";
+import { botsGraphqlSchema, botsQuery, CF_DAY_BASIS, CF_DERIVED_METRICS, CF_SUM_METRICS, dailyQuery, graphqlSchema, type CloudflareBotsGraphql, type CloudflareGraphql, type CloudflareGraphqlBody } from "./queries";
 
 export interface CloudflareReaderDeps {
   db: Database;
@@ -56,32 +57,36 @@ export function createCloudflareReader(deps: CloudflareReaderDeps): SourceReader
         },
       });
 
-      let respuesta: CloudflareGraphql | undefined;
-      for (let intento = 0; !respuesta; intento++) {
-        const r = await requester(
-          { workspaceId: scope.workspaceId, siteId: scope.siteId },
-          { url: "https://api.cloudflare.com/client/v4/graphql", method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(dailyQuery(zona, day)) },
-        );
-        const fallo = errorFromStatus(r.status);
-        if (fallo) throw fallo;
-        let json: unknown;
-        try {
-          json = JSON.parse(r.body);
-        } catch {
-          json = undefined;
-        }
-        const valido = graphqlSchema.safeParse(json);
-        if (!valido.success) throw new TransientError("Cloudflare devolvió una respuesta que no se puede leer.", r.status);
-        if (valido.data.errors?.length) {
-          const error = errorDeGraphql(valido.data.errors);
-          if (error instanceof QuotaExceededError && intento < esperas.length) {
-            await dormir(esperas[intento]!);
-            continue;
+      /** Una consulta GraphQL con reintento ante límite de peticiones; los errores de GraphQL llegan con 200. */
+      async function consultar<T extends { errors?: CloudflareGraphql["errors"] }>(cuerpo: CloudflareGraphqlBody, esquema: { safeParse: (v: unknown) => { success: true; data: T } | { success: false } }): Promise<T> {
+        for (let intento = 0; ; intento++) {
+          const r = await requester(
+            { workspaceId: scope.workspaceId, siteId: scope.siteId },
+            { url: "https://api.cloudflare.com/client/v4/graphql", method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) },
+          );
+          const fallo = errorFromStatus(r.status);
+          if (fallo) throw fallo;
+          let json: unknown;
+          try {
+            json = JSON.parse(r.body);
+          } catch {
+            json = undefined;
           }
-          throw error;
+          const valido = esquema.safeParse(json);
+          if (!valido.success) throw new TransientError("Cloudflare devolvió una respuesta que no se puede leer.", r.status);
+          if (valido.data.errors?.length) {
+            const error = errorDeGraphql(valido.data.errors);
+            if (error instanceof QuotaExceededError && intento < esperas.length) {
+              await dormir(esperas[intento]!);
+              continue;
+            }
+            throw error;
+          }
+          return valido.data;
         }
-        respuesta = valido.data;
       }
+
+      const respuesta = await consultar<CloudflareGraphql>(dailyQuery(zona, day), graphqlSchema);
 
       const zonas = respuesta.data?.viewer.zones ?? [];
       if (zonas.length === 0) throw new NotFoundError("Cloudflare no devuelve esta zona: el token ya no tiene acceso o la zona se eliminó.");
@@ -101,10 +106,37 @@ export function createCloudflareReader(deps: CloudflareReaderDeps): SourceReader
         peticiones_4xx: clase(400),
         peticiones_5xx: clase(500),
       };
+      const bots = await leerBots(consultar, zona, day);
       return [
+        ...bots.map((b) => ({ ...fila(METRICA_BOT, b.valor), dimensionKey: DIMENSION_BOT, dimensionValue: b.familia })),
         ...CF_SUM_METRICS.map((m) => fila(m.metric, grupo?.sum[m.api] ?? 0)),
         ...CF_DERIVED_METRICS.map((m) => fila(m, derivadas[m])),
       ];
     },
   };
+}
+
+/**
+ * Peticiones de bots del día por familia. Es un dato opcional: si el token o el plan de la zona no dan acceso al
+ * conjunto de datos adaptativo se devuelve vacío (las demás métricas del día se guardan igual); el resto de
+ * errores (límite, red, respuesta ilegible) se propagan para que el día se reintente entero.
+ */
+async function leerBots(
+  consultar: (cuerpo: CloudflareGraphqlBody, esquema: typeof botsGraphqlSchema) => Promise<CloudflareBotsGraphql>,
+  zona: string,
+  day: string,
+): Promise<{ familia: string; valor: number }[]> {
+  let respuesta: CloudflareBotsGraphql;
+  try {
+    respuesta = await consultar(botsQuery(zona, day), botsGraphqlSchema);
+  } catch (error) {
+    if (error instanceof AuthExpiredError) return [];
+    throw error;
+  }
+  const porFamilia = new Map<string, number>();
+  for (const g of respuesta.data?.viewer.zones[0]?.httpRequestsAdaptiveGroups ?? []) {
+    const familia = clasificarAgente(g.dimensions.userAgent);
+    if (familia) porFamilia.set(familia.clave, (porFamilia.get(familia.clave) ?? 0) + g.count);
+  }
+  return [...porFamilia.entries()].map(([familia, valor]) => ({ familia, valor }));
 }
