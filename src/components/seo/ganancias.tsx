@@ -38,13 +38,31 @@ function valor(columna: ColumnaGanancia, f: FilaGanancia): string {
   }
 }
 
-function Clave({ fila, pagina }: { fila: FilaGanancia; pagina: boolean }) {
-  if (!pagina || !esUrlHttp(fila.clave)) return <span className="break-all">{fila.clave}</span>;
+/** Texto, o enlace a pestaña nueva si es una URL http(s) y se pide enlazar (dato externo: nunca se enlaza otra cosa). */
+function Enlace({ texto, enlazar }: { texto: string; enlazar: boolean }) {
+  if (!enlazar || !esUrlHttp(texto)) return <span className="break-all">{texto}</span>;
   return (
-    <a href={fila.clave} target="_blank" rel="noreferrer noopener" className="break-all underline decoration-dotted underline-offset-4 hover:no-underline">
-      {fila.clave}
+    <a href={texto} target="_blank" rel="noreferrer noopener" className="break-all underline decoration-dotted underline-offset-4 hover:no-underline">
+      {texto}
       <span className="sr-only"> (se abre en una pestaña nueva)</span>
     </a>
+  );
+}
+
+/** Columna «Página» de los cruces: la URL de la fila o, en canibalización, la lista de URLs con sus impresiones y posición. */
+function PaginasDeCruce({ fila }: { fila: FilaGanancia }) {
+  if (!fila.urls) return fila.pagina ? <Enlace texto={fila.pagina} enlazar /> : <span>{SIN_DATO}</span>;
+  const resto = (fila.urlsTotal ?? fila.urls.length) - fila.urls.length;
+  return (
+    <ul className="flex flex-col gap-1">
+      {fila.urls.map((u) => (
+        <li key={u.url}>
+          <Enlace texto={u.url} enlazar />
+          <span className="text-tenue"> · {formatearEntero(u.impresiones)} impr., posición {u.posicion === null ? SIN_DATO : formatearDecimal(u.posicion)}</span>
+        </li>
+      ))}
+      {resto > 0 ? <li className="text-tenue">y {formatearEntero(resto)} más</li> : null}
+    </ul>
   );
 }
 
@@ -54,6 +72,7 @@ function Panel({ siteId, vista, datos }: { siteId: string; vista: GananciaVista;
   const seguir = useSeguirConsulta(siteId);
   const gestor = datos.puedeGestionar && datos.moduloActivo;
   const pagina = def.dimension === "pagina";
+  const cruce = def.dimension === "cruce";
   return (
     <section aria-labelledby="titulo-ganancia" className="flex min-w-0 flex-1 flex-col gap-3">
       <div>
@@ -80,6 +99,7 @@ function Panel({ siteId, vista, datos }: { siteId: string; vista: GananciaVista;
               <thead>
                 <tr>
                   <th scope="col">{pagina ? "Página" : "Consulta"}</th>
+                  {cruce ? <th scope="col">{def.slug === "riesgos-de-canibalizacion" ? "Páginas" : "Página"}</th> : null}
                   {def.columnas.map((c) => (
                     <th key={c} scope="col" className="text-right">{COLUMNA_GANANCIA_ETIQUETA[c]}</th>
                   ))}
@@ -88,8 +108,9 @@ function Panel({ siteId, vista, datos }: { siteId: string; vista: GananciaVista;
               </thead>
               <tbody>
                 {resultado.filas.map((f) => (
-                  <tr key={f.clave}>
-                    <th scope="row" className="max-w-[26rem] font-normal"><Clave fila={f} pagina={pagina} /></th>
+                  <tr key={`${f.clave}\u0000${f.pagina ?? ""}`}>
+                    <th scope="row" className="max-w-[26rem] font-normal"><Enlace texto={f.clave} enlazar={pagina} /></th>
+                    {cruce ? <td className="max-w-[30rem]"><PaginasDeCruce fila={f} /></td> : null}
                     {def.columnas.map((c) => (
                       <td key={c} className="text-right tabular-nums">{valor(c, f)}</td>
                     ))}

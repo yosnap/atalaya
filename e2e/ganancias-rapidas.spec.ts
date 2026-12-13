@@ -39,6 +39,12 @@ test.beforeAll(async () => {
       [p.anterior!, ["query"], [f("consulta perdida", 12, 200, 5), f("consulta que cae", 20, 100, 6), f("consulta creciente", 10, 300, 4)]],
       [p.actual, ["page"], [f("https://ganancias.example.com/sube", 30, 300, 4)]],
       [p.anterior!, ["page"], [f("https://ganancias.example.com/sube", 10, 300, 4)]],
+      [p.actual, ["query", "page"], [
+        { keys: ["consulta canibal", "https://ganancias.example.com/uno"], clicks: 4, impressions: 80, position: 5 },
+        { keys: ["consulta canibal", "https://ganancias.example.com/dos"], clicks: 1, impressions: 40, position: 9 },
+        { keys: ["cerca del top", "https://ganancias.example.com/cerca"], clicks: 2, impressions: 90, position: 8 },
+        { keys: ["tema nuevo", "https://ganancias.example.com/lejos"], clicks: 0, impressions: 70, position: 31 },
+      ]],
     ] as const;
     for (const [periodo, dims, filas] of lecturas) await sembrarLecturaGsc(ids, propiedad, periodo, [...dims], { filas: [...filas], truncado: false }, ahora);
   } finally {
@@ -61,6 +67,9 @@ test("cada vista tiene su URL, recuentos coherentes con la tabla y pasa axe", as
     ["Palabras clave de la segunda página", "palabras-segunda-pagina", "segunda pagina"],
     ["Consultas crecientes", "consultas-crecientes", "consulta creciente"],
     ["Páginas en ascenso", "paginas-en-ascenso", "/sube"],
+    ["Riesgos de canibalización", "riesgos-de-canibalizacion", "consulta canibal"],
+    ["Páginas de distancia sorprendente", "paginas-distancia-sorprendente", "cerca del top"],
+    ["Nuevas oportunidades de contenido", "oportunidades-de-contenido", "tema nuevo"],
   ];
   for (const [boton, slug, fila] of vistas) {
     await page.getByRole("button", { name: new RegExp(boton) }).click();
@@ -74,6 +83,19 @@ test("cada vista tiene su URL, recuentos coherentes con la tabla y pasa axe", as
   await expect(page.getByRole("button", { name: /Consultas crecientes/ })).toContainText("1");
   await page.getByRole("button", { name: /Consultas perdidas/ }).click();
   await expect(page.getByText("1 resultado.")).toBeVisible();
+});
+
+test("la canibalización lista sus URLs con enlaces seguros y los cruces se pueden seguir", async ({ page }) => {
+  await page.goto(`/webs/${webConectada}/ganancias-rapidas?tipo=riesgos-de-canibalizacion`, { waitUntil: "networkidle" });
+  const fila = page.getByRole("row", { name: /consulta canibal/ });
+  await expect(fila.getByRole("link", { name: /\/uno/ })).toHaveAttribute("rel", "noreferrer noopener");
+  await expect(fila.getByRole("link", { name: /\/dos/ })).toBeVisible();
+  await expect(page.getByText("1 resultado.")).toBeVisible();
+  await page.goto(`/webs/${webConectada}/ganancias-rapidas?tipo=paginas-distancia-sorprendente`, { waitUntil: "networkidle" });
+  await expect(page.getByRole("row", { name: /cerca del top/ }).getByRole("link", { name: /\/cerca/ })).toBeVisible();
+  await page.getByRole("button", { name: "Seguir la consulta cerca del top" }).click();
+  await expect(page.getByText("«cerca del top» añadida al seguimiento.")).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
 });
 
 test("recargar y atrás o adelante conservan la vista; un tipo inválido cae a la primera", async ({ page }) => {

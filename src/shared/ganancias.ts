@@ -19,6 +19,10 @@ export const UMBRALES = {
   segundaPagina: { impresiones: 50, desde: 10, hasta: 20 },
   nuevas: { impresiones: 50, posicionMaxima: 20 },
   ascensos: { clicsPrevios: 1, subidaMinima: 0.3, clicsMinimosGanados: 5 },
+  /** Cruces consulta x página: la segunda URL de una consulta cuenta si concentra al menos `cuotaSegunda` de sus impresiones. */
+  canibalizacion: { impresiones: 50, impresionesPorUrl: 10, cuotaSegunda: 0.2, urlsMostradas: 5 },
+  distancia: { impresiones: 50, desde: 8, hasta: 20 },
+  contenido: { impresiones: 50, posicionMinima: 20 },
 } as const;
 
 export const GANANCIAS_VISTAS = [
@@ -32,6 +36,9 @@ export const GANANCIAS_VISTAS = [
   "nuevas-oportunidades",
   "consultas-crecientes",
   "paginas-en-ascenso",
+  "riesgos-de-canibalizacion",
+  "paginas-distancia-sorprendente",
+  "oportunidades-de-contenido",
 ] as const;
 export type GananciaVista = (typeof GANANCIAS_VISTAS)[number];
 export const GANANCIA_VISTA_DEFECTO: GananciaVista = GANANCIAS_VISTAS[0];
@@ -54,7 +61,8 @@ export interface DefinicionGanancia {
   slug: GananciaVista;
   etiqueta: string;
   nivel: NivelGanancia;
-  dimension: "consulta" | "pagina";
+  /** `cruce`: filas consulta x página; la consulta es la clave y la página va aparte. */
+  dimension: "consulta" | "pagina" | "cruce";
   descripcion: string;
   /** Regla exacta con los umbrales vigentes: es lo que se enseña bajo el título de la vista. */
   criterio: string;
@@ -155,6 +163,33 @@ export const GANANCIAS_CATALOGO: readonly DefinicionGanancia[] = [
     criterio: `Al menos ${U.ascensos.clicsPrevios} clic antes, una subida de ${pct(U.ascensos.subidaMinima)} o más y al menos ${U.ascensos.clicsMinimosGanados} clics más, con ${U.impresionesMinimas} impresiones o más en ambos periodos.`,
     columnas: ["clics", "clicsAnterior", "posicion", "posicionAnterior"],
   },
+  {
+    slug: "riesgos-de-canibalizacion",
+    etiqueta: "Riesgos de canibalización",
+    nivel: "grave",
+    dimension: "cruce",
+    descripcion: "Consultas que posicionan varias URLs propias a la vez y se reparten las impresiones.",
+    criterio: `Consultas con ${U.canibalizacion.impresiones} impresiones o más en las que al menos dos URLs suman ${U.canibalizacion.impresionesPorUrl} impresiones o más y la segunda concentra el ${pct(U.canibalizacion.cuotaSegunda)} o más de las impresiones de la consulta. Se cuentan las URLs tal como las devuelve Google (con o sin barra final o parámetros son URLs distintas).`,
+    columnas: ["clics", "impresiones", "posicion"],
+  },
+  {
+    slug: "paginas-distancia-sorprendente",
+    etiqueta: "Páginas de distancia sorprendente",
+    nivel: "informativo",
+    dimension: "cruce",
+    descripcion: "Páginas que posicionan una consulta justo detrás del top 10 o al final de la primera página: un empujón a esa página basta.",
+    criterio: `Pares consulta y página con ${U.distancia.impresiones} impresiones o más y posición media de ${U.distancia.desde} a ${U.distancia.hasta} (ambas incluidas).`,
+    columnas: ["clics", "impresiones", "ctr", "posicion"],
+  },
+  {
+    slug: "oportunidades-de-contenido",
+    etiqueta: "Nuevas oportunidades de contenido",
+    nivel: "informativo",
+    dimension: "cruce",
+    descripcion: "Consultas nuevas con demanda real a las que ninguna página responde bien: candidatas a contenido nuevo.",
+    criterio: `Menos de ${U.impresionesMinimas} impresiones en el periodo anterior (o ninguna), ${U.contenido.impresiones} o más ahora entre todas las URLs y ninguna URL mejor que la posición ${U.contenido.posicionMinima}.`,
+    columnas: ["clics", "impresiones", "ctr", "posicion"],
+  },
 ];
 
 export const definicionDeVista = (slug: GananciaVista): DefinicionGanancia => GANANCIAS_CATALOGO.find((d) => d.slug === slug)!;
@@ -179,9 +214,23 @@ export type BusquedaGanancias = z.infer<typeof busquedaGananciasSchema>;
 export const entradaGanancias = z.object({ siteId: z.uuid() });
 export const entradaTipoInvalido = z.object({ siteId: z.uuid(), tipo: z.string().max(100) });
 
+/** Una URL de una consulta que se reparte entre varias (canibalización). */
+export interface UrlGanancia {
+  url: string;
+  clics: number;
+  impresiones: number;
+  posicion: number | null;
+}
+
 export interface FilaGanancia {
   /** Consulta o URL de la página. */
   clave: string;
+  /** Solo en los cruces: la página de la fila (distancia sorprendente y contenido: la mejor posicionada). */
+  pagina: string | null;
+  /** Solo en canibalización: las URLs de la consulta por impresiones (hasta `canibalizacion.urlsMostradas`). */
+  urls: UrlGanancia[] | null;
+  /** Solo en canibalización: cuántas URLs tiene la consulta en total. */
+  urlsTotal: number | null;
   clics: number;
   clicsAnterior: number | null;
   impresiones: number;

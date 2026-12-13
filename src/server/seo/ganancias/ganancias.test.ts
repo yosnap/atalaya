@@ -15,8 +15,11 @@ closeDatabasesAfterAll();
 
 const f = (clave: string, clics: number, impresiones: number, posicion: number): FilaCruda => ({ keys: [clave], clicks: clics, impressions: impresiones, position: posicion });
 
-function lecturas(c: { actual: FilaCruda[]; previo: FilaCruda[] }, p: { actual: FilaCruda[]; previo: FilaCruda[] } = { actual: [], previo: [] }, trunc = { actual: false, previo: false }): LecturasGanancias {
+const cp = (consulta: string, pagina: string, clics: number, impresiones: number, posicion: number): FilaCruda => ({ keys: [consulta, pagina], clicks: clics, impressions: impresiones, position: posicion });
+
+function lecturas(c: { actual: FilaCruda[]; previo: FilaCruda[] }, p: { actual: FilaCruda[]; previo: FilaCruda[] } = { actual: [], previo: [] }, trunc = { actual: false, previo: false }, cruce: { actual: FilaCruda[]; truncado: boolean } = { actual: [], truncado: false }): LecturasGanancias {
   return {
+    cruce,
     consultas: { ...c, actualTruncado: trunc.actual, previoTruncado: trunc.previo },
     paginas: { ...p, actualTruncado: false, previoTruncado: false },
   };
@@ -125,6 +128,95 @@ describe("clasificación de ganancias rápidas", () => {
   });
 });
 
+describe("cruces consulta x página", () => {
+  const vacio = { actual: [], previo: [] };
+  const conCruce = (actual: FilaCruda[], previo: FilaCruda[] = [], truncado = false, previoTruncado = false) =>
+    calcularGanancias(lecturas({ actual: [], previo }, vacio, { actual: false, previo: previoTruncado }, { actual, truncado }));
+
+  it("canibalización: dos URLs con 10 impresiones y la segunda con el 20 % de la consulta", () => {
+    const r = conCruce([
+      cp("dos", "/a", 5, 80, 4), cp("dos", "/b", 1, 20, 7),
+      cp("una", "/a", 5, 100, 4),
+      cp("poco", "/a", 5, 90, 4), cp("poco", "/b", 1, 19, 9), cp("poco", "/c", 1, 9, 9),
+      cp("justo", "/a", 5, 40, 4), cp("justo", "/b", 1, 10, 9),
+      cp("pocas-impr", "/a", 1, 30, 4), cp("pocas-impr", "/b", 1, 19, 9),
+      cp("otros", "/a", 1, 90, 4),
+    ]);
+    expect(claves(r, "riesgos-de-canibalizacion")).toEqual(["dos", "justo"]);
+    const dos = r["riesgos-de-canibalizacion"].filas[0]!;
+    expect(dos).toMatchObject({ clics: 6, impresiones: 100, urlsTotal: 2 });
+    expect(dos.urls?.map((u) => u.url)).toEqual(["/a", "/b"]);
+    expect(dos.posicion).toBeCloseTo(4.6);
+  });
+
+  it("canibalización acota las URLs mostradas y cuenta todas", () => {
+    const filas = Array.from({ length: 8 }, (_, i) => cp("q", `/p${i}`, 0, i === 0 ? 40 : i === 1 ? 30 : 10, 5));
+    const fila = conCruce(filas)["riesgos-de-canibalizacion"].filas[0]!;
+    expect(fila.urls).toHaveLength(5);
+    expect(fila.urlsTotal).toBe(8);
+  });
+
+  it("distancia sorprendente: 8,0 entra, 7,9 no; 20 entra, 20,1 no; 50 impresiones", () => {
+    const r = conCruce([
+      cp("a", "/x", 1, 60, 8), cp("b", "/x", 1, 60, 7.9), cp("c", "/x", 1, 60, 20), cp("d", "/x", 1, 60, 20.1),
+      cp("e", "/x", 1, 49, 12), cp("f", "/x", 1, 50, 0), cp("a", "/y", 3, 90, 15),
+    ]);
+    expect(r["paginas-distancia-sorprendente"].filas.map((x) => [x.clave, x.pagina])).toEqual([["a", "/y"], ["a", "/x"], ["c", "/x"]]);
+    expect(r["paginas-distancia-sorprendente"].total).toBe(3);
+  });
+
+  it("contenido nuevo: sin presencia antes y ninguna URL mejor que la posición 20", () => {
+    const r = conCruce(
+      [
+        cp("lejos", "/a", 0, 60, 20.1), cp("lejos", "/b", 0, 10, 35),
+        cp("borde", "/a", 0, 60, 20),
+        cp("repartida", "/a", 0, 30, 25), cp("repartida", "/b", 0, 30, 18),
+        cp("conocida", "/a", 0, 80, 30),
+        cp("residual", "/a", 0, 80, 30),
+        cp("pocas", "/a", 0, 49, 30),
+      ],
+      [f("conocida", 2, 500, 9), f("residual", 0, 9, 30)],
+    );
+    expect(claves(r, "oportunidades-de-contenido").sort()).toEqual(["lejos", "residual"]);
+    expect(r["oportunidades-de-contenido"].filas.find((x) => x.clave === "lejos")).toMatchObject({ pagina: "/a", posicion: 20.1, impresiones: 70 });
+  });
+
+  it("ignora (otros), claves vacías y páginas vacías", () => {
+    const r = conCruce([cp(OTHERS_LABEL, "/a", 1, 90, 12), cp("", "/a", 1, 90, 12), cp("q", "", 1, 90, 12)]);
+    expect(r["paginas-distancia-sorprendente"].total).toBe(0);
+  });
+
+  it("lectura cruzada truncada: dos vistas con «≥N» y contenido sin listar; previo truncado también oculta contenido", () => {
+    const filas = [cp("q", "/a", 0, 80, 30), cp("q2", "/a", 0, 80, 12)];
+    const t = conCruce(filas, [], true);
+    expect(t["paginas-distancia-sorprendente"]).toMatchObject({ total: 1, fiable: true, incompleto: true });
+    expect(t["oportunidades-de-contenido"]).toEqual({ total: 0, filas: [], fiable: false, incompleto: true });
+    const p = conCruce(filas, [], false, true);
+    expect(p["oportunidades-de-contenido"].fiable).toBe(false);
+    expect(p["paginas-distancia-sorprendente"].incompleto).toBe(false);
+  });
+
+  it("25.000 filas se clasifican rápido y con memoria acotada, y el total coincide con las filas contadas", () => {
+    const filas: FilaCruda[] = [];
+    let esperadas = 0;
+    for (let i = 0; i < 25_000; i++) {
+      const posicion = 1 + (i % 40) + (i % 7) / 10;
+      const impresiones = 20 + (i % 90);
+      if (impresiones >= 50 && posicion >= 8 && posicion <= 20) esperadas++;
+      filas.push(cp(`consulta ${i % 9000}`, `https://e.es/p${i % 300}`, i % 5, impresiones, posicion));
+    }
+    const antes = process.memoryUsage().heapUsed;
+    const inicio = performance.now();
+    const r = conCruce(filas);
+    const ms = performance.now() - inicio;
+    const mb = (process.memoryUsage().heapUsed - antes) / 1_048_576;
+    expect(ms).toBeLessThan(2000);
+    expect(mb).toBeLessThan(150);
+    expect(r["paginas-distancia-sorprendente"].total).toBe(esperadas);
+    expect(r["paginas-distancia-sorprendente"].filas).toHaveLength(100);
+  });
+});
+
 const AHORA = new Date("2026-12-10T10:00:00Z");
 const PROP = { accountId: "cuenta-gsc", site: "sc-domain:ejemplo.com" };
 
@@ -141,13 +233,14 @@ function depsDe(peticiones: string[]): InformeDeps {
   } as unknown as InformeDeps;
 }
 
-async function sembrarDos(ids: { workspaceId: string; siteId: string }, consultas: FilaCruda[]) {
+async function sembrarDos(ids: { workspaceId: string; siteId: string }, consultas: FilaCruda[], cruce: FilaCruda[] = []) {
   const p = calcularPeriodos("28d", AHORA);
   for (const [periodo, dims, filas] of [
     [p.actual, ["query"], consultas],
     [p.anterior!, ["query"], []],
     [p.actual, ["page"], []],
     [p.anterior!, ["page"], []],
+    [p.actual, ["query", "page"], cruce],
   ] as const) await leerConCache(webDb(), ids, claveCache(PROP, periodo, [...dims]), async () => ({ filas: [...filas], truncado: false }), () => AHORA);
 }
 
@@ -180,6 +273,7 @@ describe("páginas que caen, truncado, umbrales enteros y tipo inválido", () =>
     const r = calcularGanancias({
       consultas: { actual: [], previo: [], actualTruncado: false, previoTruncado: false },
       paginas: { actual: [], previo: [], actualTruncado: true, previoTruncado: false },
+      cruce: { actual: [], truncado: false },
     });
     expect(r["paginas-que-caen"]).toMatchObject({ fiable: true, incompleto: true });
     expect(r["paginas-en-ascenso"].incompleto).toBe(true);
@@ -206,13 +300,16 @@ describe("lectura de ganancias rápidas", () => {
     const b = await seedSpaceWithSite();
     const idsA = { workspaceId: a.workspaceId, siteId: a.site.id };
     const idsB = { workspaceId: b.workspaceId, siteId: b.site.id };
-    await sembrarDos(idsA, [f("solo-a", 1, 100, 12)]);
-    await sembrarDos(idsB, [f("solo-b", 1, 100, 12)]);
+    await sembrarDos(idsA, [f("solo-a", 1, 100, 12)], [cp("solo-a", "/a", 1, 100, 12)]);
+    await sembrarDos(idsB, [f("solo-b", 1, 100, 12)], [cp("solo-b", "/b", 1, 100, 12)]);
     const peticiones: string[] = [];
     const ra = await gananciasRapidas(depsDe(peticiones), idsA, () => AHORA);
     const rb = await gananciasRapidas(depsDe(peticiones), idsB, () => AHORA);
     expect(ra.ganancias?.vistas["palabras-segunda-pagina"].filas.map((x) => x.clave)).toEqual(["solo-a"]);
     expect(rb.ganancias?.vistas["palabras-segunda-pagina"].filas.map((x) => x.clave)).toEqual(["solo-b"]);
+    expect(ra.ganancias?.vistas["paginas-distancia-sorprendente"].filas.map((x) => x.pagina)).toEqual(["/a"]);
+    expect(rb.ganancias?.vistas["paginas-distancia-sorprendente"].filas.map((x) => x.pagina)).toEqual(["/b"]);
+    // Cambiar de vista no hace nada: solo se lee lo cacheado y no hay peticiones nuevas.
     expect(peticiones).toEqual([]);
   });
 

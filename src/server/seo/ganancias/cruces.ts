@@ -1,0 +1,95 @@
+import { UMBRALES as U, type FilaGanancia, type UrlGanancia } from "../../../shared/ganancias";
+import { OTHERS_LABEL } from "../../sources/search-console/queries";
+import type { FilaCruda } from "../gsc-agregacion";
+import { fila, pc } from "./comun";
+import type { Indice } from "./vistas";
+
+/** Una URL de una consulta en la lectura cruzada. */
+export interface Par {
+  pagina: string;
+  clics: number;
+  impresiones: number;
+  posicion: number;
+}
+
+/** Lectura cruzada agrupada por consulta. Se construye una vez y la usan todas las vistas de cruce. */
+export type Cruce = Map<string, Par[]>;
+
+/** Agrupa la lectura `query` + `page` por consulta. Se descartan las claves vacías y `(otros)`. */
+export function agruparCruce(filas: readonly FilaCruda[]): Cruce {
+  const grupos: Cruce = new Map();
+  for (const f of filas) {
+    const consulta = f.keys[0] ?? "";
+    const pagina = f.keys[1] ?? "";
+    if (consulta === "" || consulta === OTHERS_LABEL || pagina === "") continue;
+    const par: Par = { pagina, clics: f.clicks, impresiones: f.impressions, posicion: f.position };
+    const lista = grupos.get(consulta);
+    if (lista) lista.push(par);
+    else grupos.set(consulta, [par]);
+  }
+  return grupos;
+}
+
+const suma = (pares: readonly Par[], campo: "clics" | "impresiones") => pares.reduce((t, p) => t + p[campo], 0);
+const porImpresiones = (a: Par, b: Par) => b.impresiones - a.impresiones || a.pagina.localeCompare(b.pagina);
+const posicionOCero = (p: number) => (p > 0 ? p : null);
+
+/** Orden estable: impresiones descendentes y, a igualdad, consulta y página. */
+function ordenarPorImpresiones(filas: FilaGanancia[]): FilaGanancia[] {
+  return filas.sort((a, b) => b.impresiones - a.impresiones || a.clave.localeCompare(b.clave, "es") || (a.pagina ?? "").localeCompare(b.pagina ?? ""));
+}
+
+function filaDe(consulta: string, pagina: string | null, pares: readonly Par[], posicion: number | null): FilaGanancia {
+  const impresiones = suma(pares, "impresiones");
+  const base = fila({ clave: consulta, clics: suma(pares, "clics"), impresiones, posicion: posicion ?? 0 }, undefined, consulta);
+  return { ...base, pagina };
+}
+
+/** Varias URLs propias se reparten las impresiones de la misma consulta. */
+export function canibalizacion(cruce: Cruce): FilaGanancia[] {
+  const C = U.canibalizacion;
+  const salida: FilaGanancia[] = [];
+  for (const [consulta, pares] of cruce) {
+    const total = suma(pares, "impresiones");
+    if (total < C.impresiones) continue;
+    const relevantes = pares.filter((p) => p.impresiones >= C.impresionesPorUrl).sort(porImpresiones);
+    const segunda = relevantes[1];
+    if (!segunda || segunda.impresiones * 100 < total * pc(C.cuotaSegunda)) continue;
+    const pesadas = relevantes.filter((p) => p.posicion > 0);
+    const pesoTotal = suma(pesadas, "impresiones");
+    const posicion = pesoTotal > 0 ? pesadas.reduce((t, p) => t + p.posicion * p.impresiones, 0) / pesoTotal : null;
+    const urls: UrlGanancia[] = relevantes.slice(0, C.urlsMostradas).map((p) => ({ url: p.pagina, clics: p.clics, impresiones: p.impresiones, posicion: posicionOCero(p.posicion) }));
+    salida.push({ ...filaDe(consulta, null, pares, posicion), urls, urlsTotal: relevantes.length });
+  }
+  return ordenarPorImpresiones(salida);
+}
+
+/** Pares consulta x página al final de la primera página o justo detrás. */
+export function distanciaSorprendente(cruce: Cruce): FilaGanancia[] {
+  const D = U.distancia;
+  const salida: FilaGanancia[] = [];
+  for (const [consulta, pares] of cruce) {
+    for (const p of pares) {
+      if (p.impresiones < D.impresiones || !(p.posicion >= D.desde) || p.posicion > D.hasta) continue;
+      salida.push(filaDe(consulta, p.pagina, [p], p.posicion));
+    }
+  }
+  return ordenarPorImpresiones(salida);
+}
+
+/** Consultas nuevas con demanda y ninguna URL bien posicionada. */
+export function oportunidadesDeContenido(cruce: Cruce, consultasPrevio: Indice): FilaGanancia[] {
+  const K = U.contenido;
+  const salida: FilaGanancia[] = [];
+  for (const [consulta, pares] of cruce) {
+    if (suma(pares, "impresiones") < K.impresiones) continue;
+    const previo = consultasPrevio.get(consulta);
+    if (previo && previo.impresiones >= U.impresionesMinimas) continue;
+    const conPosicion = pares.filter((p) => p.posicion > 0);
+    if (conPosicion.length === 0) continue;
+    const mejor = conPosicion.reduce((m, p) => (p.posicion < m.posicion || (p.posicion === m.posicion && p.pagina < m.pagina) ? p : m));
+    if (mejor.posicion <= K.posicionMinima) continue;
+    salida.push(filaDe(consulta, mejor.pagina, pares, mejor.posicion));
+  }
+  return ordenarPorImpresiones(salida);
+}
