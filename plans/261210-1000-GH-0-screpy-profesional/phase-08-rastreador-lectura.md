@@ -6,10 +6,10 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Pendiente |
-| Commit | — |
-| Fecha | — |
-| Verificación | — |
+| Estado | Hecha (0.35.0) |
+| Commit | c8b374a |
+| Fecha | 13/12/2026 |
+| Verificación | Recuentos coinciden con las listas (prueba por cada filtro); filtros sin campo documentado omitidos; resumen por debajo de 300 ms con 10.000 páginas |
 
 ## Requisitos
 

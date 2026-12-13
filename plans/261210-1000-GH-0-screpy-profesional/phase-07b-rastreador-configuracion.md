@@ -6,10 +6,10 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Pendiente |
-| Commit | — |
-| Fecha | — |
-| Verificación | — |
+| Estado | Hecha (0.35.0) |
+| Commit | 12bf271 |
+| Fecha | 13/12/2026 |
+| Verificación | Columna de profundidad omitida: no hay campo de profundidad confirmado en la documentación; e2e de la pestaña con axe; datos reales pendiente de saldo |
 
 ## Requisitos
 

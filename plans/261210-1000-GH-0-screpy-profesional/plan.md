@@ -162,10 +162,10 @@ Cada una con `drizzle-kit generate`, **copia previa** (`pg_dump` a `/tmp/atalaya
 | 4 · Search Console: datos y servidor | [phase-04-search-console-datos.md](phase-04-search-console-datos.md) | 0.28.0 | Publicada |
 | 5 · Search Console: interfaz | [phase-05-search-console-interfaz.md](phase-05-search-console-interfaz.md) | 0.28.0 | Publicada |
 | 6 · Cambios en búsquedas, enriquecimiento y cierre de la 0.28.0 | [phase-06-cambios-en-busquedas.md](phase-06-cambios-en-busquedas.md) | 0.28.0 | Publicada |
-| 7 · Rastreador: tablas e ingesta | [phase-07-rastreador-ingesta.md](phase-07-rastreador-ingesta.md) | 0.35.0 | Pendiente |
-| 7b · Rastreador: configuración del rastreo | [phase-07b-rastreador-configuracion.md](phase-07b-rastreador-configuracion.md) | 0.35.0 | Pendiente |
-| 8 · Rastreador: filtros y lectura | [phase-08-rastreador-lectura.md](phase-08-rastreador-lectura.md) | 0.35.0 | Pendiente |
-| 9 · Rastreador: Páginas y cierre de la 0.29.0 | [phase-09-rastreador-paginas.md](phase-09-rastreador-paginas.md) | 0.35.0 | Pendiente |
+| 7 · Rastreador: tablas e ingesta | [phase-07-rastreador-ingesta.md](phase-07-rastreador-ingesta.md) | 0.35.0 | Hecha |
+| 7b · Rastreador: configuración del rastreo | [phase-07b-rastreador-configuracion.md](phase-07b-rastreador-configuracion.md) | 0.35.0 | Hecha |
+| 8 · Rastreador: filtros y lectura | [phase-08-rastreador-lectura.md](phase-08-rastreador-lectura.md) | 0.35.0 | Hecha |
+| 9 · Rastreador: Páginas y cierre de la 0.29.0 | [phase-09-rastreador-paginas.md](phase-09-rastreador-paginas.md) | 0.35.0 | Hecha |
 | 10 · Rastreador: Enlaces e Imágenes | [phase-10-rastreador-enlaces-imagenes.md](phase-10-rastreador-enlaces-imagenes.md) | 0.36.0 | Pendiente |
 | 11 · Comparativa entre rastreos y Descripción general | [phase-11-comparativa-y-descripcion-general.md](phase-11-comparativa-y-descripcion-general.md) | 0.37.0 | Pendiente |
 | 12 · Ganancias rápidas I | [phase-12-ganancias-rapidas.md](phase-12-ganancias-rapidas.md) | 0.33.0 (parte de Search Console; lo que cruza con el rastreador llega con él) | Hecha (parte de Search Console) |

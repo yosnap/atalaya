@@ -19,7 +19,7 @@ Las migraciones del plan madre (0035/0036) se renumeran a **0041** (tablas) y **
 - Precios oficiales: página 0,00015, JavaScript 0,0015, recursos cargados 0,00045 en total (500 páginas con recursos: 0,28 USD;
   con JavaScript y recursos: 1,09 USD). `estimateAuditUsd(maxPages, javascript, recursos = true)`.
 - Retención: detalle de las dos últimas auditorías terminadas; recuentos por regla de todas.
-- Profundidad: se guarda en `seo_site_setting.audit_max_depth` y se envía como `max_crawl_depth`... solo si la documentación lo confirma;
+- Profundidad: **omitida en la 0.35.0** (sin campo confirmado en la documentación; no se añade columna). Texto previo: se guarda en `seo_site_setting.audit_max_depth` y se envía como `max_crawl_depth`... solo si la documentación lo confirma;
   si no, se anota y la columna queda como ajuste interno aplicado al filtrar «profundidad» (ver sección Riesgos).
 
 ## Pasada de red team propia
