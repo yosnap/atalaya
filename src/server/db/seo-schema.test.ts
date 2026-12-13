@@ -27,7 +27,7 @@ describe("palabras clave", () => {
     const a = await espacio.seo.addKeyword(web.id, "Zapatos  Rojos");
     const b = await espacio.seo.addKeyword(web.id, "zapatos rojos");
     expect(b.id).toBe(a.id);
-    expect(a).toMatchObject({ keyword: "zapatos rojos", locationCode: 2724, languageCode: "es", device: "movil", active: true });
+    expect(a).toMatchObject({ keyword: "zapatos rojos", locationCode: 2724, languageCode: "es", device: "escritorio", active: true });
     expect(await espacio.seo.deactivateKeyword(a.id)).toBe(true);
     expect((await espacio.seo.listKeywords(web.id))[0]).toMatchObject({ active: false });
     await expect(espacio.seo.addKeyword(web.id, "  ")).rejects.toBeInstanceOf(SeoKeywordInvalidError);

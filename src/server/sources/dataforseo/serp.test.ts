@@ -23,7 +23,7 @@ describe("lector de posiciones", () => {
     expect(fila).toMatchObject({ position: 2, url: "https://blog.tienda.es/guia-zapatos-rojos?utm=1" });
     expect(fila!.serpFeatures).toEqual(["paid", "people_also_ask", "images"]);
     const cuerpo = JSON.parse(s.rec.calls[0]!.body!)[0];
-    expect(cuerpo).toMatchObject({ keyword: "zapatos rojos", location_code: 2724, language_code: "es", device: "mobile", depth: 20 });
+    expect(cuerpo).toMatchObject({ keyword: "zapatos rojos", location_code: 2724, language_code: "es", device: "desktop", depth: 20 });
   });
 
   it("sin resultado en el top 20 guarda posición nula, no un error; un dominio parecido no cuenta", async () => {

@@ -130,6 +130,77 @@ describe("inspección de URL", () => {
     expect(m.rec.count(INSPECCION)).toBe(2);
   });
 
+  it("guarda el estado por URL y atiende primero las pedidas desde el panel", async () => {
+    const m = await montar({ seo: true, analiticas: false });
+    await abrirProblemas(m, 3);
+    await m.worker.seoIndexStatus.requestInspection(m.ids.siteId, "https://ejemplo.com/pedida", AHORA);
+    const r = await inspectIssueUrls(m.deps, m.ids);
+    expect(r.inspected).toBe(4);
+    const primera = JSON.parse((m.rec.calls[0] as ConnectorRequest).body!);
+    expect(primera.inspectionUrl).toBe("https://ejemplo.com/pedida");
+    const estado = await m.worker.seoIndexStatus.list(m.ids.siteId);
+    expect(estado).toHaveLength(4);
+    expect(estado.every((f) => f.inspectedAt !== null && f.requestedAt === null && f.verdict !== null)).toBe(true);
+    expect(await m.worker.seoIndexStatus.countRequested(m.ids.siteId)).toBe(0);
+  });
+
+  it("limita las peticiones por minuto esperando el hueco, sin saltarse el contador diario", async () => {
+    const m = await montar({ seo: true, analiticas: false });
+    await abrirProblemas(m, 3);
+    let t = 1_000_000;
+    const esperas: number[] = [];
+    const r = await inspectIssueUrls(m.deps, m.ids, { porMinuto: 2, reloj: () => t, dormir: async (ms) => { esperas.push(ms); t += ms; } });
+    expect(r).toMatchObject({ inspected: 3, usedToday: 3 });
+    expect(esperas).toHaveLength(1);
+    expect(esperas[0]).toBeGreaterThan(0);
+  });
+
+  it("una URL pedida que falla tres veces deja de gastar cuota y queda como fallida hasta que se pida otra vez", async () => {
+    const m = await montar({ seo: true, analiticas: false });
+    const roto = createRecordingTransport({ [INSPECCION]: json({}) });
+    const deps = { ...m.deps, transport: roto.transport };
+    const url = "https://ejemplo.com/rota";
+    await m.worker.seoIndexStatus.requestInspection(m.ids.siteId, url, AHORA);
+    for (let i = 1; i <= 3; i++) {
+      const r = await inspectIssueUrls(deps, m.ids);
+      expect(r).toMatchObject({ inspected: 0, failed: 1, usedToday: i });
+    }
+    const [fila] = await m.worker.seoIndexStatus.list(m.ids.siteId);
+    expect(fila).toMatchObject({ url, attempts: 3, requestedAt: null });
+    expect(fila!.lastError).toMatch(/veredicto/);
+    expect(await m.worker.seoIndexStatus.countRequested(m.ids.siteId)).toBe(0);
+    // Cuarta pasada: no hay nada que inspeccionar ni cuota que gastar.
+    const cuarta = await inspectIssueUrls(deps, m.ids);
+    expect(cuarta).toMatchObject({ inspected: 0, failed: 0, usedToday: 3 });
+    expect(roto.count(INSPECCION)).toBe(3);
+    // Volver a pedirla la desbloquea y reinicia los intentos.
+    await m.worker.seoIndexStatus.requestInspection(m.ids.siteId, url, AHORA);
+    expect(await m.worker.seoIndexStatus.list(m.ids.siteId)).toMatchObject([{ attempts: 0, lastError: null }]);
+    expect(await m.worker.seoIndexStatus.countRequested(m.ids.siteId)).toBe(1);
+  });
+
+  it("si esperar el hueco del minuto no cabe en el tiempo del lote, lo que falta queda para la siguiente pasada", async () => {
+    const m = await montar({ seo: true, analiticas: false });
+    await abrirProblemas(m, 3);
+    let t = 5_000_000;
+    const esperas: number[] = [];
+    const r = await inspectIssueUrls(m.deps, m.ids, { porMinuto: 2, presupuestoMs: 10_000, reloj: () => t, dormir: async (ms) => { esperas.push(ms); t += ms; } });
+    expect(r).toMatchObject({ inspected: 2, postponed: true, usedToday: 2 });
+    expect(esperas).toEqual([]);
+    expect(m.rec.count(INSPECCION)).toBe(2);
+  });
+
+  it("el estado de indexación de un espacio no se lee desde otro", async () => {
+    const a = await montar({ seo: true, analiticas: false });
+    const b = await montar({ seo: true, analiticas: false });
+    await a.worker.seoIndexStatus.requestInspection(a.ids.siteId, "https://ejemplo.com/a", AHORA);
+    expect(await b.worker.seoIndexStatus.list(a.ids.siteId)).toEqual([]);
+    expect(await b.worker.seoIndexStatus.countRequested(a.ids.siteId)).toBe(0);
+    expect(await b.worker.seoIndexStatus.byUrls(a.ids.siteId, ["https://ejemplo.com/a"])).toEqual([]);
+    await b.worker.seoIndexStatus.requestInspection(a.ids.siteId, "https://ejemplo.com/a", AHORA).catch(() => undefined);
+    expect(await a.worker.seoIndexStatus.countRequested(a.ids.siteId)).toBe(1);
+  });
+
   it("con seo apagado no sale ninguna petición", async () => {
     const m = await montar({ seo: false, analiticas: true });
     await abrirProblemas(m, 2);

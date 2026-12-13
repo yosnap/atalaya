@@ -91,7 +91,7 @@ export const seoKeyword = pgTable(
     keyword: text("keyword").notNull(),
     locationCode: integer("location_code").notNull().default(2724),
     languageCode: text("language_code").notNull().default("es"),
-    device: text("device").notNull().default("movil"),
+    device: text("device").notNull().default("escritorio"),
     active: boolean("active").notNull().default(true),
     createdAt: fecha("created_at").defaultNow().notNull(),
   },
@@ -579,5 +579,41 @@ export const seoLlmMention = pgTable(
     index("seo_llm_mention_site_idx").on(tabla.workspaceId, tabla.siteId, tabla.weekStart),
     check("seo_llm_mention_provider_ck", enLista(tabla.provider, SEO_LLM_PROVIDERS)),
     check("seo_llm_mention_position_ck", sql`${tabla.position} is null or ${tabla.position} >= 1`),
+  ],
+);
+
+/**
+ * Estado de indexación de una URL según la API de inspección de Search Console. Una fila por URL y web: el trabajador
+ * la actualiza al inspeccionar; la web solo marca `requested_at` cuando se pide inspeccionar una URL concreta.
+ */
+export const seoUrlIndexStatus = pgTable(
+  "seo_url_index_status",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    url: text("url").notNull(),
+    /** Veredicto de Google (`PASS`, `FAIL`, `NEUTRAL`, `PARTIAL`...); `null` si aún no se ha inspeccionado. */
+    verdict: text("verdict"),
+    /** Estado de cobertura en texto de Google («Submitted and indexed»...). */
+    coverageState: text("coverage_state"),
+    indexed: boolean("indexed"),
+    /** Última vez que la web pidió inspeccionarla; el trabajador la atiende primero y la vacía. */
+    requestedAt: fecha("requested_at"),
+    inspectedAt: fecha("inspected_at"),
+    /** Intentos fallidos seguidos de la petición vigente; al llegar al tope se deja de intentar. */
+    attempts: integer("attempts").notNull().default(0),
+    /** Último fallo de inspección (texto corto sin datos sensibles); se vacía al inspeccionar con éxito. */
+    lastError: text("last_error"),
+    createdAt: fecha("created_at").defaultNow().notNull(),
+    updatedAt: fecha("updated_at").defaultNow().notNull(),
+  },
+  (tabla) => [
+    fkWeb("seo_url_index_status_site_fk", tabla as never),
+    uniqueIndex("seo_url_index_status_url_uq").on(tabla.siteId, tabla.url),
+    index("seo_url_index_status_site_idx").on(tabla.workspaceId, tabla.siteId),
+    check("seo_url_index_status_url_ck", sql`char_length(${tabla.url}) between 1 and 2048`),
+    check("seo_url_index_status_texts_ck", sql`(${tabla.verdict} is null or char_length(${tabla.verdict}) <= 50) and (${tabla.coverageState} is null or char_length(${tabla.coverageState}) <= 300)`),
+    check("seo_url_index_status_attempts_ck", sql`${tabla.attempts} >= 0 and (${tabla.lastError} is null or char_length(${tabla.lastError}) <= 300)`),
   ],
 );

@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.30.0] - 2026-12-13
+
+Rastreador de rangos y estado de indexación (fase 14 adelantada; el rastreador de páginas pasa a la 0.31.0).
+
+### Añadido
+- **Palabras clave por dispositivo**: pestañas Escritorio y Móvil con URL propia; la pantalla abre en el dispositivo con más palabras activas. Las palabras nuevas son de escritorio y activar el segundo dispositivo es explícito: muestra el compromiso mensual proyectado y se rechaza si supera el tope del libro. Las palabras existentes conservan su dispositivo (móvil).
+- Columnas Cambiar, Tendencia (con texto alternativo), funciones de SERP, respuesta de IA y URL que posiciona con aviso si cambia; orden, búsqueda, selección múltiple con acciones en lote y **exportación CSV** en streaming (`;`, UTF-8 con BOM, tope de 50.000 filas, fórmulas neutralizadas, límite por persona).
+- **Indexación** (`/webs/{web}/seo/indexacion`): estado por URL desde la inspección de Search Console, con «Inspeccionar» por fila (solo URLs de la propia web). Comparte el tope de 200 inspecciones por propiedad y día con la auditoría; tras 3 fallos la URL se marca como fallida y deja de gastar cuota.
+- Migración 0038 (`seo_url_index_status` y dispositivo por defecto `escritorio`); el rol web no tiene DELETE.
+
 ## [0.29.0] - 2026-12-12
 
 Disponibilidad al estilo Screpy: Uptime y Core Web Vitals por página.

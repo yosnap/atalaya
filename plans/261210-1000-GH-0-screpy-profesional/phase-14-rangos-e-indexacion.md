@@ -6,10 +6,10 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Pendiente |
+| Estado | Implementada y verificada en local, sin integrar (rama `feat/0.30.0-rangos-indexacion`) |
 | Commit | — |
 | Fecha | — |
-| Verificación | — |
+| Verificación | tsc, lint, 1.748 unitarias, build y suite e2e con axe en local; migración 0038 aplicada en local tras copia previa |
 
 ## Requisitos
 

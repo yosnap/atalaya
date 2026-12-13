@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { SEO_KEYWORD_MAX_LENGTH, SEO_MAX_ACTIVE_KEYWORDS, normalizeKeyword } from "../../../shared/seo";
+import { SEO_DEFAULT_DEVICE, SEO_KEYWORD_MAX_LENGTH, SEO_MAX_ACTIVE_KEYWORDS, normalizeKeyword } from "../../../shared/seo";
 import type { SeoLineResult } from "../../../shared/seo-schema";
 import type { Database } from "../connection";
 import { SiteNotFoundError } from "../errors";
@@ -23,7 +23,13 @@ export function createSeoKeywordsRepository(db: Database, workspaceId: string) {
           .select({ id: seoKeyword.id, keyword: seoKeyword.keyword, active: seoKeyword.active })
           .from(seoKeyword)
           .where(and(eq(seoKeyword.workspaceId, workspaceId), eq(seoKeyword.siteId, siteId)));
-        const porTexto = new Map(existentes.map((k) => [k.keyword, k]));
+        // Una palabra puede tener una fila por dispositivo: para el alta cuenta como existente si alguna lo está,
+        // y la activa manda sobre la desactivada.
+        const porTexto = new Map<string, { id: string; keyword: string; active: boolean }>();
+        for (const k of existentes) {
+          const vista = porTexto.get(k.keyword);
+          if (!vista || (k.active && !vista.active)) porTexto.set(k.keyword, k);
+        }
         let activas = existentes.filter((k) => k.active).length;
         const resultados: SeoLineResult[] = [];
         for (const [i, crudo] of lineas.entries()) {
@@ -48,7 +54,7 @@ export function createSeoKeywordsRepository(db: Database, workspaceId: string) {
             previa.active = true;
             resultados.push({ ...base, status: "reactivada", message: "Estaba desactivada y se ha reactivado." });
           } else {
-            const [fila] = await tx.insert(seoKeyword).values({ workspaceId, siteId, keyword }).returning({ id: seoKeyword.id });
+            const [fila] = await tx.insert(seoKeyword).values({ workspaceId, siteId, keyword, device: SEO_DEFAULT_DEVICE }).returning({ id: seoKeyword.id });
             porTexto.set(keyword, { id: fila!.id, keyword, active: true });
             resultados.push({ ...base, status: "añadida" });
           }

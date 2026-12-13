@@ -136,6 +136,17 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
       return [...grupos.values()];
     },
 
+    /** URLs distintas con algún problema abierto, para el estado de indexación. */
+    async openUrls(siteId: string, tope: number): Promise<string[]> {
+      const filas = await db
+        .selectDistinct({ url: seoIssue.url })
+        .from(seoIssue)
+        .where(and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), eq(seoIssue.status, "abierto")))
+        .orderBy(asc(seoIssue.url))
+        .limit(tope);
+      return filas.map((f) => f.url);
+    },
+
     /**
      * Problemas abiertos para construir el plan de acción: solo las columnas necesarias (sin `detail`,
      * que puede llegar a 8 KB por fila), ordenados por comprobación y URL, con tope de filas (D8).

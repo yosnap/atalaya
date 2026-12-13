@@ -116,6 +116,8 @@ export const PERMISOS_WEB: MapaDePermisos = {
   uptime_incident: ["SELECT"],
   cwv_watched_url: ["SELECT", "INSERT", "UPDATE"],
   cwv_url_reading: ["SELECT"],
+  // Indexación: la web lee el estado y marca `requested_at` al pedir inspeccionar una URL; sin DELETE.
+  seo_url_index_status: ["SELECT", "INSERT", "UPDATE"],
 };
 
 export const PERMISOS_TRABAJADOR: MapaDePermisos = {
@@ -176,6 +178,7 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   uptime_incident: ["SELECT", "INSERT", "UPDATE"],
   cwv_watched_url: ["SELECT"],
   cwv_url_reading: ["SELECT", "INSERT", "UPDATE"],
+  seo_url_index_status: ["SELECT", "INSERT", "UPDATE"],
 };
 
 /** Tablas del esquema `public` que ningún rol de ejecución puede tocar. */

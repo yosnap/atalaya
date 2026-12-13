@@ -97,6 +97,14 @@ export class LimitePeticionesError extends Error {
   }
 }
 
+/** Hay demasiadas URLs pedidas esperando inspección: el trabajador las atiende dentro de la cuota diaria. */
+export class InspeccionesPendientesError extends Error {
+  constructor(readonly maximo: number) {
+    super(`Ya hay ${maximo} URLs esperando inspección. Se atienden en la próxima pasada del trabajador, dentro de la cuota diaria; vuelve a pedir más cuando se vacíen.`);
+    this.name = "InspeccionesPendientesError";
+  }
+}
+
 /** Se pidió enriquecer consultas que no están en el informe de esa web y rango. */
 export class ConsultaDesconocidaError extends Error {
   constructor(readonly consultas: readonly string[]) {
@@ -174,6 +182,23 @@ export class SeoModuloApagadoError extends Error {
   constructor() {
     super("El módulo SEO está apagado.");
     this.name = "SeoModuloApagadoError";
+  }
+}
+
+/** Activar el seguimiento en otro dispositivo no cabe en el tope de palabras o en el presupuesto del mes. */
+export class RangosActivacionRechazadaError extends Error {
+  constructor(
+    readonly motivo: "tope_palabras" | "presupuesto",
+    readonly proyectadoUsd: number,
+    readonly presupuestoUsd: number,
+    readonly diasRestantes: number,
+  ) {
+    super(
+      motivo === "tope_palabras"
+        ? "Ya sigues el máximo de palabras clave activas: cada dispositivo cuenta como una. Quita alguna antes de activar otro dispositivo."
+        : `Activar este dispositivo llevaría el gasto del mes a ${proyectadoUsd.toFixed(2)} USD, por encima del presupuesto de ${presupuestoUsd.toFixed(2)} USD (quedan ${diasRestantes} días de mes). Sube el presupuesto en Integraciones o quita palabras.`,
+    );
+    this.name = "RangosActivacionRechazadaError";
   }
 }
 
@@ -325,6 +350,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   if (error instanceof EnriquecimientoSinGuardarError) {
     return { nivel: "error", error: { code: "guardado_pendiente", message: error.message } };
   }
+  if (error instanceof InspeccionesPendientesError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message } };
+  }
   if (error instanceof LimitePeticionesError) {
     return { nivel: "warn", error: { code: "demasiadas_peticiones", message: error.message } };
   }
@@ -375,6 +403,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof WatchedUrlLimitError) {
     return { nivel: "warn", error: { code: "validacion", message: error.message, fields: { url: [error.message] } } };
+  }
+  if (error instanceof RangosActivacionRechazadaError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message } };
   }
   if (error instanceof SeoModuloApagadoError) {
     return { nivel: "warn", error: { code: "validacion", message: "El módulo SEO está apagado en esta web. Actívalo para guardar cambios." } };
