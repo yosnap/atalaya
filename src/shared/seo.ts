@@ -4,10 +4,10 @@ import { z } from "zod";
 export const SEO_DEVICES = ["escritorio", "movil"] as const;
 export type SeoDevice = (typeof SEO_DEVICES)[number];
 
-/** Por defecto: España, español y móvil (códigos de DataForSEO). */
+/** Por defecto: España, español y escritorio; el móvil es opcional por palabra y empieza apagado (códigos de DataForSEO). */
 export const SEO_DEFAULT_LOCATION_CODE = 2724;
 export const SEO_DEFAULT_LANGUAGE_CODE = "es";
-export const SEO_DEFAULT_DEVICE: SeoDevice = "movil";
+export const SEO_DEFAULT_DEVICE: SeoDevice = "escritorio";
 
 /** Máximo de palabras clave activas por web. */
 export const SEO_MAX_ACTIVE_KEYWORDS = 100;

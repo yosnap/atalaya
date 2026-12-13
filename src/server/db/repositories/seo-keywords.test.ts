@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SEO_MAX_ACTIVE_KEYWORDS } from "../../../shared/seo";
 import { seoKeywordInputSchema, seoKeywordsBulkSchema } from "../../../shared/seo-schema";
-import { closeDatabasesAfterAll } from "../test/helpers";
+import { closeDatabasesAfterAll, ownerDb } from "../test/helpers";
+import { seoKeyword } from "../schema/seo";
 import { seedSpaceWithSite } from "../../worker/test/helpers";
 import { SiteNotFoundError } from "../errors";
 
@@ -19,7 +20,13 @@ describe("alta de palabras clave en bloque", () => {
     ]);
     const lista = await data.seo.listKeywords(site.id);
     expect(lista.map((k) => k.keyword)).toEqual(["botas", "zapatos rojos"]);
-    expect(lista[0]).toMatchObject({ locationCode: 2724, languageCode: "es", device: "movil", active: true });
+    expect(lista[0]).toMatchObject({ locationCode: 2724, languageCode: "es", device: "escritorio", active: true });
+  });
+
+  it("una palabra insertada sin dispositivo se guarda como escritorio por defecto de la columna", async () => {
+    const { site, workspaceId } = await seedSpaceWithSite();
+    const [fila] = await ownerDb().insert(seoKeyword).values({ workspaceId, siteId: site.id, keyword: "sin dispositivo" }).returning({ device: seoKeyword.device });
+    expect(fila!.device).toBe("escritorio");
   });
 
   it("respeta el tope de activas y reactiva las desactivadas sin borrar", async () => {
@@ -42,6 +49,29 @@ describe("alta de palabras clave en bloque", () => {
     await expect(b.data.seoKeywords.addMany(a.site.id, "intruso")).rejects.toBeInstanceOf(SiteNotFoundError);
     expect(await b.data.seo.listKeywords(a.site.id)).toEqual([]);
     expect(await b.data.seo.listKeywords(b.site.id)).toEqual([]);
+  });
+
+  it("activar el segundo dispositivo crea la hermana una sola vez y respeta el tope de palabras", async () => {
+    const { data, site } = await seedSpaceWithSite();
+    await data.seoKeywords.addMany(site.id, "botas");
+    const [base] = await data.seo.listKeywords(site.id);
+    const movil = await data.seo.activateDevice(site.id, base!.id, "movil");
+    expect(movil).toMatchObject({ keyword: "botas", device: "movil", active: true });
+    const otra = await data.seo.activateDevice(site.id, base!.id, "movil");
+    expect(otra?.id).toBe(movil?.id);
+    expect((await data.seo.listKeywords(site.id)).map((k) => k.device).sort()).toEqual(["escritorio", "movil"]);
+  });
+
+  it("la activación y la baja en bloque solo alcanzan las palabras del espacio", async () => {
+    const a = await seedSpaceWithSite();
+    const b = await seedSpaceWithSite();
+    await a.data.seoKeywords.addMany(a.site.id, "solo de a\notra de a");
+    const ids = (await a.data.seo.listKeywords(a.site.id)).map((k) => k.id);
+    expect(await b.data.seo.activateDevice(b.site.id, ids[0]!, "movil")).toBeNull();
+    expect(await b.data.seo.keywordsByIds(b.site.id, ids)).toEqual([]);
+    expect(await b.data.seo.deactivateKeywords(b.site.id, ids)).toBe(0);
+    expect(await a.data.seo.deactivateKeywords(a.site.id, ids)).toBe(2);
+    expect((await a.data.seo.listKeywords(a.site.id)).every((k) => !k.active)).toBe(true);
   });
 
   it("el esquema deja el error junto al campo", () => {

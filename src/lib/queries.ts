@@ -22,6 +22,7 @@ import { getBarraGrupos } from "@/server/ui/preferencias-functions";
 import { getHistorialWeb } from "@/server/ui/historial-functions";
 import type { EstadoHistorial } from "@/shared/historial-schema";
 import { listColaboradores } from "@/server/ui/colaboradores-functions";
+import { getIndexacion } from "@/server/ui/indexacion-functions";
 import { getCwvUrls, getUptime } from "@/server/ui/disponibilidad-functions";
 import type { RangoUptime } from "@/shared/disponibilidad";
 import { getAuditoriaDetalle, getEstadoCuentaGoogle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoInvestigacion, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
@@ -153,6 +154,8 @@ export const seoCwvQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "cwv"], queryFn: async () => unwrap(await getSeoCwv({ data: { siteId } })) });
 export const seoPalabrasQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "palabras"], queryFn: async () => unwrap(await getSeoPalabras({ data: { siteId } })) });
+export const seoIndexacionQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["seo", siteId, "indexacion"], queryFn: async () => unwrap(await getIndexacion({ data: { siteId } })) });
 export const seoAuditoriaQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "auditoria"], queryFn: async () => unwrap(await getSeoAuditoria({ data: { siteId } })), refetchInterval: (q) => (q.state.data?.enCurso ? 15_000 : false) });
 export const auditoriaDetalleQuery = (siteId: string, auditId: string) =>
