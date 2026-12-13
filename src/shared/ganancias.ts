@@ -23,6 +23,8 @@ export const UMBRALES = {
   canibalizacion: { impresiones: 50, impresionesPorUrl: 10, cuotaSegunda: 0.2, urlsMostradas: 5 },
   distancia: { impresiones: 50, desde: 8, hasta: 20 },
   contenido: { impresiones: 50, posicionMinima: 20 },
+  /** Enlaces internos: pares con demanda y posición mejorable cuya página recibe pocos enlaces internos según el último rastreo. */
+  enlacesInternos: { impresiones: 50, posicionDesde: 4, posicionHasta: 20, entrantesMaximos: 2, rastreoDiasMax: 30 },
 } as const;
 
 export const GANANCIAS_VISTAS = [
@@ -39,12 +41,13 @@ export const GANANCIAS_VISTAS = [
   "riesgos-de-canibalizacion",
   "paginas-distancia-sorprendente",
   "oportunidades-de-contenido",
+  "oportunidades-enlaces-internos",
 ] as const;
 export type GananciaVista = (typeof GANANCIAS_VISTAS)[number];
 export const GANANCIA_VISTA_DEFECTO: GananciaVista = GANANCIAS_VISTAS[0];
 
 export type NivelGanancia = "grave" | "medio" | "informativo" | "positivo";
-export type ColumnaGanancia = "clics" | "clicsAnterior" | "impresiones" | "impresionesAnterior" | "ctr" | "posicion" | "posicionAnterior" | "potencial";
+export type ColumnaGanancia = "clics" | "clicsAnterior" | "impresiones" | "impresionesAnterior" | "ctr" | "posicion" | "posicionAnterior" | "potencial" | "enlacesEntrantes";
 
 export const COLUMNA_GANANCIA_ETIQUETA: Record<ColumnaGanancia, string> = {
   clics: "Clics",
@@ -55,6 +58,7 @@ export const COLUMNA_GANANCIA_ETIQUETA: Record<ColumnaGanancia, string> = {
   posicion: "Posición",
   posicionAnterior: "Posición anterior",
   potencial: "Clics que faltan",
+  enlacesEntrantes: "Enlaces internos entrantes",
 };
 
 export interface DefinicionGanancia {
@@ -190,6 +194,15 @@ export const GANANCIAS_CATALOGO: readonly DefinicionGanancia[] = [
     criterio: `Menos de ${U.impresionesMinimas} impresiones en el periodo anterior (o ninguna), ${U.contenido.impresiones} o más ahora entre todas las URLs y ninguna URL mejor que la posición ${U.contenido.posicionMinima}.`,
     columnas: ["clics", "impresiones", "ctr", "posicion"],
   },
+  {
+    slug: "oportunidades-enlaces-internos",
+    etiqueta: "Oportunidades de enlaces internos",
+    nivel: "informativo",
+    dimension: "cruce",
+    descripcion: "Páginas con demanda en una consulta y posición mejorable que casi nadie enlaza desde el resto de la web: enlazarlas desde páginas relacionadas les da fuerza.",
+    criterio: `Pares consulta y página con ${U.enlacesInternos.impresiones} impresiones o más, posición media de ${U.enlacesInternos.posicionDesde} a ${U.enlacesInternos.posicionHasta} y ${U.enlacesInternos.entrantesMaximos} enlaces internos entrantes o menos en el último rastreo. Una fila por página, con su consulta de más impresiones. Las páginas que el último rastreo no encontró o que no respondieron con 2xx no se listan.`,
+    columnas: ["impresiones", "posicion", "enlacesEntrantes"],
+  },
 ];
 
 export const definicionDeVista = (slug: GananciaVista): DefinicionGanancia => GANANCIAS_CATALOGO.find((d) => d.slug === slug)!;
@@ -212,7 +225,7 @@ export function tipoGananciasInvalido(valor: unknown): string | undefined {
 export type BusquedaGanancias = z.infer<typeof busquedaGananciasSchema>;
 
 /** `cruce`: la vista activa es de cruce y hace falta la lectura consulta x página. */
-export const entradaGanancias = z.object({ siteId: z.uuid(), cruce: z.boolean().optional() });
+export const entradaGanancias = z.object({ siteId: z.uuid(), cruce: z.boolean().optional(), enlaces: z.boolean().optional() });
 export const entradaTipoInvalido = z.object({ siteId: z.uuid(), tipo: z.string().max(100) });
 
 /** Una URL de una consulta que se reparte entre varias (canibalización). */
@@ -241,6 +254,8 @@ export interface FilaGanancia {
   posicionAnterior: number | null;
   /** Solo «CTR: oportunidades»: clics que faltan para llegar al CTR esperado de la posición. */
   potencial: number | null;
+  /** Solo «Oportunidades de enlaces internos»: enlaces internos entrantes de la página en el último rastreo. */
+  enlacesEntrantes: number | null;
 }
 
 export interface ResultadoVista {
@@ -252,6 +267,10 @@ export interface ResultadoVista {
   incompleto: boolean;
   /** Vista de cruce cuya lectura no se ha pedido todavía (solo se lee al abrir una vista de cruce): no hay cifra. */
   sinCalcular?: boolean;
+  /** La vista cruza con el rastreador y la web no tiene ningún rastreo con detalle guardado: no hay cifra. */
+  sinRastreo?: boolean;
+  /** Páginas con demanda y posición mejorable que se descartaron porque el rastreo no las conoce (no casan por URL). */
+  descartadas?: number;
 }
 
 export interface GananciasData {
@@ -259,6 +278,14 @@ export interface GananciasData {
   anterior: { from: string; to: string };
   /** Alguna lectura llegó con el máximo de filas: los recuentos pueden quedarse cortos. */
   truncado: boolean;
+  /** Fecha (ISO) del rastreo cuyo inventario de enlaces usa la vista de enlaces internos; `null` sin rastreo o sin leerlo. */
+  rastreoFecha: string | null;
+  /** El rastreo con el que se cruza tiene el detalle, los enlaces o las apariciones truncados: los entrantes son un mínimo y no se lista nada. */
+  rastreoIncompleto: boolean;
+  /** El rastreo es anterior a {@link UMBRALES.enlacesInternos.rastreoDiasMax} días. */
+  rastreoAntiguo: boolean;
+  /** Falló la lectura del inventario de enlaces (el resto de vistas no se ve afectado). */
+  rastreoError: boolean;
   vistas: Record<GananciaVista, ResultadoVista>;
 }
 

@@ -7,12 +7,16 @@ import { sinErroresDeAccesibilidad, sufijo } from "./support";
 
 let webConectada = "";
 let webSinConexion = "";
+let webSinRastreo = "";
 
 test.beforeAll(async () => {
   const entorno = (config.webServer as { env?: Record<string, string> } | undefined)?.env ?? {};
   Object.assign(globalThis.process["env"], entorno, { NODE_ENV: "test", LOG_LEVEL: "silent" });
   const { closeDatabases, getAuthDatabase, getWorkspaceData } = await import("../src/server/db");
   const { sembrarLecturaGsc } = await import("../src/server/db/test/siembra-gsc");
+  const { seoAudit } = await import("../src/server/db/schema/seo");
+  const { construirDetalle } = await import("../src/server/seo/crawler-detail");
+  const { guardarDetalleRastreo } = await import("../src/server/seo/crawler-persist");
   const { organization } = await import("../src/server/db/schema/auth");
   const { calcularPeriodos } = await import("../src/server/sources/search-console/periodos");
   try {
@@ -27,11 +31,11 @@ test.beforeAll(async () => {
     };
     webSinConexion = await crear("Ganancias sin conexion");
     webConectada = await crear("Ganancias conectada");
+    webSinRastreo = await crear("Ganancias sin rastreo");
     const cuenta = await data.providerAccounts.create({ provider: "google", label: "Google de ganancias" });
-    await data.connections.link({ siteId: webConectada, source: "search_console", providerAccountId: cuenta.id, resourceId: "sc-domain:ganancias.example.com", resourceLabel: "ganancias.example.com", resourceMeta: {}, dayBasis: null });
+    for (const sitio of [webConectada, webSinRastreo]) await data.connections.link({ siteId: sitio, source: "search_console", providerAccountId: cuenta.id, resourceId: "sc-domain:ganancias.example.com", resourceLabel: "ganancias.example.com", resourceMeta: {}, dayBasis: null });
     const ahora = new Date();
     const p = calcularPeriodos("28d", ahora);
-    const ids = { workspaceId: espacio.id, siteId: webConectada };
     const propiedad = { accountId: cuenta.id, site: "sc-domain:ganancias.example.com" };
     const f = (clave: string, clicks: number, impressions: number, position: number) => ({ keys: [clave], clicks, impressions, position });
     const lecturas = [
@@ -46,7 +50,22 @@ test.beforeAll(async () => {
         { keys: ["tema nuevo", "https://ganancias.example.com/lejos"], clicks: 0, impressions: 70, position: 31 },
       ]],
     ] as const;
-    for (const [periodo, dims, filas] of lecturas) await sembrarLecturaGsc(ids, propiedad, periodo, [...dims], { filas: filas.map((x) => ({ ...x, keys: [...x.keys] })), truncado: false }, ahora);
+    for (const sitio of [webConectada, webSinRastreo]) for (const [periodo, dims, filas] of lecturas) await sembrarLecturaGsc({ workspaceId: espacio.id, siteId: sitio }, propiedad, periodo, [...dims], { filas: filas.map((x) => ({ ...x, keys: [...x.keys] })), truncado: false }, ahora);
+    // Rastreo de la web conectada: una página bien enlazada y otra, la que tiene demanda, sin ningún enlace entrante.
+    const D = "https://ganancias.example.com";
+    const paginas = [
+      { url: `${D}/`, resource_type: "html", status_code: 200, checks: {}, meta: { title: "Inicio", htags: { h1: ["Inicio"] } } },
+      { url: `${D}/cerca`, resource_type: "html", status_code: 200, checks: {}, meta: { title: "Cerca", htags: { h1: ["Cerca"] } } },
+      { url: `${D}/uno`, resource_type: "html", status_code: 200, checks: {}, meta: { title: "Uno", htags: { h1: ["Uno"] } } },
+    ];
+    const enlaces = [
+      { type: "anchor", page_from: `${D}/`, page_to: `${D}/uno`, link_to: `${D}/uno`, text: "uno", dofollow: true },
+      { type: "anchor", page_from: `${D}/cerca`, page_to: `${D}/uno`, link_to: `${D}/uno`, text: "uno", dofollow: true },
+    ];
+    const db = getAuthDatabase();
+    const [a] = await db.insert(seoAudit).values({ workspaceId: espacio.id, siteId: webConectada, maxPages: 10, status: "terminada", finishedAt: new Date() }).returning({ id: seoAudit.id });
+    const ids = { workspaceId: espacio.id, siteId: webConectada, auditId: a!.id };
+    await guardarDetalleRastreo(db, ids, construirDetalle({ ids, dominio: "ganancias.example.com", paginas, enlaces, recursos: [] }), new Date(), false);
   } finally {
     await closeDatabases();
   }
@@ -70,6 +89,7 @@ test("cada vista tiene su URL, recuentos coherentes con la tabla y pasa axe", as
     ["Riesgos de canibalización", "riesgos-de-canibalizacion", "consulta canibal"],
     ["Páginas de distancia sorprendente", "paginas-distancia-sorprendente", "cerca del top"],
     ["Nuevas oportunidades de contenido", "oportunidades-de-contenido", "tema nuevo"],
+    ["Oportunidades de enlaces internos", "oportunidades-enlaces-internos", "cerca del top"],
   ];
   for (const [boton, slug, fila] of vistas) {
     await page.getByRole("button", { name: new RegExp(boton) }).click();
@@ -131,5 +151,23 @@ test("seguir una consulta desde una vista y el estado sin conexión", async ({ p
   await page.goto(`/webs/${webSinConexion}/ganancias-rapidas`, { waitUntil: "networkidle" });
   await expect(page.getByRole("status").filter({ hasText: /Search Console/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Consultas perdidas/ })).toHaveCount(0);
+  await sinErroresDeAccesibilidad(page);
+});
+
+test("oportunidades de enlaces internos: con rastreo lista la página sin enlaces y sin rastreo lo explica", async ({ page }) => {
+  await page.goto(`/webs/${webConectada}/ganancias-rapidas?tipo=oportunidades-enlaces-internos`, { waitUntil: "networkidle" });
+  const fila = page.getByRole("row", { name: /cerca del top/ });
+  await expect(fila.getByRole("link", { name: /\/cerca/ })).toBeVisible();
+  await expect(fila.getByRole("cell").nth(-2)).toHaveText("0");
+  await expect(page.getByText("Enlaces internos del rastreo del")).toBeVisible();
+  // /uno está rastreada con 2 enlaces entrantes (entra, con su consulta de más impresiones); /dos no está en el rastreo y no se lista.
+  await expect(page.getByRole("row", { name: /consulta canibal/ }).getByRole("link", { name: /\/uno/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /\/dos/ })).toHaveCount(0);
+  await sinErroresDeAccesibilidad(page);
+
+  await page.goto(`/webs/${webSinRastreo}/ganancias-rapidas?tipo=oportunidades-enlaces-internos`, { waitUntil: "networkidle" });
+  await expect(page.getByText(/todavía no tiene un rastreo con el detalle guardado/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Rastreador", exact: true })).toBeVisible();
+  await expect(page.getByRole("row", { name: /cerca del top/ })).toHaveCount(0);
   await sinErroresDeAccesibilidad(page);
 });

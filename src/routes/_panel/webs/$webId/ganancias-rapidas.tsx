@@ -22,7 +22,7 @@ function Pantalla() {
   const { tipo } = Route.useSearch();
   const navegar = useNavigate({ from: Route.fullPath });
   const vista = vistaDesdeUrl(tipo);
-  const consulta = useQuery({ ...gananciasRapidasQuery(webId, esVistaDeCruce(vista)), placeholderData: keepPreviousData });
+  const consulta = useQuery({ ...gananciasRapidasQuery(webId, esVistaDeCruce(vista), vista === "oportunidades-enlaces-internos"), placeholderData: keepPreviousData });
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold">Ganancias rápidas</h2>

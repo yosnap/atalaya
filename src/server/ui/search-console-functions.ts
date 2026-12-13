@@ -102,7 +102,7 @@ export const getGananciasRapidas = createServerFn({ method: "GET" })
       if (!s.comun.moduloActivo) return { ...s.comun, estado: "modulo-apagado", mensaje: "El módulo de SEO está apagado en esta web.", ganancias: null };
       const deps = depsInforme();
       if (!deps) return { ...s.comun, estado: "error", mensaje: SIN_OAUTH, ganancias: null };
-      return { ...s.comun, ...(await gananciasRapidas({ ...deps, antesDeGoogle: limitarGoogle(s.userId) }, { workspaceId: s.workspaceId, siteId: q.siteId }, undefined, q.cruce === true)) };
+      return { ...s.comun, ...(await gananciasRapidas({ ...deps, antesDeGoogle: limitarGoogle(s.userId) }, { workspaceId: s.workspaceId, siteId: q.siteId }, undefined, q.cruce === true, q.enlaces === true)) };
     }),
   );
 

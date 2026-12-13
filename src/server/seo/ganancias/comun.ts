@@ -36,6 +36,7 @@ export function fila(actual: Elemento | undefined, previo: Elemento | undefined,
     posicion: actual ? posicionOCero(actual.posicion) : null,
     posicionAnterior: previo ? posicionOCero(previo.posicion) : null,
     potencial,
+    enlacesEntrantes: null,
   };
 }
 
