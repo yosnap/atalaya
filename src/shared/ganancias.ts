@@ -1,0 +1,203 @@
+import { z } from "zod";
+import type { SeccionUi } from "./alertas-ui";
+import type { EstadoInformeGsc } from "./search-console-ui";
+
+/**
+ * Definiciones y umbrales de «Ganancias rápidas». Es el único sitio donde viven: el servidor clasifica con estos
+ * números y la pantalla los muestra tal cual, así que ajustar uno cambia las dos cosas a la vez.
+ */
+export const UMBRALES = {
+  /** Impresiones mínimas, en cada periodo, para que una consulta o página cuente (mismo valor que «Cambios en búsquedas»). */
+  impresionesMinimas: 10,
+  /** Filas que se envían por vista (el total real va aparte). */
+  filasPorVista: 100,
+  perdidas: { impresionesPrevias: 50 },
+  caidas: { clicsPrevios: 10, caidaMinima: 0.3 },
+  ctr: { impresiones: 200, posicionMaxima: 10, fraccionDelEsperado: 0.5 },
+  visibilidad: { impresionesPrevias: 100, subidaImpresiones: 0.3, subidaMaximaClics: 0.05 },
+  deterioro: { impresionesPrevias: 100, puestosPerdidos: 2, caidaImpresiones: 0.2 },
+  segundaPagina: { impresiones: 50, desde: 10, hasta: 20 },
+  nuevas: { impresiones: 50, posicionMaxima: 20 },
+  ascensos: { clicsPrevios: 1, subidaMinima: 0.3, clicsMinimosGanados: 5 },
+} as const;
+
+export const GANANCIAS_VISTAS = [
+  "consultas-perdidas",
+  "consultas-que-caen",
+  "paginas-que-caen",
+  "ctr-oportunidades",
+  "visibilidad-sin-clics",
+  "deterioro-del-contenido",
+  "palabras-segunda-pagina",
+  "nuevas-oportunidades",
+  "consultas-crecientes",
+  "paginas-en-ascenso",
+] as const;
+export type GananciaVista = (typeof GANANCIAS_VISTAS)[number];
+export const GANANCIA_VISTA_DEFECTO: GananciaVista = GANANCIAS_VISTAS[0];
+
+export type NivelGanancia = "grave" | "medio" | "informativo" | "positivo";
+export type ColumnaGanancia = "clics" | "clicsAnterior" | "impresiones" | "impresionesAnterior" | "ctr" | "posicion" | "posicionAnterior" | "potencial";
+
+export const COLUMNA_GANANCIA_ETIQUETA: Record<ColumnaGanancia, string> = {
+  clics: "Clics",
+  clicsAnterior: "Clics anteriores",
+  impresiones: "Impresiones",
+  impresionesAnterior: "Impresiones anteriores",
+  ctr: "CTR",
+  posicion: "Posición",
+  posicionAnterior: "Posición anterior",
+  potencial: "Clics que faltan",
+};
+
+export interface DefinicionGanancia {
+  slug: GananciaVista;
+  etiqueta: string;
+  nivel: NivelGanancia;
+  dimension: "consulta" | "pagina";
+  descripcion: string;
+  /** Regla exacta con los umbrales vigentes: es lo que se enseña bajo el título de la vista. */
+  criterio: string;
+  columnas: readonly ColumnaGanancia[];
+}
+
+const pct = (n: number) => `${Math.round(n * 100)} %`;
+const U = UMBRALES;
+
+export const GANANCIAS_CATALOGO: readonly DefinicionGanancia[] = [
+  {
+    slug: "consultas-perdidas",
+    etiqueta: "Consultas perdidas",
+    nivel: "grave",
+    dimension: "consulta",
+    descripcion: "Consultas que traían tráfico y han dejado de aparecer.",
+    criterio: `Al menos ${U.perdidas.impresionesPrevias} impresiones en el periodo anterior y menos de ${U.impresionesMinimas} ahora (o ninguna fila).`,
+    columnas: ["clicsAnterior", "impresionesAnterior", "posicionAnterior"],
+  },
+  {
+    slug: "consultas-que-caen",
+    etiqueta: "Consultas que caen",
+    nivel: "grave",
+    dimension: "consulta",
+    descripcion: "Consultas que siguen apareciendo pero reciben bastantes menos clics.",
+    criterio: `Al menos ${U.caidas.clicsPrevios} clics en el periodo anterior y una caída de ${pct(U.caidas.caidaMinima)} o más, con ${U.impresionesMinimas} impresiones o más en ambos periodos.`,
+    columnas: ["clics", "clicsAnterior", "posicion", "posicionAnterior"],
+  },
+  {
+    slug: "paginas-que-caen",
+    etiqueta: "Páginas que caen",
+    nivel: "grave",
+    dimension: "pagina",
+    descripcion: "Páginas que reciben bastantes menos clics que en el periodo anterior.",
+    criterio: `Al menos ${U.caidas.clicsPrevios} clics en el periodo anterior y una caída de ${pct(U.caidas.caidaMinima)} o más, con ${U.impresionesMinimas} impresiones o más en ambos periodos.`,
+    columnas: ["clics", "clicsAnterior", "posicion", "posicionAnterior"],
+  },
+  {
+    slug: "ctr-oportunidades",
+    etiqueta: "CTR: oportunidades",
+    nivel: "medio",
+    dimension: "consulta",
+    descripcion: "Consultas bien posicionadas cuyo título y descripción atraen menos clics de los esperados.",
+    criterio: `Posición ${U.ctr.posicionMaxima} o mejor, al menos ${U.ctr.impresiones} impresiones y un CTR por debajo del ${pct(U.ctr.fraccionDelEsperado)} del esperado para esa posición.`,
+    columnas: ["clics", "impresiones", "ctr", "posicion", "potencial"],
+  },
+  {
+    slug: "visibilidad-sin-clics",
+    etiqueta: "Más visibilidad, mismos clics",
+    nivel: "medio",
+    dimension: "consulta",
+    descripcion: "La visibilidad aumenta pero los clics se estancan.",
+    criterio: `Al menos ${U.visibilidad.impresionesPrevias} impresiones antes, un aumento de impresiones del ${pct(U.visibilidad.subidaImpresiones)} o más y clics que suben menos del ${pct(U.visibilidad.subidaMaximaClics)} (o bajan).`,
+    columnas: ["impresiones", "impresionesAnterior", "clics", "clicsAnterior"],
+  },
+  {
+    slug: "deterioro-del-contenido",
+    etiqueta: "Deterioro del contenido",
+    nivel: "medio",
+    dimension: "pagina",
+    descripcion: "Páginas que pierden posición y visibilidad a la vez: candidatas a actualizar.",
+    criterio: `Al menos ${U.deterioro.impresionesPrevias} impresiones antes, ${U.deterioro.puestosPerdidos} puestos o más perdidos y ${pct(U.deterioro.caidaImpresiones)} o más de caída de impresiones.`,
+    columnas: ["posicion", "posicionAnterior", "impresiones", "impresionesAnterior", "clics"],
+  },
+  {
+    slug: "palabras-segunda-pagina",
+    etiqueta: "Palabras clave de la segunda página",
+    nivel: "informativo",
+    dimension: "consulta",
+    descripcion: "Consultas justo fuera del top 10: un empujón las llevaría a la primera página.",
+    criterio: `Posición media por encima del ${U.segundaPagina.desde} y hasta el ${U.segundaPagina.hasta}, con al menos ${U.segundaPagina.impresiones} impresiones.`,
+    columnas: ["posicion", "impresiones", "clics", "ctr"],
+  },
+  {
+    slug: "nuevas-oportunidades",
+    etiqueta: "Nuevas oportunidades de visibilidad",
+    nivel: "informativo",
+    dimension: "consulta",
+    descripcion: "Consultas que antes no tenían presencia y ya reciben impresiones.",
+    criterio: `Menos de ${U.impresionesMinimas} impresiones en el periodo anterior (o ninguna), al menos ${U.nuevas.impresiones} ahora y posición ${U.nuevas.posicionMaxima} o mejor.`,
+    columnas: ["impresiones", "posicion", "clics", "ctr"],
+  },
+  {
+    slug: "consultas-crecientes",
+    etiqueta: "Consultas crecientes",
+    nivel: "positivo",
+    dimension: "consulta",
+    descripcion: "Consultas que reciben bastantes más clics que antes.",
+    criterio: `Al menos ${U.ascensos.clicsPrevios} clic antes, una subida de ${pct(U.ascensos.subidaMinima)} o más y al menos ${U.ascensos.clicsMinimosGanados} clics más, con ${U.impresionesMinimas} impresiones o más en ambos periodos.`,
+    columnas: ["clics", "clicsAnterior", "posicion", "posicionAnterior"],
+  },
+  {
+    slug: "paginas-en-ascenso",
+    etiqueta: "Páginas en ascenso",
+    nivel: "positivo",
+    dimension: "pagina",
+    descripcion: "Páginas que reciben bastantes más clics que antes.",
+    criterio: `Al menos ${U.ascensos.clicsPrevios} clic antes, una subida de ${pct(U.ascensos.subidaMinima)} o más y al menos ${U.ascensos.clicsMinimosGanados} clics más, con ${U.impresionesMinimas} impresiones o más en ambos periodos.`,
+    columnas: ["clics", "clicsAnterior", "posicion", "posicionAnterior"],
+  },
+];
+
+export const definicionDeVista = (slug: GananciaVista): DefinicionGanancia => GANANCIAS_CATALOGO.find((d) => d.slug === slug)!;
+
+/** Un tipo inexistente o ausente cae a la primera vista. */
+export function vistaDesdeUrl(valor: unknown): GananciaVista {
+  return (GANANCIAS_VISTAS as readonly string[]).includes(valor as string) ? (valor as GananciaVista) : GANANCIA_VISTA_DEFECTO;
+}
+
+export const busquedaGananciasSchema = z.object({
+  tipo: z.enum(GANANCIAS_VISTAS).optional().catch(undefined),
+});
+export type BusquedaGanancias = z.infer<typeof busquedaGananciasSchema>;
+
+export const entradaGanancias = z.object({ siteId: z.uuid() });
+
+export interface FilaGanancia {
+  /** Consulta o URL de la página. */
+  clave: string;
+  clics: number;
+  clicsAnterior: number | null;
+  impresiones: number;
+  impresionesAnterior: number | null;
+  ctr: number;
+  posicion: number | null;
+  posicionAnterior: number | null;
+  /** Solo «CTR: oportunidades»: clics que faltan para llegar al CTR esperado de la posición. */
+  potencial: number | null;
+}
+
+export interface ResultadoVista {
+  total: number;
+  filas: FilaGanancia[];
+  /** `false` cuando la lectura de Google llegó truncada y la ausencia de filas no prueba nada: no se lista. */
+  fiable: boolean;
+}
+
+export interface GananciasData {
+  periodo: { from: string; to: string };
+  anterior: { from: string; to: string };
+  /** Alguna lectura llegó con el máximo de filas: los recuentos pueden quedarse cortos. */
+  truncado: boolean;
+  vistas: Record<GananciaVista, ResultadoVista>;
+}
+
+export type GananciasUi = SeccionUi & { estado: EstadoInformeGsc; mensaje: string | null; ganancias: GananciasData | null };

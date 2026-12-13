@@ -16,7 +16,7 @@ import { getAnaliticasWeb } from "@/server/ui/analiticas-functions";
 import { getConexionesWeb, getFichaWeb } from "@/server/ui/ficha-functions";
 import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
 import { getCrmdevEstado, getProyectosVinculadosCrmdev, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
-import { getCambiosBusquedas, getPaginasDeConsulta, getSearchConsoleInforme } from "@/server/ui/search-console-functions";
+import { getCambiosBusquedas, getGananciasRapidas, getPaginasDeConsulta, getSearchConsoleInforme } from "@/server/ui/search-console-functions";
 import type { BusquedaSearchConsole } from "@/shared/search-console-ui";
 import { getModulosWeb } from "@/server/ui/modulos-functions";
 import { getEspacio, listClaves, listWebs } from "@/server/ui/ui-functions";
@@ -140,6 +140,7 @@ export const searchConsoleInformeQuery = (siteId: string, busqueda: BusquedaSear
   });
 export const cambiosBusquedasQuery = (siteId: string, tipoBusqueda?: BusquedaSearchConsole["tipo-busqueda"]) =>
   queryOptions({ queryKey: ["seo", siteId, "cambios-busquedas", tipoBusqueda ?? ""], queryFn: async () => unwrap(await getCambiosBusquedas({ data: { siteId, tipoBusqueda } })) });
+export const gananciasRapidasQuery = (siteId: string) => queryOptions({ queryKey: ["seo", siteId, "ganancias-rapidas"], queryFn: async () => unwrap(await getGananciasRapidas({ data: { siteId } })) });
 /** Páginas que posicionan una consulta en el rango y el tipo que se están viendo; solo se piden con el panel abierto. */
 export const paginasDeConsultaQuery = (siteId: string, busqueda: BusquedaSearchConsole) =>
   queryOptions({

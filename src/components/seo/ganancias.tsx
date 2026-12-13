@@ -1,0 +1,148 @@
+import type { UseQueryResult } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { ErrorPanel } from "@/components/error-panel";
+import { InlineNotice } from "@/components/inline-notice";
+import { FiltroLateral } from "@/components/panel/filtro-lateral";
+import type { NivelGravedad } from "@/components/panel/punto-gravedad";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  COLUMNA_GANANCIA_ETIQUETA,
+  definicionDeVista,
+  GANANCIAS_CATALOGO,
+  type ColumnaGanancia,
+  type FilaGanancia,
+  type GananciaVista,
+  type GananciasUi,
+  type NivelGanancia,
+} from "@/shared/ganancias";
+import { EstadoVacio } from "./dato";
+import { formatearDecimal, formatearDia, formatearEntero } from "./formato";
+import { useSeguirConsulta } from "./search-console-tabla";
+
+const NIVEL_GRAVEDAD: Record<NivelGanancia, NivelGravedad> = { grave: "alta", medio: "media", informativo: "informativa", positivo: "positivo" };
+const NIVEL_TEXTO: Record<NivelGanancia, string> = { grave: "Grave", medio: "Medio", informativo: "Informativo", positivo: "Positivo" };
+const SIN_DATO = "—";
+
+function valor(columna: ColumnaGanancia, f: FilaGanancia): string {
+  switch (columna) {
+    case "clics": return formatearEntero(f.clics);
+    case "clicsAnterior": return f.clicsAnterior === null ? SIN_DATO : formatearEntero(f.clicsAnterior);
+    case "impresiones": return formatearEntero(f.impresiones);
+    case "impresionesAnterior": return f.impresionesAnterior === null ? SIN_DATO : formatearEntero(f.impresionesAnterior);
+    case "ctr": return `${formatearDecimal(f.ctr * 100)} %`;
+    case "posicion": return f.posicion === null ? SIN_DATO : formatearDecimal(f.posicion);
+    case "posicionAnterior": return f.posicionAnterior === null ? SIN_DATO : formatearDecimal(f.posicionAnterior);
+    case "potencial": return f.potencial === null ? SIN_DATO : formatearEntero(f.potencial);
+  }
+}
+
+function Clave({ fila, pagina }: { fila: FilaGanancia; pagina: boolean }) {
+  if (!pagina) return <span className="break-all">{fila.clave}</span>;
+  return (
+    <a href={fila.clave} target="_blank" rel="noreferrer noopener" className="break-all underline decoration-dotted underline-offset-4 hover:no-underline">
+      {fila.clave}
+      <span className="sr-only"> (se abre en una pestaña nueva)</span>
+    </a>
+  );
+}
+
+function Panel({ siteId, vista, datos }: { siteId: string; vista: GananciaVista; datos: GananciasUi }) {
+  const def = definicionDeVista(vista);
+  const resultado = datos.ganancias!.vistas[vista];
+  const seguir = useSeguirConsulta(siteId);
+  const gestor = datos.puedeGestionar && datos.moduloActivo;
+  const pagina = def.dimension === "pagina";
+  return (
+    <section aria-labelledby="titulo-ganancia" className="flex min-w-0 flex-1 flex-col gap-3">
+      <div>
+        <h2 id="titulo-ganancia" className="text-base font-semibold">{def.etiqueta}</h2>
+        <p className="text-tenue">{def.descripcion}</p>
+        <p className="text-xs text-tenue">Criterio: {def.criterio}</p>
+      </div>
+      {!resultado.fiable ? (
+        <InlineNotice nivel="aviso">Google ha devuelto el máximo de filas en una de las lecturas: no se puede afirmar qué ha desaparecido o qué es nuevo, así que esta lista no se muestra.</InlineNotice>
+      ) : resultado.total === 0 ? (
+        <EstadoVacio titulo="Sin resultados">Nada cumple este criterio en el periodo.</EstadoVacio>
+      ) : (
+        <>
+          <p className="text-tenue">
+            {formatearEntero(resultado.total)} {resultado.total === 1 ? "resultado" : "resultados"}
+            {resultado.total > resultado.filas.length ? `; se muestran los ${formatearEntero(resultado.filas.length)} primeros` : ""}.
+          </p>
+          <div className="tarjeta overflow-x-auto">
+            <table className="tabla-densa w-full">
+              <caption className="sr-only">{def.etiqueta}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{pagina ? "Página" : "Consulta"}</th>
+                  {def.columnas.map((c) => (
+                    <th key={c} scope="col" className="text-right">{COLUMNA_GANANCIA_ETIQUETA[c]}</th>
+                  ))}
+                  {pagina ? null : <th scope="col" className="text-right">Acciones</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {resultado.filas.map((f) => (
+                  <tr key={f.clave}>
+                    <th scope="row" className="max-w-[26rem] font-normal"><Clave fila={f} pagina={pagina} /></th>
+                    {def.columnas.map((c) => (
+                      <td key={c} className="text-right tabular-nums">{valor(c, f)}</td>
+                    ))}
+                    {pagina ? null : (
+                      <td className="text-right">
+                        <Button variant="secondary" size="sm" disabled={!gestor || seguir.isPending} aria-label={`Seguir la consulta ${f.clave}`} onClick={() => seguir.mutate(f.clave)}>
+                          Seguir
+                        </Button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Ganancias rápidas: lista de vistas a la izquierda (punto de nivel, nombre y recuento) y la vista elegida a la derecha. */
+export function GananciasRapidas({ siteId, consulta, vista, onVista }: { siteId: string; consulta: UseQueryResult<GananciasUi>; vista: GananciaVista; onVista: (v: GananciaVista) => void }) {
+  if (consulta.isPending) {
+    return (
+      <div role="status">
+        <span className="sr-only">Cargando las ganancias rápidas</span>
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+  if (consulta.isError) return <ErrorPanel error={consulta.error} onRetry={() => void consulta.refetch()} titulo="No se han podido cargar las ganancias rápidas" />;
+  const d = consulta.data;
+  const g = d.ganancias;
+  if (d.estado !== "ok" || !g) {
+    return <InlineNotice nivel={d.estado === "error" ? "error" : "info"}>{d.mensaje ?? "Todavía no hay datos para comparar."}</InlineNotice>;
+  }
+  const grupos = [
+    {
+      clave: "vistas",
+      titulo: "Ganancias rápidas",
+      value: vista,
+      onValueChange: (v: string) => onVista(v as GananciaVista),
+      opciones: GANANCIAS_CATALOGO.map((def) => ({ value: def.slug, etiqueta: `${def.etiqueta} (${NIVEL_TEXTO[def.nivel]})`, cuenta: g.vistas[def.slug].fiable ? g.vistas[def.slug].total : undefined, gravedad: NIVEL_GRAVEDAD[def.nivel] })),
+    },
+  ];
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-tenue">
+        Del {formatearDia(g.periodo.from)} al {formatearDia(g.periodo.to)} frente al {formatearDia(g.anterior.from)} – {formatearDia(g.anterior.to)}, solo búsquedas web. Para seguir una consulta en Palabras clave usa «Seguir»; el detalle de Search Console está en{" "}
+        <Link to="/webs/$webId/seo/search-console" params={{ webId: siteId }} search={{}} className="underline underline-offset-4">Search Console</Link>.
+      </p>
+      {g.truncado ? <InlineNotice nivel="aviso">Google ha devuelto el máximo de filas: las filas con menos clics no se han podido clasificar y los contadores pueden quedarse cortos.</InlineNotice> : null}
+      <div className="flex flex-col gap-4 md:flex-row">
+        <FiltroLateral grupos={grupos} titulo="Vistas" />
+        <Panel siteId={siteId} vista={vista} datos={d} />
+      </div>
+    </div>
+  );
+}

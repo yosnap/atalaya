@@ -12,10 +12,12 @@ import {
   type InformeSearchConsoleUi,
   type PaginasDeConsultaUi,
 } from "../../shared/search-console-ui";
+import { entradaGanancias, type GananciasUi } from "../../shared/ganancias";
 import { GSC_INFORME_USUARIO_LIMITS, SEO_RESEARCH_USER_LIMITS } from "../http/rate-limiter";
 import { getLogger } from "../logger";
 import { getGoogleDeps, getGoogleTokens } from "../oauth/runtime";
 import { createSeoBudget } from "../seo/budget";
+import { gananciasRapidas } from "../seo/ganancias/lectura";
 import { cambiosBusquedas, consultasConocidas, informeSearchConsole, paginasDeConsulta, type InformeDeps } from "../seo/gsc-informe";
 import { enriquecerWeb, type ResultadoEnriquecer } from "../seo/gsc-enriquecimiento";
 import { redondearUsd } from "../seo/prices";
@@ -86,6 +88,20 @@ export const getCambiosBusquedas = createServerFn({ method: "GET" })
       const deps = depsInforme();
       if (!deps) return { ...s.comun, estado: "error", mensaje: SIN_OAUTH, cambios: null };
       return { ...s.comun, ...(await cambiosBusquedas({ ...deps, antesDeGoogle: limitarGoogle(s.userId) }, { workspaceId: s.workspaceId, siteId: q.siteId }, undefined, q.tipoBusqueda)) };
+    }),
+  );
+
+/** Ganancias rápidas: vistas de consultas y páginas (28 días frente a los 28 anteriores); misma puerta y mismo límite que Cambios en búsquedas. */
+export const getGananciasRapidas = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<GananciasUi>("seo.ganancias-rapidas", {}, async () => {
+      const q = entradaGanancias.parse(bruto);
+      const s = await seccion(q.siteId);
+      if (!s.comun.moduloActivo) return { ...s.comun, estado: "modulo-apagado", mensaje: "El módulo de SEO está apagado en esta web.", ganancias: null };
+      const deps = depsInforme();
+      if (!deps) return { ...s.comun, estado: "error", mensaje: SIN_OAUTH, ganancias: null };
+      return { ...s.comun, ...(await gananciasRapidas({ ...deps, antesDeGoogle: limitarGoogle(s.userId) }, { workspaceId: s.workspaceId, siteId: q.siteId })) };
     }),
   );
 
