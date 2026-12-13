@@ -18,6 +18,7 @@ afterAll(() => undefined);
 
 async function setup(presupuesto: number, ahora?: Date) {
   const s = await seedSpaceWithSite();
+  await s.data.seoFeatures.set(s.site.id, "posiciones", true);
   await s.data.settings.setSeoMonthlyBudgetUsd(presupuesto);
   const lineas: string[] = [];
   const logger = crearLogger({ level: "debug", secretos: [], destino: new Writable({ write(c, _e, cb) { lineas.push(String(c)); cb(); } }) });
@@ -25,11 +26,12 @@ async function setup(presupuesto: number, ahora?: Date) {
   return { ...s, budget, lineas };
 }
 let contador = 0;
-const entrada = (siteId: string, estimatedUsd: number, referenceId = `lote-${++contador}`) => ({ siteId, kind: "posiciones" as const, referenceId, estimatedUsd });
+const entrada = (siteId: string, estimatedUsd: number, referenceId = `lote-${++contador}`) => ({ siteId, kind: "posiciones" as const, feature: "posiciones" as const, referenceId, estimatedUsd });
 
 describe("presupuesto mensual de SEO", () => {
   it("el rol de la web reserva, confirma y libera gasto (investigación desde el panel)", async () => {
     const s = await seedSpaceWithSite();
+    await s.data.seoFeatures.set(s.site.id, "posiciones", true);
     await s.data.settings.setSeoMonthlyBudgetUsd(10);
     const budget = createSeoBudget({ db: webDb(), workspaceId: s.workspaceId });
     const permiso = await budget.reserveSpend(entrada(s.site.id, 2));

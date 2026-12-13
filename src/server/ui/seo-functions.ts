@@ -1,4 +1,5 @@
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
+import { FeatureDisabledError } from "../seo/feature-disabled";
 import { randomUUID } from "node:crypto";
 import { dataforseoAccountInputSchema } from "../../shared/dataforseo-schema";
 import { esGestorDeEspacio } from "../../shared/roles";
@@ -230,6 +231,7 @@ export const investigarPalabrasClave = createServerFn({ method: "POST" })
       const { data, workspaceId, userId } = await escritura(q.siteId);
       const semilla = normalizeKeyword(q.semilla);
       if (semilla === null) throw new SeoKeywordInvalidError();
+      if (!(await data.seoFeatures.isEnabled(q.siteId, "investigacion"))) throw new FeatureDisabledError("investigacion", q.siteId);
       const decision = await limiterDeCuentasGoogle().consume(`seo-investigacion:usuario:${userId}`, SEO_RESEARCH_USER_LIMITS);
       if (!decision.ok) throw new LimitePeticionesError(decision.retryAfterSeconds);
       const cuenta = await getDataforseoState(dataforseoDeps(), workspaceId);

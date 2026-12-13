@@ -7,6 +7,8 @@ import { CrmdevSelectionError } from "../connectors/crmdev/link";
 import { GooglePublicKeyInvalidError, GooglePublicKeyTransientError } from "../sources/google-public/account";
 import { AuthExpiredError, NotFoundError, QuotaExceededError, TransientError } from "../connectors/source-reader";
 import { BudgetExceededError, DuplicateReservationError } from "../seo/budget";
+import { FeatureDisabledError } from "../seo/feature-disabled";
+import { SEO_FEATURE_LABELS } from "../../shared/seo";
 import { SeoAuditInProgressError, SeoKeywordInvalidError, SeoKeywordLimitError } from "../db/repositories/seo";
 import { DataforseoRejectedError } from "../sources/dataforseo/envelope";
 import { DataforseoAccountRequiredError } from "../sources/dataforseo/account";
@@ -441,6 +443,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof CampaignRuleError) {
     return { nivel: "warn", error: { code: "validacion", message: error.message, fields: { campaignId: [error.message] } } };
+  }
+  if (error instanceof FeatureDisabledError) {
+    return { nivel: "warn", error: { code: "validacion", message: `${SEO_FEATURE_LABELS[error.feature]} está apagada para esta web. Enciéndela en Configuración, pestaña Consumo, para usarla.` } };
   }
   if (error instanceof SeoKeywordLimitError || error instanceof CompetidoresLimiteError || error instanceof SeoKeywordInvalidError || error instanceof SeoAuditInProgressError || error instanceof BudgetExceededError) {
     return { nivel: "warn", error: { code: "validacion", message: error instanceof BudgetExceededError ? "Este mes ya no queda presupuesto de DataForSEO para esa operación. Sube el presupuesto en Integraciones o espera al mes que viene." : error.message } };

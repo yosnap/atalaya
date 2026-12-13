@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { FeatureDisabledError } from "../seo/feature-disabled";
 import type { SeccionUi } from "../../shared/alertas-ui";
 import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoState } from "../sources/dataforseo/account";
 import {
@@ -112,7 +113,8 @@ export const enriquecerConsultas = createServerFn({ method: "POST" })
   .handler(({ data: bruto }) =>
     runUi<ResultadoEnriquecer>("seo.enriquecer-consultas", {}, async () => {
       const q = entradaEnriquecerConsultas.parse(bruto);
-      const { workspaceId, userId } = await escritura(q.siteId);
+      const { data: datos, workspaceId, userId } = await escritura(q.siteId);
+      if (!(await datos.seoFeatures.isEnabled(q.siteId, "enriquecimiento"))) throw new FeatureDisabledError("enriquecimiento", q.siteId);
       const deps = compartidos().dataforseoDeps();
       if (!cuentaDataforseoLista(await getDataforseoState(deps, workspaceId))) throw new DataforseoAccountRequiredError();
       const ids = { workspaceId, siteId: q.siteId };

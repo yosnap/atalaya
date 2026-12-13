@@ -281,6 +281,13 @@
       "when": 1797132879548,
       "tag": "0039_curious_juggernaut",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797178497060,
+      "tag": "0040_consumo_funciones_seo",
+      "breakpoints": true
     }
   ]
 }

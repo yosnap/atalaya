@@ -18,6 +18,14 @@ export function Frescura({ fuente, estado, requisito }: { fuente: string; estado
       </p>
     );
   }
+  if (estado.estado === "apagada") {
+    return (
+      <p className="flex items-center gap-2 text-tenue">
+        <CircleDashed className="size-4 shrink-0" aria-hidden="true" />
+        {fuente}: apagada para esta web. Se enciende en Configuración, pestaña Consumo.
+      </p>
+    );
+  }
   const ultimo = estado.ultimoDia ? `El último dato es del ${formatearDia(estado.ultimoDia)}.` : "Todavía no hay ningún dato.";
   if (estado.estado === "al_dia") {
     return (

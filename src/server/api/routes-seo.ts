@@ -1,6 +1,7 @@
 import { SEO_MODULE_OFF_WARNING, seoIssuesQuerySchema, seoKeywordBodySchema, seoKeywordsQuerySchema, seoRangeQuerySchema } from "../../shared/seo-api-schema";
 import type { Site } from "../db/repositories/sites";
 import { SeoAuditInProgressError } from "../db/repositories/seo";
+import { FeatureDisabledError } from "../seo/feature-disabled";
 import { ApiError } from "../http/api-error";
 import {
   cwvFreshness,
@@ -94,6 +95,7 @@ export const SEO_ROUTES: readonly ApiRoute[] = [
       return serializeAudit(await c.data.seo.requestAudit(web.id, null));
     } catch (error) {
       if (error instanceof SeoAuditInProgressError) throw new ApiError(409, "auditoria_en_curso", error.message);
+      if (error instanceof FeatureDisabledError) throw new ApiError(409, "funcion_apagada", "La auditoría está apagada para esta web. Enciéndela en Consumo.");
       throw error;
     }
   }),

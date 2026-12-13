@@ -57,7 +57,7 @@ El nombre del proveedor desaparece de todo texto visible y los importes salen en
 
 | Fase | Archivo | Horas | Depende de | Estado |
 |---|---|---|---|---|
-| 1 · Interruptor por función y corte central | [phase-01-interruptor-y-corte.md](phase-01-interruptor-y-corte.md) | 5 | — | Pendiente |
+| 1 · Interruptor por función y corte central | [phase-01-interruptor-y-corte.md](phase-01-interruptor-y-corte.md) | 5 | — | Completada |
 | 2 · Costes en USD y euros | [phase-02-moneda-dual.md](phase-02-moneda-dual.md) | 3 | 1 (migración compartida) | Pendiente |
 | 3 · Estimación y lectura del consumo | [phase-03-estimacion-y-lectura.md](phase-03-estimacion-y-lectura.md) | 3 | 1 | Pendiente |
 | 4 · Pantalla Consumo | [phase-04-pantalla-consumo.md](phase-04-pantalla-consumo.md) | 5 | 1, 2, 3 | Pendiente |

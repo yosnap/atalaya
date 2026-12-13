@@ -82,6 +82,7 @@ describe("roles de base de datos", () => {
       seo_rank: { web: ["SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
       seo_audit: { web: ["INSERT", "SELECT"], worker: ["INSERT", "SELECT", "UPDATE"] },
       seo_issue: { web: ["SELECT", "UPDATE"], worker: ["INSERT", "SELECT", "UPDATE"] },
+      seo_site_feature: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["SELECT"] },
       seo_cost_ledger: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["INSERT", "SELECT", "UPDATE"] },
       gsc_report_cache: { web: ["INSERT", "SELECT", "UPDATE"], worker: ["DELETE", "SELECT"] },
       gsc_query_enrichment: { web: ["INSERT", "SELECT", "UPDATE"], worker: [] },

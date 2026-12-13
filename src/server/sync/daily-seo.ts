@@ -26,8 +26,10 @@ export async function scheduleSeoTasks(web: { workspaceId: string; siteId: strin
   // El día de las tareas es el de Madrid (como el de las posiciones): con una hora diaria de madrugada el día UTC sería el anterior.
   const dia = dayInZone(ahora, "web:Europe/Madrid");
   const tareas: TaskSource[] = ["crux"];
+  // Las funciones de pago apagadas no encolan nada: ni trabajo, ni reserva, ni petición.
+  const funciones = await data.seoFeatures.get(web.siteId);
   try {
-    if ((await data.seo.listKeywords(web.siteId)).some((k) => k.active)) tareas.unshift("seo_posiciones");
+    if (funciones.posiciones && (await data.seo.listKeywords(web.siteId)).some((k) => k.active)) tareas.unshift("seo_posiciones");
   } catch (error) {
     resultado.fallidas += 1;
     logger.error({ evento: "sync.diaria_fallida", espacio: web.workspaceId, siteId: web.siteId, fuente: "seo_posiciones", err: error }, "No se pudieron leer las palabras clave de la web");
@@ -36,7 +38,7 @@ export async function scheduleSeoTasks(web: { workspaceId: string; siteId: strin
   // el lunes o el día 1, para que un fallo transitorio se recupere. El gasto sigue protegido por su referencia única.
   try {
     const semana = lunesDeMadrid(ahora);
-    for (const c of await data.seoCompetitors.listActive(web.siteId)) {
+    for (const c of funciones.competidores ? await data.seoCompetitors.listActive(web.siteId) : []) {
       if (!(await data.seoCompetitors.hasWeek(web.siteId, c.id, semana))) {
         tareas.push("seo_competidores");
         break;
@@ -47,7 +49,7 @@ export async function scheduleSeoTasks(web: { workspaceId: string; siteId: strin
     logger.error({ evento: "sync.diaria_fallida", espacio: web.workspaceId, siteId: web.siteId, fuente: "seo_competidores", err: error }, "No se pudieron leer los competidores de la web");
   }
   try {
-    if (!(await data.seoBacklinks.hasMonth(web.siteId, primerDiaDeMesMadrid(ahora)))) tareas.push("seo_backlinks");
+    if (funciones.backlinks && !(await data.seoBacklinks.hasMonth(web.siteId, primerDiaDeMesMadrid(ahora)))) tareas.push("seo_backlinks");
   } catch (error) {
     resultado.fallidas += 1;
     logger.error({ evento: "sync.diaria_fallida", espacio: web.workspaceId, siteId: web.siteId, fuente: "seo_backlinks", err: error }, "No se pudo leer el estado de los backlinks de la web");
@@ -70,7 +72,7 @@ export async function scheduleSeoTasks(web: { workspaceId: string; siteId: strin
     logger.error({ evento: "sync.diaria_fallida", espacio: web.workspaceId, siteId: web.siteId, fuente: "search_console_seo", err: error }, "No se pudo encolar la lectura de Search Console de SEO");
   }
   try {
-    if ((await data.seo.getSiteSetting(web.siteId)).auditMode === "mensual") {
+    if (funciones.auditoria && (await data.seo.getSiteSetting(web.siteId)).auditMode === "mensual") {
       const [ultima] = await data.seo.listAudits(web.siteId, 1);
       if (!ultima || ultima.requestedAt < madridMonthRange(ahora).desde) {
         try {

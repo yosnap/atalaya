@@ -9,6 +9,7 @@ import { createOnPageClient } from "../sources/dataforseo/on-page";
 import { withSourceLock } from "../sync/engine";
 import type { JobContext } from "../worker/jobs";
 import { BudgetExceededError, DuplicateReservationError, createSeoBudget } from "./budget";
+import { FeatureDisabledError } from "./feature-disabled";
 import { isSafeRejection } from "./charge-outcome";
 import { applyAuditIssues } from "./issue-store";
 import { analyzeAudit } from "./issues";
@@ -99,8 +100,9 @@ async function avanzarAuditoria(carga: { workspaceId: string; siteId: string; au
     } else if (!taskId) {
       let permiso;
       try {
-        permiso = await budget.reserveSpend({ siteId, kind: "auditoria", referenceId: auditId, estimatedUsd: estimado });
+        permiso = await budget.reserveSpend({ siteId, kind: "auditoria", feature: "auditoria", referenceId: auditId, estimatedUsd: estimado });
       } catch (error) {
+        if (error instanceof FeatureDisabledError) return cerrar("fallida", "funcion_apagada");
         if (error instanceof BudgetExceededError) return cerrar("cancelada_por_presupuesto", "presupuesto_agotado");
         if (error instanceof DuplicateReservationError) throw new TransientError("Otra ejecución ya reservó el gasto de esta auditoría.");
         throw error;

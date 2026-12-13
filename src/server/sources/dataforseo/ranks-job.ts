@@ -14,6 +14,8 @@ export interface RanksSummary {
   notInTop: number;
   skipped: number;
   budgetExhausted: boolean;
+  /** La función de posiciones está apagada para la web: no se lee nada más. */
+  funcionApagada?: boolean;
 }
 
 /**
@@ -38,6 +40,10 @@ export async function readRanksForSite(contexto: JobContext, ids: { workspaceId:
     const lectura = await cliente.readKeyword({ ...ids, domain: web.domain }, palabra, date);
     if (lectura === "presupuesto_agotado") {
       resumen.budgetExhausted = true;
+      break;
+    }
+    if (lectura === "funcion_apagada") {
+      resumen.funcionApagada = true;
       break;
     }
     if (lectura === "gasto_previo") {
@@ -66,6 +72,10 @@ export async function runRanksTask(carga: TaskPayload, contexto: JobContext): Pr
     await withSourceLock(contexto.db, `sync:${carga.workspaceId}:${carga.siteId}:${RANKS_SOURCE}`, async () => {
       if (!(await data.syncJobs.markStarted(carga.syncJobId))) return;
       const resumen = await readRanksForSite(contexto, { workspaceId: carga.workspaceId, siteId: carga.siteId }, diaMadrid(new Date()));
+      if (resumen.funcionApagada) {
+        await data.syncJobs.markFailed(carga.syncJobId, "descartado_funcion_apagada", "La lectura de posiciones está apagada para esta web: no se ha leído nada más.");
+        return;
+      }
       if (resumen.budgetExhausted) {
         await data.syncJobs.markFailed(carga.syncJobId, "presupuesto_agotado", `Presupuesto mensual agotado: ${resumen.read} palabras leídas y el resto sin leer.`);
         return;

@@ -85,7 +85,7 @@ export function createEnriquecedor(deps: DataforseoDeps, budget: SeoBudget) {
         transport: withReadAllowlist(deps.transport),
         getAuthorization: () => `Basic ${Buffer.from(`${credenciales.login}:${credenciales.password}`).toString("base64")}`,
       });
-      const permiso = await budget.reserveSpend({ siteId: scope.siteId, kind: "investigacion", referenceId: referencia, estimatedUsd: estimateLabsCallUsd(lote.length) });
+      const permiso = await budget.reserveSpend({ siteId: scope.siteId, kind: "investigacion", feature: "enriquecimiento", referenceId: referencia, estimatedUsd: estimateLabsCallUsd(lote.length) });
       try {
         const respuesta = await pedir(
           { workspaceId: scope.workspaceId, siteId: scope.siteId },

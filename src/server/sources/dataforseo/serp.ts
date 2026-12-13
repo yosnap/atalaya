@@ -4,7 +4,7 @@ import type { SpendPermit } from "../../connectors/spend-permit";
 import { ModuleDisabledError, createGuardedRequester } from "../../connectors/connector";
 import { withReadAllowlist } from "../../connectors/read-endpoints";
 import { isModuleActive } from "../../db";
-import { BudgetExceededError, DuplicateReservationError, type SeoBudget } from "../../seo/budget";
+import { BudgetExceededError, DuplicateReservationError, FeatureDisabledError, type SeoBudget } from "../../seo/budget";
 import { AmbiguousChargeError, isSafeRejection } from "../../seo/charge-outcome";
 import { estimateRanksUsd } from "../../seo/prices";
 import { getLogger } from "../../logger";
@@ -74,7 +74,7 @@ export interface SerpKeyword {
 /** Una llamada `live/regular` por palabra, con profundidad 20, y la lectura de su SERP. */
 export function createSerpClient(deps: DataforseoDeps, budget: SeoBudget) {
   return {
-    async readKeyword(scope: { workspaceId: string; siteId: string; domain: string }, palabra: SerpKeyword, date: string): Promise<SerpReading | "presupuesto_agotado" | "gasto_previo"> {
+    async readKeyword(scope: { workspaceId: string; siteId: string; domain: string }, palabra: SerpKeyword, date: string): Promise<SerpReading | "presupuesto_agotado" | "gasto_previo" | "funcion_apagada"> {
       const logger = deps.logger ?? getLogger();
       const referenceId = `${palabra.id}:${date}`;
       // Si una reserva de esta palabra y día quedó abierta o confirmada sin resultado, la llamada pudo cobrarse: no se repite.
@@ -86,8 +86,9 @@ export function createSerpClient(deps: DataforseoDeps, budget: SeoBudget) {
       const credenciales = await getDataforseoCredentials(deps, scope.workspaceId);
       let permiso: SpendPermit;
       try {
-        permiso = await budget.reserveSpend({ siteId: scope.siteId, kind: "posiciones", referenceId, estimatedUsd: estimateRanksUsd(1) });
+        permiso = await budget.reserveSpend({ siteId: scope.siteId, kind: "posiciones", feature: "posiciones", referenceId, estimatedUsd: estimateRanksUsd(1) });
       } catch (error) {
+        if (error instanceof FeatureDisabledError) return "funcion_apagada";
         if (error instanceof BudgetExceededError) return "presupuesto_agotado";
         if (error instanceof DuplicateReservationError) return "gasto_previo";
         throw error;

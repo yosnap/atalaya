@@ -37,6 +37,10 @@ export const ERRORES_AUDITORIA: Record<string, { etiqueta: string; explicacion: 
     etiqueta: "El módulo de SEO estaba apagado",
     explicacion: "La auditoría se canceló porque el módulo de SEO de esta web estaba desactivado.",
   },
+  funcion_apagada: {
+    etiqueta: "La función estaba apagada",
+    explicacion: "La auditoría se cerró porque la función de auditoría de esta web estaba apagada. Enciéndela en Consumo para volver a solicitarla.",
+  },
   presupuesto_agotado: {
     etiqueta: "Presupuesto mensual agotado",
     explicacion: "Se alcanzó el presupuesto del mes y no se lanzó la auditoría.",
@@ -77,6 +81,35 @@ export type SeoIssueStatus = (typeof SEO_ISSUE_STATUSES)[number];
 
 export const SEO_COST_KINDS = ["posiciones", "auditoria", "investigacion", "competidores", "backlinks", "llm"] as const;
 export type SeoCostKind = (typeof SEO_COST_KINDS)[number];
+/** Funciones de pago que se encienden y apagan por web. Lista cerrada; el rastreador de páginas entrará con su propia migración. */
+export const SEO_FEATURES = ["auditoria", "posiciones", "competidores", "backlinks", "investigacion", "enriquecimiento"] as const;
+export type SeoFeature = (typeof SEO_FEATURES)[number];
+export const featureSchema = z.enum(SEO_FEATURES);
+/** Prefijo de la referencia de gasto que distingue la investigación del enriquecimiento (ambos son `kind = "investigacion"`). */
+export const SEO_REFERENCE_PREFIX = { investigacion: "inv:", enriquecimiento: "enr:" } as const;
+
+/** Función que gobierna cada tipo de gasto; `investigacion` se reparte entre dos funciones por el prefijo de la referencia. `llm` no tiene interruptor propio. */
+export function funcionesDeGasto(kind: SeoCostKind): readonly SeoFeature[] {
+  switch (kind) {
+    case "posiciones": return ["posiciones"];
+    case "auditoria": return ["auditoria"];
+    case "competidores": return ["competidores"];
+    case "backlinks": return ["backlinks"];
+    case "investigacion": return ["investigacion", "enriquecimiento"];
+    case "llm": return [];
+  }
+}
+
+/** Nombre en claro de cada función de pago, para la interfaz. */
+export const SEO_FEATURE_LABELS: Record<SeoFeature, string> = {
+  auditoria: "Auditoría",
+  posiciones: "Posiciones",
+  competidores: "Competidores",
+  backlinks: "Backlinks",
+  investigacion: "Investigación de palabras clave",
+  enriquecimiento: "Enriquecimiento de consultas",
+};
+
 export const SEO_COST_STATUSES = ["reservado", "confirmado", "liberado"] as const;
 export type SeoCostStatus = (typeof SEO_COST_STATUSES)[number];
 

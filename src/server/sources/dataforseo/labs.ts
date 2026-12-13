@@ -156,7 +156,7 @@ export function createLabsClient(deps: DataforseoDeps, budget: SeoBudget) {
 
       /** Una llamada Labs/Keywords Data: reserva, llama, confirma con el coste real. El rechazo seguro libera y relanza. */
       async function llamar(url: string, formato: Formato, referenciaId: string, estimatedUsd: number, cuerpo: unknown): Promise<{ filas: Item[]; cost: number }> {
-        const permiso: SpendPermit = await budget.reserveSpend({ siteId: scope.siteId, kind: "investigacion", referenceId: referenciaId, estimatedUsd });
+        const permiso: SpendPermit = await budget.reserveSpend({ siteId: scope.siteId, kind: "investigacion", feature: "investigacion", referenceId: referenciaId, estimatedUsd });
         try {
           const respuesta = await pedir(
             { workspaceId: scope.workspaceId, siteId: scope.siteId },
