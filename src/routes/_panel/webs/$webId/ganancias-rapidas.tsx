@@ -17,7 +17,7 @@ function Pantalla() {
   const consulta = useQuery(gananciasRapidasQuery(webId));
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">Ganancias rápidas</h1>
+      <h2 className="text-xl font-semibold">Ganancias rápidas</h2>
       <GananciasRapidas siteId={webId} consulta={consulta} vista={vistaDesdeUrl(tipo)} onVista={(v) => void navegar({ search: { tipo: v } })} />
     </div>
   );

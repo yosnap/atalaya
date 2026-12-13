@@ -56,7 +56,7 @@ function Panel({ siteId, vista, datos }: { siteId: string; vista: GananciaVista;
   return (
     <section aria-labelledby="titulo-ganancia" className="flex min-w-0 flex-1 flex-col gap-3">
       <div>
-        <h2 id="titulo-ganancia" className="text-base font-semibold">{def.etiqueta}</h2>
+        <h3 id="titulo-ganancia" className="text-base font-semibold">{def.etiqueta}</h3>
         <p className="text-tenue">{def.descripcion}</p>
         <p className="text-xs text-tenue">Criterio: {def.criterio}</p>
       </div>
