@@ -6,8 +6,8 @@ import type { SeoCostKind } from "../../shared/seo";
  * - On-Page (página oficial, 10/12/2026): 0,00015 por página rastreada sin JavaScript y 0,0015 con JavaScript (renderizado);
  *   cargar recursos (`load_resources`) suma 0,0003 por página (0,00045 en total sin JavaScript).
  * - `user_data` (saldo) es gratuita.
- * - Fase 7 (verificados el 04/12/2026 en dataforseo.com/pricing/*, informe
- *   `plans/reports/261204-2100-tramo0-precios-fase-7.md`):
+ * - Búsqueda avanzada (verificados el 04/12/2026 en dataforseo.com/pricing/*, informe
+ *   `plans/reports/`, precios de Labs y Keywords Data):
  *   - Labs Google (cualquier endpoint vivo de `/dataforseo_labs/google/`, salvo las excepciones históricas no usadas): 0,012 por tarea + 0,00012 por ítem.
  *   - Keywords Data Google Ads en vivo: 0,09 por tarea (hasta 1.000 palabras por tarea).
  *   - AI Optimization · LLM Responses en cola estándar: 0,0002 por tarea + 0,01 de prepago que cubre la tarifa del LLM;

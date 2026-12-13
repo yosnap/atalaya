@@ -80,7 +80,7 @@ export const READ_ENDPOINTS: readonly ReadEndpoint[] = [
   // medido en una cuenta real a más de 64 KB el 05/12/2026; se acota como las demás de metadatos.
   endpoint("dataforseo.userData", "api.dataforseo.com", "GET", "/v3/appendix/user_data", "/v3/appendix/user_data", 20_000, 256 * KB),
   endpoint("dataforseo.serpLive", "api.dataforseo.com", "POST", "/v3/serp/google/organic/live/regular", "/v3/serp/google/organic/live/regular", 20_000, MB, true),
-  // Fase 7 · investigación de palabras clave (tramo B): Labs (sugerencias y relacionadas) y Keywords Data (volumen).
+  // Investigación de palabras clave: Labs (sugerencias y relacionadas) y Keywords Data (volumen).
   endpoint("dataforseo.keywordSuggestions", "api.dataforseo.com", "POST", "/v3/dataforseo_labs/google/keyword_suggestions/live", "/v3/dataforseo_labs/google/keyword_suggestions/live", 30_000, 4 * MB, true),
   endpoint("dataforseo.relatedKeywords", "api.dataforseo.com", "POST", "/v3/dataforseo_labs/google/related_keywords/live", "/v3/dataforseo_labs/google/related_keywords/live", 30_000, 4 * MB, true),
   // Search Console «Enriquecer»: volumen, CPC, dificultad, competencia e intención de las consultas elegidas.

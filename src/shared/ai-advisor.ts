@@ -22,7 +22,7 @@ export const AI_ADVISOR_DAILY_LIMIT_DEFAULT = 50;
 export const AI_ADVISOR_DAILY_LIMIT_MAX = 1_000;
 
 /**
- * Cota por persona dentro del tope del espacio (D5): la mitad, con mínimo 1. Nadie gasta en solitario todo el
+ * Cota por persona dentro del tope del espacio: la mitad, con mínimo 1. Nadie gasta en solitario todo el
 tope del día; el espacio sigue mandando cuando la suma de todos lo supera.
  */
 export const topeDiarioPorPersona = (topeEspacio: number): number => Math.max(1, Math.ceil(topeEspacio / 2));

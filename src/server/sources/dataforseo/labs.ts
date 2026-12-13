@@ -119,7 +119,7 @@ function rellenar(viejo: Pick<FilaInvestigada, "volume" | "competition" | "cpc">
 }
 
 /**
- * Investigación de palabras clave con DataForSEO (tramo B de la fase 7): sugerencias y palabras
+ * Investigación de palabras clave con DataForSEO: sugerencias y palabras
  * relacionadas de Labs más volumen, competencia y CPC de Keywords Data. Tres llamadas, cada una con
  * su reserva de gasto y su referenciaDeterminista. Las sugerencias son la base: si fallan, se aborta. Cualquier
  * fallo de las dos llamadas secundarias (relacionadas, volumen) tras haber pagado las sugerencias no pierde lo

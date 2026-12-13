@@ -32,9 +32,9 @@ export const getAsesor = createServerFn({ method: "GET" })
       const [{ estadoDelAsesor, proveedorConStream }, { buildAdvisorContext }] = await Promise.all([import("../seo/advisor"), import("../seo/advisor-context")]);
       const estado = await estadoDelAsesor(data, web.id);
       const ajustes = await data.settings.get();
-      // El consumo que se muestra es el de esta persona y su cota (D5): cada uno ve y gasta su parte del tope.
+      // El consumo que se muestra es el de esta persona y su cota: cada uno ve y gasta su parte del tope.
       const usadas = await data.advisor.countCallsSince(new Date(Date.now() - 86_400_000), userId);
-      // D6: quien no es gestor solo ve sus conversaciones; las de los demás no existen para él.
+      // Quien no es gestor solo ve sus conversaciones; las de los demás no existen para él.
       const hilos = (await data.advisor.listThreads(web.id, { limit: 50 }))
         .filter((h) => gestor || h.createdBy === userId)
         .map((h) => ({
@@ -78,7 +78,7 @@ export const getAsesor = createServerFn({ method: "GET" })
 
 /**
  * Pregunta al asesor en el chat. Gestor y colaborador con permiso `asesor`: cada pregunta gasta tope, del de la
- * persona y del del espacio (D5). Solo se continúa una conversación propia si no se es gestor (D6).
+ * persona y del del espacio. Solo se continúa una conversación propia si no se es gestor.
  */
 export const preguntarAsesor = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entradaPreguntaAsesorSchema.parse(entrada))
@@ -117,7 +117,7 @@ export const generarPlanAsesorFn = createServerFn({ method: "POST" })
     }),
   );
 
-/** Fija o suelta una conversación en la barra: el gestor cualquiera del espacio; el colaborador, solo la suya (D6). */
+/** Fija o suelta una conversación en la barra: el gestor cualquiera del espacio; el colaborador, solo la suya. */
 export const fijarHiloAsesorFn = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entradaFijarHiloAsesorSchema.parse(entrada))
   .handler(({ data: entrada }) =>
@@ -132,7 +132,7 @@ export const fijarHiloAsesorFn = createServerFn({ method: "POST" })
     }),
   );
 
-/** Borra una conversación: el gestor cualquiera del espacio; el colaborador, solo la suya (D6). */
+/** Borra una conversación: el gestor cualquiera del espacio; el colaborador, solo la suya. */
 export const borrarHiloAsesor = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entradaHiloAsesorSchema.parse(entrada))
   .handler(({ data: entrada }) =>

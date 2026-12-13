@@ -240,7 +240,7 @@ describe("detalle de auditoría (repositorio)", () => {
 
 describe("los recuentos de abiertos excluyen resueltos e ignorados", () => {
   // Resumen, informes, REST, MCP y el contexto del asesor cuentan los abiertos con openCounts; aquí se fija
-  // que «ignorado» y «resuelto» no cuentan como abiertos (criterio de aceptación 11 de la fase 10).
+  // que «ignorado» y «resuelto» no cuentan como abiertos.
   it("openCounts solo cuenta los problemas abiertos", async () => {
     const s = await montar();
     await s.aplicar(await s.auditoria(), [

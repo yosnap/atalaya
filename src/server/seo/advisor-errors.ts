@@ -15,7 +15,7 @@ export class AsesorApagadoError extends Error {
 
 /**
  * La reserva no cabe: o el espacio ya gastó su tope de llamadas de IA en las últimas 24 horas, o la persona
- * agotó su cota diaria (la mitad del tope del espacio, D5).
+ * agotó su cota diaria (la mitad del tope del espacio).
  */
 export class AiDailyLimitError extends Error {
   constructor(readonly usadas: number, readonly tope: number, readonly personal = false) {
@@ -28,7 +28,7 @@ export class AiDailyLimitError extends Error {
   }
 }
 
-/** Ya hay una generación viva en esta conversación (R10): no se llama al proveedor ni se gasta tope. */
+/** Ya hay una generación viva en esta conversación: no se llama al proveedor ni se gasta tope. */
 export class AiGeneracionEnCursoError extends Error {
   constructor() {
     super("Ya hay una respuesta en curso en esta conversación. Espera a que termine.");

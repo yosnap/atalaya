@@ -187,7 +187,7 @@ export const enriquecerConsultas = createServerFn({ method: "POST" })
     }),
   );
 
-/** Registra (B5) los valores inválidos que el esquema tolerante sustituye por los de defecto: un rechazo silencioso sería un fallo invisible. */
+/** Registra los valores inválidos que el esquema tolerante sustituye por los de defecto: un rechazo silencioso sería un fallo invisible. */
 function registrarValoresInvalidos(bruto: unknown): void {
   const estricto = entradaInformeSearchConsoleEstricta.safeParse(bruto);
   if (estricto.success) return;

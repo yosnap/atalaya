@@ -149,7 +149,7 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
 
     /**
      * Problemas abiertos para construir el plan de acción: solo las columnas necesarias (sin `detail`,
-     * que puede llegar a 8 KB por fila), ordenados por comprobación y URL, con tope de filas (D8).
+     * que puede llegar a 8 KB por fila), ordenados por comprobación y URL, con tope de filas.
      */
     async abiertosParaPlan(siteId: string, tope: number, checkCodes?: string[]): Promise<Array<{ checkCode: string; severity: string; url: string }>> {
       if (checkCodes && checkCodes.length === 0) return [];

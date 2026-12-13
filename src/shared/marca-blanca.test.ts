@@ -10,8 +10,11 @@ import { describe, expect, it } from "vitest";
  */
 const RAIZ = join(__dirname, "..", "..");
 const CARPETAS = ["src/components", "src/routes", "src/shared"];
-/** El identificador del proveedor persistido en base de datos no es texto de interfaz. */
-const FICHEROS_SIN_REVISAR = new Set(["src/shared/connection-sources.ts"]);
+/**
+ * El identificador del proveedor persistido en base de datos y los fragmentos de agente de usuario con los que se
+ * clasifica el tráfico de bots (DataForSeoBot es el rastreador real de un tercero) no son texto de interfaz.
+ */
+const FICHEROS_SIN_REVISAR = new Set(["src/shared/connection-sources.ts", "src/shared/bots-ia.ts"]);
 const FICHEROS = ["src/server/ui/ui-errors.ts", "src/server/seo/checks.ts", "src/server/seo/plan-accion.ts", "src/server/seo/consumo-estimacion.ts"];
 const PATRON = /dataforseo/i;
 /** Excepciones acotadas: la redirección de la ruta antigua y la pantalla de credenciales, que dice dónde sacar el login. */

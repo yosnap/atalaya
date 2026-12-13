@@ -220,7 +220,7 @@ export function MarkdownAsesor({ texto }: { texto: string }) {
         if (bloque.tipo === "separador") return <hr key={i} className="border-linea" />;
         if (bloque.tipo === "cita") {
           return (
-            <blockquote key={i} className="border-l-2 border-linea-fuerte pl-3 text-sm text-tenue">
+            <blockquote key={i} className="rounded-md border border-linea bg-panel px-3 py-2 text-sm text-tenue">
               {enLinea(bloque.texto)}
             </blockquote>
           );
