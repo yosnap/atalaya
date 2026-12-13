@@ -5,11 +5,24 @@ import { formatearEntero } from "./formato";
 
 const formatearMes = (mes: string): string => new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${mes}-01T00:00:00Z`));
 
-/** Variación respecto a la lectura anterior, o nota cuando no hay con qué comparar. */
-const variacion = (actual: number, previo: number | undefined): string | undefined => {
+/** Mes (AAAA-MM) inmediatamente anterior a `mes`. */
+const mesAnterior = (mes: string): string => {
+  const [a, m] = mes.split("-").map(Number) as [number, number];
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
+};
+
+/** Variación respecto a la lectura anterior; si no es la del mes inmediato, dice con qué mes se compara. */
+export const variacion = (actual: number, previo: number | undefined, mes: string, mesPrevio: string | undefined): string | undefined => {
   if (previo === undefined) return undefined;
   const d = actual - previo;
-  return `${d >= 0 ? "+" : "−"}${formatearEntero(Math.abs(d))} frente al mes anterior`;
+  const contra = mesPrevio === undefined || mesPrevio === mesAnterior(mes) ? "al mes anterior" : `a ${formatearMes(mesPrevio)}`;
+  return `${d >= 0 ? "+" : "−"}${formatearEntero(Math.abs(d))} frente ${contra}`;
+};
+
+/** Meses del selector: los seis últimos y, si la URL pide uno más antiguo, también ese, para que quede marcado. */
+export const mesesDelSelector = (meses: string[], activo: string): string[] => {
+  const recientes = meses.slice(0, 6);
+  return recientes.includes(activo) ? recientes : [...recientes, activo];
 };
 
 /** Backlinks de la web: lectura mensual guardada (resumen y principales dominios que enlazan). Solo panel. */
@@ -22,16 +35,20 @@ export function BacklinksSeo({ datos, onMes }: { datos: BacklinksSeoUi; onMes: (
   return (
     <div className="flex flex-col gap-4">
       {datos.meses.length > 1 ? (
-        <Segmentado etiqueta="Mes de la lectura" value={l.mes} onValueChange={onMes} opciones={datos.meses.slice(0, 6).map((m) => ({ value: m, etiqueta: formatearMes(m) }))} />
+        <Segmentado etiqueta="Mes de la lectura" value={l.mes} onValueChange={onMes} opciones={mesesDelSelector(datos.meses, l.mes).map((m) => ({ value: m, etiqueta: formatearMes(m) }))} />
       ) : null}
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Dato titulo="Backlinks" nota={variacion(l.backlinks, p?.backlinks)}>{formatearEntero(l.backlinks)}</Dato>
-        <Dato titulo="Dominios que enlazan" nota={variacion(l.referringDomains, p?.referringDomains)}>{formatearEntero(l.referringDomains)}</Dato>
+        <Dato titulo="Backlinks" nota={variacion(l.backlinks, p?.backlinks, l.mes, p?.mes)}>{formatearEntero(l.backlinks)}</Dato>
+        <Dato titulo="Dominios que enlazan" nota={variacion(l.referringDomains, p?.referringDomains, l.mes, p?.mes)}>{formatearEntero(l.referringDomains)}</Dato>
         <Dato titulo="Páginas que enlazan">{l.referringPages === null ? "Sin dato" : formatearEntero(l.referringPages)}</Dato>
         <Dato titulo="Enlaces rotos">{l.brokenBacklinks === null ? "Sin dato" : formatearEntero(l.brokenBacklinks)}</Dato>
       </dl>
       {datos.dominios.length === 0 ? (
-        <EstadoVacio titulo="Sin dominios guardados">La lectura de {formatearMes(l.mes)} no trajo dominios que enlacen.</EstadoVacio>
+        l.dominiosCompletos ? (
+          <EstadoVacio titulo="Sin dominios guardados">La lectura de {formatearMes(l.mes)} no trajo dominios que enlacen.</EstadoVacio>
+        ) : (
+          <EstadoVacio titulo="Dominios no disponibles">No se pudieron obtener los dominios de {formatearMes(l.mes)}. El resumen sí se guardó; la lista no se vuelve a pedir este mes para no pagarla dos veces.</EstadoVacio>
+        )
       ) : (
         <table className="tabla-densa w-full">
           <caption className="sr-only">Principales dominios que enlazan a la web</caption>

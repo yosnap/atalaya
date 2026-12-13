@@ -51,11 +51,24 @@ function FormularioCompetidor({ siteId, deshabilitado, restantes }: { siteId: st
   );
 }
 
+/** Distingue «pendiente» (aún sin leer), «leído sin datos» (se leyó y no trajo palabras) y lectura obsoleta. */
+function EstadoLectura({ competidor: c }: { competidor: CompetidoresSeoUi["competidores"][number] }) {
+  const l = c.ultimaLectura;
+  if (!l) return <>{c.active ? "Pendiente: primera lectura el lunes siguiente" : "Sin lecturas"}</>;
+  return (
+    <>
+      {formatearInstante(l.leidoEn)}
+      {l.filas === 0 ? <span className="block text-tenue">Leído sin datos: no devolvió palabras</span> : null}
+      {l.obsoleta ? <span className="block font-medium text-ambar-texto">Obsoleta: más de 14 días sin renovarse</span> : null}
+    </>
+  );
+}
+
 function ListaCompetidores({ siteId, datos }: { siteId: string; datos: CompetidoresSeoUi }) {
   const { mutacion } = useEscrituraSeo<{ competitorId: string; active: boolean }, { active: boolean }>(
     siteId,
     (v) => cambiarCompetidor({ data: { siteId, ...v } }),
-    (r) => (r.active ? "Competidor reactivado." : "Competidor desactivado: deja de leerse y se oculta su histórico."),
+    (r) => (r.active ? "Competidor reactivado." : "Competidor desactivado: deja de leerse. Su histórico se conserva."),
     "No hemos podido cambiar el competidor. Inténtalo de nuevo.",
   );
   if (datos.competidores.length === 0) return <EstadoVacio titulo="Aún no sigues a ningún competidor">Añade hasta {datos.maximo} dominios. La primera lectura se hace el lunes siguiente.</EstadoVacio>;
@@ -76,7 +89,9 @@ function ListaCompetidores({ siteId, datos }: { siteId: string; datos: Competido
           <tr key={c.id}>
             <th scope="row" className="text-left font-medium">{c.domain}</th>
             <td>{c.active ? "Activo" : "Desactivado"}</td>
-            <td>{c.ultimaLectura ? formatearInstante(c.ultimaLectura.leidoEn) : c.active ? "Pendiente: primera lectura el lunes siguiente" : "Sin lecturas"}</td>
+            <td>
+              <EstadoLectura competidor={c} />
+            </td>
             <td className="text-right">{c.ultimaLectura ? formatearEntero(c.ultimaLectura.filas) : "—"}</td>
             <td className="text-right">
               {c.active ? (

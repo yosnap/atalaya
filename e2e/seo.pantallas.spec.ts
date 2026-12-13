@@ -6,6 +6,7 @@ import { sinErroresDeAccesibilidad, sufijo } from "./support";
 /** Recorrido de las pantallas del módulo SEO sin cuenta de DataForSEO ni clave de Google. */
 
 let webId = "";
+let webDominio = "";
 const CAPTURAS = process.env.ATALAYA_E2E_CAPTURAS;
 
 test.beforeAll(async () => {
@@ -21,6 +22,7 @@ test.beforeAll(async () => {
     const web = await data.sites.create({ name: "Web SEO", domain: `web-seo-${sufijo()}.example.com` });
     await data.modules.setForSite(web.id, "seo", true);
     webId = web.id;
+    webDominio = web.domain;
   } finally {
     await closeDatabases();
   }
@@ -130,6 +132,13 @@ test("las palabras clave se crean como etiqueta con la coma y se quitan con la �
   await expect(page.getByRole("button", { name: "Quitar zapatos" })).toBeVisible();
   await page.getByRole("button", { name: "Quitar zapatos" }).click();
   await expect(page.getByRole("button", { name: "Quitar zapatos" })).toHaveCount(0);
+});
+
+test("no se puede añadir el dominio de la propia web como competidor", async ({ page }) => {
+  await page.goto(`/webs/${webId}/seo/competidores`, { waitUntil: "networkidle" });
+  await page.getByLabel("Dominio del competidor").fill(webDominio);
+  await page.getByRole("button", { name: "Añadir competidor" }).click();
+  await expect(page.getByText("Ese es el dominio de esta web")).toBeVisible();
 });
 
 test("Search Console lee de la caché, filtra por la URL, se sigue como palabra clave y pasa axe", async ({ page }) => {
