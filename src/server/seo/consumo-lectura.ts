@@ -2,7 +2,7 @@ import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { diasRestantesDelMes } from "../../shared/ranks-calc";
 import type { ConsumoUi, ValoracionEncendidoUi } from "../../shared/consumo-ui";
 import { SEO_FEATURES, SEO_REFERENCE_PREFIX, type SeoFeature } from "../../shared/seo";
-import type { Database } from "../db/connection";
+import type { Database } from "../db";
 import { seoCostLedger } from "../db/schema/seo";
 import type { WorkspaceData } from "../db/workspace-data";
 import { getLogger } from "../logger";
