@@ -29,7 +29,7 @@ export type ReglasWeb = {
   activos: ReadonlySet<ModuleName> | null;
 };
 
-const RESUMEN = "/webs/$webId";
+const RESUMEN = "/webs/$webId/descripcion-general";
 const SEO = "/webs/$webId/seo";
 const DISPONIBILIDAD_UPTIME = "/webs/$webId/disponibilidad/uptime";
 const DISPONIBILIDAD_CWV = "/webs/$webId/disponibilidad/core-web-vitals";
@@ -55,7 +55,7 @@ export function entradasWeb({ gestor, permisos, activos }: ReglasWeb): GrupoWeb[
       clave: "general",
       titulo: null,
       entradas: [
-        ...(gestor ? [e("resumen", "Resumen", RESUMEN, true, LayoutDashboard)] : []),
+        ...(gestor ? [e("resumen", "Descripción general", RESUMEN, true, LayoutDashboard)] : []),
         ...(seo || tiene("asesor") ? [e("asesor", "Asesor", ASESOR, false, Sparkles)] : []),
       ],
     },
@@ -159,6 +159,7 @@ const RAIZ = "/_panel/webs/$webId";
 export const EQUIVALENCIAS: Readonly<Record<string, Equivalencia>> = {
   [RAIZ]: mismo(RESUMEN),
   [`${RAIZ}/`]: mismo(RESUMEN),
+  [`${RAIZ}/descripcion-general`]: mismo(RESUMEN),
   [`${RAIZ}/alertas`]: mismo("/webs/$webId/alertas"),
   [`${RAIZ}/analiticas`]: mismo("/webs/$webId/analiticas"),
   [`${RAIZ}/anotaciones`]: mismo("/webs/$webId/anotaciones"),

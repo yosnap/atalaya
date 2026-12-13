@@ -45,6 +45,7 @@ import { Route as PanelWebsWebIdCampanasRouteRouteImport } from './routes/_panel
 import { Route as PanelWebsWebIdColaboradoresRouteImport } from './routes/_panel/webs/$webId/colaboradores'
 import { Route as PanelWebsWebIdConexionesRouteImport } from './routes/_panel/webs/$webId/conexiones'
 import { Route as PanelWebsWebIdConfiguracionRouteImport } from './routes/_panel/webs/$webId/configuracion'
+import { Route as PanelWebsWebIdDescripcionGeneralRouteImport } from './routes/_panel/webs/$webId/descripcion-general'
 import { Route as PanelWebsWebIdEtiquetasRouteImport } from './routes/_panel/webs/$webId/etiquetas'
 import { Route as PanelWebsWebIdGananciasRapidasRouteImport } from './routes/_panel/webs/$webId/ganancias-rapidas'
 import { Route as PanelWebsWebIdHistorialRouteImport } from './routes/_panel/webs/$webId/historial'
@@ -275,6 +276,12 @@ const PanelWebsWebIdConfiguracionRoute =
   PanelWebsWebIdConfiguracionRouteImport.update({
     id: '/configuracion',
     path: '/configuracion',
+    getParentRoute: () => PanelWebsWebIdRouteRoute,
+  } as any)
+const PanelWebsWebIdDescripcionGeneralRoute =
+  PanelWebsWebIdDescripcionGeneralRouteImport.update({
+    id: '/descripcion-general',
+    path: '/descripcion-general',
     getParentRoute: () => PanelWebsWebIdRouteRoute,
   } as any)
 const PanelWebsWebIdEtiquetasRoute = PanelWebsWebIdEtiquetasRouteImport.update({
@@ -560,6 +567,7 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/colaboradores': typeof PanelWebsWebIdColaboradoresRoute
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/webs/$webId/configuracion': typeof PanelWebsWebIdConfiguracionRoute
+  '/webs/$webId/descripcion-general': typeof PanelWebsWebIdDescripcionGeneralRoute
   '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
   '/webs/$webId/ganancias-rapidas': typeof PanelWebsWebIdGananciasRapidasRoute
   '/webs/$webId/historial': typeof PanelWebsWebIdHistorialRoute
@@ -634,6 +642,7 @@ export interface FileRoutesByTo {
   '/webs/$webId/colaboradores': typeof PanelWebsWebIdColaboradoresRoute
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/webs/$webId/configuracion': typeof PanelWebsWebIdConfiguracionRoute
+  '/webs/$webId/descripcion-general': typeof PanelWebsWebIdDescripcionGeneralRoute
   '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
   '/webs/$webId/ganancias-rapidas': typeof PanelWebsWebIdGananciasRapidasRoute
   '/webs/$webId/historial': typeof PanelWebsWebIdHistorialRoute
@@ -714,6 +723,7 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/colaboradores': typeof PanelWebsWebIdColaboradoresRoute
   '/_panel/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/_panel/webs/$webId/configuracion': typeof PanelWebsWebIdConfiguracionRoute
+  '/_panel/webs/$webId/descripcion-general': typeof PanelWebsWebIdDescripcionGeneralRoute
   '/_panel/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
   '/_panel/webs/$webId/ganancias-rapidas': typeof PanelWebsWebIdGananciasRapidasRoute
   '/_panel/webs/$webId/historial': typeof PanelWebsWebIdHistorialRoute
@@ -795,6 +805,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/colaboradores'
     | '/webs/$webId/conexiones'
     | '/webs/$webId/configuracion'
+    | '/webs/$webId/descripcion-general'
     | '/webs/$webId/etiquetas'
     | '/webs/$webId/ganancias-rapidas'
     | '/webs/$webId/historial'
@@ -869,6 +880,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/colaboradores'
     | '/webs/$webId/conexiones'
     | '/webs/$webId/configuracion'
+    | '/webs/$webId/descripcion-general'
     | '/webs/$webId/etiquetas'
     | '/webs/$webId/ganancias-rapidas'
     | '/webs/$webId/historial'
@@ -948,6 +960,7 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/colaboradores'
     | '/_panel/webs/$webId/conexiones'
     | '/_panel/webs/$webId/configuracion'
+    | '/_panel/webs/$webId/descripcion-general'
     | '/_panel/webs/$webId/etiquetas'
     | '/_panel/webs/$webId/ganancias-rapidas'
     | '/_panel/webs/$webId/historial'
@@ -1264,6 +1277,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracion'
       fullPath: '/webs/$webId/configuracion'
       preLoaderRoute: typeof PanelWebsWebIdConfiguracionRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
+    '/_panel/webs/$webId/descripcion-general': {
+      id: '/_panel/webs/$webId/descripcion-general'
+      path: '/descripcion-general'
+      fullPath: '/webs/$webId/descripcion-general'
+      preLoaderRoute: typeof PanelWebsWebIdDescripcionGeneralRouteImport
       parentRoute: typeof PanelWebsWebIdRouteRoute
     }
     '/_panel/webs/$webId/etiquetas': {
@@ -1704,6 +1724,7 @@ interface PanelWebsWebIdRouteRouteChildren {
   PanelWebsWebIdColaboradoresRoute: typeof PanelWebsWebIdColaboradoresRoute
   PanelWebsWebIdConexionesRoute: typeof PanelWebsWebIdConexionesRoute
   PanelWebsWebIdConfiguracionRoute: typeof PanelWebsWebIdConfiguracionRoute
+  PanelWebsWebIdDescripcionGeneralRoute: typeof PanelWebsWebIdDescripcionGeneralRoute
   PanelWebsWebIdEtiquetasRoute: typeof PanelWebsWebIdEtiquetasRoute
   PanelWebsWebIdGananciasRapidasRoute: typeof PanelWebsWebIdGananciasRapidasRoute
   PanelWebsWebIdHistorialRoute: typeof PanelWebsWebIdHistorialRoute
@@ -1731,6 +1752,7 @@ const PanelWebsWebIdRouteRouteChildren: PanelWebsWebIdRouteRouteChildren = {
   PanelWebsWebIdColaboradoresRoute: PanelWebsWebIdColaboradoresRoute,
   PanelWebsWebIdConexionesRoute: PanelWebsWebIdConexionesRoute,
   PanelWebsWebIdConfiguracionRoute: PanelWebsWebIdConfiguracionRoute,
+  PanelWebsWebIdDescripcionGeneralRoute: PanelWebsWebIdDescripcionGeneralRoute,
   PanelWebsWebIdEtiquetasRoute: PanelWebsWebIdEtiquetasRoute,
   PanelWebsWebIdGananciasRapidasRoute: PanelWebsWebIdGananciasRapidasRoute,
   PanelWebsWebIdHistorialRoute: PanelWebsWebIdHistorialRoute,

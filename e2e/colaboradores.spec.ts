@@ -167,7 +167,7 @@ test.describe("como gestor", () => {
   test("el gestor sí ve las pestañas de gestión y la suya de Historial", async ({ page }) => {
     await page.goto(`/webs/${webPermitida}`);
     const pestanas = page.getByRole("navigation", { name: "Secciones de la web" });
-    await expect(pestanas.getByRole("link", { name: "Resumen", exact: true })).toBeVisible();
+    await expect(pestanas.getByRole("link", { name: "Descripción general", exact: true })).toBeVisible();
     await expect(pestanas.getByRole("link", { name: "Historial" })).toBeVisible();
     await page.getByRole("link", { name: "Configuración de la web" }).click();
     await expect(page.getByRole("navigation", { name: "Configuración de la web" }).getByRole("link", { name: "Colaboradores" })).toBeVisible();

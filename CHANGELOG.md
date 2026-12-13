@@ -2,6 +2,17 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.37.0] - 2026-12-13
+
+Comparativa entre rastreos y Descripción general de la web.
+
+### Añadido
+- Selector de rastreo en la cabecera del rastreador (dos últimas auditorías con detalle) con `?rastreo=` en la URL; un identificador inválido cae a la última.
+- **Descripción general** (`/webs/{web}/descripcion-general`): tarjetas Salud SEO, Enlaces, Imágenes, Core Web Vitals y Uptime, con cada cifra enlazada a su lista filtrada, delta por regla frente al rastreo anterior (flecha, signo y texto; «Sin comparativa» en el primero) y gráfica histórica de puntuación con tabla alternativa. Lectura en una sola llamada y comparativa en 2 consultas.
+
+### Cambiado
+- `/webs/{web}` redirige a la Descripción general; la entrada «Resumen» de la barra pasa a «Descripción general» y el cambio de web conserva la sección equivalente.
+
 ## [0.36.0] - 2026-12-13
 
 Rastreador de enlaces e imágenes: dos pantallas nuevas sobre el detalle guardado del rastreo.

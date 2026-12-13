@@ -1,6 +1,8 @@
 import { sql, type SQL } from "drizzle-orm";
 import type { Database } from "../connection";
 import { CATALOGO_RASTREADOR, CLAVES_PAGINAS, TAMANO_PAGINA_RASTREADOR, type PantallaRastreador } from "../../../shared/rastreador-filtros";
+import { AUDITORIAS_CON_DETALLE } from "../../seo/crawler-persist";
+import { createComparativaReader } from "./seo-crawler-comparativa";
 import { createDestinosReader } from "./seo-crawler-destinos";
 import { CLAVES, ORDEN_SQL, PREDICADOS, entradaLecturaRastreador, escaparLike, filtroValido, origen, type EntradaLecturaRastreador } from "./seo-crawler-sql";
 
@@ -23,6 +25,13 @@ export interface FilaPaginaRastreo {
   canonicalState: string;
   canonicalUrl: string | null;
   sizeBytes: number | null;
+}
+
+export interface AuditoriaElegible {
+  id: string;
+  finishedAt: Date | null;
+  healthScore: number | null;
+  pagesCrawled: number | null;
 }
 
 export interface ResumenRastreador {
@@ -84,11 +93,26 @@ export interface DetallePaginaRastreo {
 
 /** Lectura del detalle del rastreo de la última auditoría terminada; todo filtra por espacio y web. */
 export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
-  async function ultimaAuditoria(siteId: string) {
-    const r = await db.execute(sql`select id, finished_at, detalle_incompleto, links_truncados, imagenes_truncadas, apariciones_truncadas
-      from seo_audit where workspace_id = ${workspaceId} and site_id = ${siteId} and status = 'terminada' and detalle_guardado_at is not null
-      order by finished_at desc nulls last limit 1`);
+  /**
+   * Auditoría terminada con detalle de la web. Con `rastreo` se elige esa (solo si es de la web y espacio y conserva detalle);
+   * si no existe o no cumple, cae a la más reciente.
+   */
+  async function ultimaAuditoria(siteId: string, rastreo?: string) {
+    const columnas = sql`id, finished_at, health_score, detalle_incompleto, links_truncados, imagenes_truncadas, apariciones_truncadas`;
+    const base = sql`from seo_audit where workspace_id = ${workspaceId} and site_id = ${siteId} and status = 'terminada' and detalle_guardado_at is not null`;
+    if (rastreo) {
+      const elegida = await db.execute(sql`select ${columnas} ${base} and id = ${rastreo} limit 1`);
+      if ((elegida.rows as Fila[])[0]) return (elegida.rows as Fila[])[0];
+    }
+    const r = await db.execute(sql`select ${columnas} ${base} order by finished_at desc nulls last limit 1`);
     return (r.rows as Fila[])[0];
+  }
+  /** Las auditorías terminadas con detalle (como mucho {@link AUDITORIAS_CON_DETALLE}, lo que conserva la poda), de la más reciente a la más antigua. */
+  async function auditoriasConDetalle(siteId: string): Promise<AuditoriaElegible[]> {
+    const r = await db.execute(sql`select id, finished_at, health_score, pages_crawled
+      from seo_audit where workspace_id = ${workspaceId} and site_id = ${siteId} and status = 'terminada' and detalle_guardado_at is not null
+      order by finished_at desc nulls last, id desc limit ${AUDITORIAS_CON_DETALLE}`);
+    return (r.rows as Fila[]).map((x) => ({ id: String(x.id), finishedAt: x.finished_at ? new Date(String(x.finished_at)) : null, healthScore: x.health_score === null ? null : num(x.health_score), pagesCrawled: x.pages_crawled === null ? null : num(x.pages_crawled) }));
   }
   function condicionesPaginas(entrada: EntradaLecturaRastreador): SQL {
     const filtro = filtroValido("paginas", entrada.filtro);
@@ -113,11 +137,13 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
   }
   return {
     ultimaAuditoria,
+    auditoriasConDetalle,
     destinos: createDestinosReader(db, workspaceId),
+    comparativa: createComparativaReader(db, workspaceId),
 
     /** Recuentos de todos los filtros de la pantalla en una sola consulta. */
-    async resumen(siteId: string): Promise<ResumenRastreador> {
-      const a = await ultimaAuditoria(siteId);
+    async resumen(siteId: string, rastreo?: string): Promise<ResumenRastreador> {
+      const a = await ultimaAuditoria(siteId, rastreo);
       const vacio = { paginas: {}, enlaces: {}, imagenes: {} } as ResumenRastreador["recuentos"];
       if (!a) return { auditId: null, finishedAt: null, detalleIncompleto: false, linksTruncados: false, imagenesTruncadas: false, aparicionesTruncadas: false, recuentos: vacio };
       const auditId = String(a.id);
@@ -140,8 +166,8 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
     },
 
     /** Una página de páginas rastreadas con filtro, búsqueda por URL y título y orden de lista cerrada. */
-    async listaPaginas(siteId: string, entrada: EntradaLecturaRastreador): Promise<{ filas: FilaPaginaRastreo[]; total: number; pagina: number }> {
-      const a = await ultimaAuditoria(siteId);
+    async listaPaginas(siteId: string, entrada: EntradaLecturaRastreador, rastreo?: string): Promise<{ filas: FilaPaginaRastreo[]; total: number; pagina: number }> {
+      const a = await ultimaAuditoria(siteId, rastreo);
       if (!a) return { filas: [], total: 0, pagina: 1 };
       const auditId = String(a.id);
       let pagina = entrada.pagina;
@@ -185,8 +211,8 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
     },
 
     /** Todo lo que se sabe de una página del último rastreo: campos, problemas que cumple y enlaces e imágenes con ella. */
-    async detallePagina(siteId: string, pageId: string): Promise<DetallePaginaRastreo | null> {
-      const a = await ultimaAuditoria(siteId);
+    async detallePagina(siteId: string, pageId: string, rastreo?: string): Promise<DetallePaginaRastreo | null> {
+      const a = await ultimaAuditoria(siteId, rastreo);
       if (!a) return null;
       const auditId = String(a.id);
       const alcance = (t: string) => sql`${sql.raw(t)}.workspace_id = ${workspaceId} and ${sql.raw(t)}.site_id = ${siteId} and ${sql.raw(t)}.audit_id = ${auditId}`;
