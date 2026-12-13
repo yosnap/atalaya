@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { esUrlHttp, GANANCIAS_VISTAS, tipoGananciasInvalido, type GananciaVista } from "../../../shared/ganancias";
 import type { WorkspaceData } from "../../db";
@@ -373,6 +374,7 @@ describe("lectura de ganancias rápidas", () => {
 describe("oportunidades de enlaces internos", () => {
   const sitio = "https://www.ejemplo.com";
   const entrantes = (...pares: [string, number][]) => ({ entrantes: new Map(pares.map(([u, n]) => [claveUrl(u)!, n] as [string, number])) });
+  const incompleto = (...pares: [string, number][]) => ({ ...entrantes(...pares), incompleto: true });
   const calcular = (cruce: FilaCruda[], enlaces: ReturnType<typeof entrantes> | null) =>
     calcularGanancias({ ...lecturas({ actual: [], previo: [] }, undefined, undefined, { actual: cruce, truncado: false }), enlaces })["oportunidades-enlaces-internos"];
 
@@ -398,6 +400,25 @@ describe("oportunidades de enlaces internos", () => {
     expect(r.filas.map((x) => [x.clave, x.impresiones])).toEqual([["b", 200]]);
   });
 
+  it("con un rastreo truncado no se lista nada y la vista no es fiable (los entrantes son un mínimo)", () => {
+    const r = calcular([cp("a", `${sitio}/p`, 1, 90, 9)], incompleto([`${sitio}/p`, 0]));
+    expect(r).toMatchObject({ total: 0, filas: [], fiable: false });
+  });
+
+  it("cuenta las páginas con demanda que el rastreo no conoce, una vez por página, y no las lista", () => {
+    const r = calcular(
+      [cp("a", `${sitio}/p?utm_source=x`, 1, 90, 9), cp("b", `${sitio}/p?utm_source=x`, 1, 70, 9), cp("c", `${sitio}/q`, 1, 90, 9), cp("d", `${sitio}/ok`, 1, 90, 9), cp("e", `${sitio}/poca`, 1, 10, 9)],
+      entrantes([`${sitio}/ok`, 0]),
+    );
+    expect(r.filas.map((x) => x.clave)).toEqual(["d"]);
+    expect(r.descartadas).toBe(2);
+  });
+
+  it("el desempate entre consultas con las mismas impresiones usa el orden alfabético del español", () => {
+    const r = calcular([cp("zeta", `${sitio}/p`, 1, 90, 9), cp("árbol", `${sitio}/p`, 1, 90, 9)], entrantes([`${sitio}/p`, 0]));
+    expect(r.filas[0]?.clave).toBe("árbol");
+  });
+
   it("sin rastreo no hay cifra y se explica; sin lectura cruzada queda sin calcular", () => {
     expect(calcular([cp("a", `${sitio}/p`, 1, 90, 9)], null)).toEqual({ total: 0, filas: [], fiable: false, incompleto: false, sinRastreo: true });
     const r = calcularGanancias({ ...lecturas({ actual: [], previo: [] }), cruce: null, enlaces: entrantes([`${sitio}/p`, 0]) });
@@ -417,11 +438,47 @@ describe("oportunidades de enlaces internos", () => {
     const ids = { ...idsA, auditId: au!.id };
     const pag = { url: pagina, resource_type: "html", status_code: 200, checks: {}, meta: { title: "Guía", htags: { h1: ["Guía"] } } };
     await guardarDetalleRastreo(workerDb(), ids, construirDetalle({ ids, dominio: "ejemplo.com", paginas: [pag], enlaces: [], recursos: [] }), new Date(), false);
-    const ra = await gananciasRapidas(depsDe([]), idsA, () => AHORA);
-    const rb = await gananciasRapidas(depsDe([]), idsB, () => AHORA);
+    const ra = await gananciasRapidas(depsDe([]), idsA, () => AHORA, true, true);
+    const rb = await gananciasRapidas(depsDe([]), idsB, () => AHORA, true, true);
     expect(ra.ganancias?.vistas["oportunidades-enlaces-internos"].filas.map((x) => [x.clave, x.enlacesEntrantes])).toEqual([["guia", 0]]);
     expect(ra.ganancias?.rastreoFecha).not.toBeNull();
     expect(rb.ganancias?.vistas["oportunidades-enlaces-internos"]).toMatchObject({ sinRastreo: true, total: 0 });
     expect(rb.ganancias?.rastreoFecha).toBeNull();
+  });
+
+  it("avisa de rastreo truncado o antiguo, excluye canónicas a otra URL, no lee el inventario sin pedirlo y aísla su fallo", async () => {
+    vaciarMemoGsc();
+    const a = await seedSpaceWithSite();
+    const ids0 = { workspaceId: a.workspaceId, siteId: a.site.id };
+    const guia = "https://ejemplo.com/guia";
+    const otra = "https://ejemplo.com/otra";
+    await sembrarDos(ids0, [f("guia", 1, 100, 9), f("otra", 1, 100, 9)], [cp("guia", guia, 1, 100, 9), cp("otra", otra, 1, 100, 9)]);
+    const [au] = await ownerDb()
+      .insert(seoAudit)
+      .values({ workspaceId: a.workspaceId, siteId: a.site.id, maxPages: 10, status: "terminada", finishedAt: new Date("2026-10-01T00:00:00Z") })
+      .returning({ id: seoAudit.id });
+    const ids = { ...ids0, auditId: au!.id };
+    const html = (url: string, canonical?: string) => ({ url, resource_type: "html", status_code: 200, checks: {}, meta: { title: "T", htags: { h1: ["T"] }, canonical } });
+    await guardarDetalleRastreo(workerDb(), ids, construirDetalle({ ids, dominio: "ejemplo.com", paginas: [html(guia), html(otra, guia)], enlaces: [], recursos: [] }), new Date(), false);
+
+    await ownerDb().update(seoAudit).set({ linksTruncados: true }).where(eq(seoAudit.id, au!.id));
+    const r = await gananciasRapidas(depsDe([]), ids0, () => AHORA, true, true);
+    expect(r.ganancias).toMatchObject({ rastreoIncompleto: true, rastreoAntiguo: true, rastreoError: false });
+    expect(r.ganancias?.vistas["oportunidades-enlaces-internos"]).toMatchObject({ total: 0, filas: [], fiable: false });
+
+    const sin = await gananciasRapidas(depsDe([]), ids0, () => AHORA, true, false);
+    expect(sin.ganancias?.rastreoFecha).toBeNull();
+
+    await ownerDb().update(seoAudit).set({ linksTruncados: false }).where(eq(seoAudit.id, au!.id));
+    const ok = await gananciasRapidas(depsDe([]), ids0, () => AHORA, true, true);
+    expect(ok.ganancias?.rastreoIncompleto).toBe(false);
+    expect(ok.ganancias?.vistas["oportunidades-enlaces-internos"].filas.map((x) => x.clave)).toEqual(["guia"]);
+    expect(ok.ganancias?.vistas["oportunidades-enlaces-internos"].descartadas).toBe(1);
+
+    const roto = { ...depsDe([]), getData: (w: string) => ({ ...depsDe([]).getData(w), crawler: { enlacesEntrantes: async () => { throw new Error("boom"); } } }) } as unknown as InformeDeps;
+    const rr = await gananciasRapidas(roto, ids0, () => AHORA, true, true);
+    expect(rr.estado).toBe("ok");
+    expect(rr.ganancias).toMatchObject({ rastreoError: true });
+    expect(rr.ganancias?.vistas["riesgos-de-canibalizacion"].sinCalcular).not.toBe(true);
   });
 });

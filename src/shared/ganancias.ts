@@ -24,7 +24,7 @@ export const UMBRALES = {
   distancia: { impresiones: 50, desde: 8, hasta: 20 },
   contenido: { impresiones: 50, posicionMinima: 20 },
   /** Enlaces internos: pares con demanda y posición mejorable cuya página recibe pocos enlaces internos según el último rastreo. */
-  enlacesInternos: { impresiones: 50, posicionDesde: 4, posicionHasta: 20, entrantesMaximos: 2 },
+  enlacesInternos: { impresiones: 50, posicionDesde: 4, posicionHasta: 20, entrantesMaximos: 2, rastreoDiasMax: 30 },
 } as const;
 
 export const GANANCIAS_VISTAS = [
@@ -225,7 +225,7 @@ export function tipoGananciasInvalido(valor: unknown): string | undefined {
 export type BusquedaGanancias = z.infer<typeof busquedaGananciasSchema>;
 
 /** `cruce`: la vista activa es de cruce y hace falta la lectura consulta x página. */
-export const entradaGanancias = z.object({ siteId: z.uuid(), cruce: z.boolean().optional() });
+export const entradaGanancias = z.object({ siteId: z.uuid(), cruce: z.boolean().optional(), enlaces: z.boolean().optional() });
 export const entradaTipoInvalido = z.object({ siteId: z.uuid(), tipo: z.string().max(100) });
 
 /** Una URL de una consulta que se reparte entre varias (canibalización). */
@@ -269,6 +269,8 @@ export interface ResultadoVista {
   sinCalcular?: boolean;
   /** La vista cruza con el rastreador y la web no tiene ningún rastreo con detalle guardado: no hay cifra. */
   sinRastreo?: boolean;
+  /** Páginas con demanda y posición mejorable que se descartaron porque el rastreo no las conoce (no casan por URL). */
+  descartadas?: number;
 }
 
 export interface GananciasData {
@@ -278,6 +280,12 @@ export interface GananciasData {
   truncado: boolean;
   /** Fecha (ISO) del rastreo cuyo inventario de enlaces usa la vista de enlaces internos; `null` sin rastreo o sin leerlo. */
   rastreoFecha: string | null;
+  /** El rastreo con el que se cruza tiene el detalle, los enlaces o las apariciones truncados: los entrantes son un mínimo y no se lista nada. */
+  rastreoIncompleto: boolean;
+  /** El rastreo es anterior a {@link UMBRALES.enlacesInternos.rastreoDiasMax} días. */
+  rastreoAntiguo: boolean;
+  /** Falló la lectura del inventario de enlaces (el resto de vistas no se ve afectado). */
+  rastreoError: boolean;
   vistas: Record<GananciaVista, ResultadoVista>;
 }
 

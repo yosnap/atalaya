@@ -1,4 +1,4 @@
-import type { GananciasData } from "../../../shared/ganancias";
+import { UMBRALES, type GananciasData } from "../../../shared/ganancias";
 import type { EstadoInformeGsc } from "../../../shared/search-console-ui";
 import { calcularPeriodos } from "../../sources/search-console/periodos";
 import { esErrorDeLimite, lector, MENSAJES, mensajeDeError, propiedadDe, type InformeDeps } from "../gsc-informe";
@@ -9,7 +9,7 @@ type Ids = { workspaceId: string; siteId: string };
 export type ResultadoLecturaGanancias = { estado: EstadoInformeGsc; mensaje: string | null; ganancias: GananciasData | null };
 
 /** Inventario de enlaces internos del último rastreo con detalle, por URL normalizada; `null` si la web no tiene rastreo. */
-async function inventarioEnlaces(deps: InformeDeps, ids: Ids): Promise<{ entrantes: Map<string, number>; fecha: string | null } | null> {
+async function inventarioEnlaces(deps: InformeDeps, ids: Ids): Promise<{ entrantes: Map<string, number>; fecha: string | null; incompleto: boolean } | null> {
   const rastreo = await deps.getData(ids.workspaceId).crawler.enlacesEntrantes(ids.siteId);
   if (!rastreo) return null;
   const entrantes = new Map<string, number>();
@@ -17,14 +17,24 @@ async function inventarioEnlaces(deps: InformeDeps, ids: Ids): Promise<{ entrant
     const clave = claveUrl(p.url);
     if (clave !== null) entrantes.set(clave, Math.max(entrantes.get(clave) ?? 0, p.entrantes));
   }
-  return { entrantes, fecha: rastreo.finishedAt ? rastreo.finishedAt.toISOString() : null };
+  return { entrantes, fecha: rastreo.finishedAt ? rastreo.finishedAt.toISOString() : null, incompleto: rastreo.incompleto };
+}
+
+/** Lee el inventario con su propio manejo de errores: si falla, solo la vista de enlaces lo nota. */
+async function inventarioAislado(deps: InformeDeps, ids: Ids): Promise<{ inventario: Awaited<ReturnType<typeof inventarioEnlaces>>; error: boolean }> {
+  try {
+    return { inventario: await inventarioEnlaces(deps, ids), error: false };
+  } catch (error) {
+    deps.logger.error({ evento: "seo.ganancias.inventario_enlaces_fallido", workspaceId: ids.workspaceId, siteId: ids.siteId, err: error instanceof Error ? error : { tipo: typeof error } }, "No se pudo leer el inventario de enlaces del rastreo");
+    return { inventario: null, error: true };
+  }
 }
 
 /**
  * Ganancias rápidas: los últimos 28 días frente a los 28 anteriores, por consulta y por página, con las lecturas
  * cacheadas de 12 horas de Search Console. El cruce consulta x página del periodo actual solo se lee con `conCruce` (cuando la vista activa es de cruce). Solo lee Search Console (gratuita): no pasa por la reserva de gasto.
  */
-export async function gananciasRapidas(deps: InformeDeps, ids: Ids, ahora: () => Date = () => new Date(), conCruce = true): Promise<ResultadoLecturaGanancias> {
+export async function gananciasRapidas(deps: InformeDeps, ids: Ids, ahora: () => Date = () => new Date(), conCruce = true, conEnlaces = false): Promise<ResultadoLecturaGanancias> {
   const periodos = calcularPeriodos("28d", ahora());
   const propiedad = await propiedadDe(deps, ids);
   if (!propiedad) return { estado: "sin-conexion", mensaje: MENSAJES["sin-conexion"], ganancias: null };
@@ -32,14 +42,16 @@ export async function gananciasRapidas(deps: InformeDeps, ids: Ids, ahora: () =>
   const acciones = lector(deps, ids, propiedad, ahora);
   const anterior = periodos.anterior;
   try {
-    const [consultasActual, consultasPrevio, paginasActual, paginasPrevio, cruceActual, inventario] = await Promise.all([
+    const [consultasActual, consultasPrevio, paginasActual, paginasPrevio, cruceActual, lecturaInventario] = await Promise.all([
       acciones.leerCompleta(periodos.actual, ["query"]),
       acciones.leerCompleta(anterior, ["query"]),
       acciones.leerCompleta(periodos.actual, ["page"]),
       acciones.leerCompleta(anterior, ["page"]),
       conCruce ? acciones.leerCompleta(periodos.actual, ["query", "page"]) : Promise.resolve(null),
-      conCruce ? inventarioEnlaces(deps, ids) : Promise.resolve(null),
+      conCruce && conEnlaces ? inventarioAislado(deps, ids) : Promise.resolve({ inventario: null, error: false }),
     ]);
+    const { inventario, error: rastreoError } = lecturaInventario;
+    const dias = inventario?.fecha ? (ahora().getTime() - new Date(inventario.fecha).getTime()) / 86_400_000 : 0;
     return {
       estado: "ok",
       mensaje: null,
@@ -48,11 +60,14 @@ export async function gananciasRapidas(deps: InformeDeps, ids: Ids, ahora: () =>
         anterior,
         truncado: acciones.truncado,
         rastreoFecha: inventario?.fecha ?? null,
+        rastreoIncompleto: inventario?.incompleto ?? false,
+        rastreoAntiguo: dias > UMBRALES.enlacesInternos.rastreoDiasMax,
+        rastreoError,
         vistas: calcularGanancias({
           consultas: { actual: consultasActual.filas, previo: consultasPrevio.filas, actualTruncado: consultasActual.truncado, previoTruncado: consultasPrevio.truncado },
           paginas: { actual: paginasActual.filas, previo: paginasPrevio.filas, actualTruncado: paginasActual.truncado, previoTruncado: paginasPrevio.truncado },
           cruce: cruceActual ? { actual: cruceActual.filas, truncado: cruceActual.truncado } : null,
-          enlaces: inventario ? { entrantes: inventario.entrantes } : null,
+          enlaces: inventario ? { entrantes: inventario.entrantes, incompleto: inventario.incompleto } : null,
         }),
       },
     };

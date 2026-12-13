@@ -10,7 +10,7 @@ export interface LecturasGanancias {
   /** Lectura `query` + `page` del periodo actual; `null` si no se ha pedido (la vista activa no es de cruce). */
   cruce: { actual: readonly FilaCruda[]; truncado: boolean } | null;
   /** Enlaces internos entrantes por URL (clave de `claveUrl`) del último rastreo con detalle; `null`/ausente si la web no tiene ninguno. */
-  enlaces?: { entrantes: ReadonlyMap<string, number> } | null;
+  enlaces?: { entrantes: ReadonlyMap<string, number>; incompleto?: boolean } | null;
 }
 
 type VistaSimple = Exclude<GananciaVista, VistaCruce>;
@@ -60,8 +60,14 @@ export function calcularGanancias(l: LecturasGanancias): Record<GananciaVista, R
   resultado["paginas-distancia-sorprendente"] = deCruce(() => distanciaSorprendente(cruce), true);
   const fiableContenido = !truncadoCruce && !l.consultas.previoTruncado;
   resultado["oportunidades-de-contenido"] = deCruce(() => oportunidadesDeContenido(cruce, indices.consultas.previo), fiableContenido);
+  // Con un rastreo truncado los entrantes son un mínimo (casi cualquier página pasaría el umbral): no se lista nada.
+  let descartadas = 0;
   resultado["oportunidades-enlaces-internos"] = l.enlaces
-    ? deCruce(() => oportunidadesEnlacesInternos(cruce, l.enlaces!.entrantes), true)
+    ? deCruce(() => {
+        const r = oportunidadesEnlacesInternos(cruce, l.enlaces!.entrantes);
+        descartadas = r.descartadas;
+        return r.filas;
+      }, !l.enlaces.incompleto)
     : lecturaCruce
       ? { total: 0, filas: [], fiable: false, incompleto: false, sinRastreo: true }
       : sinCalcular;
@@ -74,5 +80,6 @@ export function calcularGanancias(l: LecturasGanancias): Record<GananciaVista, R
     const incompleto = !fiable || lectura.actualTruncado || lectura.previoTruncado;
     resultado[vista] = { total: todas.length, filas: todas.slice(0, UMBRALES.filasPorVista), fiable, incompleto };
   }
+  if (descartadas > 0) resultado["oportunidades-enlaces-internos"] = { ...resultado["oportunidades-enlaces-internos"], descartadas };
   return resultado;
 }

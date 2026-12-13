@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [0.38.0] - 2026-12-13
 
+### Corregido tras la revisión de código
+
+- Enlaces internos: con un rastreo truncado (detalle, enlaces o apariciones) la vista no lista nada y avisa de cifra infracontada; el inventario solo se lee para esta vista y su fallo no tumba las demás; se cuentan y muestran las páginas con demanda que el rastreo no conoce; aviso si el rastreo tiene más de 30 días; se excluyen las páginas con canónica a otra URL; desempate de consultas con el orden del español y estado vacío propio. Sin migración: `inbound_links` es `NOT NULL DEFAULT 0` y no distingue «sin dato» de 0, así que la fiabilidad se decide por las marcas de truncado del rastreo. El rastreador no guarda `noindex`, por lo que esa exclusión queda pendiente de ese dato.
+
 Ganancias rápidas: oportunidades de enlaces internos, la vista de cruce que esperaba al rastreador.
 
 ### Añadido

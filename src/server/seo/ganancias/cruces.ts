@@ -112,20 +112,25 @@ export function claveUrl(url: string): string | null {
  * `entrantes` es el inventario del rastreo (clave de URL de {@link claveUrl} → enlaces entrantes); una página que no
  * está en él no se lista porque no se sabe cuántos enlaces recibe. Una fila por página, con su consulta de más impresiones.
  */
-export function oportunidadesEnlacesInternos(cruce: Cruce, entrantes: ReadonlyMap<string, number>): FilaGanancia[] {
+export function oportunidadesEnlacesInternos(cruce: Cruce, entrantes: ReadonlyMap<string, number>): { filas: FilaGanancia[]; descartadas: number } {
   const E = U.enlacesInternos;
   const mejores = new Map<string, { consulta: string; par: Par; entrantes: number }>();
+  const desconocidas = new Set<string>();
   for (const [consulta, pares] of cruce) {
     for (const p of pares) {
       const posicion = aUnDecimal(p.posicion);
       if (p.impresiones < E.impresiones || !(posicion >= E.posicionDesde) || posicion > E.posicionHasta) continue;
       const clave = claveUrl(p.pagina);
       const recibidos = clave === null ? undefined : entrantes.get(clave);
-      if (clave === null || recibidos === undefined || recibidos > E.entrantesMaximos) continue;
+      if (clave === null || recibidos === undefined) {
+        desconocidas.add(clave ?? p.pagina);
+        continue;
+      }
+      if (recibidos > E.entrantesMaximos) continue;
       const actual = mejores.get(clave);
-      if (!actual || p.impresiones > actual.par.impresiones || (p.impresiones === actual.par.impresiones && consulta < actual.consulta)) mejores.set(clave, { consulta, par: p, entrantes: recibidos });
+      if (!actual || p.impresiones > actual.par.impresiones || (p.impresiones === actual.par.impresiones && consulta.localeCompare(actual.consulta, "es") < 0)) mejores.set(clave, { consulta, par: p, entrantes: recibidos });
     }
   }
   const salida = [...mejores.values()].map((m) => ({ ...filaDe(m.consulta, m.par.pagina, [m.par], m.par.posicion), enlacesEntrantes: m.entrantes }));
-  return ordenarPorImpresiones(salida);
+  return { filas: ordenarPorImpresiones(salida), descartadas: desconocidas.size };
 }
