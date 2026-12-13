@@ -50,7 +50,7 @@ export function PantallaPaginas({ siteId, busqueda, onBusqueda }: Propiedades) {
 
   return (
     <div className="flex flex-col gap-4">
-      <CabeceraRastreo siteId={siteId} dominio={r.web.domain} finishedAt={r.finishedAt} puedeGestionar={r.puedeGestionar} moduloActivo={r.moduloActivo} rastreos={r.rastreos} rastreoActivo={r.rastreoActivo} onRastreo={(id) => onBusqueda({ rastreo: id, pagina: 1, detalle: undefined, consultas: undefined })} />
+      <CabeceraRastreo siteId={siteId} dominio={r.web.domain} finishedAt={r.finishedAt} puedeGestionar={r.puedeGestionar} moduloActivo={r.moduloActivo} rastreos={r.rastreos} rastreoActivo={r.rastreoActivo} noDisponible={r.rastreoNoDisponible} onRastreo={(id) => onBusqueda({ rastreo: id, pagina: 1, detalle: undefined, consultas: undefined })} />
       {!r.moduloActivo ? <EstadoVacio titulo="El módulo SEO está apagado">Enciéndelo en la configuración de la web para ver el rastreo.</EstadoVacio> : !r.tieneDetalle ? (
         <EstadoVacio titulo="Todavía no hay un rastreo con detalle">{gestor ? "Lanza un rastreo para ver aquí cada página con su estado, su tamaño y sus enlaces." : "Cuando se lance un rastreo, aquí verás cada página con su estado, su tamaño y sus enlaces."}</EstadoVacio>
       ) : (

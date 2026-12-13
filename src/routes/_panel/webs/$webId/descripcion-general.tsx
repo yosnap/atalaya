@@ -2,16 +2,10 @@ import { createFileRoute, notFound, redirect, useNavigate } from "@tanstack/reac
 import { DescripcionGeneral } from "@/components/panel/descripcion-general";
 import { ResumenWeb } from "@/components/panel/resumen-web";
 import { fichaQuery } from "@/lib/queries";
-import { CONNECTION_SOURCES } from "@/shared/connection-sources";
-import { z } from "zod";
-
-const busqueda = z.object({ rastreo: z.uuid().optional().catch(undefined) });
+import { busquedaDescripcionGeneral } from "@/shared/descripcion-general";
 
 export const Route = createFileRoute("/_panel/webs/$webId/descripcion-general")({
-  validateSearch: (entrada: Record<string, unknown>): { fuente?: string; rastreo?: string } => ({
-    fuente: typeof entrada.fuente === "string" && (CONNECTION_SOURCES as readonly string[]).includes(entrada.fuente) ? entrada.fuente : undefined,
-    rastreo: busqueda.parse(entrada).rastreo,
-  }),
+  validateSearch: busquedaDescripcionGeneral,
   beforeLoad: async ({ context, params }) => {
     // La descripción general es de gestores: el colaborador se va a su primera pestaña concedida.
     const ficha = await context.queryClient.fetchQuery(fichaQuery(params.webId));

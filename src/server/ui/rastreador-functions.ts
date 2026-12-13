@@ -38,13 +38,13 @@ export const getRastreadorResumen = createServerFn({ method: "GET" })
     runUi<ResumenRastreadorUi>("rastreador.resumen", {}, async () => {
       const { siteId, rastreo } = entradaResumenRastreador.parse(bruto);
       const s = await seccion(siteId);
-      const vacio = { rastreos: [], rastreoActivo: null, tieneDetalle: false, finishedAt: null, detalleIncompleto: false, linksTruncados: false, imagenesTruncadas: false, aparicionesTruncadas: false, recuentos: { paginas: {}, enlaces: {}, imagenes: {} } };
+      const vacio = { rastreoNoDisponible: false, rastreos: [], rastreoActivo: null, tieneDetalle: false, finishedAt: null, detalleIncompleto: false, linksTruncados: false, imagenesTruncadas: false, aparicionesTruncadas: false, recuentos: { paginas: {}, enlaces: {}, imagenes: {} } };
       if (!s.comun.moduloActivo) return { ...s.comun, ...vacio };
       const [r, elegibles] = await Promise.all([s.data.crawler.resumen(siteId, rastreo), s.data.crawler.auditoriasConDetalle(siteId)]);
       registrarParametrosCorregidos("rastreador.resumen", bruto, { rastreo: r.auditId }, { siteId });
-      // Solo las dos últimas conservan detalle: ese es el catálogo que ofrece el selector.
-      const rastreos = elegibles.slice(0, 2).map((a) => ({ id: a.id, finishedAt: a.finishedAt ? a.finishedAt.toISOString() : null, healthScore: a.healthScore }));
-      return { ...s.comun, rastreos, rastreoActivo: r.auditId, tieneDetalle: r.auditId !== null, finishedAt: r.finishedAt ? r.finishedAt.toISOString() : null, detalleIncompleto: r.detalleIncompleto, linksTruncados: r.linksTruncados, imagenesTruncadas: r.imagenesTruncadas, aparicionesTruncadas: r.aparicionesTruncadas, recuentos: r.recuentos };
+      // Solo las últimas conservan detalle (la poda y esta lectura comparten AUDITORIAS_CON_DETALLE): ese es el catálogo del selector.
+      const rastreos = elegibles.map((a) => ({ id: a.id, finishedAt: a.finishedAt ? a.finishedAt.toISOString() : null, healthScore: a.healthScore }));
+      return { ...s.comun, rastreoNoDisponible: rastreo !== undefined && r.auditId !== rastreo, rastreos, rastreoActivo: r.auditId, tieneDetalle: r.auditId !== null, finishedAt: r.finishedAt ? r.finishedAt.toISOString() : null, detalleIncompleto: r.detalleIncompleto, linksTruncados: r.linksTruncados, imagenesTruncadas: r.imagenesTruncadas, aparicionesTruncadas: r.aparicionesTruncadas, recuentos: r.recuentos };
     }),
   );
 

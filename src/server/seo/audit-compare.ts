@@ -1,23 +1,18 @@
 import { SEO_CHECKS } from "./checks";
-import type { ComparativaUi, DeltaReglaUi } from "../../shared/descripcion-general";
+import type { AlcanceComparativaUi, AlcanceRastreoUi, ComparativaUi, DeltaReglaUi } from "../../shared/descripcion-general";
 
 export interface ConteoRegla {
   checkCode: string;
   count: number;
 }
 
-/** Regla de auditoría -> filtro de Páginas con el mismo criterio. Solo las equivalencias exactas; el resto no enlaza. */
+/** Regla de auditoría -> filtro de Páginas con el mismo criterio. Solo las equivalencias exactas (las comprueba una prueba contra la lista destino); el resto no enlaza.
+ * La cifra de las reglas de metadatos cuenta también páginas con error y las duplicadas cuentan grupos distintos, y la lista destino solo mira las que responden bien. */
 export const FILTRO_POR_REGLA: Readonly<Record<string, string>> = {
   is_4xx_code: "errores-cliente-4xx",
   is_5xx_code: "errores-servidor-5xx",
-  no_title: "titulo-faltante",
-  no_description: "descripcion-faltante",
-  no_h1_title: "h1-faltante",
-  duplicate_title: "titulo-duplicado",
-  duplicate_description: "descripcion-duplicada",
   title_too_long: "titulo-largo",
   title_too_short: "titulo-corto",
-  no_image_alt: "imagenes-sin-alt",
 };
 
 const ORDEN_SEVERIDAD = { critica: 0, alta: 1, media: 2, baja: 3 } as const;
@@ -48,10 +43,16 @@ export function totalCriticos(reglas: readonly DeltaReglaUi[]): number {
   return reglas.filter((r) => r.severidad === "critica").reduce((n, r) => n + r.actual, 0);
 }
 
-export type ComparativaSinHistorico = Omit<ComparativaUi, "historico">;
+export type ComparativaSinHistorico = Omit<ComparativaUi, "historico" | "alcance">;
 
 /** Une los recuentos de dos auditorías: sin anterior o sin recuentos en la anterior no hay comparativa. */
 export function construirComparativa(auditId: string, anteriorId: string | null, actual: readonly ConteoRegla[], anterior: readonly ConteoRegla[]): ComparativaSinHistorico {
   const comparable = anteriorId !== null && anterior.length > 0;
   return { auditId, anteriorId: comparable ? anteriorId : null, comparable, reglas: compararConteos(actual, comparable ? anterior : null) };
+}
+
+/** Dos rastreos no son comparables en cifras absolutas si se lanzaron con otro máximo de páginas o con otro uso de JavaScript. */
+export function compararAlcance(actual: AlcanceRastreoUi, anterior: AlcanceRastreoUi): AlcanceComparativaUi {
+  const distinto = (a: unknown, b: unknown) => a !== null && b !== null && a !== b;
+  return { actual, anterior, difiere: distinto(actual.maxPaginas, anterior.maxPaginas) || distinto(actual.javascript, anterior.javascript) };
 }

@@ -66,7 +66,7 @@ export function PantallaDestinos({ siteId, tipo, busqueda, onBusqueda }: Propied
 
   return (
     <div className="flex flex-col gap-4">
-      <CabeceraRastreo siteId={siteId} dominio={r.web.domain} finishedAt={r.finishedAt} puedeGestionar={r.puedeGestionar} moduloActivo={r.moduloActivo} rastreos={r.rastreos} rastreoActivo={r.rastreoActivo} onRastreo={(id) => onBusqueda({ rastreo: id, pagina: 1, origen: undefined })} />
+      <CabeceraRastreo siteId={siteId} dominio={r.web.domain} finishedAt={r.finishedAt} puedeGestionar={r.puedeGestionar} moduloActivo={r.moduloActivo} rastreos={r.rastreos} rastreoActivo={r.rastreoActivo} noDisponible={r.rastreoNoDisponible} onRastreo={(id) => onBusqueda({ rastreo: id, pagina: 1, origen: undefined })} />
       {!r.moduloActivo ? <EstadoVacio titulo="El módulo SEO está apagado">Enciéndelo en la configuración de la web para ver el rastreo.</EstadoVacio> : !r.tieneDetalle ? (
         <EstadoVacio titulo={t.vacio}>{gestor ? `Lanza un rastreo. ${t.pistaVacio}` : t.pistaVacio}</EstadoVacio>
       ) : (

@@ -1,6 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import type { Database } from "../connection";
 import { CATALOGO_RASTREADOR, CLAVES_PAGINAS, TAMANO_PAGINA_RASTREADOR, type PantallaRastreador } from "../../../shared/rastreador-filtros";
+import { AUDITORIAS_CON_DETALLE } from "../../seo/crawler-persist";
 import { createComparativaReader } from "./seo-crawler-comparativa";
 import { createDestinosReader } from "./seo-crawler-destinos";
 import { CLAVES, ORDEN_SQL, PREDICADOS, entradaLecturaRastreador, escaparLike, filtroValido, origen, type EntradaLecturaRastreador } from "./seo-crawler-sql";
@@ -106,11 +107,11 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
     const r = await db.execute(sql`select ${columnas} ${base} order by finished_at desc nulls last limit 1`);
     return (r.rows as Fila[])[0];
   }
-  /** Las auditorías terminadas con detalle (como mucho dos), de la más reciente a la más antigua. */
+  /** Las auditorías terminadas con detalle (como mucho {@link AUDITORIAS_CON_DETALLE}, lo que conserva la poda), de la más reciente a la más antigua. */
   async function auditoriasConDetalle(siteId: string): Promise<AuditoriaElegible[]> {
     const r = await db.execute(sql`select id, finished_at, health_score, pages_crawled
       from seo_audit where workspace_id = ${workspaceId} and site_id = ${siteId} and status = 'terminada' and detalle_guardado_at is not null
-      order by finished_at desc nulls last limit 10`);
+      order by finished_at desc nulls last, id desc limit ${AUDITORIAS_CON_DETALLE}`);
     return (r.rows as Fila[]).map((x) => ({ id: String(x.id), finishedAt: x.finished_at ? new Date(String(x.finished_at)) : null, healthScore: x.health_score === null ? null : num(x.health_score), pagesCrawled: x.pages_crawled === null ? null : num(x.pages_crawled) }));
   }
   function condicionesPaginas(entrada: EntradaLecturaRastreador): SQL {

@@ -41,10 +41,12 @@ export interface RastreoElegibleUi {
 }
 
 export interface ResumenRastreadorUi extends SeccionUi {
-  /** Rastreos con detalle (como mucho dos), del más reciente al más antiguo. */
+  /** Rastreos con detalle (los que conserva la poda), del más reciente al más antiguo. */
   rastreos: RastreoElegibleUi[];
   /** Id del rastreo que se está viendo (el pedido si es válido, si no el último). */
   rastreoActivo: string | null;
+  /** Se pidió un rastreo por la URL que ya no conserva detalle (o no es de la web): se muestra el último. */
+  rastreoNoDisponible: boolean;
   tieneDetalle: boolean;
   finishedAt: string | null;
   detalleIncompleto: boolean;

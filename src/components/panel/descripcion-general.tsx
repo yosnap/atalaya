@@ -7,13 +7,14 @@ import { ErrorPanel } from "@/components/error-panel";
 import { InlineNotice } from "@/components/inline-notice";
 import { PuntoGravedad } from "@/components/panel/punto-gravedad";
 import { Dato, Tarjeta } from "@/components/panel/tarjeta";
+import { AvisoRastreoNoDisponible } from "@/components/rastreador/aviso-rastreo-no-disponible";
 import { SelectorRastreo } from "@/components/rastreador/selector-rastreo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatearFechaHora } from "@/lib/format";
 import { descripcionGeneralQuery } from "@/lib/queries";
 import { busquedaEnlacesSchema, busquedaImagenesSchema } from "@/shared/rastreador-destinos";
 import { busquedaRastreadorSchema } from "@/shared/rastreador-busqueda";
-import type { DeltaReglaUi, DescripcionGeneralUi } from "@/shared/descripcion-general";
+import { puntosHistorico, ZONA_RASTREO, type AlcanceComparativaUi, type DeltaReglaUi, type DescripcionGeneralUi } from "@/shared/descripcion-general";
 
 const numero = new Intl.NumberFormat("es-ES");
 const ETIQUETA_UPTIME = { operativa: "Operativa", operativa_con_fallos: "Con fallos", caida: "Caída", sin_datos: "Sin datos" } as const;
@@ -52,12 +53,26 @@ function Cifra({ valor, webId, pantalla, filtro, rastreo }: { valor: number | un
 }
 
 function serieHistorica(d: DescripcionGeneralUi): SerieLinea[] {
-  const porDia = new Map<string, number | null>();
-  for (const p of d.comparativa?.historico ?? []) {
-    if (!p.finishedAt) continue;
-    porDia.set(p.finishedAt.slice(0, 10), p.healthScore);
-  }
-  return [{ id: "salud", nombre: "Puntuación SEO", baseDia: "UTC", puntos: [...porDia].map(([dia, valor]) => ({ dia, valor })) }];
+  return [{ id: "salud", nombre: "Puntuación SEO", baseDia: ZONA_RASTREO, puntos: puntosHistorico(d.comparativa?.historico ?? []) }];
+}
+
+const paginasDe = (p: number | null) => (p === null ? "-" : numero.format(p));
+const detalleAlcance = (a: { maxPaginas: number | null; javascript: boolean | null }) => `${a.maxPaginas === null ? "máximo desconocido" : `máximo ${numero.format(a.maxPaginas)} páginas`}${a.javascript ? ", con JavaScript" : ""}`;
+
+/** Páginas rastreadas de ambos rastreos y, si se lanzaron con otro alcance, el aviso de que los deltas no son comparables. */
+function AlcanceComparativa({ alcance }: { alcance: AlcanceComparativaUi }) {
+  return (
+    <div className="flex flex-col gap-2 px-4 pt-1">
+      <p className="text-xs text-tenue">
+        Páginas rastreadas: {paginasDe(alcance.actual.paginas)} en este rastreo y {paginasDe(alcance.anterior.paginas)} en el anterior.
+      </p>
+      {alcance.difiere ? (
+        <InlineNotice nivel="aviso" title="Rastreos con distinto alcance">
+          Este rastreo se lanzó con {detalleAlcance(alcance.actual)} y el anterior con {detalleAlcance(alcance.anterior)}. Las variaciones por regla pueden deberse al alcance y no a un cambio real de la web.
+        </InlineNotice>
+      ) : null}
+    </div>
+  );
 }
 
 function FilaProblema({ regla, webId, rastreo }: { regla: DeltaReglaUi; webId: string; rastreo: string | null }) {
@@ -81,7 +96,7 @@ function TarjetaSalud({ d, webId, onRastreo }: { d: DescripcionGeneralUi; webId:
   const c = d.comparativa;
   const reglas = c?.reglas.slice(0, 8) ?? [];
   return (
-    <Tarjeta titulo="Salud SEO" detalle={d.finishedAt ? `Rastreo del ${formatearFechaHora(d.finishedAt, "Europe/Madrid")}` : undefined} abrir={{ to: "/webs/$webId/rastreador/paginas", params: { webId }, etiqueta: "Abrir el rastreador" }}
+    <Tarjeta titulo="Salud SEO" detalle={d.finishedAt ? `Rastreo del ${formatearFechaHora(d.finishedAt, ZONA_RASTREO)}` : undefined} abrir={{ to: "/webs/$webId/rastreador/paginas", params: { webId }, etiqueta: "Abrir el rastreador" }}
       accion={d.rastreos.length > 1 ? <SelectorRastreo rastreos={d.rastreos} activo={d.rastreoActivo} onElegir={onRastreo} /> : null} className="lg:col-span-2">
       {!d.tieneDetalle ? (
         <p className="p-4 text-tenue">Todavía no hay un rastreo terminado con detalle. Cuando termine una auditoría aparecerá aquí.</p>
@@ -100,6 +115,7 @@ function TarjetaSalud({ d, webId, onRastreo }: { d: DescripcionGeneralUi; webId:
             )}
           </div>
           <h3 className="dato-rotulo px-4 pt-3">Problemas principales</h3>
+          {c?.alcance ? <AlcanceComparativa alcance={c.alcance} /> : null}
           {c && !c.comparable ? <p className="px-4 pt-1 text-xs text-tenue">Sin comparativa: no hay un rastreo anterior con recuentos guardados.</p> : null}
           {reglas.length === 0 ? <p className="p-4 text-tenue">Este rastreo no ha detectado problemas.</p> : (
             <ul className="divide-y divide-linea pb-2" aria-label="Problemas principales">
@@ -192,6 +208,7 @@ export function DescripcionGeneral({ webId, rastreo, onRastreo, pie }: { webId: 
   const d = consulta.data;
   return (
     <div className="flex flex-col gap-6">
+      {d.moduloActivo && d.rastreoNoDisponible ? <AvisoRastreoNoDisponible /> : null}
       {d.moduloActivo ? (
         <div className="grid gap-4 lg:grid-cols-2" data-testid="descripcion-general">
           <TarjetaSalud d={d} webId={webId} onRastreo={onRastreo} />

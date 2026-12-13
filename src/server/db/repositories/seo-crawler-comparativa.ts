@@ -21,12 +21,12 @@ type Fila = Record<string, unknown>;
 export function createComparativaReader(db: Database, workspaceId: string) {
   return {
     async leer(siteId: string, auditId: string): Promise<LecturaComparativa> {
-      const r = await db.execute(sql`select id, finished_at, health_score, pages_crawled from seo_audit
+      const r = await db.execute(sql`select id, finished_at, health_score, pages_crawled, max_pages, javascript from seo_audit
         where workspace_id = ${workspaceId} and site_id = ${siteId} and status = 'terminada'
         order by finished_at desc nulls last, id desc limit ${TOPE_HISTORICO}`);
       const filas = r.rows as Fila[];
       const historico = filas
-        .map((x) => ({ id: String(x.id), finishedAt: x.finished_at ? new Date(String(x.finished_at)).toISOString() : null, healthScore: x.health_score === null ? null : Number(x.health_score), paginas: x.pages_crawled === null ? null : Number(x.pages_crawled) }))
+        .map((x) => ({ id: String(x.id), finishedAt: x.finished_at ? new Date(String(x.finished_at)).toISOString() : null, healthScore: x.health_score === null ? null : Number(x.health_score), paginas: x.pages_crawled === null ? null : Number(x.pages_crawled), maxPaginas: x.max_pages === null ? null : Number(x.max_pages), javascript: x.javascript === null ? null : x.javascript === true }))
         .reverse();
       const posicion = filas.findIndex((x) => String(x.id) === auditId);
       const anteriorId = posicion >= 0 && filas[posicion + 1] ? String(filas[posicion + 1]!.id) : null;
