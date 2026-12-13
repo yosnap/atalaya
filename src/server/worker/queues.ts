@@ -9,6 +9,8 @@ export const QUEUE_NAMES = {
   auditarGtm: "auditar-gtm",
   evaluarAlertas: "evaluar-alertas",
   seoPosiciones: "seo-posiciones",
+  seoCompetidores: "seo-competidores",
+  seoBacklinks: "seo-backlinks",
   crux: "crux",
   tiposCambio: "tipos-cambio",
   seoSearchConsole: "seo-search-console",

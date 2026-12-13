@@ -18,6 +18,7 @@ import { createSeoIssuesRepository } from "./repositories/seo-issues";
 import { createSeoIndexStatusRepository } from "./repositories/seo-index-status";
 import { createSeoRanksRepository } from "./repositories/seo-ranks";
 import { createSeoResearchRepository } from "./repositories/seo-research";
+import { createSeoBacklinksRepository, createSeoCompetitorsRepository } from "./repositories/seo-competitors";
 import { createSeoKeywordsRepository } from "./repositories/seo-keywords";
 import { createSiteKeyPagesRepository } from "./repositories/site-key-pages";
 import { createReportAiSummariesRepository } from "./repositories/report-ai-summaries";
@@ -56,6 +57,8 @@ export function forWorkspace(db: Database, workspaceId: string, keyring: () => K
     seoRanks: createSeoRanksRepository(db, workspaceId),
     seoIndexStatus: createSeoIndexStatusRepository(db, workspaceId),
     seoResearch: createSeoResearchRepository(db, workspaceId),
+    seoCompetitors: createSeoCompetitorsRepository(db, workspaceId),
+    seoBacklinks: createSeoBacklinksRepository(db, workspaceId),
     seoIssues: createSeoIssuesRepository(db, workspaceId),
     advisor: createAdvisorRepository(db, workspaceId),
     writes: createWritesRepository(db, workspaceId),

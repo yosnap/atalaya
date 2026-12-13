@@ -16,6 +16,7 @@ import { ClarityError } from "../sources/clarity/link";
 import { CloudflareError } from "../sources/cloudflare/zones";
 import { GoogleResourceError } from "../sources/google/resources";
 import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "../db";
+import { CompetidoresLimiteError } from "../db/repositories/seo-competitors";
 import { WatchedUrlLimitError } from "../db/repositories/uptime";
 import { ConnectionNotFoundError, ProviderAccountNotFoundError, ReportNotFoundError } from "../db/errors";
 import { AlertItemNotFoundError, ArchivedGoalRuleError, BuiltinRuleError, CampaignRuleError } from "../db/repositories/alerts";
@@ -166,6 +167,22 @@ export class InvestigacionFilaNoEncontradaError extends Error {
   constructor() {
     super("Esa palabra ya no está en el histórico de investigaciones.");
     this.name = "InvestigacionFilaNoEncontradaError";
+  }
+}
+
+/** El competidor no existe en esta web (o es de otra). */
+export class CompetidorNoEncontradoError extends Error {
+  constructor() {
+    super("Ese competidor ya no existe en esta web.");
+    this.name = "CompetidorNoEncontradoError";
+  }
+}
+
+/** El dominio que se quiere seguir como competidor es el de la propia web. */
+export class CompetidorPropioError extends Error {
+  constructor() {
+    super("Ese es el dominio de esta web: un competidor tiene que ser otro dominio.");
+    this.name = "CompetidorPropioError";
   }
 }
 
@@ -398,6 +415,12 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   if (error instanceof InvestigacionFilaNoEncontradaError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Esa palabra ya no está en el histórico de investigaciones. Recarga la lista para ver el estado actual." } };
   }
+  if (error instanceof CompetidorNoEncontradoError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Ese competidor ya no existe en esta web. Recarga la lista para ver el estado actual." } };
+  }
+  if (error instanceof CompetidorPropioError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message, fields: { domain: [error.message] } } };
+  }
   if (error instanceof PlanNoEncontradoError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Ese plan ya no existe o es de otra web." } };
   }
@@ -419,7 +442,7 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   if (error instanceof CampaignRuleError) {
     return { nivel: "warn", error: { code: "validacion", message: error.message, fields: { campaignId: [error.message] } } };
   }
-  if (error instanceof SeoKeywordLimitError || error instanceof SeoKeywordInvalidError || error instanceof SeoAuditInProgressError || error instanceof BudgetExceededError) {
+  if (error instanceof SeoKeywordLimitError || error instanceof CompetidoresLimiteError || error instanceof SeoKeywordInvalidError || error instanceof SeoAuditInProgressError || error instanceof BudgetExceededError) {
     return { nivel: "warn", error: { code: "validacion", message: error instanceof BudgetExceededError ? "Este mes ya no queda presupuesto de DataForSEO para esa operación. Sube el presupuesto en Integraciones o espera al mes que viene." : error.message } };
   }
   if (error instanceof DataforseoRejectedError) {

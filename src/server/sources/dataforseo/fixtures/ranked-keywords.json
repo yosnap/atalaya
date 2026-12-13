@@ -1,0 +1,30 @@
+{
+  "_fuente": "Forma documentada en https://docs.dataforseo.com/v3/dataforseo_labs/google/ranked_keywords/live/ ; valores de ejemplo, no capturados.",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "cost": 0.0102,
+  "tasks_count": 1,
+  "tasks": [
+    {
+      "id": "12011500-4444-0444-0444-000000000004",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "cost": 0.0102,
+      "result_count": 1,
+      "result": [
+        {
+          "total_count": 3,
+          "items_count": 6,
+          "items": [
+            { "ranked_serp_element": { "serp_item": { "rank_group": 3 } }, "keyword_data": { "keyword": "fontanero zaragoza", "keyword_info": { "search_volume": 1900, "competition": 0.55, "cpc": 2.1 }, "keyword_properties": { "keyword_difficulty": 41 } } },
+            { "ranked_serp_element": { "serp_item": { "rank_group": 3 } }, "keyword_data": { "keyword": "Fontanero Zaragoza", "keyword_info": { "search_volume": 1900 } } },
+            { "ranked_serp_element": { "serp_item": { "rank_group": 5 } }, "keyword_data": { "keyword": "desatascos zaragoza", "keyword_info": { "search_volume": 590, "competition": "LOW", "cpc": null }, "keyword_properties": { "keyword_difficulty": 140 } } },
+            { "ranked_serp_element": { "serp_item": { "rank_group": 1 } }, "keyword_data": { "keyword": "" } },
+            { "ranked_serp_element": { "serp_item": { "rank_group": 3 } }, "keyword_data": { "keyword": "urgencias fontanero", "keyword_info": { "search_volume": 320 } } },
+            { "keyword_data": { "keyword": "sin posicion", "keyword_info": { "search_volume": 10 } } }
+          ]
+        }
+      ]
+    }
+  ]
+}

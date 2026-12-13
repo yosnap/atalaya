@@ -432,6 +432,9 @@ export const seoCompetitor = pgTable(
     /** Normalizado: minúsculas, sin `www.` y sin ruta (máximo 253 caracteres). */
     domain: text("domain").notNull(),
     active: boolean("active").notNull().default(true),
+    /** Semana (lunes de Madrid) de la última lectura guardada, aunque no trajera filas: distingue «sin datos» de «pendiente». */
+    lastReadWeek: date("last_read_week", { mode: "string" }),
+    lastReadAt: fecha("last_read_at"),
     createdAt: fecha("created_at").defaultNow().notNull(),
     updatedAt: fecha("updated_at")
       .defaultNow()
@@ -475,6 +478,61 @@ export const seoCompetitorRanking = pgTable(
     check("seo_competitor_ranking_keyword_ck", sql`char_length(${tabla.keyword}) between 1 and 200 and ${tabla.keyword} !~ '[\r\n]'`),
     check("seo_competitor_ranking_position_ck", sql`${tabla.position} between 1 and 100`),
     check("seo_competitor_ranking_metrics_ck", sql`(${tabla.volume} is null or ${tabla.volume} >= 0) and (${tabla.competition} is null or ${tabla.competition} between 0 and 1) and (${tabla.cpc} is null or ${tabla.cpc} >= 0) and (${tabla.keywordDifficulty} is null or ${tabla.keywordDifficulty} between 0 and 100)`),
+  ],
+);
+
+/** Lectura mensual de backlinks de una web (resumen). Una por web y mes de Madrid; releerla reemplaza la fila. */
+export const seoBacklinkSnapshot = pgTable(
+  "seo_backlink_snapshot",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    /** Primer día del mes natural de Europe/Madrid. */
+    month: date("month", { mode: "string" }).notNull(),
+    /** Dominio consultado (el de la web en el momento de la lectura). */
+    target: text("target").notNull(),
+    backlinks: integer("backlinks").notNull(),
+    referringDomains: integer("referring_domains").notNull(),
+    referringPages: integer("referring_pages"),
+    brokenBacklinks: integer("broken_backlinks"),
+    /** Autoridad del dominio en la escala de DataForSEO (0–1000). */
+    rank: integer("rank"),
+    /** Falso si la lista de dominios no se pudo obtener: la pantalla lo dice en vez de mostrar una lista vacía. */
+    domainsComplete: boolean("domains_complete").notNull().default(true),
+    checkedAt: fecha("checked_at").defaultNow().notNull(),
+  },
+  (tabla) => [
+    fkWeb("seo_backlink_snapshot_site_fk", tabla as never),
+    unique("seo_backlink_snapshot_id_workspace_uq").on(tabla.id, tabla.workspaceId),
+    unique("seo_backlink_snapshot_month_uq").on(tabla.siteId, tabla.month),
+    index("seo_backlink_snapshot_site_idx").on(tabla.workspaceId, tabla.siteId, tabla.month),
+    check("seo_backlink_snapshot_counts_ck", sql`${tabla.backlinks} >= 0 and ${tabla.referringDomains} >= 0 and (${tabla.referringPages} is null or ${tabla.referringPages} >= 0) and (${tabla.brokenBacklinks} is null or ${tabla.brokenBacklinks} >= 0) and (${tabla.rank} is null or ${tabla.rank} >= 0)`),
+    check("seo_backlink_snapshot_target_ck", sql`char_length(${tabla.target}) between 1 and 253`),
+  ],
+);
+
+/** Dominios que enlazan a la web (los de más autoridad de cada lectura mensual). Cuelgan de su lectura y se borran con ella. */
+export const seoBacklinkDomain = pgTable(
+  "seo_backlink_domain",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    snapshotId: uuid("snapshot_id").notNull(),
+    domain: text("domain").notNull(),
+    rank: integer("rank"),
+    backlinks: integer("backlinks").notNull(),
+    spamScore: integer("spam_score"),
+    firstSeen: fecha("first_seen"),
+  },
+  (tabla) => [
+    fkWeb("seo_backlink_domain_site_fk", tabla as never),
+    foreignKey({ name: "seo_backlink_domain_snapshot_fk", columns: [tabla.snapshotId, tabla.workspaceId], foreignColumns: [seoBacklinkSnapshot.id, seoBacklinkSnapshot.workspaceId] }).onDelete("cascade"),
+    unique("seo_backlink_domain_uq").on(tabla.snapshotId, tabla.domain),
+    index("seo_backlink_domain_snapshot_idx").on(tabla.workspaceId, tabla.snapshotId),
+    check("seo_backlink_domain_domain_ck", sql`char_length(${tabla.domain}) between 1 and 253 and ${tabla.domain} !~ '[\r\n]'`),
+    check("seo_backlink_domain_metrics_ck", sql`${tabla.backlinks} >= 0 and (${tabla.rank} is null or ${tabla.rank} >= 0) and (${tabla.spamScore} is null or ${tabla.spamScore} between 0 and 100)`),
   ],
 );
 

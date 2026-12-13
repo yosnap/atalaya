@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SEO_AUDIT_MODES, SEO_KEYWORD_MAX_LENGTH, seoBudgetSchema, SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES, SEO_ISSUE_TIPOS } from "./seo";
+import { SEO_AUDIT_MODES, SEO_KEYWORD_MAX_LENGTH, SEO_COMPETITOR_DOMAIN_MAX, normalizeDomain, seoBudgetSchema, SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES, SEO_ISSUE_TIPOS } from "./seo";
 import type { SeccionUi } from "./alertas-ui";
 
 /** Estado de vista de las pantallas SEO: va en la URL con textos en español. */
@@ -161,3 +161,29 @@ export const entradaInvestigacion = z.object({
 
 /** Toda pantalla SEO lleva los datos comunes de la sección. */
 export type SeccionSeoUi = SeccionUi;
+
+/** Competidores: alta por dominio (se normaliza en servidor: sin esquema, ruta ni `www.`). */
+export const entradaCompetidor = z.object({
+  siteId: z.uuid(),
+  domain: z
+    .string()
+    .trim()
+    .min(1, "Escribe el dominio del competidor")
+    .max(SEO_COMPETITOR_DOMAIN_MAX, `Como máximo ${SEO_COMPETITOR_DOMAIN_MAX} caracteres`)
+    .refine((d) => normalizeDomain(d) !== null, "Escribe un dominio válido, por ejemplo competidor.com"),
+});
+export const entradaCompetidorCambio = z.object({ siteId: z.uuid(), competitorId: z.uuid(), active: z.boolean() });
+
+/** Vistas de la pantalla de competidores, cada una con su URL. */
+export const VISTAS_COMPETIDORES = ["oportunidades", "ventajas", "competidores"] as const;
+export const busquedaCompetidoresSchema = z.object({
+  vista: z.enum(VISTAS_COMPETIDORES).optional().catch(undefined),
+});
+export type BusquedaCompetidores = z.infer<typeof busquedaCompetidoresSchema>;
+
+/** Backlinks: lectura mensual elegida por la URL (`AAAA-MM`); sin valor, la más reciente. */
+export const busquedaBacklinksSchema = z.object({
+  mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional().catch(undefined),
+});
+export type BusquedaBacklinks = z.infer<typeof busquedaBacklinksSchema>;
+export const entradaBacklinks = z.object({ siteId: z.uuid(), mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() });
