@@ -11,6 +11,7 @@ export const busquedaRastreadorSchema = z.object({
   orden: z.enum(ORDENES_PAGINAS).catch("posicion"),
   sentido: z.enum(SENTIDOS).catch("asc"),
   pagina: z.coerce.number().int().min(1).max(100_000).catch(1),
+  rastreo: z.uuid().optional().catch(undefined),
   detalle: z.uuid().optional().catch(undefined),
   consultas: z.string().trim().max(2048).optional().catch(undefined),
 });

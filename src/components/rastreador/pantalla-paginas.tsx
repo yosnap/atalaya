@@ -28,8 +28,8 @@ interface Propiedades {
 
 /** Pantalla «Páginas» del rastreador: filtros con recuento, búsqueda, tabla paginada y los dos paneles laterales. */
 export function PantallaPaginas({ siteId, busqueda, onBusqueda }: Propiedades) {
-  const resumen = useQuery(rastreadorResumenQuery(siteId));
-  const lista = useQuery({ ...rastreadorPaginasQuery(siteId, { filtro: busqueda.filtro, q: busqueda.q, orden: busqueda.orden, sentido: busqueda.sentido, pagina: busqueda.pagina }), placeholderData: keepPreviousData });
+  const resumen = useQuery(rastreadorResumenQuery(siteId, busqueda.rastreo));
+  const lista = useQuery({ ...rastreadorPaginasQuery(siteId, { filtro: busqueda.filtro, q: busqueda.q, orden: busqueda.orden, sentido: busqueda.sentido, pagina: busqueda.pagina, rastreo: busqueda.rastreo }), placeholderData: keepPreviousData });
   const [texto, setTexto] = useState(busqueda.q);
 
   if (resumen.isPending) return <Skeleton className="h-64 w-full" />;
@@ -50,7 +50,7 @@ export function PantallaPaginas({ siteId, busqueda, onBusqueda }: Propiedades) {
 
   return (
     <div className="flex flex-col gap-4">
-      <CabeceraRastreo siteId={siteId} dominio={r.web.domain} finishedAt={r.finishedAt} puedeGestionar={r.puedeGestionar} moduloActivo={r.moduloActivo} />
+      <CabeceraRastreo siteId={siteId} dominio={r.web.domain} finishedAt={r.finishedAt} puedeGestionar={r.puedeGestionar} moduloActivo={r.moduloActivo} rastreos={r.rastreos} rastreoActivo={r.rastreoActivo} noDisponible={r.rastreoNoDisponible} onRastreo={(id) => onBusqueda({ rastreo: id, pagina: 1, detalle: undefined, consultas: undefined })} />
       {!r.moduloActivo ? <EstadoVacio titulo="El módulo SEO está apagado">Enciéndelo en la configuración de la web para ver el rastreo.</EstadoVacio> : !r.tieneDetalle ? (
         <EstadoVacio titulo="Todavía no hay un rastreo con detalle">{gestor ? "Lanza un rastreo para ver aquí cada página con su estado, su tamaño y sus enlaces." : "Cuando se lance un rastreo, aquí verás cada página con su estado, su tamaño y sus enlaces."}</EstadoVacio>
       ) : (
@@ -72,7 +72,7 @@ export function PantallaPaginas({ siteId, busqueda, onBusqueda }: Propiedades) {
                     <Button type="button" variant="secondary" size="sm" aria-label="Quitar la búsqueda" onClick={() => { setTexto(""); onBusqueda({ q: "", pagina: 1 }); }}><X className="size-4" aria-hidden="true" /></Button>
                   ) : null}
                 </form>
-                <ExportarCsv siteId={siteId} filtro={busqueda.filtro} q={busqueda.q} orden={busqueda.orden} sentido={busqueda.sentido} />
+                <ExportarCsv siteId={siteId} rastreo={r.rastreoActivo ?? undefined} filtro={busqueda.filtro} q={busqueda.q} orden={busqueda.orden} sentido={busqueda.sentido} />
               </div>
               {lista.isPending ? <Skeleton className="h-64 w-full" /> : lista.isError ? <ErrorPanel error={lista.error} titulo="No se han podido cargar las páginas" onRetry={() => void lista.refetch()} /> : lista.data.filas.length === 0 ? (
                 <EstadoVacio titulo="Ninguna página coincide">Prueba con otro filtro o con otra búsqueda.</EstadoVacio>
@@ -93,7 +93,7 @@ export function PantallaPaginas({ siteId, busqueda, onBusqueda }: Propiedades) {
           </div>
         </>
       )}
-      <PaginaDetalle siteId={siteId} paginaId={busqueda.detalle ?? null} onCerrar={() => onBusqueda({ detalle: undefined })} />
+      <PaginaDetalle siteId={siteId} rastreo={busqueda.rastreo} paginaId={busqueda.detalle ?? null} onCerrar={() => onBusqueda({ detalle: undefined })} />
       <ConsultasPagina siteId={siteId} url={busqueda.consultas ?? null} onCerrar={() => onBusqueda({ consultas: undefined })} />
     </div>
   );

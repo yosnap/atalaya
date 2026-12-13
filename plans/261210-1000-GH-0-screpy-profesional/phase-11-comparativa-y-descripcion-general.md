@@ -6,10 +6,10 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Pendiente |
+| Estado | Hecha en la 0.37.0 |
 | Commit | — |
-| Fecha | — |
-| Verificación | — |
+| Fecha | 13/12/2026 |
+| Verificación | Vitest, e2e con axe y typecheck en local; datos reales de DataForSEO pendientes de saldo |
 
 ## Requisitos
 
@@ -42,3 +42,6 @@ Medio: auditorías antiguas sin recuentos. Mitigación: se muestran sin delta y 
 ## Vuelta atrás
 
 Revertir el commit; `seo_audit_check_count` (0.29.0) sigue recibiendo datos sin consumidor y el Resumen anterior se recupera de git.
+
+
+Hecha en la 0.37.0. Decisiones: la Descripción general conserva bajo las tarjetas SEO el contenido del antiguo Resumen (KPIs, alertas, fuentes, vínculo CRMDev); el histórico se agrupa por día UTC; «críticos» suma las páginas afectadas por reglas críticas; las cifras de Enlaces e Imágenes salen del recuento del detalle y enlazan al filtro de la misma clave. Concern: en «Problemas principales» el recuento viene de `seo_audit_check_count` y solo enlaza donde hay filtro equivalente exacto, por lo que puede no coincidir al detalle con el nº de filas. Comparativa en 2 consultas. Sin migración.

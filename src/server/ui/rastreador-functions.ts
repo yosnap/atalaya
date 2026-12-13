@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { entradaWebSeo } from "../../shared/seo-ui";
 import { TAMANO_PAGINA_RASTREADOR } from "../../shared/rastreador-filtros";
 import {
   entradaOrigenesDestino,
@@ -9,7 +8,7 @@ import {
   type ListaImagenesUi,
   type OrigenesDestinoUi,
 } from "../../shared/rastreador-destinos";
-import { entradaDetallePagina, entradaRastreadorPaginas, type DetallePaginaUi, type ListaPaginasUi, type ResumenRastreadorUi } from "../../shared/rastreador-ui";
+import { entradaDetallePagina, entradaRastreadorPaginas, entradaResumenRastreador, type DetallePaginaUi, type ListaPaginasUi, type ResumenRastreadorUi } from "../../shared/rastreador-ui";
 import { filtroValido } from "../db/repositories/seo-crawler";
 import { RASTREADOR_LECTURA_USER_LIMITS } from "../http/rate-limiter";
 import { runUi } from "./run-ui";
@@ -37,12 +36,15 @@ export const getRastreadorResumen = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => entrada)
   .handler(({ data: bruto }) =>
     runUi<ResumenRastreadorUi>("rastreador.resumen", {}, async () => {
-      const { siteId } = entradaWebSeo.parse(bruto);
+      const { siteId, rastreo } = entradaResumenRastreador.parse(bruto);
       const s = await seccion(siteId);
-      const vacio = { tieneDetalle: false, finishedAt: null, detalleIncompleto: false, linksTruncados: false, imagenesTruncadas: false, aparicionesTruncadas: false, recuentos: { paginas: {}, enlaces: {}, imagenes: {} } };
+      const vacio = { rastreoNoDisponible: false, rastreos: [], rastreoActivo: null, tieneDetalle: false, finishedAt: null, detalleIncompleto: false, linksTruncados: false, imagenesTruncadas: false, aparicionesTruncadas: false, recuentos: { paginas: {}, enlaces: {}, imagenes: {} } };
       if (!s.comun.moduloActivo) return { ...s.comun, ...vacio };
-      const r = await s.data.crawler.resumen(siteId);
-      return { ...s.comun, tieneDetalle: r.auditId !== null, finishedAt: r.finishedAt ? r.finishedAt.toISOString() : null, detalleIncompleto: r.detalleIncompleto, linksTruncados: r.linksTruncados, imagenesTruncadas: r.imagenesTruncadas, aparicionesTruncadas: r.aparicionesTruncadas, recuentos: r.recuentos };
+      const [r, elegibles] = await Promise.all([s.data.crawler.resumen(siteId, rastreo), s.data.crawler.auditoriasConDetalle(siteId)]);
+      registrarParametrosCorregidos("rastreador.resumen", bruto, { rastreo: r.auditId }, { siteId });
+      // Solo las últimas conservan detalle (la poda y esta lectura comparten AUDITORIAS_CON_DETALLE): ese es el catálogo del selector.
+      const rastreos = elegibles.map((a) => ({ id: a.id, finishedAt: a.finishedAt ? a.finishedAt.toISOString() : null, healthScore: a.healthScore }));
+      return { ...s.comun, rastreoNoDisponible: rastreo !== undefined && r.auditId !== rastreo, rastreos, rastreoActivo: r.auditId, tieneDetalle: r.auditId !== null, finishedAt: r.finishedAt ? r.finishedAt.toISOString() : null, detalleIncompleto: r.detalleIncompleto, linksTruncados: r.linksTruncados, imagenesTruncadas: r.imagenesTruncadas, aparicionesTruncadas: r.aparicionesTruncadas, recuentos: r.recuentos };
     }),
   );
 
@@ -54,9 +56,9 @@ export const getRastreadorPaginas = createServerFn({ method: "GET" })
       const e = entradaRastreadorPaginas.parse(bruto);
       const s = await seccionLimitada(e.siteId);
       const filtro = filtroValido("paginas", e.filtro);
-      registrarParametrosCorregidos("rastreador.paginas", bruto, { filtro, orden: e.orden, sentido: e.sentido, pagina: e.pagina }, { siteId: e.siteId });
+      registrarParametrosCorregidos("rastreador.paginas", bruto, { filtro, orden: e.orden, sentido: e.sentido, pagina: e.pagina, rastreo: e.rastreo }, { siteId: e.siteId });
       if (!s.comun.moduloActivo) return { ...s.comun, filtro, total: 0, pagina: 1, tamano: TAMANO_PAGINA_RASTREADOR, filas: [] };
-      const r = await s.data.crawler.listaPaginas(e.siteId, { filtro, q: e.q, orden: e.orden, sentido: e.sentido, pagina: e.pagina });
+      const r = await s.data.crawler.listaPaginas(e.siteId, { filtro, q: e.q, orden: e.orden, sentido: e.sentido, pagina: e.pagina }, e.rastreo);
       return { ...s.comun, filtro, total: r.total, pagina: r.pagina, tamano: TAMANO_PAGINA_RASTREADOR, filas: r.filas };
     }),
   );
@@ -69,7 +71,7 @@ export const getRastreadorDetallePagina = createServerFn({ method: "GET" })
       const e = entradaDetallePagina.parse(bruto);
       const s = await seccion(e.siteId);
       if (!s.comun.moduloActivo) return { ...s.comun, detalle: null };
-      return { ...s.comun, detalle: await s.data.crawler.detallePagina(e.siteId, e.paginaId) };
+      return { ...s.comun, detalle: await s.data.crawler.detallePagina(e.siteId, e.paginaId, e.rastreo) };
     }),
   );
 
@@ -81,10 +83,10 @@ export const getRastreadorEnlaces = createServerFn({ method: "GET" })
       const e = entradaRastreadorEnlaces.parse(bruto);
       const s = await seccionLimitada(e.siteId);
       const filtro = filtroValido("enlaces", e.filtro);
-      registrarParametrosCorregidos("rastreador.enlaces", bruto, { filtro, orden: e.orden, sentido: e.sentido, pagina: e.pagina }, { siteId: e.siteId });
+      registrarParametrosCorregidos("rastreador.enlaces", bruto, { filtro, orden: e.orden, sentido: e.sentido, pagina: e.pagina, rastreo: e.rastreo }, { siteId: e.siteId });
       const vacio = { ...s.comun, filtro, total: 0, apariciones: 0, pagina: 1, tamano: TAMANO_PAGINA_RASTREADOR, filas: [] };
       if (!s.comun.moduloActivo) return vacio;
-      const a = await s.data.crawler.ultimaAuditoria(e.siteId);
+      const a = await s.data.crawler.ultimaAuditoria(e.siteId, e.rastreo);
       if (!a) return vacio;
       const r = await s.data.crawler.destinos.enlaces.lista(e.siteId, String(a.id), { filtro, q: e.q, orden: e.orden, sentido: e.sentido, pagina: e.pagina });
       return { ...s.comun, filtro, total: r.total, apariciones: r.apariciones, pagina: r.pagina, tamano: TAMANO_PAGINA_RASTREADOR, filas: r.filas };
@@ -99,10 +101,10 @@ export const getRastreadorImagenes = createServerFn({ method: "GET" })
       const e = entradaRastreadorImagenes.parse(bruto);
       const s = await seccionLimitada(e.siteId);
       const filtro = filtroValido("imagenes", e.filtro);
-      registrarParametrosCorregidos("rastreador.imagenes", bruto, { filtro, orden: e.orden, sentido: e.sentido, pagina: e.pagina }, { siteId: e.siteId });
+      registrarParametrosCorregidos("rastreador.imagenes", bruto, { filtro, orden: e.orden, sentido: e.sentido, pagina: e.pagina, rastreo: e.rastreo }, { siteId: e.siteId });
       const vacio = { ...s.comun, filtro, total: 0, apariciones: 0, pagina: 1, tamano: TAMANO_PAGINA_RASTREADOR, filas: [] };
       if (!s.comun.moduloActivo) return vacio;
-      const a = await s.data.crawler.ultimaAuditoria(e.siteId);
+      const a = await s.data.crawler.ultimaAuditoria(e.siteId, e.rastreo);
       if (!a) return vacio;
       const r = await s.data.crawler.destinos.imagenes.lista(e.siteId, String(a.id), { filtro, q: e.q, orden: e.orden, sentido: e.sentido, pagina: e.pagina });
       return { ...s.comun, filtro, total: r.total, apariciones: r.apariciones, pagina: r.pagina, tamano: TAMANO_PAGINA_RASTREADOR, filas: r.filas };
@@ -118,7 +120,7 @@ export const getRastreadorOrigenes = createServerFn({ method: "GET" })
       const s = await seccionLimitada(e.siteId);
       const vacio = { ...s.comun, destino: null, total: 0, origenes: [] };
       if (!s.comun.moduloActivo) return vacio;
-      const a = await s.data.crawler.ultimaAuditoria(e.siteId);
+      const a = await s.data.crawler.ultimaAuditoria(e.siteId, e.rastreo);
       if (!a) return vacio;
       const r = await s.data.crawler.destinos.origenes(e.tipo, e.siteId, String(a.id), e.destinoId);
       return r ? { ...s.comun, ...r } : vacio;

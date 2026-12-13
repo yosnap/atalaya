@@ -18,6 +18,7 @@ const entrada = z.object({
   pantalla: z.enum(["paginas", "enlaces", "imagenes"]).default("paginas"),
   orden: z.string().max(20).default(""),
   sentido: z.enum(SENTIDOS).catch("asc").default("asc"),
+  rastreo: z.uuid().optional().catch(undefined),
 });
 
 const responder = (status: number, code: string, message: string, extra: Record<string, string> = {}) =>
@@ -118,7 +119,7 @@ export async function handleRastreadorCsv(request: Request, deps: { limiter?: Ra
   if (!sesion) return responder(401, "sesion_caducada", "Tu sesión ha caducado. Identifícate de nuevo para continuar.");
 
   const p = url.searchParams;
-  const valida = entrada.safeParse({ siteId: p.get("siteId"), filtro: p.get("filtro") ?? undefined, q: p.get("q") ?? undefined, pantalla: p.get("pantalla") ?? undefined, orden: p.get("orden") ?? undefined, sentido: p.get("sentido") ?? undefined });
+  const valida = entrada.safeParse({ siteId: p.get("siteId"), filtro: p.get("filtro") ?? undefined, q: p.get("q") ?? undefined, pantalla: p.get("pantalla") ?? undefined, orden: p.get("orden") ?? undefined, sentido: p.get("sentido") ?? undefined, rastreo: p.get("rastreo") ?? undefined });
   if (!valida.success) {
     const campos = [...new Set(valida.error.issues.map((i) => String(i.path[0] ?? "")))];
     logger.warn({ evento: "rastreador.csv.validacion", usuario: sesion.userId, campos, pantalla: (p.get("pantalla") ?? "").slice(0, 40) }, "Exportación del rastreador con parámetros inválidos");
@@ -138,7 +139,7 @@ export async function handleRastreadorCsv(request: Request, deps: { limiter?: Ra
     if (alcance.permisosPorWeb) return responder(403, "sin_permiso", "No tienes permiso para exportar el rastreo.");
     const web = await exigirWeb(alcance, siteId);
     if (!(await data.modules.isActive("seo", web.id))) return responder(403, "modulo_apagado", "El módulo SEO está apagado para esta web.");
-    const auditoria = await data.crawler.ultimaAuditoria(siteId);
+    const auditoria = await data.crawler.ultimaAuditoria(siteId, valida.data.rastreo);
     if (!auditoria) return responder(404, "sin_rastreo", "Esta web todavía no tiene un rastreo con detalle.");
     const auditId = String(auditoria.id);
 

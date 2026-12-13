@@ -9,8 +9,8 @@ import { TOPE_ORIGENES } from "@/shared/rastreador-filtros";
 import { esUrlHttp } from "./formato-pagina";
 
 /** Panel lateral con las páginas que contienen un destino; su estado abierto vive en la URL. El ancla y el alt son texto no confiable: React los escapa. */
-export function PaginasOrigen({ siteId, tipo, destinoId, onCerrar }: { siteId: string; tipo: TipoDestino; destinoId: string | null; onCerrar: () => void }) {
-  const lectura = useQuery(rastreadorOrigenesQuery(siteId, tipo, destinoId));
+export function PaginasOrigen({ siteId, tipo, destinoId, onCerrar, rastreo }: { rastreo?: string; siteId: string; tipo: TipoDestino; destinoId: string | null; onCerrar: () => void }) {
+  const lectura = useQuery(rastreadorOrigenesQuery(siteId, tipo, destinoId, rastreo));
   const rotulo = tipo === "enlaces" ? "ancla" : "alt";
   return (
     <Sheet open={destinoId !== null} onOpenChange={(abierto) => { if (!abierto) onCerrar(); }}>

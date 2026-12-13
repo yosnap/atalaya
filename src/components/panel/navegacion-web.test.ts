@@ -124,7 +124,7 @@ describe("seccionEquivalente", () => {
 
   it("si la sección no es visible cae en la primera visible", () => {
     const sinSeo = destinosVisibles({ ...gestor, activos: new Set<ModuleName>(["analiticas", "campanas"]) });
-    expect(seccionEquivalente("/_panel/webs/$webId/seo/problemas", sinSeo)).toBe("/webs/$webId");
+    expect(seccionEquivalente("/_panel/webs/$webId/seo/problemas", sinSeo)).toBe("/webs/$webId/descripcion-general");
     const soloInformes = destinosVisibles({ gestor: false, permisos: ["informes"], activos: todos });
     expect(seccionEquivalente("/_panel/webs/$webId/historial", soloInformes)).toBe("/webs/$webId/informes");
   });
@@ -135,7 +135,7 @@ describe("seccionEquivalente", () => {
   });
 
   it("routeId desconocido o sin entradas visibles cae en el Resumen", () => {
-    expect(seccionEquivalente("/_panel/otra", visibles)).toBe("/webs/$webId");
-    expect(seccionEquivalente("/_panel/otra", [])).toBe("/webs/$webId");
+    expect(seccionEquivalente("/_panel/otra", visibles)).toBe("/webs/$webId/descripcion-general");
+    expect(seccionEquivalente("/_panel/otra", [])).toBe("/webs/$webId/descripcion-general");
   });
 });
