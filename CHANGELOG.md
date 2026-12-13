@@ -2,6 +2,20 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.34.0] - 2026-12-13
+
+Ganancias rápidas II: cruces consulta x página. La vista de oportunidades de enlaces internos queda para cuando exista el inventario del rastreador.
+
+### Añadido
+- **Tres vistas nuevas** en `/webs/{web}/ganancias-rapidas?tipo=<vista>` calculadas con una única lectura nueva de Search Console (consulta y página, 28 días, caché de 12 horas, sin gasto externo):
+  - **Riesgos de canibalización** (grave): consultas con al menos 50 impresiones en las que dos o más páginas tienen 10 impresiones o más y la segunda reparte el 20 % o más de ellas; se listan hasta 5 páginas con sus impresiones y posición.
+  - **Páginas de distancia sorprendente** (informativo): pares consulta x página con 50 impresiones o más y posición de 8 a 20.
+  - **Nuevas oportunidades de contenido** (informativo): consultas con menos de 10 impresiones en el periodo anterior, 50 o más ahora y ninguna página mejor que la posición 20.
+- Con una lectura truncada (25.000 filas) la distancia muestra «≥N»; canibalización y contenido no se listan, con un aviso que explica el motivo, porque el truncado recorta la cola de impresiones y puede falsear el reparto o esconder la URL bien posicionada.
+- La lectura de consulta y página solo se hace al abrir una vista de cruce; mientras tanto sus recuentos en la lista salen sin cifra («—», «sin calcular hasta abrir la vista» para lectores de pantalla).
+- La posición se compara con el decimal que se muestra; en canibalización se pondera sobre todas las URLs de la consulta y en contenido la fila entera describe la mejor URL.
+- Los umbrales nuevos viven en `src/shared/ganancias.ts`. Las páginas se enlazan solo si son http(s) y con `rel="noreferrer noopener"`.
+
 ## [0.33.0] - 2026-12-13
 
 Ganancias rápidas I (las vistas que dependen del rastreador llegan con él).

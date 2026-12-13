@@ -1,13 +1,11 @@
 import { UMBRALES as U, type FilaGanancia } from "../../../shared/ganancias";
 import { ctrEsperado } from "../../../shared/search-console-ui";
-import { fila, ordenar, type Elemento } from "./comun";
+import { fila, ordenar, pc, type Elemento } from "./comun";
 
 /** Lectura de un periodo ya indexada por clave. */
 export type Indice = Map<string, Elemento>;
 
 const MIN = U.impresionesMinimas;
-/** Porcentaje entero de un umbral fraccionario, para comparar sin errores de coma flotante. */
-const pc = (fraccion: number) => Math.round(fraccion * 100);
 const suficiente = (e: Elemento | undefined): e is Elemento => e !== undefined && e.impresiones >= MIN;
 
 /** Pares con datos suficientes en los dos periodos. */

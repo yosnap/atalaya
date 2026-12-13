@@ -25,6 +25,9 @@ const posicionOCero = (p: number) => (p > 0 ? p : null);
 export function fila(actual: Elemento | undefined, previo: Elemento | undefined, clave: string, potencial: number | null = null): FilaGanancia {
   return {
     clave,
+    pagina: null,
+    urls: null,
+    urlsTotal: null,
     clics: actual?.clics ?? 0,
     clicsAnterior: previo ? previo.clics : null,
     impresiones: actual?.impresiones ?? 0,
@@ -40,3 +43,6 @@ export function fila(actual: Elemento | undefined, previo: Elemento | undefined,
 export function ordenar(filas: FilaGanancia[], metrica: (f: FilaGanancia) => number): FilaGanancia[] {
   return filas.sort((a, b) => metrica(b) - metrica(a) || a.clave.localeCompare(b.clave, "es"));
 }
+
+/** Porcentaje entero de un umbral fraccionario, para comparar sin errores de coma flotante. */
+export const pc = (fraccion: number) => Math.round(fraccion * 100);
