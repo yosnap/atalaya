@@ -1,4 +1,5 @@
 import { UMBRALES as U, type FilaGanancia, type UrlGanancia } from "../../../shared/ganancias";
+import { normalizarDestino } from "../crawler-normalize";
 import { OTHERS_LABEL } from "../../sources/search-console/queries";
 import type { FilaCruda } from "../gsc-agregacion";
 import { fila, pc } from "./comun";
@@ -97,4 +98,39 @@ export function oportunidadesDeContenido(cruce: Cruce, consultasPrevio: Indice):
     salida.push(filaDe(consulta, mejor.pagina, [mejor], mejor.posicion));
   }
   return ordenarPorImpresiones(salida);
+}
+
+/** Clave común de una URL de Search Console y del rastreador: sin esquema ni `www.` y con la misma normalización. */
+export function claveUrl(url: string): string | null {
+  const destino = normalizarDestino(url);
+  if (!destino || (destino.scheme !== "http" && destino.scheme !== "https")) return null;
+  return destino.url.replace(/^https?:\/\/(www\.)?/, "");
+}
+
+/**
+ * Páginas con demanda y posición mejorable que el último rastreo muestra con pocos enlaces internos entrantes.
+ * `entrantes` es el inventario del rastreo (clave de URL de {@link claveUrl} → enlaces entrantes); una página que no
+ * está en él no se lista porque no se sabe cuántos enlaces recibe. Una fila por página, con su consulta de más impresiones.
+ */
+export function oportunidadesEnlacesInternos(cruce: Cruce, entrantes: ReadonlyMap<string, number>): { filas: FilaGanancia[]; descartadas: number } {
+  const E = U.enlacesInternos;
+  const mejores = new Map<string, { consulta: string; par: Par; entrantes: number }>();
+  const desconocidas = new Set<string>();
+  for (const [consulta, pares] of cruce) {
+    for (const p of pares) {
+      const posicion = aUnDecimal(p.posicion);
+      if (p.impresiones < E.impresiones || !(posicion >= E.posicionDesde) || posicion > E.posicionHasta) continue;
+      const clave = claveUrl(p.pagina);
+      const recibidos = clave === null ? undefined : entrantes.get(clave);
+      if (clave === null || recibidos === undefined) {
+        desconocidas.add(clave ?? p.pagina);
+        continue;
+      }
+      if (recibidos > E.entrantesMaximos) continue;
+      const actual = mejores.get(clave);
+      if (!actual || p.impresiones > actual.par.impresiones || (p.impresiones === actual.par.impresiones && consulta.localeCompare(actual.consulta, "es") < 0)) mejores.set(clave, { consulta, par: p, entrantes: recibidos });
+    }
+  }
+  const salida = [...mejores.values()].map((m) => ({ ...filaDe(m.consulta, m.par.pagina, [m.par], m.par.posicion), enlacesEntrantes: m.entrantes }));
+  return { filas: ordenarPorImpresiones(salida), descartadas: desconocidas.size };
 }

@@ -139,6 +139,19 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
     ultimaAuditoria,
     auditoriasConDetalle,
     destinos: createDestinosReader(db, workspaceId),
+    /**
+     * Enlaces internos entrantes de cada página que respondió 2xx en la última auditoría con detalle (`null` si la web
+     * no tiene ninguna). Lo usa «Ganancias rápidas» para cruzarlo con Search Console.
+     */
+    async enlacesEntrantes(siteId: string): Promise<{ auditId: string; finishedAt: Date | null; incompleto: boolean; paginas: { url: string; entrantes: number }[] } | null> {
+      const a = await ultimaAuditoria(siteId);
+      if (!a) return null;
+      const auditId = String(a.id);
+      const r = await db.execute(sql`select b.url, b.inbound_links from ${origen("paginas", workspaceId, siteId, auditId)} where b.status_code between 200 and 299 and b.canonical_state <> 'otra'`);
+      // Con el detalle, los enlaces o las apariciones truncados, los entrantes guardados son un mínimo, no la cifra real.
+      const incompleto = a.detalle_incompleto === true || a.links_truncados === true || a.apariciones_truncadas === true;
+      return { auditId, finishedAt: a.finished_at ? new Date(String(a.finished_at)) : null, incompleto, paginas: (r.rows as Fila[]).map((x) => ({ url: String(x.url), entrantes: num(x.inbound_links) })) };
+    },
     comparativa: createComparativaReader(db, workspaceId),
 
     /** Recuentos de todos los filtros de la pantalla en una sola consulta. */

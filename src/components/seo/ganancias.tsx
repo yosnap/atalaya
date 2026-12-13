@@ -6,6 +6,9 @@ import { FiltroLateral } from "@/components/panel/filtro-lateral";
 import type { NivelGravedad } from "@/components/panel/punto-gravedad";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatearFechaHora } from "@/lib/format";
+import { ZONA_RASTREO } from "@/shared/descripcion-general";
+import { busquedaRastreadorSchema } from "@/shared/rastreador-busqueda";
 import {
   COLUMNA_GANANCIA_ETIQUETA,
   definicionDeVista,
@@ -35,6 +38,7 @@ function valor(columna: ColumnaGanancia, f: FilaGanancia): string {
     case "posicion": return f.posicion === null ? SIN_DATO : formatearDecimal(f.posicion);
     case "posicionAnterior": return f.posicionAnterior === null ? SIN_DATO : formatearDecimal(f.posicionAnterior);
     case "potencial": return f.potencial === null ? SIN_DATO : formatearEntero(f.potencial);
+    case "enlacesEntrantes": return f.enlacesEntrantes === null ? SIN_DATO : formatearEntero(f.enlacesEntrantes);
   }
 }
 
@@ -73,12 +77,14 @@ function Panel({ siteId, vista, datos }: { siteId: string; vista: GananciaVista;
   const gestor = datos.puedeGestionar && datos.moduloActivo;
   const pagina = def.dimension === "pagina";
   const cruce = def.dimension === "cruce";
+  const enlaces = def.slug === "oportunidades-enlaces-internos";
   return (
     <section aria-labelledby="titulo-ganancia" className="flex min-w-0 flex-1 flex-col gap-3">
       <div>
         <h3 id="titulo-ganancia" className="text-base font-semibold">{def.etiqueta}</h3>
         <p className="text-tenue">{def.descripcion}</p>
         <p className="text-xs text-tenue">Criterio: {def.criterio}</p>
+        {def.slug === "oportunidades-enlaces-internos" && datos.ganancias!.rastreoFecha ? <p className="text-xs text-tenue">Enlaces internos del rastreo del {formatearFechaHora(datos.ganancias!.rastreoFecha, ZONA_RASTREO)}.</p> : null}
       </div>
       {resultado.sinCalcular ? (
         <div role="status"><span className="sr-only">Leyendo consulta y página</span><Skeleton className="h-40 w-full" /></div>
@@ -86,18 +92,36 @@ function Panel({ siteId, vista, datos }: { siteId: string; vista: GananciaVista;
       {resultado.fiable && resultado.incompleto ? (
         <InlineNotice nivel="aviso">Google ha devuelto el máximo de filas en una de las lecturas de esta vista: las filas con menos clics no se han podido clasificar y el recuento puede quedarse corto.</InlineNotice>
       ) : null}
-      {resultado.sinCalcular ? null : !resultado.fiable ? (
+      {enlaces && datos.ganancias!.rastreoError ? (
+        <InlineNotice nivel="aviso">No se han podido leer los enlaces del rastreo. El resto de vistas no se ve afectado; vuelve a intentarlo en unos minutos.</InlineNotice>
+      ) : null}
+      {enlaces && datos.ganancias!.rastreoAntiguo ? (
+        <InlineNotice nivel="aviso">El rastreo tiene más de 30 días: puede que ya hayas enlazado estas páginas. Lanza un rastreo nuevo para tener cifras actuales.</InlineNotice>
+      ) : null}
+      {enlaces && datos.ganancias!.rastreoIncompleto ? (
+        <InlineNotice nivel="aviso">El rastreo quedó incompleto (detalle, enlaces o apariciones truncados), así que el número de enlaces entrantes puede estar infracontado y esta lista no se muestra. Vuelve a rastrear con más margen para obtener cifras fiables.</InlineNotice>
+      ) : null}
+      {resultado.sinRastreo && !datos.ganancias!.rastreoError ? (
+        <InlineNotice nivel="info">
+          Esta vista cruza Search Console con los enlaces del rastreador y esta web todavía no tiene un rastreo con el detalle guardado. Lanza una auditoría con rastreo desde{" "}
+          <Link to="/webs/$webId/rastreador/paginas" params={{ webId: siteId }} search={busquedaRastreadorSchema.parse({})} className="underline underline-offset-4">Rastreador</Link> y vuelve cuando termine.
+        </InlineNotice>
+      ) : null}
+      {resultado.sinCalcular || resultado.sinRastreo || (enlaces && !resultado.fiable) ? null : !resultado.fiable ? (
         <InlineNotice nivel="aviso">{def.slug === "riesgos-de-canibalizacion"
           ? "Google ha devuelto el máximo de filas en la lectura de consulta y página: pueden faltar URLs de cada consulta y no se puede afirmar cómo se reparten las impresiones, así que esta lista no se muestra."
           : "Google ha devuelto el máximo de filas en una de las lecturas: no se puede afirmar qué ha desaparecido o qué es nuevo, así que esta lista no se muestra."}</InlineNotice>
       ) : resultado.total === 0 ? (
-        <EstadoVacio titulo="Sin resultados">Nada cumple este criterio en el periodo.</EstadoVacio>
+        <EstadoVacio titulo="Sin resultados">{enlaces && resultado.descartadas
+          ? `Ninguna de las páginas que el rastreo conoce cumple este criterio en el periodo; ${formatearEntero(resultado.descartadas)} más no aparecen en él.`
+          : enlaces ? "Todas las páginas con demanda y posición mejorable que el rastreo conoce ya reciben más de 2 enlaces internos." : "Nada cumple este criterio en el periodo."}</EstadoVacio>
       ) : (
         <>
           <p className="text-tenue">
             {resultado.incompleto ? "≥" : ""}{formatearEntero(resultado.total)} {resultado.total === 1 ? "resultado" : "resultados"}
             {resultado.total > resultado.filas.length ? `; se muestran los ${formatearEntero(resultado.filas.length)} primeros` : ""}.
           </p>
+          {enlaces && resultado.descartadas ? <p className="text-xs text-tenue">{formatearEntero(resultado.descartadas)} {resultado.descartadas === 1 ? "página con demanda no aparece" : "páginas con demanda no aparecen"} en el rastreo (otra URL, parámetros de seguimiento o redirección) y no se han podido valorar.</p> : null}
           <div className="tarjeta overflow-x-auto">
             <table className="tabla-densa w-full">
               <caption className="sr-only">{def.etiqueta}</caption>
@@ -159,7 +183,7 @@ export function GananciasRapidas({ siteId, consulta, vista, onVista }: { siteId:
       titulo: "Ganancias rápidas",
       value: vista,
       onValueChange: (v: string) => onVista(v as GananciaVista),
-      opciones: GANANCIAS_CATALOGO.map((def) => ({ value: def.slug, etiqueta: `${def.etiqueta} (${NIVEL_TEXTO[def.nivel]})`, cuenta: g.vistas[def.slug].fiable ? g.vistas[def.slug].total : undefined, sinCifra: g.vistas[def.slug].sinCalcular === true, cuentaMinima: g.vistas[def.slug].incompleto, gravedad: NIVEL_GRAVEDAD[def.nivel] })),
+      opciones: GANANCIAS_CATALOGO.map((def) => ({ value: def.slug, etiqueta: `${def.etiqueta} (${NIVEL_TEXTO[def.nivel]})`, cuenta: g.vistas[def.slug].fiable ? g.vistas[def.slug].total : undefined, sinCifra: g.vistas[def.slug].sinCalcular === true || g.vistas[def.slug].sinRastreo === true, cuentaMinima: g.vistas[def.slug].incompleto, gravedad: NIVEL_GRAVEDAD[def.nivel] })),
     },
   ];
   return (
