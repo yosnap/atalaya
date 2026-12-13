@@ -1,14 +1,20 @@
 import { GANANCIAS_VISTAS, UMBRALES, type FilaGanancia, type GananciaVista, type ResultadoVista } from "../../../shared/ganancias";
 import type { FilaCruda } from "../gsc-agregacion";
 import { indexar } from "./comun";
+import { agruparCruce, canibalizacion, distanciaSorprendente, oportunidadesDeContenido, type Cruce } from "./cruces";
 import { ascensos, caidas, ctrOportunidades, deterioro, nuevas, paginasQueCaen, perdidas, segundaPagina, visibilidadSinClics, type Indice } from "./vistas";
 
 export interface LecturasGanancias {
   consultas: { actual: readonly FilaCruda[]; previo: readonly FilaCruda[]; actualTruncado: boolean; previoTruncado: boolean };
   paginas: { actual: readonly FilaCruda[]; previo: readonly FilaCruda[]; actualTruncado: boolean; previoTruncado: boolean };
+  /** Lectura `query` + `page` del periodo actual; `null` si no se ha pedido (la vista activa no es de cruce). */
+  cruce: { actual: readonly FilaCruda[]; truncado: boolean } | null;
 }
 
-const CLASIFICADORES: Record<GananciaVista, { dimension: "consultas" | "paginas"; clasificar: (a: Indice, p: Indice) => FilaGanancia[] }> = {
+type VistaSimple = Exclude<GananciaVista, VistaCruce>;
+type VistaCruce = "riesgos-de-canibalizacion" | "paginas-distancia-sorprendente" | "oportunidades-de-contenido";
+
+const CLASIFICADORES: Record<VistaSimple, { dimension: "consultas" | "paginas"; clasificar: (a: Indice, p: Indice) => FilaGanancia[] }> = {
   "consultas-perdidas": { dimension: "consultas", clasificar: perdidas },
   "consultas-que-caen": { dimension: "consultas", clasificar: caidas },
   "paginas-que-caen": { dimension: "paginas", clasificar: paginasQueCaen },
@@ -33,8 +39,28 @@ export function calcularGanancias(l: LecturasGanancias): Record<GananciaVista, R
     paginas: { actual: indexar(l.paginas.actual), previo: indexar(l.paginas.previo) },
   };
   const resultado = {} as Record<GananciaVista, ResultadoVista>;
+  const lecturaCruce = l.cruce;
+  const cruce: Cruce = agruparCruce(lecturaCruce?.actual ?? []);
+  const sinCalcular: ResultadoVista = { total: 0, filas: [], fiable: false, incompleto: false, sinCalcular: true };
+  const deCruce = (clasificar: () => FilaGanancia[], fiable: boolean): ResultadoVista => {
+    if (!lecturaCruce) return sinCalcular;
+    const todas = fiable ? clasificar() : [];
+    return {
+      total: todas.length,
+      filas: todas.slice(0, UMBRALES.filasPorVista),
+      fiable,
+      incompleto: !fiable || lecturaCruce.truncado,
+    };
+  };
+  const truncadoCruce = lecturaCruce?.truncado ?? false;
+  // Con la lectura cruzada truncada faltan URLs: en canibalización cambiaría el reparto y en contenido podría faltar la URL bien posicionada. No se afirma nada.
+  resultado["riesgos-de-canibalizacion"] = deCruce(() => canibalizacion(cruce), !truncadoCruce);
+  resultado["paginas-distancia-sorprendente"] = deCruce(() => distanciaSorprendente(cruce), true);
+  const fiableContenido = !truncadoCruce && !l.consultas.previoTruncado;
+  resultado["oportunidades-de-contenido"] = deCruce(() => oportunidadesDeContenido(cruce, indices.consultas.previo), fiableContenido);
   for (const vista of GANANCIAS_VISTAS) {
-    const { dimension, clasificar } = CLASIFICADORES[vista];
+    if (vista in resultado) continue;
+    const { dimension, clasificar } = CLASIFICADORES[vista as VistaSimple];
     const lectura = l[dimension];
     const fiable = !(vista === "consultas-perdidas" && lectura.actualTruncado) && !(vista === "nuevas-oportunidades" && lectura.previoTruncado);
     const todas = fiable ? clasificar(indices[dimension].actual, indices[dimension].previo) : [];

@@ -140,7 +140,8 @@ export const searchConsoleInformeQuery = (siteId: string, busqueda: BusquedaSear
   });
 export const cambiosBusquedasQuery = (siteId: string, tipoBusqueda?: BusquedaSearchConsole["tipo-busqueda"]) =>
   queryOptions({ queryKey: ["seo", siteId, "cambios-busquedas", tipoBusqueda ?? ""], queryFn: async () => unwrap(await getCambiosBusquedas({ data: { siteId, tipoBusqueda } })) });
-export const gananciasRapidasQuery = (siteId: string) => queryOptions({ queryKey: ["seo", siteId, "ganancias-rapidas"], queryFn: async () => unwrap(await getGananciasRapidas({ data: { siteId } })) });
+/** `cruce`: la vista activa es de cruce y hay que leer también consulta x página (clave distinta). */
+export const gananciasRapidasQuery = (siteId: string, cruce = false) => queryOptions({ queryKey: ["seo", siteId, "ganancias-rapidas", cruce], queryFn: async () => unwrap(await getGananciasRapidas({ data: { siteId, cruce } })) });
 /** Páginas que posicionan una consulta en el rango y el tipo que se están viendo; solo se piden con el panel abierto. */
 export const paginasDeConsultaQuery = (siteId: string, busqueda: BusquedaSearchConsole) =>
   queryOptions({
