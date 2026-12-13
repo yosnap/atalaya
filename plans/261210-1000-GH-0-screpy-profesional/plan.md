@@ -14,7 +14,7 @@ effort: 35d (secuencia de diez versiones, cada una con revisión de código y re
 |---|---|
 | Versiones | **0.27.0** navegación y componentes base · **0.28.0** Search Console · **0.29.0** rastreador: inventario y Páginas · **0.30.0** Enlaces e Imágenes · **0.31.0** comparativa entre rastreos y Descripción general · **0.32.0** Ganancias rápidas I (consultas, páginas y rastreo) · **0.33.0** Ganancias rápidas II (cruces consulta x página) · **0.34.0** Disponibilidad (Uptime y CWV por varias URLs) · **0.35.0** rastreador de rangos y estado de indexación · **0.36.0** tráfico de IA y bots (condicionada a un spike) |
 | Ramas | `feat/{versión}-{tema}` por versión, cada una desde `develop` con la anterior integrada |
-| Estado | Publicadas 0.27.0, 0.28.0, 0.29.0 (fase 13, adelantada) y 0.30.0 (fase 14, adelantada); la 0.31.0 fue el tramo C de la fase 7 del plan v1 (competidores y backlinks). Pendiente: fase 12 (lo que solo usa Search Console se puede empezar ya), rastreador 7 a 11 y 12b (bloqueados por saldo de DataForSEO) y 15 (token de Cloudflare). Las versiones de la tabla de fases están renumeradas al 13/12/2026; la línea «Versiones» de arriba es la original |
+| Estado | Publicadas 0.27.0, 0.28.0, 0.29.0 (fase 13, adelantada) y 0.30.0 (fase 14, adelantada); la 0.31.0 fue el tramo C de la fase 7 del plan v1 (competidores y backlinks). Pendiente: fase 12 (lo que solo usa Search Console se puede empezar ya), rastreador 7 a 11 y 12b (bloqueados por saldo de DataForSEO) y 15 (token de Cloudflare). Las versiones de la tabla de fases están renumeradas al 13/12/2026 (segunda renumeración: la 0.32.0 pasa a ser «Consumo de datos SEO», `plans/261213-1450-GH-0-consumo-datos-seo/plan.md`, y fase 12, rastreador y siguientes suben un número); la línea «Versiones» de arriba es la original |
 | Inicio | — |
 | Fin | — |
 | Commits | — |
@@ -162,17 +162,17 @@ Cada una con `drizzle-kit generate`, **copia previa** (`pg_dump` a `/tmp/atalaya
 | 4 · Search Console: datos y servidor | [phase-04-search-console-datos.md](phase-04-search-console-datos.md) | 0.28.0 | Publicada |
 | 5 · Search Console: interfaz | [phase-05-search-console-interfaz.md](phase-05-search-console-interfaz.md) | 0.28.0 | Publicada |
 | 6 · Cambios en búsquedas, enriquecimiento y cierre de la 0.28.0 | [phase-06-cambios-en-busquedas.md](phase-06-cambios-en-busquedas.md) | 0.28.0 | Publicada |
-| 7 · Rastreador: tablas e ingesta | [phase-07-rastreador-ingesta.md](phase-07-rastreador-ingesta.md) | 0.33.0 | Pendiente |
-| 7b · Rastreador: configuración del rastreo | [phase-07b-rastreador-configuracion.md](phase-07b-rastreador-configuracion.md) | 0.33.0 | Pendiente |
-| 8 · Rastreador: filtros y lectura | [phase-08-rastreador-lectura.md](phase-08-rastreador-lectura.md) | 0.33.0 | Pendiente |
-| 9 · Rastreador: Páginas y cierre de la 0.29.0 | [phase-09-rastreador-paginas.md](phase-09-rastreador-paginas.md) | 0.33.0 | Pendiente |
-| 10 · Rastreador: Enlaces e Imágenes | [phase-10-rastreador-enlaces-imagenes.md](phase-10-rastreador-enlaces-imagenes.md) | 0.34.0 | Pendiente |
-| 11 · Comparativa entre rastreos y Descripción general | [phase-11-comparativa-y-descripcion-general.md](phase-11-comparativa-y-descripcion-general.md) | 0.35.0 | Pendiente |
-| 12 · Ganancias rápidas I | [phase-12-ganancias-rapidas.md](phase-12-ganancias-rapidas.md) | 0.32.0 (parte de Search Console; lo que cruza con el rastreador llega con él) | Pendiente |
-| 12b · Ganancias rápidas II (cruces) | [phase-12b-ganancias-rapidas-cruces.md](phase-12b-ganancias-rapidas-cruces.md) | 0.36.0 | Pendiente |
+| 7 · Rastreador: tablas e ingesta | [phase-07-rastreador-ingesta.md](phase-07-rastreador-ingesta.md) | 0.34.0 | Pendiente |
+| 7b · Rastreador: configuración del rastreo | [phase-07b-rastreador-configuracion.md](phase-07b-rastreador-configuracion.md) | 0.34.0 | Pendiente |
+| 8 · Rastreador: filtros y lectura | [phase-08-rastreador-lectura.md](phase-08-rastreador-lectura.md) | 0.34.0 | Pendiente |
+| 9 · Rastreador: Páginas y cierre de la 0.29.0 | [phase-09-rastreador-paginas.md](phase-09-rastreador-paginas.md) | 0.34.0 | Pendiente |
+| 10 · Rastreador: Enlaces e Imágenes | [phase-10-rastreador-enlaces-imagenes.md](phase-10-rastreador-enlaces-imagenes.md) | 0.35.0 | Pendiente |
+| 11 · Comparativa entre rastreos y Descripción general | [phase-11-comparativa-y-descripcion-general.md](phase-11-comparativa-y-descripcion-general.md) | 0.36.0 | Pendiente |
+| 12 · Ganancias rápidas I | [phase-12-ganancias-rapidas.md](phase-12-ganancias-rapidas.md) | 0.33.0 (parte de Search Console; lo que cruza con el rastreador llega con él) | Pendiente |
+| 12b · Ganancias rápidas II (cruces) | [phase-12b-ganancias-rapidas-cruces.md](phase-12b-ganancias-rapidas-cruces.md) | 0.37.0 | Pendiente |
 | 13 · Disponibilidad: Uptime y CWV por varias URLs | [phase-13-disponibilidad.md](phase-13-disponibilidad.md) | 0.29.0 | Publicada |
 | 14 · Rastreador de rangos y estado de indexación | [phase-14-rangos-e-indexacion.md](phase-14-rangos-e-indexacion.md) | 0.30.0 | Publicada |
-| 15 · Tráfico de IA y bots (Cloudflare) | [phase-15-trafico-ia-bots.md](phase-15-trafico-ia-bots.md) | 0.37.0 | Pendiente (go/no-go) |
+| 15 · Tráfico de IA y bots (Cloudflare) | [phase-15-trafico-ia-bots.md](phase-15-trafico-ia-bots.md) | 0.38.0 | Pendiente (go/no-go) |
 | 16 · Documentación y cierre del plan | [phase-16-documentacion-y-cierre.md](phase-16-documentacion-y-cierre.md) | — | Pendiente |
 
 ## Dependencias y orden
