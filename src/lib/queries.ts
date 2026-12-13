@@ -24,6 +24,7 @@ import { getBarraGrupos } from "@/server/ui/preferencias-functions";
 import { getHistorialWeb } from "@/server/ui/historial-functions";
 import type { EstadoHistorial } from "@/shared/historial-schema";
 import { listColaboradores } from "@/server/ui/colaboradores-functions";
+import { getRastreadorPaginas, getRastreadorResumen } from "@/server/ui/rastreador-functions";
 import { getIndexacion } from "@/server/ui/indexacion-functions";
 import { getCwvUrls, getUptime } from "@/server/ui/disponibilidad-functions";
 import type { RangoUptime } from "@/shared/disponibilidad";
@@ -165,6 +166,10 @@ export const seoPalabrasQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "palabras"], queryFn: async () => unwrap(await getSeoPalabras({ data: { siteId } })) });
 export const seoIndexacionQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "indexacion"], queryFn: async () => unwrap(await getIndexacion({ data: { siteId } })) });
+export const rastreadorResumenQuery = (siteId: string) =>
+  queryOptions({ queryKey: ["seo", siteId, "rastreador", "resumen"], queryFn: async () => unwrap(await getRastreadorResumen({ data: { siteId } })) });
+export const rastreadorPaginasQuery = (siteId: string, p: { filtro?: string; q?: string; orden?: string; sentido?: string; pagina?: number }) =>
+  queryOptions({ queryKey: ["seo", siteId, "rastreador", "paginas", p], queryFn: async () => unwrap(await getRastreadorPaginas({ data: { siteId, ...p } })), placeholderData: keepPreviousData });
 export const seoAuditoriaQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "auditoria"], queryFn: async () => unwrap(await getSeoAuditoria({ data: { siteId } })), refetchInterval: (q) => (q.state.data?.enCurso ? 15_000 : false) });
 export const auditoriaDetalleQuery = (siteId: string, auditId: string) =>

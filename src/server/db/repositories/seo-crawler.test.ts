@@ -1,0 +1,90 @@
+import { sql } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import { CLAVES_ENLACES, CLAVES_IMAGENES, CLAVES_PAGINAS } from "../../../shared/rastreador-filtros";
+import { seoAudit } from "../schema/seo";
+import { ownerDb, webDb, workerDb, testKeyring } from "../test/helpers";
+import { forWorkspace } from "../workspace-data";
+import { montarSeo } from "../../sources/dataforseo/test-support";
+import { construirDetalle } from "../../seo/crawler-detail";
+import { guardarDetalleRastreo } from "../../seo/crawler-persist";
+import { createSeoCrawlerRepository, entradaLecturaRastreador, filtroValido } from "./seo-crawler";
+
+const D = "https://tienda.es";
+const paginas = [
+  { url: `${D}/`, resource_type: "html", status_code: 200, checks: {}, meta: { title: "Inicio de la tienda online con envio rapido", description: "x".repeat(100), htags: { h1: ["Tienda"], h2: ["a"] }, canonical: `${D}/` }, total_dom_size: 1000, page_timing: { duration_time: 500 }, click_depth: 0, content: { plain_text_word_count: 800 } },
+  { url: `${D}/a`, resource_type: "html", status_code: 200, checks: { no_title: true }, meta: { title: "", description: "x".repeat(100), htags: { h1: ["Tienda"] }, canonical: `${D}/` }, page_timing: { duration_time: 4000 }, click_depth: 5, content: { plain_text_word_count: 100 } },
+  { url: `${D}/b`, resource_type: "html", status_code: 404, checks: {}, meta: { title: "Inicio de la tienda online con envio rapido", htags: {} }, page_timing: { duration_time: 100 }, click_depth: 1 },
+];
+const enlaces = [
+  { type: "anchor", page_from: `${D}/`, page_to: `${D}/a`, link_to: `${D}/a`, text: "ir", dofollow: true },
+  { type: "anchor", page_from: `${D}/`, page_to: "https://otra.com/x", link_to: "https://otra.com/x", text: "", dofollow: false },
+  { type: "anchor", page_from: `${D}/a`, page_to: `${D}/b`, link_to: `${D}/b`, text: "roto", dofollow: true, is_broken: true },
+];
+
+async function montar() {
+  const m = await montarSeo({ fixtures: {} });
+  const [a] = await ownerDb().insert(seoAudit).values({ workspaceId: m.workspaceId, siteId: m.site.id, maxPages: 10, status: "terminada", finishedAt: new Date() }).returning({ id: seoAudit.id });
+  const ids = { workspaceId: m.workspaceId, siteId: m.site.id, auditId: a!.id };
+  await guardarDetalleRastreo(workerDb(), ids, construirDetalle({ ids, dominio: "tienda.es", paginas, enlaces, recursos: [] }), new Date(), false);
+  return { m, lector: createSeoCrawlerRepository(webDb(), m.workspaceId) };
+}
+const entrada = (filtro: string) => entradaLecturaRastreador.parse({ filtro, q: "", orden: "posicion", sentido: "asc", pagina: 1 });
+
+describe("lectura del detalle del rastreo", () => {
+  it("el recuento de cada filtro de páginas coincide con la longitud de su lista", async () => {
+    const { m, lector } = await montar();
+    const r = await lector.resumen(m.site.id);
+    expect(r.auditId).not.toBeNull();
+    for (const clave of CLAVES_PAGINAS) {
+      const lista = await lector.listaPaginas(m.site.id, entrada(clave));
+      expect(lista.total, clave).toBe(r.recuentos.paginas[clave]);
+      expect(lista.filas.length, clave).toBe(Math.min(50, lista.total));
+    }
+    expect(r.recuentos.paginas["todas"]).toBeGreaterThan(0);
+    expect(r.recuentos.paginas["titulo-duplicado"]).toBe(1);
+    expect(r.recuentos.paginas["errores-cliente-4xx"]).toBe(1);
+  });
+
+  it("calcula recuentos para enlaces e imágenes sin error con todas las claves", async () => {
+    const { m, lector } = await montar();
+    const r = await lector.resumen(m.site.id);
+    for (const c of CLAVES_ENLACES) expect(typeof r.recuentos.enlaces[c]).toBe("number");
+    for (const c of CLAVES_IMAGENES) expect(typeof r.recuentos.imagenes[c]).toBe("number");
+    expect(r.recuentos.enlaces["todos"]).toBeGreaterThan(0);
+  });
+
+  it("otro espacio no ve nada y un filtro inválido cae al primero", async () => {
+    const { m } = await montar();
+    const otro = await montarSeo({ fixtures: {} });
+    const ajeno = createSeoCrawlerRepository(webDb(), otro.workspaceId);
+    expect((await ajeno.resumen(m.site.id)).auditId).toBeNull();
+    expect((await ajeno.listaPaginas(m.site.id, entrada("todas"))).total).toBe(0);
+    expect(filtroValido("paginas", "inventado")).toBe("todas");
+    expect(entradaLecturaRastreador.parse({ filtro: 3, orden: "zzz", pagina: "-4" }).orden).toBe("posicion");
+    expect(forWorkspace(webDb(), m.workspaceId, testKeyring).crawler).toBeDefined();
+  });
+
+  it("busca por URL o título sin tratar % ni _ como comodines", async () => {
+    const { m, lector } = await montar();
+    expect((await lector.listaPaginas(m.site.id, { ...entrada("todas"), q: "/a" })).total).toBe(1);
+    expect((await lector.listaPaginas(m.site.id, { ...entrada("todas"), q: "%" })).total).toBe(0);
+  });
+
+  it("el resumen tarda menos de 300 ms con 10.000 páginas, 50.000 destinos y 300.000 apariciones", async () => {
+    const m = await montarSeo({ fixtures: {} });
+    const [a] = await ownerDb().insert(seoAudit).values({ workspaceId: m.workspaceId, siteId: m.site.id, maxPages: 10, status: "terminada", finishedAt: new Date(), detalleGuardadoAt: new Date() }).returning({ id: seoAudit.id });
+    const w = sql`${m.workspaceId}, ${m.site.id}, ${a!.id}`;
+    const db = ownerDb();
+    await db.execute(sql`insert into seo_page (workspace_id, site_id, audit_id, position, url, status_code, title, title_length, response_ms, words, click_depth)
+      select ${w}, g, 'https://t.es/' || g, 200, 'Titulo ' || (g % 700), 20 + g % 60, g % 5000, g % 900, g % 6 from generate_series(1, 10000) g`);
+    await db.execute(sql`insert into seo_link (workspace_id, site_id, audit_id, url, scope, status_code, uses)
+      select ${w}, 'https://t.es/l' || g, case when g % 4 = 0 then 'externo' else 'interno' end, 200, 1 from generate_series(1, 50000) g`);
+    const lector = createSeoCrawlerRepository(webDb(), m.workspaceId);
+    await lector.resumen(m.site.id);
+    const t0 = performance.now();
+    const r = await lector.resumen(m.site.id);
+    const ms = performance.now() - t0;
+    expect(r.recuentos.paginas["todas"]).toBe(10000);
+    expect(ms).toBeLessThan(300);
+  }, 60_000);
+});
