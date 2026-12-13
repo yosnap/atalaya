@@ -135,3 +135,80 @@ describe("detalle de una página", () => {
     ).rejects.toThrow();
   });
 });
+
+describe("destinos de enlaces e imágenes", () => {
+  const e = (filtro: string, extra: Record<string, unknown> = {}) => ({ filtro, q: "", orden: "url" as const, sentido: "asc" as const, pagina: 1, ...extra });
+
+  it("el recuento de cada filtro de enlaces e imágenes coincide con las filas listadas", async () => {
+    const { m, lector } = await montar();
+    const r = await lector.resumen(m.site.id);
+    for (const c of CLAVES_ENLACES) {
+      const l = await lector.destinos.enlaces.lista(m.site.id, r.auditId!, e(c));
+      expect(l.total, c).toBe(r.recuentos.enlaces[c]);
+      expect(await lector.destinos.enlaces.contar(m.site.id, r.auditId!, e(c)), c).toBe(l.total);
+    }
+    for (const c of CLAVES_IMAGENES) {
+      const l = await lector.destinos.imagenes.lista(m.site.id, r.auditId!, e(c));
+      expect(l.total, c).toBe(r.recuentos.imagenes[c]);
+    }
+  });
+
+  it("un filtro cuenta el destino si alguna aparición lo cumple y los orígenes son exactamente las páginas que lo contienen", async () => {
+    const { m, lector } = await montar();
+    const r = await lector.resumen(m.site.id);
+    const vacios = await lector.destinos.enlaces.lista(m.site.id, r.auditId!, e("ancla-vacia"));
+    expect(vacios.filas.map((f) => f.url)).toEqual(["https://otra.com/x"]);
+    const noSeguir = await lector.destinos.enlaces.lista(m.site.id, r.auditId!, e("no-seguir"));
+    expect(noSeguir.total).toBe(r.recuentos.enlaces["no-seguir"]);
+    const todos = await lector.destinos.enlaces.lista(m.site.id, r.auditId!, e("todos"));
+    const destino = todos.filas.find((f) => f.url === `${D}/b`)!;
+    const o = await lector.destinos.origenes("enlaces", m.site.id, r.auditId!, destino.id);
+    expect(o?.origenes.map((x) => x.pageUrl)).toEqual([`${D}/a`]);
+    expect(o?.total).toBe(1);
+    const otro = await montarSeo({ fixtures: {} });
+    expect(await createSeoCrawlerRepository(webDb(), otro.workspaceId).destinos.origenes("enlaces", m.site.id, r.auditId!, destino.id)).toBeNull();
+  });
+
+  it("el lote de la exportación recorre los mismos destinos que la lista en los dos sentidos", async () => {
+    const { m, lector } = await montar();
+    const r = await lector.resumen(m.site.id);
+    for (const orden of ["url", "usos", "codigo"] as const) {
+      for (const sentido of ["asc", "desc"] as const) {
+        const q = e("todos", { orden, sentido });
+        const esperada = (await lector.destinos.enlaces.lista(m.site.id, r.auditId!, q)).filas.map((f) => f.id);
+        const ids: string[] = [];
+        let cursor = null;
+        for (let i = 0; i < 10; i++) {
+          const lote = await lector.destinos.enlaces.lote(m.site.id, r.auditId!, q, cursor, 1);
+          ids.push(...lote.filas.map((f) => f.id));
+          if (lote.filas.length < 1 || !lote.siguiente) break;
+          cursor = lote.siguiente;
+        }
+        expect(ids, `${orden} ${sentido}`).toEqual(esperada);
+      }
+    }
+  });
+
+  it("lista 50.000 destinos con 300.000 apariciones y mide el tiempo de lectura", async () => {
+    const m = await montarSeo({ fixtures: {} });
+    const [a] = await ownerDb().insert(seoAudit).values({ workspaceId: m.workspaceId, siteId: m.site.id, maxPages: 10, status: "terminada", finishedAt: new Date(), detalleGuardadoAt: new Date() }).returning({ id: seoAudit.id });
+    const w = sql`${m.workspaceId}, ${m.site.id}, ${a!.id}`;
+    const db = ownerDb();
+    await db.execute(sql`insert into seo_link (workspace_id, site_id, audit_id, url, scope, status_code, uses)
+      select ${w}, 'https://t.es/l' || g, case when g % 4 = 0 then 'externo' else 'interno' end, 200, 6 from generate_series(1, 50000) g`);
+    await db.execute(sql`insert into seo_link_source (workspace_id, site_id, audit_id, link_id, position, page_url, anchor)
+      select l.workspace_id, l.site_id, l.audit_id, l.id, k, 'https://t.es/p' || k, 'a' from seo_link l, generate_series(1, 6) k where l.audit_id = ${a!.id}`);
+    const lector = createSeoCrawlerRepository(webDb(), m.workspaceId);
+    const q = e("todos");
+    await lector.destinos.enlaces.lista(m.site.id, a!.id, q);
+    const t0 = performance.now();
+    const l = await lector.destinos.enlaces.lista(m.site.id, a!.id, q);
+    const ms = performance.now() - t0;
+    console.info(`lista de enlaces con 50.000 destinos y 300.000 apariciones: ${Math.round(ms)} ms`);
+    expect(l.total).toBe(50000);
+    expect(l.apariciones).toBe(300000);
+    expect(ms).toBeLessThan(1500);
+    const o = await lector.destinos.origenes("enlaces", m.site.id, a!.id, l.filas[0]!.id);
+    expect(o?.total).toBe(6);
+  }, 120_000);
+});

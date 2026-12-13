@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const crawler = { ultimaAuditoria: vi.fn(), contarPaginas: vi.fn(), lotePaginas: vi.fn() };
+const destinos = { enlaces: { contar: vi.fn(), lote: vi.fn() }, imagenes: { contar: vi.fn(), lote: vi.fn() } };
+const crawler = { ultimaAuditoria: vi.fn(), contarPaginas: vi.fn(), lotePaginas: vi.fn(), destinos };
 const data = { crawler, modules: { isActive: vi.fn(async () => true) } };
 
 vi.mock("./session", () => ({
@@ -46,5 +47,21 @@ describe("exportación CSV del rastreador", () => {
     crawler.lotePaginas.mockResolvedValue({ filas: [fila(1)], siguiente: null });
     const respuesta = await handleRastreadorCsv(peticion());
     await expect(respuesta.text()).rejects.toThrow();
+  });
+
+  it("exporta enlaces e imágenes con su nombre de fichero y neutraliza fórmulas en los textos de origen externo", async () => {
+    const canario = '=HYPERLINK("http://malo.example","x")';
+    destinos.enlaces.contar.mockResolvedValue(1);
+    destinos.enlaces.lote.mockResolvedValue({ filas: [{ id: "1", url: `https://t.es/${canario}`, tipo: "enlace", ambito: "interno", esquema: "https", usos: 2, usosNofollow: 0, usosAnclaVacia: 1, roto: true, statusCode: 404 }], siguiente: null });
+    const r = await handleRastreadorCsv(new Request(`http://localhost:3070/api/exportar-rastreador?siteId=${SITE}&pantalla=enlaces`, { headers: { "sec-fetch-site": "same-origin" } }));
+    expect(r.headers.get("content-disposition")).toContain("rastreador-enlaces.csv");
+    const t = await r.text();
+    expect(t).toContain("Destino");
+    expect(t).not.toMatch(/(^|,)=HYPERLINK/m);
+    destinos.imagenes.contar.mockResolvedValue(1);
+    destinos.imagenes.lote.mockResolvedValue({ filas: [{ id: "1", url: "https://t.es/i.png", ambito: "interno", formato: "png", usos: 1, usosSinAlt: 1, sizeBytes: 10, roto: false, statusCode: 200, width: null, height: null }], siguiente: null });
+    const i = await handleRastreadorCsv(new Request(`http://localhost:3070/api/exportar-rastreador?siteId=${SITE}&pantalla=imagenes`, { headers: { "sec-fetch-site": "same-origin" } }));
+    expect(i.headers.get("content-disposition")).toContain("rastreador-imagenes.csv");
+    expect(await i.text()).toContain("https://t.es/i.png");
   });
 });

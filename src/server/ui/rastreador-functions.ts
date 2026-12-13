@@ -1,6 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { entradaWebSeo } from "../../shared/seo-ui";
 import { TAMANO_PAGINA_RASTREADOR } from "../../shared/rastreador-filtros";
+import {
+  entradaOrigenesDestino,
+  entradaRastreadorEnlaces,
+  entradaRastreadorImagenes,
+  type ListaEnlacesUi,
+  type ListaImagenesUi,
+  type OrigenesDestinoUi,
+} from "../../shared/rastreador-destinos";
 import { entradaDetallePagina, entradaRastreadorPaginas, type DetallePaginaUi, type ListaPaginasUi, type ResumenRastreadorUi } from "../../shared/rastreador-ui";
 import { filtroValido } from "../db/repositories/seo-crawler";
 import { runUi } from "./run-ui";
@@ -49,5 +57,55 @@ export const getRastreadorDetallePagina = createServerFn({ method: "GET" })
       const s = await seccion(e.siteId);
       if (!s.comun.moduloActivo) return { ...s.comun, detalle: null };
       return { ...s.comun, detalle: await s.data.crawler.detallePagina(e.siteId, e.paginaId) };
+    }),
+  );
+
+/** Una página de destinos únicos de enlace del último rastreo, con el recuento de apariciones del filtro. */
+export const getRastreadorEnlaces = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<ListaEnlacesUi>("rastreador.enlaces", {}, async () => {
+      const e = entradaRastreadorEnlaces.parse(bruto);
+      const s = await seccion(e.siteId);
+      const filtro = filtroValido("enlaces", e.filtro);
+      const vacio = { ...s.comun, filtro, total: 0, apariciones: 0, pagina: 1, tamano: TAMANO_PAGINA_RASTREADOR, filas: [] };
+      if (!s.comun.moduloActivo) return vacio;
+      const a = await s.data.crawler.ultimaAuditoria(e.siteId);
+      if (!a) return vacio;
+      const r = await s.data.crawler.destinos.enlaces.lista(e.siteId, String(a.id), { filtro, q: e.q, orden: e.orden, sentido: e.sentido, pagina: e.pagina });
+      return { ...s.comun, filtro, total: r.total, apariciones: r.apariciones, pagina: e.pagina, tamano: TAMANO_PAGINA_RASTREADOR, filas: r.filas };
+    }),
+  );
+
+/** Una página de destinos únicos de imagen del último rastreo, con el recuento de apariciones del filtro. */
+export const getRastreadorImagenes = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<ListaImagenesUi>("rastreador.imagenes", {}, async () => {
+      const e = entradaRastreadorImagenes.parse(bruto);
+      const s = await seccion(e.siteId);
+      const filtro = filtroValido("imagenes", e.filtro);
+      const vacio = { ...s.comun, filtro, total: 0, apariciones: 0, pagina: 1, tamano: TAMANO_PAGINA_RASTREADOR, filas: [] };
+      if (!s.comun.moduloActivo) return vacio;
+      const a = await s.data.crawler.ultimaAuditoria(e.siteId);
+      if (!a) return vacio;
+      const r = await s.data.crawler.destinos.imagenes.lista(e.siteId, String(a.id), { filtro, q: e.q, orden: e.orden, sentido: e.sentido, pagina: e.pagina });
+      return { ...s.comun, filtro, total: r.total, apariciones: r.apariciones, pagina: e.pagina, tamano: TAMANO_PAGINA_RASTREADOR, filas: r.filas };
+    }),
+  );
+
+/** Páginas de origen de un destino (enlace o imagen): las apariciones registradas en el último rastreo. */
+export const getRastreadorOrigenes = createServerFn({ method: "GET" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<OrigenesDestinoUi>("rastreador.origenes", {}, async () => {
+      const e = entradaOrigenesDestino.parse(bruto);
+      const s = await seccion(e.siteId);
+      const vacio = { ...s.comun, destino: null, total: 0, origenes: [] };
+      if (!s.comun.moduloActivo) return vacio;
+      const a = await s.data.crawler.ultimaAuditoria(e.siteId);
+      if (!a) return vacio;
+      const r = await s.data.crawler.destinos.origenes(e.tipo, e.siteId, String(a.id), e.destinoId);
+      return r ? { ...s.comun, ...r } : vacio;
     }),
   );

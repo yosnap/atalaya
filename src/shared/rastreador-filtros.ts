@@ -131,3 +131,10 @@ export type OrdenPaginas = (typeof ORDENES_PAGINAS)[number];
 export const SENTIDOS = ["asc", "desc"] as const;
 export type Sentido = (typeof SENTIDOS)[number];
 export const TAMANO_PAGINA_RASTREADOR = 50;
+
+export const ORDENES_ENLACES = ["url", "usos", "codigo"] as const;
+export type OrdenEnlaces = (typeof ORDENES_ENLACES)[number];
+export const ORDENES_IMAGENES = ["url", "usos", "codigo", "tamano"] as const;
+export type OrdenImagenes = (typeof ORDENES_IMAGENES)[number];
+/** Tope de apariciones que lista el panel «Páginas de origen» de un destino. */
+export const TOPE_ORIGENES = 200;
