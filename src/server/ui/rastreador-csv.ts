@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ORDENES_PAGINAS, SENTIDOS } from "../../shared/rastreador-filtros";
 import { CSV_CABECERAS, CSV_FILAS_MAX, csvEnStreamingAsync, numero, texto, type CeldaCsv } from "../http/csv";
 import { CSV_EXPORT_USER_LIMITS, type RateLimiter } from "../http/rate-limiter";
-import { filtroValido, type FilaPaginaRastreo } from "../db/repositories/seo-crawler";
+import { filtroValido, type CursorPaginas, type FilaPaginaRastreo } from "../db/repositories/seo-crawler";
 import { getLogger } from "../logger";
 import { datosDelEspacio, getAsesorStreamRuntime } from "./asesor-stream-runtime";
 import { cargarAlcance, exigirWeb, resolveSesion } from "./session";
@@ -29,24 +29,25 @@ export const filaCsvPagina = (f: FilaPaginaRastreo): CeldaCsv[] => [
 
 /**
  * Exportación CSV de las páginas del último rastreo con el filtro y la búsqueda de la pantalla (`GET /api/exportar-rastreador`).
- * Solo lee y no dispara gasto: mismo origen, sesión, módulo SEO encendido y límite por persona; lee por lotes sobre una
- * auditoría fija y se corta en el tope de filas del exportador.
+ * Solo lee y no dispara gasto: mismo origen, sesión, módulo SEO encendido y límite por persona; lee por lotes con paginación
+ * por claves sobre una auditoría fija, falla si faltan filas y se corta en el tope de filas del exportador.
  */
 export async function handleRastreadorCsv(request: Request, deps: { limiter?: RateLimiter } = {}): Promise<Response> {
   const logger = getLogger();
   const url = new URL(request.url);
   if (request.method !== "GET") return responder(405, "metodo_no_permitido", "Esta ruta solo admite GET.", { allow: "GET" });
 
+  // Se exige procedencia propia: `Origin` igual al host de la aplicación o `Sec-Fetch-Site: same-origin`. Una navegación entre
+  // sitios con la cookie del usuario no puede forzar la descarga ni gastar su límite.
   const origen = request.headers.get("origin");
-  if (origen) {
-    let host: string;
-    try {
-      host = new URL(origen).host;
-    } catch {
-      host = "";
-    }
-    if (host !== url.host) return responder(403, "origen_no_permitido", "La petición no viene de esta aplicación.");
+  let hostOrigen: string;
+  try {
+    hostOrigen = origen ? new URL(origen).host : "";
+  } catch {
+    hostOrigen = "";
   }
+  const propia = origen ? hostOrigen === url.host : request.headers.get("sec-fetch-site") === "same-origin";
+  if (!propia) return responder(403, "origen_no_permitido", "La petición no viene de esta aplicación.");
 
   const sesion = await resolveSesion(request.headers);
   if (!sesion) return responder(401, "sesion_caducada", "Tu sesión ha caducado. Identifícate de nuevo para continuar.");
@@ -74,12 +75,24 @@ export async function handleRastreadorCsv(request: Request, deps: { limiter?: Ra
     if (!auditoria) return responder(404, "sin_rastreo", "Esta web todavía no tiene un rastreo con detalle.");
     const auditId = String(auditoria.id);
 
+    const consulta = { filtro, q, orden, sentido, pagina: 1 };
+    const esperadas = Math.min(await data.crawler.contarPaginas(siteId, auditId, consulta), CSV_FILAS_MAX);
+    if (esperadas === 0) return responder(404, "sin_filas", "No hay páginas que cumplan el filtro en el último rastreo.");
+
+    // Un flujo que acaba con menos filas de las contadas (por ejemplo, porque un rastreo nuevo podó la auditoría) falla en lugar de entregar un CSV truncado.
     async function* lotes(): AsyncGenerator<CeldaCsv[]> {
-      for (let desde = 0; desde < CSV_FILAS_MAX + 1; desde += LOTE) {
-        const filas = await data.crawler.lotePaginas(siteId, auditId, { filtro, q, orden, sentido, pagina: 1 }, desde, LOTE);
-        for (const f of filas) yield filaCsvPagina(f);
-        if (filas.length < LOTE) return;
+      let cursor: CursorPaginas | null = null;
+      let emitidas = 0;
+      while (emitidas < CSV_FILAS_MAX + 1) {
+        const { filas, siguiente } = await data.crawler.lotePaginas(siteId, auditId, consulta, cursor, LOTE);
+        for (const f of filas) {
+          emitidas += 1;
+          yield filaCsvPagina(f);
+        }
+        cursor = siguiente;
+        if (filas.length < LOTE) break;
       }
+      if (emitidas < esperadas) throw new Error(`Exportación del rastreo incompleta: ${emitidas} de ${esperadas} filas`);
     }
     logger.info({ evento: "rastreador.csv.exportado", siteId, usuario: sesion.userId, filtro }, "Rastreo exportado a CSV");
     const cuerpo = csvEnStreamingAsync(CABECERA, lotes(), {

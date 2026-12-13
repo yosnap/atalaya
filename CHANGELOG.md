@@ -11,6 +11,9 @@ Rastreador de páginas: el rastreo guarda el detalle de cada página, enlace e i
 - **Configuración del rastreador** por web (`?pestana=rastreador`): máximo de páginas y JavaScript con el coste estimado de cada rastreo. La profundidad queda fuera porque no hay un campo confirmado.
 - **Pantalla Páginas** (`/webs/{web}/rastreador/paginas`): 29 filtros con recuento y gravedad, búsqueda por URL, URL final o título, ordenación, paginación y estado en la URL; detalle de página en panel lateral (datos, problemas, enlaces entrantes y salientes, imágenes); consultas de Search Console de cada URL bajo demanda (caché de 12 horas) y exportación CSV con las fórmulas neutralizadas.
 - Botón «Lanzar rastreo» con confirmación y coste estimado, solo para gestores.
+- Migración 0042: los duplicados (título, descripción, H1 y canonical) y las páginas con imágenes sin alt se calculan al guardar el rastreo, y cada URL es única por auditoría; los filtros y el detalle leen esas columnas sin agrupar en cada consulta.
+- La exportación CSV pagina por claves, exige que la petición proceda de la propia aplicación y falla en lugar de entregar un archivo truncado si faltan filas.
+- Las consultas de Search Console de una URL piden solo las filas que se muestran (no se inflan las cachés), admiten rutas con caracteres sin codificar, y un reintento con el detalle ya guardado no vuelve a leer enlaces ni recursos.
 
 ### Cambiado
 - Consumo ya no muestra «Próximamente» para el rastreador: usa la función de auditoría.

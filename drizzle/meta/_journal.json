@@ -295,6 +295,13 @@
       "when": 1797188911048,
       "tag": "0041_rastreador_detalle",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797191645953,
+      "tag": "0042_rastreador_precalculo",
+      "breakpoints": true
     }
   ]
 }

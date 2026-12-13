@@ -30,4 +30,11 @@ describe("patronPaginaGsc", () => {
     expect(casa(p, "https://ejemplo.com/aXb/(x)")).toBe(false);
     expect(patronPaginaGsc("javascript:alert(1)", "sc-domain:ejemplo.com").estado).toBe("url-invalida");
   });
+
+  it("acepta la ruta tanto codificada como con los caracteres sin codificar", () => {
+    const p = patronPaginaGsc("https://ejemplo.com/caf%C3%A9/ni%C3%B1o", "sc-domain:ejemplo.com");
+    expect(casa(p, "https://ejemplo.com/caf%C3%A9/ni%C3%B1o")).toBe(true);
+    expect(casa(p, "https://ejemplo.com/café/niño")).toBe(true);
+    expect(casa(p, "https://ejemplo.com/cafe/nino")).toBe(false);
+  });
 });

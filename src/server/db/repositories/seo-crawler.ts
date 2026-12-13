@@ -105,18 +105,10 @@ const ORDEN_SQL: Record<OrdenPaginas, SQL> = {
   entrantes: sql`b.inbound_links`,
 };
 
-/** Origen de cada pantalla: una subconsulta acotada a espacio, web y auditoría con las columnas derivadas. */
+/** Origen de cada pantalla: una subconsulta acotada a espacio, web y auditoría. Los duplicados y `sin_alt` ya vienen calculados en la ingesta. */
 function origen(pantalla: PantallaRastreador, workspaceId: string, siteId: string, auditId: string): SQL {
   const alcance = (t: string) => sql`${sql.raw(t)}.workspace_id = ${workspaceId} and ${sql.raw(t)}.site_id = ${siteId} and ${sql.raw(t)}.audit_id = ${auditId}`;
-  if (pantalla === "paginas") {
-    return sql`(select p.*,
-      case when coalesce(p.title, '') = '' then 0 else count(*) over (partition by p.title) end as dup_title,
-      case when coalesce(p.description, '') = '' then 0 else count(*) over (partition by p.description) end as dup_description,
-      case when coalesce(p.h1_text, '') = '' then 0 else count(*) over (partition by p.h1_text) end as dup_h1,
-      case when p.canonical_url is null then 0 else count(*) over (partition by p.canonical_url) end as dup_canonical,
-      exists (select 1 from seo_image_source s where ${alcance("s")} and s.page_url = p.url and coalesce(s.alt, '') = '') as sin_alt
-      from seo_page p where ${alcance("p")}) b`;
-  }
+  if (pantalla === "paginas") return sql`(select p.* from seo_page p where ${alcance("p")}) b`;
   if (pantalla === "enlaces") return sql`(select l.* from seo_link l where ${alcance("l")} and l.kind <> 'imagen') b`;
   return sql`(select i.* from seo_image i where ${alcance("i")}) b`;
 }
@@ -193,6 +185,12 @@ function filaPagina(x: Fila): FilaPaginaRastreo {
   };
 }
 
+/** Cursor de la paginación por claves de la exportación: valor de la columna de orden (nulo si falta) y posición de desempate. */
+export interface CursorPaginas {
+  valor: string | number | null;
+  posicion: number;
+}
+
 export interface DetallePaginaRastreo {
   pagina: FilaPaginaRastreo;
   h1Text: string | null;
@@ -215,15 +213,19 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
       order by finished_at desc nulls last limit 1`);
     return (r.rows as Fila[])[0];
   }
-  async function seleccionarPaginas(siteId: string, auditId: string, entrada: EntradaLecturaRastreador, desde: number, limite: number): Promise<{ filas: FilaPaginaRastreo[]; total: number }> {
+  function condicionesPaginas(entrada: EntradaLecturaRastreador): SQL {
     const filtro = filtroValido("paginas", entrada.filtro);
     const q = entrada.q === "" ? sql`true` : sql`(b.url ilike ${`%${escaparLike(entrada.q)}%`} or b.final_url ilike ${`%${escaparLike(entrada.q)}%`} or b.title ilike ${`%${escaparLike(entrada.q)}%`})`;
-    const sentido = entrada.sentido === "desc" ? sql`desc` : sql`asc`;
-    const r = await db.execute(sql`select b.id, b.url, b.final_url, b.status_code, b.response_ms, b.words, b.click_depth, b.title, b.description, b.h1_count,
-        b.inbound_links, b.internal_links_out, b.external_links_out, b.canonical_state, b.canonical_url, b.size_bytes, count(*) over () as total
+    return sql`${PREDICADOS.paginas[filtro]!} and ${q}`;
+  }
+  const COLUMNAS_PAGINA = sql`b.id, b.url, b.final_url, b.status_code, b.response_ms, b.words, b.click_depth, b.title, b.description, b.h1_count,
+        b.inbound_links, b.internal_links_out, b.external_links_out, b.canonical_state, b.canonical_url, b.size_bytes`;
+  const ordenPaginas = (entrada: EntradaLecturaRastreador) => sql`${ORDEN_SQL[entrada.orden]} ${entrada.sentido === "desc" ? sql`desc` : sql`asc`} nulls last, b.position`;
+  async function seleccionarPaginas(siteId: string, auditId: string, entrada: EntradaLecturaRastreador, desde: number, limite: number): Promise<{ filas: FilaPaginaRastreo[]; total: number }> {
+    const r = await db.execute(sql`select ${COLUMNAS_PAGINA}, count(*) over () as total
       from ${origen("paginas", workspaceId, siteId, auditId)}
-      where ${PREDICADOS.paginas[filtro]!} and ${q}
-      order by ${ORDEN_SQL[entrada.orden]} ${sentido} nulls last, b.position
+      where ${condicionesPaginas(entrada)}
+      order by ${ordenPaginas(entrada)}
       limit ${limite} offset ${desde}`);
     const filas = r.rows as Fila[];
     return { total: num(filas[0]?.total), filas: filas.map(filaPagina) };
@@ -263,9 +265,34 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
       return { filas, total, pagina: entrada.pagina };
     },
 
-    /** Lote de la exportación: mismas condiciones y orden que la lista, sobre una auditoría fija para que los lotes casen. */
-    async lotePaginas(siteId: string, auditId: string, entrada: EntradaLecturaRastreador, desde: number, limite: number): Promise<FilaPaginaRastreo[]> {
-      return (await seleccionarPaginas(siteId, auditId, entrada, desde, limite)).filas;
+    /** Cuántas páginas cumplen filtro y búsqueda en una auditoría fija; la exportación lo usa para detectar un flujo cortado. */
+    async contarPaginas(siteId: string, auditId: string, entrada: EntradaLecturaRastreador): Promise<number> {
+      const r = await db.execute(sql`select count(*) as total from ${origen("paginas", workspaceId, siteId, auditId)} where ${condicionesPaginas(entrada)}`);
+      return num((r.rows as Fila[])[0]?.total);
+    },
+
+    /**
+     * Lote de la exportación con paginación por claves: mismas condiciones y orden que la lista, sobre una auditoría fija, y cada lote
+     * continúa tras el cursor (valor de orden y posición) en lugar de recorrer de nuevo lo anterior. Devuelve el cursor del último
+     * elemento, o nulo si ya no queda nada.
+     */
+    async lotePaginas(siteId: string, auditId: string, entrada: EntradaLecturaRastreador, despues: CursorPaginas | null, limite: number): Promise<{ filas: FilaPaginaRastreo[]; siguiente: CursorPaginas | null }> {
+      const col = ORDEN_SQL[entrada.orden];
+      const cmp = entrada.sentido === "desc" ? sql`<` : sql`>`;
+      const tras = !despues
+        ? sql`true`
+        : despues.valor === null
+          ? sql`(${col} is null and b.position > ${despues.posicion})`
+          : sql`((${col} ${cmp} ${despues.valor}) or (${col} = ${despues.valor} and b.position > ${despues.posicion}) or ${col} is null)`;
+      const r = await db.execute(sql`select ${COLUMNAS_PAGINA}, ${col} as orden_valor, b.position as orden_posicion
+        from ${origen("paginas", workspaceId, siteId, auditId)}
+        where ${condicionesPaginas(entrada)} and ${tras}
+        order by ${ordenPaginas(entrada)}
+        limit ${limite}`);
+      const filas = r.rows as Fila[];
+      const ultima = filas[filas.length - 1];
+      const valor = ultima?.orden_valor;
+      return { filas: filas.map(filaPagina), siguiente: ultima ? { valor: valor === null || valor === undefined ? null : typeof valor === "number" ? valor : String(valor), posicion: num(ultima.orden_posicion) } : null };
     },
 
     /** Todo lo que se sabe de una página del último rastreo: campos, problemas que cumple y enlaces e imágenes con ella. */

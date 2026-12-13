@@ -17,6 +17,14 @@ function analizar(valor: string): URL | null {
   }
 }
 
+function decodificar(ruta: string): string {
+  try {
+    return decodeURIComponent(ruta);
+  } catch {
+    return ruta;
+  }
+}
+
 export function patronPaginaGsc(urlPagina: string, propiedad: string): PatronPaginaGsc {
   const url = analizar(urlPagina);
   if (!url) return { estado: "url-invalida" };
@@ -30,6 +38,9 @@ export function patronPaginaGsc(urlPagina: string, propiedad: string): PatronPag
     const base = prefijo.pathname.endsWith("/") ? prefijo.pathname : `${prefijo.pathname}/`;
     if (!`${url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`}`.startsWith(base)) return { estado: "fuera-de-propiedad" };
   }
+  // Search Console informa la ruta a veces codificada y a veces con los caracteres Unicode: se aceptan las dos formas.
   const ruta = url.pathname.replace(/\/+$/, "");
-  return { estado: "ok", regex: `^https?://(www\\.)?${escaparRe2(host)}${escaparRe2(ruta)}/?${escaparRe2(url.search)}$` };
+  const decodificada = decodificar(ruta);
+  const rutas = decodificada === ruta ? escaparRe2(ruta) : `(${escaparRe2(ruta)}|${escaparRe2(decodificada)})`;
+  return { estado: "ok", regex: `^https?://(www\\.)?${escaparRe2(host)}${rutas}/?${escaparRe2(url.search)}$` };
 }

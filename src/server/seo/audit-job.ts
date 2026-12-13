@@ -157,16 +157,23 @@ async function avanzarAuditoria(carga: { workspaceId: string; siteId: string; au
       return [];
     }
   };
-  const enlacesCrudos = await leerDetalle("links", TOPES_RASTREADOR.apariciones);
-  const recursosCrudos = await leerDetalle("resources", TOPES_RASTREADOR.destinos);
+  // Un reintento tras caer entre guardar el detalle y marcar la auditoría como terminada no vuelve a leer (ni a pagar) enlaces y recursos:
+  // el detalle de esta misma tarea ya está guardado.
+  const detalleYaGuardado = auditoria.detalleGuardadoAt !== null && auditoria.detalleGuardadoAt !== undefined;
+  const enlacesCrudos = detalleYaGuardado ? [] : await leerDetalle("links", TOPES_RASTREADOR.apariciones);
+  const recursosCrudos = detalleYaGuardado ? [] : await leerDetalle("resources", TOPES_RASTREADOR.destinos);
   const coste = Number(auditoria.costUsd) + costUsd;
   const resultado = await applyAuditIssues(db, { workspaceId, siteId, auditId }, analisis, now());
-  try {
-    const detalle = construirDetalle({ ids: { workspaceId, siteId, auditId }, dominio: web.domain, paginas: pages, enlaces: enlacesCrudos, recursos: recursosCrudos });
-    await guardarDetalleRastreo(db, { workspaceId, siteId, auditId }, detalle, now(), incompleto);
-  } catch (error) {
-    logger.error({ ...base, causa: error instanceof Error ? error.name : "desconocida" }, "Auditoría: no se pudo guardar el detalle del rastreo");
-    await db.update(seoAudit).set({ detalleIncompleto: true }).where(donde);
+  if (detalleYaGuardado) {
+    logger.info({ ...base, taskId }, "Auditoría: el detalle del rastreo ya estaba guardado, no se vuelve a leer");
+  } else {
+    try {
+      const detalle = construirDetalle({ ids: { workspaceId, siteId, auditId }, dominio: web.domain, paginas: pages, enlaces: enlacesCrudos, recursos: recursosCrudos });
+      await guardarDetalleRastreo(db, { workspaceId, siteId, auditId }, detalle, now(), incompleto);
+    } catch (error) {
+      logger.error({ ...base, causa: error instanceof Error ? error.name : "desconocida" }, "Auditoría: no se pudo guardar el detalle del rastreo");
+      await db.update(seoAudit).set({ detalleIncompleto: true }).where(donde);
+    }
   }
   await db.update(seoAudit).set({ status: "terminada", pagesCrawled: analisis.pages, healthScore: analisis.healthScore, costUsd: coste.toFixed(6), finishedAt: now(), errorCode: null }).where(donde);
   await podarDetalleAntiguo(db, workspaceId, siteId).catch((error: unknown) => logger.error({ ...base, causa: error instanceof Error ? error.name : "desconocida" }, "Auditoría: no se pudo podar el detalle antiguo"));

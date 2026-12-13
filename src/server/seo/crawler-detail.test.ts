@@ -75,4 +75,23 @@ describe("construirDetalle", () => {
     });
     expect(d.paginas.map((p) => p.canonicalState)).toEqual(["propia", "otra", "ninguna"]);
   });
+
+  it("precalcula duplicados por página y la falta de alt, y no repite una URL", () => {
+    const meta = (title: string, h1: string, canonical = "https://tienda.es/c") => ({ title, description: "d", htags: { h1: [h1] }, canonical });
+    const d = construirDetalle({
+      ids,
+      dominio: "tienda.es",
+      paginas: [pagina("https://tienda.es/a", { meta: meta("Igual", "Uno") }), pagina("https://tienda.es/b", { meta: meta("Igual", "Dos") }), pagina("https://tienda.es/c/", { meta: meta("Otro", "Tres", "https://tienda.es/z") }), pagina("https://tienda.es/c", { meta: meta("Otro", "Tres") })],
+      enlaces: [enlace("https://tienda.es/b", "https://tienda.es/i.png", { type: "image" })],
+      recursos: [],
+    });
+    expect(d.paginas.map((p) => p.url).sort()).toEqual(["https://tienda.es/a", "https://tienda.es/b", "https://tienda.es/c"]);
+    const por = (u: string) => d.paginas.find((p) => p.url === u)!;
+    expect(por("https://tienda.es/a").dupTitle).toBe(2);
+    expect(por("https://tienda.es/b").dupTitle).toBe(2);
+    expect(por("https://tienda.es/c").dupTitle).toBe(1);
+    expect(por("https://tienda.es/a").dupCanonical).toBe(2);
+    expect(por("https://tienda.es/b").sinAlt).toBe(true);
+    expect(por("https://tienda.es/a").sinAlt).toBe(false);
+  });
 });

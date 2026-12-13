@@ -57,6 +57,8 @@ interface OpcionesLectura {
   tipo: TipoApiGsc;
   consulta?: string;
   pagina?: string;
+  /** Filas que se piden a Google (por defecto el máximo). Las lecturas acotadas a una URL piden solo las que se van a enseñar. */
+  limite?: number;
 }
 
 /** Una lectura a Google: una sola petición de hasta 25.000 filas, ordenadas por clics (la API no ordena de otro modo). */
@@ -68,7 +70,7 @@ async function pedirGoogle(deps: InformeDeps, ids: Ids, propiedad: GscProperty, 
     ...(dimensiones.length > 0 ? { dimensions: dimensiones } : {}),
     type: opciones.tipo,
     dataState: "final",
-    rowLimit: GSC_FILAS_MAXIMAS,
+    rowLimit: opciones.limite ?? GSC_FILAS_MAXIMAS,
     ...(opciones.consulta !== undefined ? { dimensionFilterGroups: [{ groupType: "and", filters: [{ dimension: "query", operator: "equals", expression: opciones.consulta }] }] } : {}),
     ...(opciones.pagina !== undefined ? { dimensionFilterGroups: [{ groupType: "and", filters: [{ dimension: "page", operator: "includingRegex", expression: opciones.pagina }] }] } : {}),
   };
@@ -79,7 +81,7 @@ async function pedirGoogle(deps: InformeDeps, ids: Ids, propiedad: GscProperty, 
   });
   const valido = queryResponseSchema.parse(json);
   const filas: FilaCruda[] = valido.rows.map((r) => ({ keys: r.keys, clicks: r.clicks, impressions: r.impressions, position: r.position ?? 0 }));
-  return { filas, truncado: filas.length >= GSC_FILAS_MAXIMAS };
+  return { filas, truncado: filas.length >= (opciones.limite ?? GSC_FILAS_MAXIMAS) };
 }
 
 export function lector(deps: InformeDeps, ids: Ids, propiedad: GscProperty, ahora: () => Date, tipoBusqueda: GscTipoBusqueda = "web") {
@@ -87,8 +89,8 @@ export function lector(deps: InformeDeps, ids: Ids, propiedad: GscProperty, ahor
   let truncado = false;
   return {
     /** Lee una lectura cruda (caché o Google) y deja constancia de si venía truncada. */
-    async leerCompleta(periodo: { from: string; to: string }, dimensiones: readonly string[], consulta?: string, pagina?: string): Promise<LecturaCruda> {
-      const opciones: OpcionesLectura = { tipo, ...(consulta === undefined ? {} : { consulta }), ...(pagina === undefined ? {} : { pagina }) };
+    async leerCompleta(periodo: { from: string; to: string }, dimensiones: readonly string[], consulta?: string, pagina?: string, limite?: number): Promise<LecturaCruda> {
+      const opciones: OpcionesLectura = { tipo, ...(consulta === undefined ? {} : { consulta }), ...(pagina === undefined ? {} : { pagina }), ...(limite === undefined ? {} : { limite }) };
       const lectura = await leerConCache(deps.db, ids, claveCache(propiedad, periodo, dimensiones, opciones), () => pedirGoogle(deps, ids, propiedad, periodo, dimensiones, opciones), ahora);
       if (lectura.truncado) truncado = true;
       return lectura;
@@ -336,7 +338,7 @@ export async function consultasDePagina(
   if (patron.estado === "fuera-de-propiedad") return vacio("ok", "Esta URL no pertenece a la propiedad de Search Console conectada, así que Google no tiene datos para ella.", false);
   const periodos = calcularPeriodos("28d", ahora());
   try {
-    const lectura = await lector(deps, ids, propiedad, ahora, entrada.tipoBusqueda ?? "web").leerCompleta(periodos.actual, ["query"], undefined, patron.regex);
+    const lectura = await lector(deps, ids, propiedad, ahora, entrada.tipoBusqueda ?? "web").leerCompleta(periodos.actual, ["query"], undefined, patron.regex, TOPE_CONSULTAS_PAGINA + 1);
     const ordenadas = ordenarFilas(agruparPor(lectura.filas, 0), "clics");
     return {
       estado: "ok",

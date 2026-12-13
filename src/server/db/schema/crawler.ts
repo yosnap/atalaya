@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { organization } from "./auth";
 import { site } from "./core";
 import { seoAudit } from "./seo";
@@ -54,12 +54,19 @@ export const seoPage = pgTable(
     inboundLinks: integer("inbound_links").notNull().default(0),
     /** Comprobaciones del proveedor que se cumplen en esta página (solo las verdaderas y acotadas). */
     checks: jsonb("checks").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    /** Cuántas páginas de la auditoría comparten título, descripción, H1 o canonical con esta (0 si no tiene valor); se calcula en la ingesta. */
+    dupTitle: integer("dup_title").notNull().default(0),
+    dupDescription: integer("dup_description").notNull().default(0),
+    dupH1: integer("dup_h1").notNull().default(0),
+    dupCanonical: integer("dup_canonical").notNull().default(0),
+    /** Alguna imagen de la página aparece sin texto alternativo. */
+    sinAlt: boolean("sin_alt").notNull().default(false),
   },
   (t) => [
     fkWeb("seo_page_site_fk", t as never),
     fkAuditoria("seo_page_audit_fk", t as never),
     index("seo_page_audit_idx").on(t.workspaceId, t.siteId, t.auditId, t.position),
-    index("seo_page_audit_url_idx").on(t.workspaceId, t.siteId, t.auditId, t.url),
+    uniqueIndex("seo_page_audit_url_uq").on(t.workspaceId, t.siteId, t.auditId, t.url),
     index("seo_page_audit_status_idx").on(t.workspaceId, t.siteId, t.auditId, t.statusCode),
     check("seo_page_values_ck", sql`char_length(${t.url}) <= 2048 and (${t.title} is null or char_length(${t.title}) <= 500) and (${t.description} is null or char_length(${t.description}) <= 1000)`),
   ],

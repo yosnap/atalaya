@@ -103,14 +103,35 @@ describe("detalle de una página", () => {
     expect(await createSeoCrawlerRepository(webDb(), otro.workspaceId).detallePagina(m.site.id, id)).toBeNull();
   });
 
-  it("el lote de la exportación recorre las mismas páginas que la lista, por tramos", async () => {
+  it("el lote de la exportación recorre las mismas páginas que la lista, en los dos sentidos y con nulos", async () => {
     const { m, lector } = await montar();
     const r = await lector.resumen(m.site.id);
-    const e = entrada("todas");
-    const a = await lector.lotePaginas(m.site.id, r.auditId!, e, 0, 2);
-    const b = await lector.lotePaginas(m.site.id, r.auditId!, e, 2, 2);
-    expect(a.length).toBe(2);
-    expect(b.length).toBe(1);
-    expect(new Set([...a, ...b].map((f) => f.id)).size).toBe(3);
+    for (const orden of ["posicion", "url", "tiempo", "profundidad", "palabras"] as const) {
+      for (const sentido of ["asc", "desc"] as const) {
+        const e = entradaLecturaRastreador.parse({ filtro: "todas", q: "", orden, sentido, pagina: 1 });
+        const esperada = (await lector.listaPaginas(m.site.id, e)).filas.map((f) => f.id);
+        const ids: string[] = [];
+        let cursor = null;
+        for (let i = 0; i < 10; i++) {
+          const lote = await lector.lotePaginas(m.site.id, r.auditId!, e, cursor, 2);
+          ids.push(...lote.filas.map((f) => f.id));
+          if (!lote.siguiente) break;
+          cursor = lote.siguiente;
+        }
+        expect(ids, `${orden} ${sentido}`).toEqual(esperada);
+      }
+    }
+    expect(await lector.contarPaginas(m.site.id, r.auditId!, entrada("todas"))).toBe(3);
+  });
+
+  it("los duplicados y la falta de alt salen precalculados y no se repite la misma URL en una auditoría", async () => {
+    const { m, lector } = await montar();
+    const lista = await lector.listaPaginas(m.site.id, entrada("titulo-duplicado"));
+    expect(lista.total).toBe((await lector.resumen(m.site.id)).recuentos.paginas["titulo-duplicado"]);
+    expect(lista.total).toBe(1);
+    const r = await lector.resumen(m.site.id);
+    await expect(
+      ownerDb().execute(sql`insert into seo_page (workspace_id, site_id, audit_id, position, url) values (${m.workspaceId}, ${m.site.id}, ${r.auditId}, 99, ${`${D}/`})`),
+    ).rejects.toThrow();
   });
 });

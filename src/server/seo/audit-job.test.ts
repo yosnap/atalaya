@@ -75,6 +75,18 @@ describe("auditoría con DataForSEO On-Page", () => {
     expect(await ownerDb().select().from(seoLinkSource).where(eq(seoLinkSource.auditId, s.carga.auditId))).toHaveLength(0);
   });
 
+  it("un reintento con el detalle ya guardado no vuelve a leer enlaces ni recursos", async () => {
+    const s = await montar();
+    await runAuditStep(s.carga, s.contexto);
+    expect(await runAuditStep(s.carga, s.contexto)).toBe("terminada");
+    const antes = { enlaces: s.rec.count(LINKS), recursos: s.rec.count(RESOURCES) };
+    expect(antes.enlaces).toBeGreaterThan(0);
+    await ownerDb().update(seoAudit).set({ status: "rastreando", finishedAt: null }).where(eq(seoAudit.id, s.carga.auditId));
+    expect(await runAuditStep(s.carga, s.contexto)).toBe("terminada");
+    expect({ enlaces: s.rec.count(LINKS), recursos: s.rec.count(RESOURCES) }).toEqual(antes);
+    expect(await ownerDb().select().from(seoLink).where(eq(seoLink.auditId, s.carga.auditId))).not.toHaveLength(0);
+  });
+
   it("si falla la lectura de enlaces, las páginas y los problemas se conservan y el detalle queda marcado incompleto", async () => {
     const s = await montar();
     s.fixtures[LINKS] = { body: JSON.stringify({ status_code: 50000, status_message: "x", tasks: [] }) } as never;

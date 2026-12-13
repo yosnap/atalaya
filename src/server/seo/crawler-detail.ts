@@ -38,6 +38,12 @@ export interface FilaPagina extends Ids {
   externalLinksOut: number;
   inboundLinks: number;
   checks: string[];
+  /** Páginas de la auditoría con el mismo valor (0 si la página no lo tiene) y si alguna imagen suya va sin alt. */
+  dupTitle: number;
+  dupDescription: number;
+  dupH1: number;
+  dupCanonical: number;
+  sinAlt: boolean;
 }
 export interface FilaEnlace extends Ids {
   id: string;
@@ -153,6 +159,11 @@ function filaPagina(ids: Ids, pagina: PaginaRastreo, position: number): FilaPagi
     externalLinksOut: enteroONulo(meta?.external_links_count) ?? 0,
     inboundLinks: enteroONulo(meta?.inbound_links_count) ?? 0,
     checks,
+    dupTitle: 0,
+    dupDescription: 0,
+    dupH1: 0,
+    dupCanonical: 0,
+    sinAlt: false,
   };
 }
 
@@ -165,12 +176,15 @@ export function construirDetalle(entrada: { ids: Ids; dominio: string; paginas: 
   const { ids, dominio } = entrada;
   const paginas: FilaPagina[] = [];
   const conteoPorRegla = new Map<string, number>();
+  const urlsVistas = new Set<string>();
   for (const bruto of entrada.paginas) {
     const parseada = parsePaginaRastreo(bruto);
     // Solo las páginas HTML: las imágenes y demás recursos entran por su propio endpoint.
     if (parseada?.resource_type != null && parseada.resource_type !== "html") continue;
     const fila = parseada ? filaPagina(ids, parseada, paginas.length) : undefined;
-    if (!fila) continue;
+    // Dos URL que normalizan igual son la misma página: se queda la primera.
+    if (!fila || urlsVistas.has(fila.url)) continue;
+    urlsVistas.add(fila.url);
     paginas.push(fila);
     for (const c of fila.checks) conteoPorRegla.set(c, (conteoPorRegla.get(c) ?? 0) + 1);
   }
@@ -288,6 +302,32 @@ export function construirDetalle(entrada: { ids: Ids; dominio: string; paginas: 
       height: rec?.height ?? null,
     });
     usadas.forEach((a, i) => origenesImagen.push({ ...ids, imageId: id, position: i, pageUrl: a.origen, alt: a.alt }));
+  }
+
+  // Duplicados y marca de imágenes sin alt: se calculan una vez aquí para que la lectura no tenga que agrupar 50.000 filas por clic.
+  const repetidos = (valor: (p: FilaPagina) => string | null) => {
+    const n = new Map<string, number>();
+    for (const p of paginas) {
+      const v = valor(p);
+      if (v) n.set(v, (n.get(v) ?? 0) + 1);
+    }
+    return (p: FilaPagina) => {
+      const v = valor(p);
+      return v ? (n.get(v) ?? 0) : 0;
+    };
+  };
+  const dupTitulo = repetidos((p) => p.title);
+  const dupDescripcion = repetidos((p) => p.description);
+  const dupH1 = repetidos((p) => p.h1Text);
+  const dupCanonica = repetidos((p) => p.canonicalUrl);
+  const paginasSinAlt = new Set<string>();
+  for (const d of imagenesEnlazadas.values()) for (const a of d.apariciones) if (a.alt === null) paginasSinAlt.add(a.origen);
+  for (const p of paginas) {
+    p.dupTitle = dupTitulo(p);
+    p.dupDescription = dupDescripcion(p);
+    p.dupH1 = dupH1(p);
+    p.dupCanonical = dupCanonica(p);
+    p.sinAlt = paginasSinAlt.has(p.url);
   }
 
   const conteos = [...conteoPorRegla.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([checkCode, count]) => ({ checkCode, count }));

@@ -77,12 +77,12 @@ test("las consultas de una página abren desde la URL y explican la falta de con
 });
 
 test("la exportación CSV neutraliza fórmulas y una web sin rastreo muestra el estado vacío", async ({ page }) => {
-  const respuesta = await page.request.get(`/api/exportar-rastreador?siteId=${webId}&filtro=todas`);
+  const respuesta = await page.request.get(`/api/exportar-rastreador?siteId=${webId}&filtro=todas`, { headers: { "sec-fetch-site": "same-origin" } });
   expect(respuesta.status()).toBe(200);
   const cuerpo = await respuesta.text();
   expect(cuerpo).toContain("'=HYPERLINK");
   expect(cuerpo).not.toMatch(/;=HYPERLINK/);
-  expect((await page.request.get(`/api/exportar-rastreador?siteId=${sinRastreoId}`)).status()).toBe(404);
+  expect((await page.request.get(`/api/exportar-rastreador?siteId=${sinRastreoId}`, { headers: { "sec-fetch-site": "same-origin" } })).status()).toBe(404);
 
   await page.goto(`/webs/${sinRastreoId}/rastreador/paginas`, { waitUntil: "networkidle" });
   await expect(page.getByText("Todavía no hay un rastreo con detalle")).toBeVisible();

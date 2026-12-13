@@ -3,7 +3,7 @@ import type { WorkspaceData } from "../db";
 import { closeDatabasesAfterAll, webDb } from "../db/test/helpers";
 import { calcularPeriodos } from "../sources/search-console/periodos";
 import { seedSpaceWithSite } from "../worker/test/helpers";
-import { cambiosBusquedas, consultasConocidas, type InformeDeps } from "./gsc-informe";
+import { cambiosBusquedas, consultasConocidas, consultasDePagina, type InformeDeps } from "./gsc-informe";
 import { claveCache, leerConCache, vaciarMemoGsc, type LecturaCruda } from "./gsc-cache";
 
 closeDatabasesAfterAll();
@@ -98,5 +98,25 @@ describe("lectura de Search Console desde la caché", () => {
     expect(conocidas.get("zapatos de piel")).toBe("Zapatos de Piel");
     expect((await consultasConocidas(deps, { workspaceId: otra.workspaceId, siteId: otra.site.id }, "28d", () => AHORA)).size).toBe(0);
     expect(peticiones).toEqual([]);
+  });
+});
+
+describe("consultas de una URL", () => {
+  it("pide a Google solo las filas que se van a enseñar (un tope pequeño, no 25.000)", async () => {
+    vaciarMemoGsc();
+    const s = await seedSpaceWithSite();
+    const ids = { workspaceId: s.workspaceId, siteId: s.site.id };
+    const { deps } = montar();
+    await s.data.modules.setForWorkspace("seo", true);
+    await s.data.modules.setForSite(s.site.id, "seo", true);
+    const cuerpos: Array<{ rowLimit: number }> = [];
+    (deps as unknown as { transport: unknown }).transport = async (p: { url: string; body?: string }) => {
+      cuerpos.push(typeof p.body === "string" ? JSON.parse(p.body) : (p.body as never));
+      return { status: 200, headers: {}, body: JSON.stringify({ rows: [{ keys: ["zapatos"], clicks: 1, impressions: 10, position: 3 }] }) };
+    };
+    const r = await consultasDePagina(deps, ids, { url: "https://ejemplo.com/pagina" }, () => AHORA);
+    expect(r.estado).toBe("ok");
+    expect(cuerpos).toHaveLength(1);
+    expect(cuerpos[0]!.rowLimit).toBeLessThanOrEqual(101);
   });
 });

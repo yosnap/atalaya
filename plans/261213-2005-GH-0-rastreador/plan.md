@@ -36,6 +36,11 @@ Las migraciones del plan madre (0035/0036) se renumeran a **0041** (tablas) y **
 - Un fallo de enlaces o imágenes no invalida las páginas: cada fuente falla por separado y se registra con contexto.
 - El texto externo (títulos, anclas, alt, URLs) es dato: se acota en longitud, no se interpreta y el CSV neutraliza fórmulas.
 
+## Pendientes de datos reales
+
+- Coste de `/links` y `/resources`: hasta 300 peticiones de lectura sin tope propio y el coste que devuelven se suma al real. Hay que comprobar con una lectura real si el proveedor las cobra aparte; si lo hace, limitar el coste acumulado a lo reservado y cortar el detalle como incompleto.
+- Búsqueda por texto en la pantalla Páginas (`ilike '%q%'` sin índice trigram): tolerable con 50.000 filas por auditoría; solo se actuará si los rastreos reales superan ese tope.
+
 ## Seguimiento
 
 Ver el estado de cada fase en el plan madre.
