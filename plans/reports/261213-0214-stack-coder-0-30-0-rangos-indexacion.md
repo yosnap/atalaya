@@ -18,4 +18,4 @@ Status: DONE_WITH_CONCERNS
 - La inspección pedida desde el panel solo se marca; la ejecuta el trabajador en su siguiente pasada (no llama a Google desde la web).
 - El límite por minuto es en proceso (espera hueco), no compartido entre procesos.
 - Ruta de indexación bajo `/seo/indexacion`, no `/buscar/`, por la estructura actual de rutas.
-- Sin commits hechos aún si no se indica lo contrario abajo.
+- Commits: 415f15b, 26a9cf8, 696af2c (sin push ni merge). E2E completo: 187 de 189 verdes; fallaron navegacion (contador 18 a 19, corregido) y analíticas (pasa aislado, saturación).
