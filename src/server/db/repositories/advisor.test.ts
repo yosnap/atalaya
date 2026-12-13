@@ -65,7 +65,7 @@ describe("tope de llamadas de IA", () => {
     await expect(reserva(advisor, site.id, 0)).rejects.toBeInstanceOf(AiDailyLimitError);
   });
 
-  it("D5: la cota por persona es la mitad del tope y no deja que uno gaste todo el del espacio", async () => {
+  it("la cota por persona es la mitad del tope y no deja que uno gaste todo el del espacio", async () => {
     const { site, advisor } = await espacio();
     // Tope del espacio 4 → cota por persona 2.
     const porActor = (actorId: string) =>
@@ -80,7 +80,7 @@ describe("tope de llamadas de IA", () => {
     await expect(porActor("otro")).rejects.toBeInstanceOf(AiDailyLimitError);
   });
 
-  it("D5: el consumo por persona se cuenta aparte del del espacio", async () => {
+  it("el consumo por persona se cuenta aparte del del espacio", async () => {
     const { site, advisor } = await espacio();
     const porActor = (actorId: string) =>
       advisor.reserveCall({ siteId: site.id, threadId: null, surface: "chat", actorKind: "usuario", actorId, provider: "p", model: "m", limit: 10 });
@@ -93,7 +93,7 @@ describe("tope de llamadas de IA", () => {
     expect(await advisor.countCallsSince(desde, "otro")).toBe(1);
   });
 
-  it("D5: una clave de API no tiene cota personal, solo la del espacio", async () => {
+  it("una clave de API no tiene cota personal, solo la del espacio", async () => {
     const { site, advisor } = await espacio();
     // Tope del espacio 2, cota personal 1: una clave gasta las dos llamadas sin cota propia.
     for (let i = 0; i < 2; i += 1) {

@@ -17,7 +17,7 @@ import { leerStream } from "@/components/asesor/leer-stream";
 const motionReducido = (): boolean => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /**
- * Comportamiento de scroll del chat (tramo 4 de la fase 9), definido así:
+ * Comportamiento de scroll del chat, definido así:
  *
  * - Al enviar una pregunta y al terminar la respuesta, la vista se lleva al final de la conversación.
  * - Mientras el modelo escribe, la vista sigue el final **solo si el usuario sigue ahí**: si ha subido el
@@ -165,7 +165,7 @@ function Preguntar({
   const control = useRef<AbortController | null>(null);
   const [parcial, setParcial] = useState<string | null>(null);
   const [generando, setGenerando] = useState(false);
-  // Adjuntos ya subidos al servidor, pendientes de ligar al mensaje (D3: cifras acotadas en el servidor).
+  // Adjuntos ya subidos al servidor, pendientes de ligar al mensaje (cifras acotadas en el servidor).
   const [adjuntos, setAdjuntos] = useState<{ id: string; nombre: string; caracteres: number; truncado: boolean }[]>([]);
   const [subiendo, setSubiendo] = useState(false);
   const [errorAdjuntos, setErrorAdjuntos] = useState<string | null>(null);

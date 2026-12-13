@@ -161,7 +161,7 @@ async function prepararPregunta(deps: AsesorDeps, entrada: PreguntaAsesor): Prom
   const pregunta = entrada.pregunta.slice(0, AI_ADVISOR_CONTENT_MAX);
   // Todo lo que va después de la reserva se cierra con la propia reserva: si falla algo (mensaje, adjuntos),
   // la reserva queda como `error`. Sin esto, una reserva `reservada` huérfana mata el hilo para siempre
-  // (el índice único parcial de R10 rechaza toda generación futura) y consume el tope de 24 h.
+  // (el índice único parcial del índice único parcial rechaza toda generación futura) y consume el tope de 24 h.
   try {
     const mensaje = await data.advisor.appendMessage({ threadId: hilo.id, role: "user", content: pregunta });
 
@@ -265,7 +265,7 @@ export interface StreamAsesor {
 
 /**
  * Pregunta al asesor con la respuesta en vivo. Los trozos que se emiten son **parciales para mirar**: lo que se
- * guarda es la respuesta final ya saneada, y solo si el stream termina bien (D7). Si el cliente se desconecta, la
+ * guarda es la respuesta final ya saneada, y solo si el stream termina bien. Si el cliente se desconecta, la
  * reserva se cierra como cancelada y el tope se libera.
  */
 export async function preguntarAlAsesorEnStream(deps: AsesorDeps, entrada: PreguntaAsesor, opciones: { signal?: AbortSignal } = {}): Promise<StreamAsesor> {

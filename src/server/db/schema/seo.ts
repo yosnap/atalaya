@@ -412,7 +412,7 @@ export const aiCall = pgTable(
   ],
 );
 
-// ── Fase 7 (0.9.0): investigación de palabras clave, competidores y GEO ────────────────────────────
+// ── Investigación de palabras clave, competidores y GEO ────────────────────────────
 
 /**
  * Filas de investigación de palabras clave a demanda (fase 7). Es un histórico: cada pasada añade filas

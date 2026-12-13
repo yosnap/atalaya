@@ -3,7 +3,7 @@ import config from "../playwright.config";
 import { CLAVE_ADMIN, CORREO_ADMIN, reiniciarLimites, sinErroresDeAccesibilidad } from "./support";
 
 /**
- * Fase 14 · Colaboraciones, desde la interfaz.
+ * Colaboraciones, desde la interfaz.
  *
  * El colaborador se siembra directamente en la base de pruebas (como haría una invitación aceptada) porque el
  * envío del correo no viaja en el e2e: aquí interesa que la sesión del colaborador vea exactamente lo suyo.

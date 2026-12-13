@@ -156,7 +156,7 @@ export const seguirConsulta = createServerFn({ method: "POST" })
     }),
   );
 
-// ── Investigación de palabras clave (fase 7, tramo B) ─────────────────────────────────────────────
+// ── Investigación de palabras clave ─────────────────────────────────────────────
 
 /** El día de Madrid como `AAAA-MM-DD`: la referencia de gasto de una investigación es por día natural. */
 function fechaMadrid(fecha: Date): string {
@@ -224,7 +224,7 @@ export const getSeoInvestigacion = createServerFn({ method: "GET" })
 
 /**
  * Investigación a demanda: sugerencias y palabras relacionadas de Labs más volumen de Keywords Data.
- * Solo el panel con permiso de escritura; REST y MCP no disparan gasto (decisión R1 del red team).
+ * Solo el panel con permiso de escritura; REST y MCP no disparan gasto.
  */
 export const investigarPalabrasClave = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entrada)
@@ -663,7 +663,7 @@ export const getEstadoCuentaGoogle = createServerFn({ method: "POST" }).handler(
   }),
 );
 
-/** Guarda la clave tras verificarla contra CrUX. Cada guardar gasta una verificación: lleva límite (D8). */
+/** Guarda la clave tras verificarla contra CrUX. Cada guardar gasta una verificación: lleva límite. */
 export const guardarCuentaGoogle = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entrada)
   .handler(({ data: bruto }) =>

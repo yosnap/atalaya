@@ -144,7 +144,7 @@ export function normalizeDomain(texto: string): string | null {
   return limpio;
 }
 
-// ── Fase 7 (0.9.0): investigación, competidores y GEO ─────────────────────────────────────────────
+// ── Investigación de palabras clave, competidores y GEO ─────────────────────────────────────────────
 
 /** Investigación de palabras clave: tope de filas guardadas por web y tamaño máximo de lote de inserción. */
 export const SEO_RESEARCH_MAX_ROWS_PER_SITE = 500;

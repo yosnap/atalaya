@@ -353,7 +353,7 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
     };
   }
   if (error instanceof CredencialesInvalidasError) {
-    // Mensaje neutro a propósito (D7): no revela si el correo ya tiene cuenta.
+    // Mensaje neutro a propósito: no revela si el correo ya tiene cuenta.
     return {
       nivel: "warn",
       error: {

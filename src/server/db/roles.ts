@@ -70,7 +70,7 @@ export const PERMISOS_WEB: MapaDePermisos = {
   seo_cost_ledger: ["INSERT", "SELECT", "UPDATE"],
   // Interruptor de cada función de pago por web: la web lo enciende y apaga; nunca se borra.
   seo_site_feature: ["SELECT", "INSERT", "UPDATE"],
-  // Fase 7: la web gestiona investigación (con poda al insertar: DELETE solo para podar el histórico de 500 filas),
+  // La web gestiona investigación (con poda al insertar: DELETE solo para podar el histórico de 500 filas),
   // competidores y preguntas de GEO; los rankings, tareas y menciones los escribe el trabajador.
   // Competidores y preguntas se desactivan, nunca se borran: sin DELETE.
   seo_keyword_research: ["SELECT", "INSERT", "UPDATE", "DELETE"],
@@ -171,7 +171,7 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   seo_site_feature: ["SELECT"],
   // Poda de la caché de Search Console caducada.
   gsc_report_cache: ["SELECT", "DELETE"],
-  // Fase 7: el trabajador lee competidores y preguntas confirmadas, y escribe rankings, tareas y menciones.
+  // El trabajador lee competidores y preguntas confirmadas, y escribe rankings, tareas y menciones.
   // DELETE en rankings: reemplazo transaccional del conjunto semanal releído (excepción como `metric_daily`).
   seo_competitor: ["SELECT", "UPDATE"],
   seo_competitor_ranking: ["SELECT", "INSERT", "UPDATE", "DELETE"],

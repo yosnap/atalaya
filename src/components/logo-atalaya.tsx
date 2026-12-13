@@ -15,7 +15,7 @@ interface Propiedades {
  * Logo de Atalaya (dirección A · Torre, D1 de la fase 11): isotipo + la palabra «atalaya».
  * La fuente única es `brand/atalaya-logo.svg`; no redibujar la marca en otro sitio.
  * El faro es el único elemento cromado y su color existe solo dentro del logo y el
- * favicon (R9): acento #6d3fc0 en superficies claras y #a78bfa en el tema oscuro y
+ * favicon: acento #6d3fc0 en superficies claras y #a78bfa en el tema oscuro y
  * sobre la barra lateral. El isotipo es decorativo (`aria-hidden`); el texto accesible
  * es la palabra.
  */
