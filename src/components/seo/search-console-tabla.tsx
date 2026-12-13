@@ -54,7 +54,7 @@ function ConNivel({ nivel, children }: { nivel: NivelUmbral; children: string })
   );
 }
 
-function useSeguirConsulta(siteId: string) {
+export function useSeguirConsulta(siteId: string) {
   const cliente = useQueryClient();
   return useMutation({
     mutationFn: async (consulta: string) => unwrap(await seguirConsulta({ data: { siteId, consulta } })),

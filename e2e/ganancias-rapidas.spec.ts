@@ -1,0 +1,103 @@
+import { expect, test } from "@playwright/test";
+import { like } from "drizzle-orm";
+import config from "../playwright.config";
+import { sinErroresDeAccesibilidad, sufijo } from "./support";
+
+/** Ganancias rápidas con lecturas de Search Console sembradas en la caché: nada sale a Google. */
+
+let webConectada = "";
+let webSinConexion = "";
+
+test.beforeAll(async () => {
+  const entorno = (config.webServer as { env?: Record<string, string> } | undefined)?.env ?? {};
+  Object.assign(globalThis.process["env"], entorno, { NODE_ENV: "test", LOG_LEVEL: "silent" });
+  const { closeDatabases, getAuthDatabase, getWorkspaceData } = await import("../src/server/db");
+  const { sembrarLecturaGsc } = await import("../src/server/db/test/siembra-gsc");
+  const { organization } = await import("../src/server/db/schema/auth");
+  const { calcularPeriodos } = await import("../src/server/sources/search-console/periodos");
+  try {
+    const [espacio] = await getAuthDatabase().select({ id: organization.id }).from(organization).where(like(organization.name, "Espacio de %"));
+    if (!espacio) throw new Error("No hay espacio de pruebas.");
+    const data = getWorkspaceData(espacio.id);
+    await data.modules.setForWorkspace("seo", true);
+    const crear = async (nombre: string) => {
+      const web = await data.sites.create({ name: nombre, domain: `${nombre.toLowerCase().replace(/ /g, "-")}-${sufijo()}.example.com` });
+      await data.modules.setForSite(web.id, "seo", true);
+      return web.id;
+    };
+    webSinConexion = await crear("Ganancias sin conexion");
+    webConectada = await crear("Ganancias conectada");
+    const cuenta = await data.providerAccounts.create({ provider: "google", label: "Google de ganancias" });
+    await data.connections.link({ siteId: webConectada, source: "search_console", providerAccountId: cuenta.id, resourceId: "sc-domain:ganancias.example.com", resourceLabel: "ganancias.example.com", resourceMeta: {}, dayBasis: null });
+    const ahora = new Date();
+    const p = calcularPeriodos("28d", ahora);
+    const ids = { workspaceId: espacio.id, siteId: webConectada };
+    const propiedad = { accountId: cuenta.id, site: "sc-domain:ganancias.example.com" };
+    const f = (clave: string, clicks: number, impressions: number, position: number) => ({ keys: [clave], clicks, impressions, position });
+    const lecturas = [
+      [p.actual, ["query"], [f("consulta que cae", 5, 100, 6), f("consulta creciente", 30, 300, 4), f("segunda pagina", 1, 120, 14), f("ctr flojo", 1, 1000, 1)]],
+      [p.anterior!, ["query"], [f("consulta perdida", 12, 200, 5), f("consulta que cae", 20, 100, 6), f("consulta creciente", 10, 300, 4)]],
+      [p.actual, ["page"], [f("https://ganancias.example.com/sube", 30, 300, 4)]],
+      [p.anterior!, ["page"], [f("https://ganancias.example.com/sube", 10, 300, 4)]],
+    ] as const;
+    for (const [periodo, dims, filas] of lecturas) await sembrarLecturaGsc(ids, propiedad, periodo, [...dims], { filas: [...filas], truncado: false }, ahora);
+  } finally {
+    await closeDatabases();
+  }
+});
+
+test("cada vista tiene su URL, recuentos coherentes con la tabla y pasa axe", async ({ page }) => {
+  await page.goto(`/webs/${webConectada}/ganancias-rapidas`, { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "Ganancias rápidas", level: 2 })).toBeVisible();
+  // Sin tipo se abre la primera vista.
+  await expect(page.getByRole("heading", { name: "Consultas perdidas", level: 3 })).toBeVisible();
+  await expect(page.getByRole("row", { name: /consulta perdida/ })).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
+
+  const vistas: Array<[string, string, string]> = [
+    ["Consultas que caen", "consultas-que-caen", "consulta que cae"],
+    ["Páginas que caen", "paginas-que-caen", ""],
+    ["CTR: oportunidades", "ctr-oportunidades", "ctr flojo"],
+    ["Palabras clave de la segunda página", "palabras-segunda-pagina", "segunda pagina"],
+    ["Consultas crecientes", "consultas-crecientes", "consulta creciente"],
+    ["Páginas en ascenso", "paginas-en-ascenso", "/sube"],
+  ];
+  for (const [boton, slug, fila] of vistas) {
+    await page.getByRole("button", { name: new RegExp(boton) }).click();
+    await expect(page).toHaveURL(new RegExp(`tipo=${slug}`));
+    if (fila) await expect(page.getByRole("row", { name: new RegExp(fila) })).toBeVisible();
+    else await expect(page.getByText("Nada cumple este criterio en el periodo.")).toBeVisible();
+    await sinErroresDeAccesibilidad(page);
+  }
+
+  // El recuento de la lista es el de la tabla.
+  await expect(page.getByRole("button", { name: /Consultas crecientes/ })).toContainText("1");
+  await page.getByRole("button", { name: /Consultas perdidas/ }).click();
+  await expect(page.getByText("1 resultado.")).toBeVisible();
+});
+
+test("recargar y atrás o adelante conservan la vista; un tipo inválido cae a la primera", async ({ page }) => {
+  await page.goto(`/webs/${webConectada}/ganancias-rapidas?tipo=consultas-crecientes`, { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "Consultas crecientes", level: 3 })).toBeVisible();
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "Consultas crecientes", level: 3 })).toBeVisible();
+  await page.getByRole("button", { name: /Consultas que caen/ }).click();
+  await expect(page.getByRole("heading", { name: "Consultas que caen", level: 3 })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Consultas crecientes", level: 3 })).toBeVisible();
+  await page.goForward();
+  await expect(page.getByRole("heading", { name: "Consultas que caen", level: 3 })).toBeVisible();
+  await page.goto(`/webs/${webConectada}/ganancias-rapidas?tipo=inventado`, { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "Consultas perdidas", level: 3 })).toBeVisible();
+});
+
+test("seguir una consulta desde una vista y el estado sin conexión", async ({ page }) => {
+  await page.goto(`/webs/${webConectada}/ganancias-rapidas?tipo=palabras-segunda-pagina`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Seguir la consulta segunda pagina" }).click();
+  await expect(page.getByText("«segunda pagina» añadida al seguimiento.")).toBeVisible();
+
+  await page.goto(`/webs/${webSinConexion}/ganancias-rapidas`, { waitUntil: "networkidle" });
+  await expect(page.getByRole("status").filter({ hasText: /Search Console/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Consultas perdidas/ })).toHaveCount(0);
+  await sinErroresDeAccesibilidad(page);
+});

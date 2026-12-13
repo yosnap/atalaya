@@ -8,6 +8,8 @@ export interface OpcionFiltro {
   value: string;
   etiqueta: string;
   cuenta?: number;
+  /** El recuento es un mínimo y se muestra como «≥N». */
+  cuentaMinima?: boolean;
   gravedad?: NivelGravedad;
 }
 
@@ -43,7 +45,7 @@ function Grupos({ grupos }: { grupos: GrupoFiltro[] }) {
                   >
                     {opcion.gravedad ? <PuntoGravedad nivel={opcion.gravedad} /> : null}
                     <span className="flex-1">{opcion.etiqueta}</span>
-                    {opcion.cuenta !== undefined ? <span className="tabular-nums">{opcion.cuenta}</span> : null}
+                    {opcion.cuenta !== undefined ? <span className="tabular-nums">{opcion.cuentaMinima ? "≥" : ""}{opcion.cuenta}</span> : null}
                   </button>
                 </li>
               );
