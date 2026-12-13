@@ -33,6 +33,9 @@ import { SeoKeywordInvalidError, seoSiteSettingSchema } from "../db/repositories
 import { INVESTIGACION_RUNS_POR_PAGINA } from "../db/repositories/seo-research";
 import { getGoogleDeps } from "../oauth/runtime";
 import { createSeoBudget } from "../seo/budget";
+import { compromisoDelMes } from "../seo/rangos-compromiso";
+import { construirFilasRangos, type FilaRango } from "../seo/ranks-view";
+import type { CompromisoRangosUi } from "../../shared/rangos-ui";
 import { checkDefinition } from "../seo/checks";
 import { codesPorTipo, planPorTipo } from "../reports/plan";
 import { construirContextoProblemas, type ProblemaContexto } from "../seo/plan-accion";
@@ -279,7 +282,7 @@ export const getSeoCwv = createServerFn({ method: "GET" })
     }),
   );
 
-export type PalabrasSeoUi = SeccionUi & { palabras: ReturnType<typeof serializeKeyword>[]; posiciones: Awaited<ReturnType<typeof ranksView>>["rows"]; truncado: boolean; frescura: Freshness | null; rango: { from: string; to: string }; maximoActivas: number };
+export type PalabrasSeoUi = SeccionUi & { palabras: ReturnType<typeof serializeKeyword>[]; posiciones: Awaited<ReturnType<typeof ranksView>>["rows"]; filas: FilaRango[]; compromiso: CompromisoRangosUi; truncado: boolean; frescura: Freshness | null; rango: { from: string; to: string }; maximoActivas: number };
 export const getSeoPalabras = createServerFn({ method: "GET" })
   .validator((entrada: unknown) => entrada)
   .handler(({ data: bruto }) =>
@@ -287,11 +290,15 @@ export const getSeoPalabras = createServerFn({ method: "GET" })
       const { siteId } = entradaWebSeo.parse(bruto);
       const ahora = new Date();
       const rango = seoRange({}, ahora, 90);
-      return lectura<Omit<PalabrasSeoUi, keyof SeccionUi>>(siteId, { palabras: [], posiciones: [], truncado: false, frescura: null, rango, maximoActivas: 100 }, async ({ data }) => {
+      return lectura<Omit<PalabrasSeoUi, keyof SeccionUi>>(siteId, { palabras: [], posiciones: [], filas: [], compromiso: { comprometidoUsd: 0, presupuestoUsd: 0, palabrasActivas: 0, diasRestantes: 0 }, truncado: false, frescura: null, rango, maximoActivas: 100 }, async ({ data, workspaceId }) => {
         const vista = await ranksView(data, siteId, rango, ahora);
+        const activas = (await data.seo.listKeywords(siteId)).filter((k) => k.active);
+        const lecturas = vista.rows.map((r) => ({ keywordId: r.keywordId, date: r.date, position: r.position, url: r.datosExternos.url, serpFeatures: r.serpFeatures }));
         return {
-          palabras: (await data.seo.listKeywords(siteId)).filter((k) => k.active).map(serializeKeyword),
+          palabras: activas.map(serializeKeyword),
           posiciones: vista.rows,
+          filas: construirFilasRangos(activas, lecturas),
+          compromiso: await compromisoDelMes(createSeoBudget({ db: dataforseoDeps().db, workspaceId }), activas.length, fechaMadrid(ahora)),
           truncado: vista.truncated,
           frescura: vista.freshness,
           rango,

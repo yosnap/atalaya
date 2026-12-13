@@ -54,6 +54,7 @@ import { Route as ApiConexionesGoogleCallbackRouteImport } from './routes/api/co
 import { Route as ApiConexionesGoogleIniciarRouteImport } from './routes/api/conexiones/google/iniciar'
 import { Route as ApiConexionesTiktokCallbackRouteImport } from './routes/api/conexiones/tiktok/callback'
 import { Route as ApiConexionesTiktokIniciarRouteImport } from './routes/api/conexiones/tiktok/iniciar'
+import { Route as ApiSeoPalabrasClaveCsvRouteImport } from './routes/api/seo/palabras-clave.csv'
 import { Route as PanelWebsWebIdAsesorIndexRouteImport } from './routes/_panel/webs/$webId/asesor/index'
 import { Route as PanelWebsWebIdCampanasIndexRouteImport } from './routes/_panel/webs/$webId/campanas/index'
 import { Route as PanelWebsWebIdCampanasPlataformaRouteImport } from './routes/_panel/webs/$webId/campanas/$plataforma'
@@ -68,6 +69,7 @@ import { Route as PanelWebsWebIdInformesNuevoRouteImport } from './routes/_panel
 import { Route as PanelWebsWebIdSeoIndexRouteImport } from './routes/_panel/webs/$webId/seo/index'
 import { Route as PanelWebsWebIdSeoAuditoriaRouteRouteImport } from './routes/_panel/webs/$webId/seo/auditoria/route'
 import { Route as PanelWebsWebIdSeoCoreWebVitalsRouteImport } from './routes/_panel/webs/$webId/seo/core-web-vitals'
+import { Route as PanelWebsWebIdSeoIndexacionRouteImport } from './routes/_panel/webs/$webId/seo/indexacion'
 import { Route as PanelWebsWebIdSeoInvestigacionRouteImport } from './routes/_panel/webs/$webId/seo/investigacion'
 import { Route as PanelWebsWebIdSeoPalabrasClaveRouteImport } from './routes/_panel/webs/$webId/seo/palabras-clave'
 import { Route as PanelWebsWebIdSeoProblemasRouteImport } from './routes/_panel/webs/$webId/seo/problemas'
@@ -317,6 +319,11 @@ const ApiConexionesTiktokIniciarRoute =
     path: '/api/conexiones/tiktok/iniciar',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiSeoPalabrasClaveCsvRoute = ApiSeoPalabrasClaveCsvRouteImport.update({
+  id: '/api/seo/palabras-clave/csv',
+  path: '/api/seo/palabras-clave/csv',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PanelWebsWebIdAsesorIndexRoute =
   PanelWebsWebIdAsesorIndexRouteImport.update({
     id: '/asesor/',
@@ -398,6 +405,12 @@ const PanelWebsWebIdSeoCoreWebVitalsRoute =
   PanelWebsWebIdSeoCoreWebVitalsRouteImport.update({
     id: '/core-web-vitals',
     path: '/core-web-vitals',
+    getParentRoute: () => PanelWebsWebIdSeoRouteRoute,
+  } as any)
+const PanelWebsWebIdSeoIndexacionRoute =
+  PanelWebsWebIdSeoIndexacionRouteImport.update({
+    id: '/indexacion',
+    path: '/indexacion',
     getParentRoute: () => PanelWebsWebIdSeoRouteRoute,
   } as any)
 const PanelWebsWebIdSeoInvestigacionRoute =
@@ -493,6 +506,7 @@ export interface FileRoutesByFullPath {
   '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
   '/api/conexiones/tiktok/callback': typeof ApiConexionesTiktokCallbackRoute
   '/api/conexiones/tiktok/iniciar': typeof ApiConexionesTiktokIniciarRoute
+  '/api/seo/palabras-clave/csv': typeof ApiSeoPalabrasClaveCsvRoute
   '/webs/$webId/': typeof PanelWebsWebIdIndexRoute
   '/webs/$webId/seo/auditoria': typeof PanelWebsWebIdSeoAuditoriaRouteRouteWithChildren
   '/webs/$webId/campanas/$plataforma': typeof PanelWebsWebIdCampanasPlataformaRoute
@@ -504,6 +518,7 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
+  '/webs/$webId/seo/indexacion': typeof PanelWebsWebIdSeoIndexacionRoute
   '/webs/$webId/seo/investigacion': typeof PanelWebsWebIdSeoInvestigacionRoute
   '/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
@@ -556,6 +571,7 @@ export interface FileRoutesByTo {
   '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
   '/api/conexiones/tiktok/callback': typeof ApiConexionesTiktokCallbackRoute
   '/api/conexiones/tiktok/iniciar': typeof ApiConexionesTiktokIniciarRoute
+  '/api/seo/palabras-clave/csv': typeof ApiSeoPalabrasClaveCsvRoute
   '/webs/$webId': typeof PanelWebsWebIdIndexRoute
   '/webs/$webId/campanas/$plataforma': typeof PanelWebsWebIdCampanasPlataformaRoute
   '/webs/$webId/campanas/alertas': typeof PanelWebsWebIdCampanasAlertasRoute
@@ -566,6 +582,7 @@ export interface FileRoutesByTo {
   '/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
+  '/webs/$webId/seo/indexacion': typeof PanelWebsWebIdSeoIndexacionRoute
   '/webs/$webId/seo/investigacion': typeof PanelWebsWebIdSeoInvestigacionRoute
   '/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
@@ -625,6 +642,7 @@ export interface FileRoutesById {
   '/api/conexiones/google/iniciar': typeof ApiConexionesGoogleIniciarRoute
   '/api/conexiones/tiktok/callback': typeof ApiConexionesTiktokCallbackRoute
   '/api/conexiones/tiktok/iniciar': typeof ApiConexionesTiktokIniciarRoute
+  '/api/seo/palabras-clave/csv': typeof ApiSeoPalabrasClaveCsvRoute
   '/_panel/webs/$webId/': typeof PanelWebsWebIdIndexRoute
   '/_panel/webs/$webId/seo/auditoria': typeof PanelWebsWebIdSeoAuditoriaRouteRouteWithChildren
   '/_panel/webs/$webId/campanas/$plataforma': typeof PanelWebsWebIdCampanasPlataformaRoute
@@ -636,6 +654,7 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/informes/$informeId': typeof PanelWebsWebIdInformesInformeIdRoute
   '/_panel/webs/$webId/informes/nuevo': typeof PanelWebsWebIdInformesNuevoRoute
   '/_panel/webs/$webId/seo/core-web-vitals': typeof PanelWebsWebIdSeoCoreWebVitalsRoute
+  '/_panel/webs/$webId/seo/indexacion': typeof PanelWebsWebIdSeoIndexacionRoute
   '/_panel/webs/$webId/seo/investigacion': typeof PanelWebsWebIdSeoInvestigacionRoute
   '/_panel/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/_panel/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
@@ -695,6 +714,7 @@ export interface FileRouteTypes {
     | '/api/conexiones/google/iniciar'
     | '/api/conexiones/tiktok/callback'
     | '/api/conexiones/tiktok/iniciar'
+    | '/api/seo/palabras-clave/csv'
     | '/webs/$webId/'
     | '/webs/$webId/seo/auditoria'
     | '/webs/$webId/campanas/$plataforma'
@@ -706,6 +726,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/informes/$informeId'
     | '/webs/$webId/informes/nuevo'
     | '/webs/$webId/seo/core-web-vitals'
+    | '/webs/$webId/seo/indexacion'
     | '/webs/$webId/seo/investigacion'
     | '/webs/$webId/seo/palabras-clave'
     | '/webs/$webId/seo/problemas'
@@ -758,6 +779,7 @@ export interface FileRouteTypes {
     | '/api/conexiones/google/iniciar'
     | '/api/conexiones/tiktok/callback'
     | '/api/conexiones/tiktok/iniciar'
+    | '/api/seo/palabras-clave/csv'
     | '/webs/$webId'
     | '/webs/$webId/campanas/$plataforma'
     | '/webs/$webId/campanas/alertas'
@@ -768,6 +790,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/informes/$informeId'
     | '/webs/$webId/informes/nuevo'
     | '/webs/$webId/seo/core-web-vitals'
+    | '/webs/$webId/seo/indexacion'
     | '/webs/$webId/seo/investigacion'
     | '/webs/$webId/seo/palabras-clave'
     | '/webs/$webId/seo/problemas'
@@ -826,6 +849,7 @@ export interface FileRouteTypes {
     | '/api/conexiones/google/iniciar'
     | '/api/conexiones/tiktok/callback'
     | '/api/conexiones/tiktok/iniciar'
+    | '/api/seo/palabras-clave/csv'
     | '/_panel/webs/$webId/'
     | '/_panel/webs/$webId/seo/auditoria'
     | '/_panel/webs/$webId/campanas/$plataforma'
@@ -837,6 +861,7 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/informes/$informeId'
     | '/_panel/webs/$webId/informes/nuevo'
     | '/_panel/webs/$webId/seo/core-web-vitals'
+    | '/_panel/webs/$webId/seo/indexacion'
     | '/_panel/webs/$webId/seo/investigacion'
     | '/_panel/webs/$webId/seo/palabras-clave'
     | '/_panel/webs/$webId/seo/problemas'
@@ -868,6 +893,7 @@ export interface RootRouteChildren {
   ApiConexionesGoogleIniciarRoute: typeof ApiConexionesGoogleIniciarRoute
   ApiConexionesTiktokCallbackRoute: typeof ApiConexionesTiktokCallbackRoute
   ApiConexionesTiktokIniciarRoute: typeof ApiConexionesTiktokIniciarRoute
+  ApiSeoPalabrasClaveCsvRoute: typeof ApiSeoPalabrasClaveCsvRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1187,6 +1213,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiConexionesTiktokIniciarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/seo/palabras-clave/csv': {
+      id: '/api/seo/palabras-clave/csv'
+      path: '/api/seo/palabras-clave/csv'
+      fullPath: '/api/seo/palabras-clave/csv'
+      preLoaderRoute: typeof ApiSeoPalabrasClaveCsvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_panel/webs/$webId/asesor/': {
       id: '/_panel/webs/$webId/asesor/'
       path: '/asesor'
@@ -1283,6 +1316,13 @@ declare module '@tanstack/react-router' {
       path: '/core-web-vitals'
       fullPath: '/webs/$webId/seo/core-web-vitals'
       preLoaderRoute: typeof PanelWebsWebIdSeoCoreWebVitalsRouteImport
+      parentRoute: typeof PanelWebsWebIdSeoRouteRoute
+    }
+    '/_panel/webs/$webId/seo/indexacion': {
+      id: '/_panel/webs/$webId/seo/indexacion'
+      path: '/indexacion'
+      fullPath: '/webs/$webId/seo/indexacion'
+      preLoaderRoute: typeof PanelWebsWebIdSeoIndexacionRouteImport
       parentRoute: typeof PanelWebsWebIdSeoRouteRoute
     }
     '/_panel/webs/$webId/seo/investigacion': {
@@ -1441,6 +1481,7 @@ const PanelWebsWebIdSeoAuditoriaRouteRouteWithChildren =
 interface PanelWebsWebIdSeoRouteRouteChildren {
   PanelWebsWebIdSeoAuditoriaRouteRoute: typeof PanelWebsWebIdSeoAuditoriaRouteRouteWithChildren
   PanelWebsWebIdSeoCoreWebVitalsRoute: typeof PanelWebsWebIdSeoCoreWebVitalsRoute
+  PanelWebsWebIdSeoIndexacionRoute: typeof PanelWebsWebIdSeoIndexacionRoute
   PanelWebsWebIdSeoInvestigacionRoute: typeof PanelWebsWebIdSeoInvestigacionRoute
   PanelWebsWebIdSeoPalabrasClaveRoute: typeof PanelWebsWebIdSeoPalabrasClaveRoute
   PanelWebsWebIdSeoProblemasRoute: typeof PanelWebsWebIdSeoProblemasRoute
@@ -1453,6 +1494,7 @@ const PanelWebsWebIdSeoRouteRouteChildren: PanelWebsWebIdSeoRouteRouteChildren =
     PanelWebsWebIdSeoAuditoriaRouteRoute:
       PanelWebsWebIdSeoAuditoriaRouteRouteWithChildren,
     PanelWebsWebIdSeoCoreWebVitalsRoute: PanelWebsWebIdSeoCoreWebVitalsRoute,
+    PanelWebsWebIdSeoIndexacionRoute: PanelWebsWebIdSeoIndexacionRoute,
     PanelWebsWebIdSeoInvestigacionRoute: PanelWebsWebIdSeoInvestigacionRoute,
     PanelWebsWebIdSeoPalabrasClaveRoute: PanelWebsWebIdSeoPalabrasClaveRoute,
     PanelWebsWebIdSeoProblemasRoute: PanelWebsWebIdSeoProblemasRoute,
@@ -1557,6 +1599,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiConexionesGoogleIniciarRoute: ApiConexionesGoogleIniciarRoute,
   ApiConexionesTiktokCallbackRoute: ApiConexionesTiktokCallbackRoute,
   ApiConexionesTiktokIniciarRoute: ApiConexionesTiktokIniciarRoute,
+  ApiSeoPalabrasClaveCsvRoute: ApiSeoPalabrasClaveCsvRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

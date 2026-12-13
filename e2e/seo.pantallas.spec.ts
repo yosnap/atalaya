@@ -34,6 +34,7 @@ const PANTALLAS = [
   { nombre: "disponibilidad-core-web-vitals", ruta: () => `/webs/${webId}/disponibilidad/core-web-vitals` },
   { nombre: "configuracion-uptime", ruta: () => `/webs/${webId}/configuracion?pestana=uptime` },
   { nombre: "palabras-clave", ruta: () => `/webs/${webId}/seo/palabras-clave` },
+  { nombre: "indexacion", ruta: () => `/webs/${webId}/seo/indexacion` },
   { nombre: "investigacion", ruta: () => `/webs/${webId}/seo/investigacion` },
   { nombre: "auditoria", ruta: () => `/webs/${webId}/seo/auditoria` },
   { nombre: "problemas", ruta: () => `/webs/${webId}/seo/problemas` },
