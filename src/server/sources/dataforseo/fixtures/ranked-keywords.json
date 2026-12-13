@@ -1,0 +1,28 @@
+{
+  "_fuente": "Forma documentada en https://docs.dataforseo.com/v3/dataforseo_labs/google/ranked_keywords/live/ ; valores de ejemplo, no capturados.",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "cost": 0.0102,
+  "tasks_count": 1,
+  "tasks": [
+    {
+      "id": "12011500-4444-0444-0444-000000000004",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "cost": 0.0102,
+      "result_count": 1,
+      "result": [
+        {
+          "total_count": 3,
+          "items_count": 4,
+          "items": [
+            { "keyword_data": { "keyword": "fontanero zaragoza", "keyword_info": { "search_volume": 1900, "competition": 0.55, "cpc": 2.1 }, "keyword_properties": { "keyword_difficulty": 41 } } },
+            { "keyword_data": { "keyword": "Fontanero Zaragoza", "keyword_info": { "search_volume": 1900 } } },
+            { "keyword_data": { "keyword": "desatascos zaragoza", "keyword_info": { "search_volume": 590, "competition": "LOW", "cpc": null }, "keyword_properties": { "keyword_difficulty": 140 } } },
+            { "keyword_data": { "keyword": "" } }
+          ]
+        }
+      ]
+    }
+  ]
+}

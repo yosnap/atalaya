@@ -2,6 +2,7 @@ import { dayInZone } from "../../shared/sync-schema";
 import type { TaskSource } from "../../shared/connection-sources";
 import { SeoAuditInProgressError } from "../db/repositories/seo";
 import { madridMonthRange } from "../seo/madrid-month";
+import { esLunesEnMadrid, esPrimeroDeMesEnMadrid } from "../seo/madrid-week";
 import type { JobContext } from "../worker/jobs";
 import type { EnqueueSync } from "./collect";
 import { SOURCE_STAGGER_SECONDS } from "./schedule";
@@ -31,6 +32,14 @@ export async function scheduleSeoTasks(web: { workspaceId: string; siteId: strin
     resultado.fallidas += 1;
     logger.error({ evento: "sync.diaria_fallida", espacio: web.workspaceId, siteId: web.siteId, fuente: "seo_posiciones", err: error }, "No se pudieron leer las palabras clave de la web");
   }
+  // Competidores (lunes, solo si hay activos) y backlinks (día 1): cada lectura pagada se hace una vez por semana o mes.
+  try {
+    if (esLunesEnMadrid(ahora) && (await data.seoCompetitors.listActive(web.siteId)).length > 0) tareas.push("seo_competidores");
+  } catch (error) {
+    resultado.fallidas += 1;
+    logger.error({ evento: "sync.diaria_fallida", espacio: web.workspaceId, siteId: web.siteId, fuente: "seo_competidores", err: error }, "No se pudieron leer los competidores de la web");
+  }
+  if (esPrimeroDeMesEnMadrid(ahora)) tareas.push("seo_backlinks");
   for (const fuente of tareas) {
     try {
       const registro = await data.syncJobs.create({ siteId: web.siteId, source: fuente, kind: "diaria", rangeFrom: dia, rangeTo: dia });

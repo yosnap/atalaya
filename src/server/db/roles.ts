@@ -67,6 +67,8 @@ export const PERMISOS_WEB: MapaDePermisos = {
   seo_keyword_research: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   seo_competitor: ["SELECT", "INSERT", "UPDATE"],
   seo_competitor_ranking: ["SELECT"],
+  seo_backlink_snapshot: ["SELECT"],
+  seo_backlink_domain: ["SELECT"],
   seo_llm_question: ["SELECT", "INSERT", "UPDATE"],
   seo_llm_task: ["SELECT"],
   seo_llm_mention: ["SELECT"],
@@ -155,6 +157,8 @@ export const PERMISOS_TRABAJADOR: MapaDePermisos = {
   // DELETE en rankings: reemplazo transaccional del conjunto semanal releído (excepción como `metric_daily`).
   seo_competitor: ["SELECT"],
   seo_competitor_ranking: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  seo_backlink_snapshot: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  seo_backlink_domain: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   seo_llm_question: ["SELECT"],
   seo_llm_task: ["SELECT", "INSERT", "UPDATE"],
   seo_llm_mention: ["SELECT", "INSERT", "UPDATE"],

@@ -18,6 +18,8 @@ import {
   seoAuditoriaLanzarJob,
   seoAuditoriaSondearJob,
   seoPosicionesJob,
+  seoCompetidoresJob,
+  seoBacklinksJob,
   seoSearchConsoleJob,
   syncFuenteJob,
   type JobContext,
@@ -70,6 +72,8 @@ const TASK_JOBS = {
   etiquetas: comprobarEtiquetasJob,
   auditoria_gtm: auditarGtmJob,
   seo_posiciones: seoPosicionesJob,
+  seo_competidores: seoCompetidoresJob,
+  seo_backlinks: seoBacklinksJob,
   crux: cruxJob,
   tipos_cambio: tiposCambioJob,
 } as const;

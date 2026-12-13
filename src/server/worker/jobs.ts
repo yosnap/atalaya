@@ -17,6 +17,7 @@ import type { createGtmAuditor } from "../sources/gtm/reader";
 import type { BrowserRunner } from "../sources/tag-check/browser-runner";
 import { runTagCheckTask } from "../sources/tag-check/job";
 import { runRanksTask } from "../sources/dataforseo/ranks-job";
+import { runBacklinksTask, runCompetitorsTask } from "../sources/dataforseo/competitors-job";
 import { runFxRatesTask } from "../sources/fx/job";
 import { runAuditJob, runCruxTask, runSeoSearchConsole } from "../seo/seo-tasks";
 import type { GscSeoDeps } from "../sources/search-console/seo-client";
@@ -178,6 +179,28 @@ export const seoPosicionesJob = defineJob({
   run: runRanksTask,
 });
 
+/** Lectura semanal de los competidores activos de una web (DataForSEO Labs), con tope de presupuesto mensual. */
+export const seoCompetidoresJob = defineJob({
+  queue: QUEUE_NAMES.seoCompetidores,
+  schema: taskPayloadSchema,
+  module: "seo",
+  dedupeKey: taskDedupeKey("seo_competidores"),
+  options: () => ({ expireInSeconds: 1800 }),
+  onDiscard: descartarSeo,
+  run: runCompetitorsTask,
+});
+
+/** Lectura mensual de backlinks de una web (DataForSEO Backlinks), con tope de presupuesto mensual. */
+export const seoBacklinksJob = defineJob({
+  queue: QUEUE_NAMES.seoBacklinks,
+  schema: taskPayloadSchema,
+  module: "seo",
+  dedupeKey: taskDedupeKey("seo_backlinks"),
+  options: () => ({ expireInSeconds: 1800 }),
+  onDiscard: descartarSeo,
+  run: runBacklinksTask,
+});
+
 /** Core Web Vitals diarios de una web: CrUX del origen y PageSpeed semanal. */
 export const cruxJob = defineJob({
   queue: QUEUE_NAMES.crux,
@@ -291,6 +314,8 @@ export const JOBS: readonly JobDefinition[] = [
   auditarGtmJob,
   evaluarAlertasJob,
   seoPosicionesJob,
+  seoCompetidoresJob,
+  seoBacklinksJob,
   cruxJob,
   tiposCambioJob,
   seoSearchConsoleJob,

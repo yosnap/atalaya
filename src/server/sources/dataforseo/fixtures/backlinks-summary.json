@@ -1,0 +1,17 @@
+{
+  "_fuente": "Forma documentada en https://docs.dataforseo.com/v3/backlinks/summary/live/ ; valores de ejemplo, no capturados.",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "cost": 0.024,
+  "tasks_count": 1,
+  "tasks": [
+    {
+      "id": "12011500-5555-0555-0555-000000000005",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "cost": 0.024,
+      "result_count": 1,
+      "result": [{ "target": "tienda.es", "rank": 312, "backlinks": 1840, "referring_domains": 96, "referring_pages": 410, "broken_backlinks": 7 }]
+    }
+  ]
+}
