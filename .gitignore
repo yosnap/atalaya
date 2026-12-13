@@ -31,3 +31,6 @@ e2e/.auth/
 .claude/settings.local.json
 .claude/settings.local.json.bak-*
 backups/
+
+# Planes en repositorio privado aparte (yosnap/atalaya-plans), enlazado como symlink
+/plans
