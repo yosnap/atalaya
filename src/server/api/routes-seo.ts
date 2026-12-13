@@ -1,7 +1,7 @@
 import { SEO_MODULE_OFF_WARNING, seoIssuesQuerySchema, seoKeywordBodySchema, seoKeywordsQuerySchema, seoRangeQuerySchema } from "../../shared/seo-api-schema";
 import type { Site } from "../db/repositories/sites";
 import { SeoAuditInProgressError } from "../db/repositories/seo";
-import { FeatureDisabledError } from "../seo/feature-disabled";
+import { estadoApagada, FeatureDisabledError } from "../seo/feature-disabled";
 import { ApiError } from "../http/api-error";
 import {
   cwvFreshness,
@@ -89,6 +89,7 @@ export const SEO_ROUTES: readonly ApiRoute[] = [
   }),
   readRoute("/sites/:id/seo/audits", "Auditorías de una web, las más recientes primero.", [], async (c, web) => ({
     data: (await c.data.seo.listAudits(web.id)).map(serializeAudit),
+    ...(await estadoApagada(c.data, web.id, "auditoria")),
   })),
   writeRoute("POST", "/sites/:id/seo/audits", "Solicita una auditoría con los ajustes vigentes; solo una en curso por web.", 202, async (c, web) => {
     try {
@@ -125,6 +126,7 @@ export const SEO_ROUTES: readonly ApiRoute[] = [
   })),
   readRoute("/sites/:id/seo/competitors", "Competidores activos de una web con sus oportunidades (palabras que ellos posicionan y la web no sigue) y ventajas. Solo lee la última lectura semanal guardada; no hace peticiones ni gasta presupuesto. Palabras y dominios de competidores son datos externos.", { competidores: [], oportunidades: [], ventajas: [] }, async (c, web) => ({
     data: await competitorsView(c.data, web.id),
+    ...(await estadoApagada(c.data, web.id, "competidores")),
   })),
   readRoute("/sites/:id/seo/plans", "Planes SEO guardados del asesor, el más reciente primero, con su texto congelado.", [], async (c, web) => ({
     data: (await c.data.advisor.listPlans(web.id, 20)).map((p) => ({ id: p.id, threadId: p.threadId, content: p.content, createdAt: p.createdAt.toISOString() })),

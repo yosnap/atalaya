@@ -114,6 +114,7 @@ export function PalabrasSeo({ siteId, datos, busqueda, onCambiar }: { siteId: st
                 onTodas={(m) => setSeleccion(m ? new Set(filas.map((f) => f.id)) : new Set())}
                 puedeEscribir={puedeEscribir}
                 compromiso={datos.compromiso}
+                posicionesApagada={datos.frescura?.estado === "apagada"}
                 elegida={elegida?.id}
                 onElegir={(id) => onCambiar({ palabra: slugs.get(id) === busqueda.palabra ? undefined : slugs.get(id) })}
               />

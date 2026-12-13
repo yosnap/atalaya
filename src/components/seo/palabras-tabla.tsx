@@ -62,12 +62,13 @@ interface Propiedades {
   onTodas: (marcada: boolean) => void;
   puedeEscribir: boolean;
   compromiso: CompromisoRangosUi;
+  posicionesApagada?: boolean;
   elegida: string | undefined;
   onElegir: (id: string) => void;
 }
 
 /** Tabla del rastreador de rangos de un dispositivo: selección múltiple, orden por columna y estado de cada palabra. */
-export function PalabrasTabla({ siteId, filas, orden, sentido, onOrden, seleccion, onSeleccion, onTodas, puedeEscribir, compromiso, elegida, onElegir }: Propiedades) {
+export function PalabrasTabla({ siteId, filas, orden, sentido, onOrden, seleccion, onSeleccion, onTodas, puedeEscribir, compromiso, posicionesApagada = false, elegida, onElegir }: Propiedades) {
   const todas = filas.length > 0 && filas.every((f) => seleccion.has(f.id));
   const alguna = filas.some((f) => seleccion.has(f.id));
   return (
@@ -116,7 +117,7 @@ export function PalabrasTabla({ siteId, filas, orden, sentido, onOrden, seleccio
                 <div className="flex flex-wrap justify-end gap-2">
                   <Button variant="secondary" size="sm" aria-pressed={elegida === f.id} aria-label={`Ver la evolución de ${f.keyword}`} onClick={() => onElegir(f.id)}>Evolución</Button>
                   {puedeEscribir && !f.otroDispositivoActivo ? (
-                    <RangosActivar siteId={siteId} keywordId={f.id} palabra={f.keyword} destino={f.device === "movil" ? "escritorio" : "movil"} compromiso={compromiso} />
+                    <RangosActivar siteId={siteId} keywordId={f.id} palabra={f.keyword} destino={f.device === "movil" ? "escritorio" : "movil"} compromiso={compromiso} apagada={posicionesApagada} />
                   ) : null}
                 </div>
               </td>

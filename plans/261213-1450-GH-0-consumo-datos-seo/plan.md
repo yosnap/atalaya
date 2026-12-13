@@ -60,7 +60,7 @@ El nombre del proveedor desaparece de todo texto visible y los importes salen en
 | 1 · Interruptor por función y corte central | [phase-01-interruptor-y-corte.md](phase-01-interruptor-y-corte.md) | 5 | — | Completada |
 | 2 · Costes en USD y euros | [phase-02-moneda-dual.md](phase-02-moneda-dual.md) | 3 | 1 (migración compartida) | Completada |
 | 3 · Estimación y lectura del consumo | [phase-03-estimacion-y-lectura.md](phase-03-estimacion-y-lectura.md) | 3 | 1 | Completada |
-| 4 · Pantalla Consumo | [phase-04-pantalla-consumo.md](phase-04-pantalla-consumo.md) | 5 | 1, 2, 3 | Pendiente |
+| 4 · Pantalla Consumo | [phase-04-pantalla-consumo.md](phase-04-pantalla-consumo.md) | 5 | 1, 2, 3 | Completada |
 | 5 · Marca blanca y URL neutra | [phase-05-marca-blanca.md](phase-05-marca-blanca.md) | 2 | 4 | Pendiente |
 | 6 · Documentación y cierre | [phase-06-cierre.md](phase-06-cierre.md) | 2 | 1 a 5 | Pendiente |
 

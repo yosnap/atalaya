@@ -12,7 +12,7 @@ import { ETIQUETA_DISPOSITIVO } from "./formato";
 import { useEscrituraSeo } from "./use-escritura-seo";
 
 /** Activa el seguimiento en el otro dispositivo tras enseñar cuánto compromete el mes; el servidor lo vuelve a comprobar. */
-export function RangosActivar({ siteId, keywordId, palabra, destino, compromiso }: { siteId: string; keywordId: string; palabra: string; destino: "escritorio" | "movil"; compromiso: CompromisoRangosUi }) {
+export function RangosActivar({ siteId, keywordId, palabra, destino, compromiso, apagada = false }: { siteId: string; keywordId: string; palabra: string; destino: "escritorio" | "movil"; compromiso: CompromisoRangosUi; apagada?: boolean }) {
   const [abierto, setAbierto] = useState(false);
   const coste = useCoste();
   const usd = (v: number) => coste(v).texto;
@@ -25,7 +25,7 @@ export function RangosActivar({ siteId, keywordId, palabra, destino, compromiso 
   );
   const proyeccion = compromisoProyectado({ comprometidoUsd: compromiso.comprometidoUsd, palabrasTrasActivar: compromiso.palabrasActivas + 1, diasRestantes: compromiso.diasRestantes, presupuestoUsd: compromiso.presupuestoUsd });
   const topePalabras = compromiso.palabrasActivas >= SEO_MAX_ACTIVE_KEYWORDS;
-  const cabe = proyeccion.cabe && !topePalabras;
+  const cabe = proyeccion.cabe && !topePalabras && !apagada;
   const nombre = ETIQUETA_DISPOSITIVO[destino] ?? destino;
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
@@ -36,7 +36,15 @@ export function RangosActivar({ siteId, keywordId, palabra, destino, compromiso 
       <DialogContent>
         <DialogTitle>Activar {nombre.toLowerCase()}</DialogTitle>
         <DialogDescription>
-          Se leerá cada día la posición de <span className="break-all font-medium">{palabra}</span> también en {nombre.toLowerCase()}. Cuenta como otra palabra clave y se cobra aparte.
+          {apagada ? (
+            <>
+              La lectura de posiciones está apagada en esta web. Enciéndela en Configuración, pestaña Consumo, para activar {nombre.toLowerCase()} en <span className="break-all font-medium">{palabra}</span>.
+            </>
+          ) : (
+            <>
+              Se leerá cada día la posición de <span className="break-all font-medium">{palabra}</span> también en {nombre.toLowerCase()}. Cuenta como otra palabra clave y se cobra aparte.
+            </>
+          )}
         </DialogDescription>
         <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 tabular-nums">
           <dt className="text-tenue">Coste diario añadido</dt>
@@ -51,7 +59,7 @@ export function RangosActivar({ siteId, keywordId, palabra, destino, compromiso 
         {!cabe ? (
           <div className="mt-3">
             <InlineNotice nivel="error" title="No cabe">
-              {topePalabras ? `Ya sigues ${SEO_MAX_ACTIVE_KEYWORDS} palabras clave activas, el máximo. Quita alguna antes.` : "Con este dispositivo el gasto previsto pasaría del presupuesto del mes. Sube el presupuesto en Integraciones o quita palabras."}
+              {apagada ? "La función de posiciones está apagada en esta web." : topePalabras ? `Ya sigues ${SEO_MAX_ACTIVE_KEYWORDS} palabras clave activas, el máximo. Quita alguna antes.` : "Con este dispositivo el gasto previsto pasaría del presupuesto del mes. Sube el presupuesto en Integraciones o quita palabras."}
             </InlineNotice>
           </div>
         ) : null}

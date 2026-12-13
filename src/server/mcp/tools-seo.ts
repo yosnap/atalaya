@@ -16,6 +16,7 @@ import {
   ranksView,
 } from "../seo/read-model";
 import { competitorsView } from "../seo/competitors-view";
+import { estadoApagada } from "../seo/feature-disabled";
 import { cwvPagesView, uptimeView } from "../uptime/read-model";
 import { defineTool, ToolFailure, type McpTool, type ToolContext } from "./tool-kit";
 
@@ -61,7 +62,7 @@ export const SEO_TOOLS: readonly McpTool[] = [
     scope: "lectura",
     module: "seo",
     input: z.strictObject({ siteId: siteIdInput }),
-    run: ({ siteId }, c) => leer(c, siteId, { competidores: [], oportunidades: [], ventajas: [] }, async (id) => ({ data: await competitorsView(c.data, id) })),
+    run: ({ siteId }, c) => leer(c, siteId, { competidores: [], oportunidades: [], ventajas: [] }, async (id) => ({ data: await competitorsView(c.data, id), ...(await estadoApagada(c.data, id, "competidores")) })),
   }),
   defineTool({
     name: "seo_resumen",
@@ -122,7 +123,7 @@ export const SEO_TOOLS: readonly McpTool[] = [
     scope: "lectura",
     module: "seo",
     input: z.strictObject({ siteId: siteIdInput }),
-    run: ({ siteId }, c) => leer(c, siteId, [], async (id) => ({ data: (await c.data.seo.listAudits(id)).map(serializeAudit) })),
+    run: ({ siteId }, c) => leer(c, siteId, [], async (id) => ({ data: (await c.data.seo.listAudits(id)).map(serializeAudit), ...(await estadoApagada(c.data, id, "auditoria")) })),
   }),
   defineTool({
     name: "seo_search_console",

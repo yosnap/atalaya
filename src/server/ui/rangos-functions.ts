@@ -3,6 +3,7 @@ import { entradaActivarDispositivo, entradaQuitarSeleccion } from "../../shared/
 import { diasRestantesDelMes } from "../../shared/ranks-calc";
 import type { SeoKeywordSummary } from "../db/repositories/seo";
 import { createSeoBudget } from "../seo/budget";
+import { FeatureDisabledError } from "../seo/feature-disabled";
 import { compromisoDelMes, valorarActivacion } from "../seo/rangos-compromiso";
 import { SiteNotFoundError } from "../db";
 import { withSourceLock } from "../sync/engine";
@@ -26,6 +27,7 @@ export const activarDispositivoRango = createServerFn({ method: "POST" })
     runUi<{ id: string }>("rangos.activar-dispositivo", {}, async () => {
       const q = entradaActivarDispositivo.parse(bruto);
       const { data, workspaceId } = await escritura(q.siteId);
+      if (!(await data.seoFeatures.isEnabled(q.siteId, "posiciones"))) throw new FeatureDisabledError("posiciones", q.siteId);
       const db = compartidos().dataforseoDeps().db;
       // Una activación a la vez por web: dos a la vez compararían con el mismo recuento y pasarían del tope o del presupuesto.
       const nueva = await withSourceLock(db, `rangos:activar:${workspaceId}:${q.siteId}`, async () => {

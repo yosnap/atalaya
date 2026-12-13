@@ -49,3 +49,9 @@ export const valoracionEncendidoSchema = z.object({
 export type ValoracionEncendidoUi = z.infer<typeof valoracionEncendidoSchema>;
 
 export const FUNCIONES_CON_CONSUMO = SEO_FEATURES;
+
+export const entradaCambiarFuncionSchema = z.object({ siteId: z.string().uuid(), feature: featureSchema, enabled: z.boolean(), confirmarSuperaTope: z.boolean().default(false) });
+export type EntradaCambiarFuncion = z.input<typeof entradaCambiarFuncionSchema>;
+
+export const resultadoCambioSchema = z.object({ feature: featureSchema, enabled: z.boolean(), previo: z.boolean() });
+export type ResultadoCambioUi = z.infer<typeof resultadoCambioSchema>;

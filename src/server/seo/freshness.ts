@@ -1,3 +1,4 @@
+import type { SeoFeature } from "../../shared/seo";
 import type { WorkspaceData } from "../db";
 
 /** Estado de frescura de un bloque de datos que viene de una fuente externa. */
@@ -24,8 +25,9 @@ const diasEntre = (desde: string, hasta: string) => Math.round((Date.parse(`${ha
 export async function sourceFreshness(
   data: WorkspaceData,
   siteId: string,
-  entrada: { source: string; ultimoDia: string | null; referencia: string; toleranciaDias: number },
+  entrada: { source: string; ultimoDia: string | null; referencia: string; toleranciaDias: number; funcion?: SeoFeature },
 ): Promise<Freshness> {
+  if (entrada.funcion && !(await data.seoFeatures.isEnabled(siteId, entrada.funcion))) return { estado: "apagada", ultimoDia: entrada.ultimoDia, ultimoError: null };
   const [ultimo] = await data.syncJobs.list({ siteId, source: entrada.source, limit: 1 });
   if (ultimo?.status === "error" && ultimo.errorCode === "descartado_funcion_apagada") return { estado: "apagada", ultimoDia: entrada.ultimoDia, ultimoError: null };
   if (ultimo?.status === "error") return { estado: "error", ultimoDia: entrada.ultimoDia, ultimoError: ultimo.errorCode ?? "error_lectura" };

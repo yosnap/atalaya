@@ -221,6 +221,17 @@ export class RangosActivacionRechazadaError extends Error {
   }
 }
 
+/** Encender una función supera el tope mensual y la persona no ha confirmado el aviso. */
+export class ConsumoSuperaTopeError extends Error {
+  constructor(
+    readonly proyectadoUsd: number,
+    readonly topeUsd: number,
+  ) {
+    super(`Con esto el gasto previsto del mes sería ${proyectadoUsd.toFixed(2)} USD y el tope es ${topeUsd.toFixed(2)} USD. Confirma el aviso para encender la función igualmente.`);
+    this.name = "ConsumoSuperaTopeError";
+  }
+}
+
 /** El rol del usuario no permite cambiar las alertas de campañas. */
 export class CampanasPermissionError extends Error {
   constructor() {
@@ -430,6 +441,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
     return { nivel: "warn", error: { code: "validacion", message: error.message, fields: { url: [error.message] } } };
   }
   if (error instanceof RangosActivacionRechazadaError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message } };
+  }
+  if (error instanceof ConsumoSuperaTopeError) {
     return { nivel: "warn", error: { code: "validacion", message: error.message } };
   }
   if (error instanceof SeoModuloApagadoError) {
