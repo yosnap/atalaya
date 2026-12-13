@@ -11,6 +11,8 @@ import type { JobContext } from "../worker/jobs";
 import { BudgetExceededError, DuplicateReservationError, createSeoBudget } from "./budget";
 import { FeatureDisabledError } from "./feature-disabled";
 import { isSafeRejection } from "./charge-outcome";
+import { construirDetalle, TOPES_RASTREADOR } from "./crawler-detail";
+import { guardarDetalleRastreo, podarDetalleAntiguo } from "./crawler-persist";
 import { applyAuditIssues } from "./issue-store";
 import { analyzeAudit } from "./issues";
 import { estimateAuditUsd } from "./prices";
@@ -138,11 +140,43 @@ async function avanzarAuditoria(carga: { workspaceId: string; siteId: string; au
     await db.update(seoAudit).set({ status: "procesando", pagesCrawled: resumen.pagesCrawled }).where(donde);
   }
 
-  const { pages, costUsd } = await cliente.readPages(alcance, taskId, auditoria.maxPages);
+  const { pages, costUsd: costePaginas } = await cliente.readPages(alcance, taskId, auditoria.maxPages);
   const analisis = analyzeAudit(siteId, pages, logger);
+  // Enlaces e imágenes: cada fuente falla por separado y un fallo no invalida las páginas ya leídas.
+  let costUsd = costePaginas;
+  let incompleto = false;
+  const leerDetalle = async (endpoint: "links" | "resources", max: number): Promise<unknown[]> => {
+    try {
+      const lectura = await cliente.readDetalle(alcance, endpoint, taskId, max);
+      costUsd += lectura.costUsd;
+      return lectura.items;
+    } catch (error) {
+      if (error instanceof ConnectorInactiveError) throw error;
+      incompleto = true;
+      logger.error({ ...base, endpoint, taskId, causa: error instanceof Error ? error.name : "desconocida" }, "Auditoría: no se pudo leer el detalle del rastreo");
+      return [];
+    }
+  };
+  // Un reintento tras caer entre guardar el detalle y marcar la auditoría como terminada no vuelve a leer (ni a pagar) enlaces y recursos:
+  // el detalle de esta misma tarea ya está guardado.
+  const detalleYaGuardado = auditoria.detalleGuardadoAt !== null && auditoria.detalleGuardadoAt !== undefined;
+  const enlacesCrudos = detalleYaGuardado ? [] : await leerDetalle("links", TOPES_RASTREADOR.apariciones);
+  const recursosCrudos = detalleYaGuardado ? [] : await leerDetalle("resources", TOPES_RASTREADOR.destinos);
   const coste = Number(auditoria.costUsd) + costUsd;
   const resultado = await applyAuditIssues(db, { workspaceId, siteId, auditId }, analisis, now());
+  if (detalleYaGuardado) {
+    logger.info({ ...base, taskId }, "Auditoría: el detalle del rastreo ya estaba guardado, no se vuelve a leer");
+  } else {
+    try {
+      const detalle = construirDetalle({ ids: { workspaceId, siteId, auditId }, dominio: web.domain, paginas: pages, enlaces: enlacesCrudos, recursos: recursosCrudos });
+      await guardarDetalleRastreo(db, { workspaceId, siteId, auditId }, detalle, now(), incompleto);
+    } catch (error) {
+      logger.error({ ...base, causa: error instanceof Error ? error.name : "desconocida" }, "Auditoría: no se pudo guardar el detalle del rastreo");
+      await db.update(seoAudit).set({ detalleIncompleto: true }).where(donde);
+    }
+  }
   await db.update(seoAudit).set({ status: "terminada", pagesCrawled: analisis.pages, healthScore: analisis.healthScore, costUsd: coste.toFixed(6), finishedAt: now(), errorCode: null }).where(donde);
+  await podarDetalleAntiguo(db, workspaceId, siteId).catch((error: unknown) => logger.error({ ...base, causa: error instanceof Error ? error.name : "desconocida" }, "Auditoría: no se pudo podar el detalle antiguo"));
   await budget.settleByReference(auditId, coste);
   logger.info({ ...base, paginas: analisis.pages, problemas: resultado, costeUsd: coste }, "Auditoría terminada");
   return "terminada";

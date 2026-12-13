@@ -11,3 +11,4 @@ export * from "./writes";
 export * from "./preferencias";
 export * from "./gsc";
 export * from "./uptime";
+export * from "./crawler";

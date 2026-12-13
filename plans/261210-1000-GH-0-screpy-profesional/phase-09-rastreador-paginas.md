@@ -6,10 +6,10 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Pendiente |
-| Commit | — |
-| Fecha | — |
-| Verificación | — |
+| Estado | Hecha (0.35.0) |
+| Commit | 35b7541 |
+| Fecha | 13/12/2026 |
+| Verificación | Pantalla con filtros, búsqueda, detalle, consultas de Search Console por URL y CSV; e2e con axe (escritorio y móvil); datos reales pendiente de saldo |
 
 ## Requisitos
 

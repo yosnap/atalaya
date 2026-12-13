@@ -12,7 +12,7 @@ import type { ConsumoUi, ValoracionEncendidoUi } from "@/shared/consumo-ui";
 import type { SeoFeature } from "@/shared/seo";
 import { unwrap } from "@/lib/app-error";
 import { AvisoTope } from "./aviso-tope";
-import { FilaFuncion, FilaProximamente } from "./fila-funcion";
+import { FilaFuncion } from "./fila-funcion";
 import { TotalConsumo } from "./total-consumo";
 
 function Contenido({ siteId, consumo }: { siteId: string; consumo: ConsumoUi }) {
@@ -64,7 +64,6 @@ function Contenido({ siteId, consumo }: { siteId: string; consumo: ConsumoUi }) 
           {consumo.filas.map((fila) => (
             <FilaFuncion key={fila.feature} fila={fila} coste={coste} puedeCambiar={consumo.moduloActivo} pendiente={pendiente} onCambiar={(encender) => void cambiar(fila.feature, encender)} />
           ))}
-          <FilaProximamente nombre="Rastreador de páginas" />
         </ul>
       </Tarjeta>
       <AvisoTope

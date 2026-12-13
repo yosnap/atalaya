@@ -56,20 +56,3 @@ export function FilaFuncion({ fila, coste, puedeCambiar, pendiente, onCambiar }:
     </li>
   );
 }
-
-/** Función futura: se muestra para que se vea el hueco, sin interruptor que funcione. */
-export function FilaProximamente({ nombre }: { nombre: string }) {
-  return (
-    <li className="flex flex-wrap items-center gap-4 border-b border-linea p-4 last:border-b-0">
-      <div className="min-w-0 flex-1 basis-64">
-        <h3 id="consumo-rastreador" className="font-semibold">
-          {nombre}
-        </h3>
-        <p id="consumo-rastreador-nota" className="text-sm text-tenue">
-          Próximamente
-        </p>
-      </div>
-      <Interruptor aria-labelledby="consumo-rastreador" aria-describedby="consumo-rastreador-nota" checked={false} disabled />
-    </li>
-  );
-}

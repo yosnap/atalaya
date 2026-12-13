@@ -45,6 +45,9 @@ describe("lista cerrada de lectura", () => {
     ["credenciales en la URL", "GET", "https://u:p@api.cloudflare.com/client/v4/zones"],
     ["subruta con barra extra", "GET", "https://api.cloudflare.com/client/v4/zones/x/dns_records"],
     ["prefijo de host", "GET", "https://api.cloudflare.com.evil.com/client/v4/zones"],
+    ["lectura de enlaces con GET", "GET", "https://api.dataforseo.com/v3/on_page/links"],
+    ["otra ruta de On-Page (crear tarea sin permiso en la lista de lectura)", "POST", "https://api.dataforseo.com/v3/on_page/task_post/extra"],
+    ["subruta de recursos", "POST", "https://api.dataforseo.com/v3/on_page/resources/x"],
   ] as const)("rechaza antes de salir: %s", async (_c, method, url) => {
     const { transport, calls } = createRecordingTransport();
     await expect(withReadAllowlist(transport)({ url, method })).rejects.toBeInstanceOf(EndpointNotAllowedError);
