@@ -6,10 +6,10 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Pendiente |
-| Commit | — |
-| Fecha | — |
-| Verificación | — |
+| Estado | Publicada como 0.27.0 |
+| Commit | `a27ea8a` (tag `v0.27.0`) |
+| Fecha | 2026-12-11 |
+| Verificación | tsc, lint, unitarias, build y e2e con axe en local; migración 0033 tras copia previa |
 
 ## Requisitos
 

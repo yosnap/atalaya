@@ -6,10 +6,10 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Pendiente |
-| Commit | — |
-| Fecha | — |
-| Verificación | — |
+| Estado | Publicada como 0.28.0 |
+| Commit | `a868579` (tag `v0.28.0`) |
+| Fecha | 2026-12-12 |
+| Verificación | 1.651 unitarias y 175 e2e con axe; migraciones 0034 y 0035 tras copia previa |
 
 ## Requisitos
 

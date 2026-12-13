@@ -9,7 +9,7 @@ export function PestanasConfiguracion({ webId, gestor }: { webId: string; gestor
     <nav aria-label="Configuración de la web" className="mb-6 flex gap-1 overflow-x-auto">
       {/* `to` es una cadena de la tabla de navegación: el tipo de `to` exige la unión literal de rutas, de ahí `as never`. */}
       {entradasConfiguracion({ gestor }).map((e) => (
-        <Link key={e.clave} to={e.to as never} params={{ webId } as never} search={{} as never} className={PESTANA}>
+        <Link key={e.clave} to={e.to as never} params={{ webId } as never} search={(e.search ?? {}) as never} activeOptions={{ includeSearch: true }} className={PESTANA}>
           {e.etiqueta}
         </Link>
       ))}

@@ -1,18 +1,20 @@
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { Logger } from "pino";
-import type { SeoCostKind } from "../../shared/seo";
-import { SEO_DEFAULT_MONTHLY_BUDGET_USD } from "../../shared/seo";
+import { funcionesDeGasto, SEO_DEFAULT_MONTHLY_BUDGET_USD, SEO_REFERENCE_PREFIX, type SeoCostKind, type SeoFeature } from "../../shared/seo";
 import { issueSpendPermit, isIssuedSpendPermit, type SpendPermit } from "../connectors/spend-permit";
 import type { Database } from "../db";
 import { workspaceSetting } from "../db/schema/analytics";
 import { findPgError } from "../db/errors";
-import { seoCostLedger } from "../db/schema/seo";
+import { seoCostLedger, seoSiteFeature } from "../db/schema/seo";
 import { getLogger } from "../logger";
+import { FeatureDisabledError } from "./feature-disabled";
 import { madridMonthRange } from "./madrid-month";
 import { redondearUsd } from "./prices";
 
 /** Las reservas sin confirmar tras este tiempo se siguen contando como gastadas y se avisa en el log. */
 export const STALE_RESERVATION_MS = 24 * 60 * 60 * 1000;
+
+export { FeatureDisabledError };
 
 /** No cabe en el presupuesto del mes: no se hizo ninguna llamada. */
 export class BudgetExceededError extends Error {
@@ -41,6 +43,8 @@ export class ReservationNotFoundError extends Error {
 export interface ReserveInput {
   siteId: string;
   kind: SeoCostKind;
+  /** Función de pago que gasta. Debe corresponder a `kind` (y al prefijo de la referencia en investigación y enriquecimiento). */
+  feature: SeoFeature;
   /** Id de la auditoría o clave del lote de posiciones. */
   referenceId: string;
   estimatedUsd: number;
@@ -51,6 +55,15 @@ export interface SeoBudgetDeps {
   workspaceId: string;
   logger?: Logger;
   now?: () => Date;
+}
+
+/** `feature` y `kind` no pueden contradecirse; investigación y enriquecimiento se distinguen además por el prefijo de la referencia. */
+function comprobarFuncion(input: ReserveInput): void {
+  if (!funcionesDeGasto(input.kind).includes(input.feature)) throw new RangeError(`La función ${input.feature} no corresponde al tipo de gasto ${input.kind}.`);
+  if (input.kind === "investigacion") {
+    const prefijo = SEO_REFERENCE_PREFIX[input.feature as "investigacion" | "enriquecimiento"];
+    if (!input.referenceId.startsWith(prefijo)) throw new RangeError(`La referencia de ${input.feature} debe empezar por ${prefijo}.`);
+  }
 }
 
 const usd = (valor: string | null | undefined) => Number(valor ?? 0);
@@ -69,12 +82,19 @@ export function createSeoBudget(deps: SeoBudgetDeps) {
     /** Reserva el importe estimado o lanza `BudgetExceededError` sin permitir la llamada. Devuelve el permiso que exige la lista cerrada. */
     async reserveSpend(input: ReserveInput): Promise<SpendPermit> {
       if (!Number.isFinite(input.estimatedUsd) || input.estimatedUsd < 0) throw new RangeError("El importe estimado no es válido.");
+      comprobarFuncion(input);
       const estimado = redondearUsd(input.estimatedUsd);
       const instante = ahora();
       const { desde, hasta } = madridMonthRange(instante);
       try {
         return await db.transaction(async (tx) => {
           await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`atalaya.seo.presupuesto:${workspaceId}`}))`);
+          // Corte único del grifo: función apagada, sin reserva y por tanto sin permiso ni petición de pago.
+          const [interruptor] = await tx
+            .select({ enabled: seoSiteFeature.enabled })
+            .from(seoSiteFeature)
+            .where(and(eq(seoSiteFeature.workspaceId, workspaceId), eq(seoSiteFeature.siteId, input.siteId), eq(seoSiteFeature.feature, input.feature)));
+          if (interruptor?.enabled !== true) throw new FeatureDisabledError(input.feature, input.siteId);
           const [ajuste] = await tx.select({ presupuesto: workspaceSetting.seoMonthlyBudgetUsd }).from(workspaceSetting).where(eq(workspaceSetting.workspaceId, workspaceId));
           const presupuesto = ajuste ? usd(ajuste.presupuesto) : SEO_DEFAULT_MONTHLY_BUDGET_USD;
           const filas = await tx
@@ -100,6 +120,9 @@ export function createSeoBudget(deps: SeoBudgetDeps) {
           return issueSpendPermit({ workspaceId, kind: input.kind, reservationId: fila!.id, estimatedUsd: estimado });
         });
       } catch (error) {
+        if (error instanceof FeatureDisabledError) {
+          log().warn({ evento: "seo.presupuesto.funcion_apagada", workspaceId, siteId: input.siteId, feature: input.feature, referenceId: input.referenceId }, "Gasto de SEO rechazado: la función está apagada en esta web");
+        }
         if (error instanceof BudgetExceededError) {
           log().warn({ evento: "seo.presupuesto.rechazado", workspaceId, siteId: input.siteId, kind: input.kind, referenceId: input.referenceId, ...error.detail }, "Gasto de SEO rechazado por presupuesto");
         }

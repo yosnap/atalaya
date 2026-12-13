@@ -145,7 +145,7 @@ describe("lectura mensual de backlinks", () => {
   it("con la referencia de dominios ya gastada no se repite la llamada y la lectura queda incompleta", async () => {
     const s = await montarSeo({ fixtures });
     const budget = createSeoBudget({ db: s.contexto.db, workspaceId: s.workspaceId, logger: s.logger });
-    const permiso = await budget.reserveSpend({ siteId: s.site.id, kind: "backlinks", referenceId: `${referenciaBacklinks(s.site.id, MES)}:dom`, estimatedUsd: 0.05 });
+    const permiso = await budget.reserveSpend({ siteId: s.site.id, kind: "backlinks", feature: "backlinks", referenceId: `${referenciaBacklinks(s.site.id, MES)}:dom`, estimatedUsd: 0.05 });
     await budget.confirmSpend(permiso, 0.05);
     const r = await clienteDe(s).leerBacklinks({ workspaceId: s.workspaceId, siteId: s.site.id }, "tienda.es", MES);
     expect(r.dominiosCompletos).toBe(false);

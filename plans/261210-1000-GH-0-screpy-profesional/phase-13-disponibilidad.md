@@ -6,10 +6,10 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Pendiente |
-| Commit | — |
-| Fecha | — |
-| Verificación | — |
+| Estado | Publicada como 0.29.0 (adelantada) |
+| Commit | `7582db5` (tag `v0.29.0`) |
+| Fecha | 2026-12-13 |
+| Verificación | 1.720 unitarias y 184 e2e con axe; migraciones 0036 y 0037 tras copia previa |
 
 ## Requisitos
 

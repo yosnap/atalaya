@@ -6,10 +6,10 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Hecho |
-| Commit | 01cdb5d y cierre 0.27.0 |
-| Fecha | 10/12/2026 |
-| Verificación | typecheck verde; 1.609 unitarias; 175 e2e con axe; lint solo con el error previo de `_panel.tsx` |
+| Estado | Publicada como 0.27.0 |
+| Commit | `a27ea8a` (tag `v0.27.0`) |
+| Fecha | 2026-12-11 |
+| Verificación | tsc, lint, unitarias, build y e2e con axe en local; migración 0033 tras copia previa |
 
 ## Requisitos
 

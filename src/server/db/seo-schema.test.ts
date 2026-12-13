@@ -10,6 +10,7 @@ closeDatabasesAfterAll();
 async function espacioConWeb() {
   const espacio = await createWorkspace();
   const web = await espacio.sites.create({ name: "Web", domain: uniqueDomain() });
+  await espacio.seoFeatures.set(web.id, "auditoria", true);
   return { espacio, web };
 }
 

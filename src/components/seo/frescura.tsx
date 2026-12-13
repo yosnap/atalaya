@@ -1,7 +1,18 @@
+import { Link, useParams } from "@tanstack/react-router";
 import { CircleCheck, CircleDashed } from "lucide-react";
 import { InlineNotice } from "@/components/inline-notice";
 import type { Freshness } from "@/server/seo/freshness";
 import { formatearDia } from "./formato";
+
+export function ConsumoEnlace() {
+  const { webId } = useParams({ strict: false });
+  if (!webId) return <>Configuración, pestaña Consumo</>;
+  return (
+    <Link to="/webs/$webId/configuracion" params={{ webId }} search={{ pestana: "consumo" } as never} className="underline">
+      Configuración, pestaña Consumo
+    </Link>
+  );
+}
 
 /**
  * Estado de frescura de un bloque de datos: al día, desfasado o con error de lectura. Siempre lleva texto e
@@ -15,6 +26,15 @@ export function Frescura({ fuente, estado, requisito }: { fuente: string; estado
       <p className="flex items-center gap-2 text-tenue">
         <CircleDashed className="size-4 shrink-0" aria-hidden="true" />
         {fuente}: sin configurar. {requisito ?? "Falta el acceso para leer esta fuente."}
+      </p>
+    );
+  }
+  if (estado.estado === "apagada") {
+    return (
+      <p className="flex items-center gap-2 text-tenue">
+        <CircleDashed className="size-4 shrink-0" aria-hidden="true" />
+        {fuente}: apagada para esta web. Se enciende en{" "}
+        <ConsumoEnlace />.
       </p>
     );
   }

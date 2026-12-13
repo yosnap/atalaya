@@ -6,10 +6,10 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Implementada y verificada en local, sin integrar (rama `feat/0.30.0-rangos-indexacion`) |
-| Commit | — |
-| Fecha | — |
-| Verificación | tsc, lint, 1.748 unitarias, build y suite e2e con axe en local; migración 0038 aplicada en local tras copia previa |
+| Estado | Publicada como 0.30.0 (adelantada) |
+| Commit | `d40f7ba` (tag `v0.30.0`) |
+| Fecha | 2026-12-13 |
+| Verificación | 1.755 unitarias y 190 e2e con axe; migración 0038 tras copia previa |
 
 ## Requisitos
 

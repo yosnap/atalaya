@@ -2,6 +2,19 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.32.0] - 2026-12-13
+
+Consumo de datos SEO (el rastreador de páginas pasa a la 0.34.0).
+
+### Añadido
+- **Consumo** (`/webs/{web}/configuracion?pestana=consumo`): una fila por función de pago (posiciones, competidores, backlinks, auditoría, investigación y enriquecimiento de Search Console) con interruptor, qué incluye, coste estimado al mes con la configuración actual y gasto real del mes, más el total frente al tope mensual. Si encender una función hace que la estimación supere el tope, se avisa antes y hay que confirmarlo.
+- **Interruptor por web y función** (`seo_site_feature`): las webs existentes conservan su estado, las nuevas nacen apagadas, y una función apagada no hace ninguna petición de pago. El corte está en un único punto, la reserva de gasto, no en cada función; las pantallas, REST (`409 funcion_apagada`) y MCP indican `apagada` y enlazan a Consumo.
+- **Costes en dólares y euros** con un tipo de cambio fijo por espacio, ajustable en Ajustes.
+
+### Cambiado
+- **Marca blanca**: el nombre del proveedor de datos desaparece de todo texto visible (se habla de «Datos SEO avanzados») y la integración pasa a `/integraciones/datos-seo`; la ruta antigua redirige con 308 conservando la búsqueda. Una prueba revisa los textos de la interfaz y solo permite el nombre en la pantalla de credenciales. El código de error `dataforseo_sin_cuenta` pasa a `datos_seo_sin_cuenta`.
+- Migración 0040 (interruptores por función y tipo de cambio); el rol web no tiene DELETE.
+
 ## [0.31.0] - 2026-12-13
 
 Competidores y backlinks con DataForSEO (el rastreador de páginas pasa a la 0.32.0).

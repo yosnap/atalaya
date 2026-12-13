@@ -1,7 +1,8 @@
 import { eq, exists, sql } from "drizzle-orm";
 import { AI_ADVISOR_DAILY_LIMIT_DEFAULT, AI_ADVISOR_DAILY_LIMIT_MAX } from "../../../shared/ai-advisor";
 import { DEFAULT_SYNC_HOUR_MADRID } from "../../../shared/connection-sources";
-import { SEO_DEFAULT_MONTHLY_BUDGET_USD, seoBudgetSchema } from "../../../shared/seo";
+import { TIPO_CAMBIO_POR_DEFECTO } from "../../../shared/coste";
+import { SEO_DEFAULT_MONTHLY_BUDGET_USD, seoBudgetSchema, tipoCambioSchema } from "../../../shared/seo";
 import { syncHourSchema } from "../../../shared/sync-schema";
 import type { Database } from "../connection";
 import { workspaceSetting } from "../schema/analytics";
@@ -11,6 +12,7 @@ import { site } from "../schema/core";
 export interface WorkspaceSettings {
   syncHourMadrid: string;
   seoMonthlyBudgetUsd: number;
+  usdEurRate: number;
   dataforseoBalanceUsd: number | null;
   dataforseoBalanceAt: Date | null;
   aiSummariesEnabled: boolean;
@@ -28,6 +30,7 @@ export function createWorkspaceSettingsRepository(db: Database, workspaceId: str
         return {
           syncHourMadrid: DEFAULT_SYNC_HOUR_MADRID,
           seoMonthlyBudgetUsd: SEO_DEFAULT_MONTHLY_BUDGET_USD,
+          usdEurRate: TIPO_CAMBIO_POR_DEFECTO,
           dataforseoBalanceUsd: null,
           dataforseoBalanceAt: null,
           aiSummariesEnabled: true,
@@ -38,6 +41,7 @@ export function createWorkspaceSettingsRepository(db: Database, workspaceId: str
       return {
         syncHourMadrid: fila.syncHourMadrid,
         seoMonthlyBudgetUsd: Number(fila.seoMonthlyBudgetUsd),
+        usdEurRate: Number(fila.usdEurRate),
         dataforseoBalanceUsd: fila.dataforseoBalanceUsd === null ? null : Number(fila.dataforseoBalanceUsd),
         dataforseoBalanceAt: fila.dataforseoBalanceAt,
         aiSummariesEnabled: fila.aiSummariesEnabled,
@@ -63,6 +67,16 @@ export function createWorkspaceSettingsRepository(db: Database, workspaceId: str
         .insert(workspaceSetting)
         .values({ workspaceId, seoMonthlyBudgetUsd: usd })
         .onConflictDoUpdate({ target: workspaceSetting.workspaceId, set: { seoMonthlyBudgetUsd: usd, updatedAt: new Date() } });
+      return this.get();
+    },
+
+    /** Tipo de cambio fijo USD a EUR del espacio (euros por dólar). */
+    async setUsdEurRate(valor: unknown): Promise<WorkspaceSettings> {
+      const usdEurRate = tipoCambioSchema.parse(valor).toFixed(4);
+      await db
+        .insert(workspaceSetting)
+        .values({ workspaceId, usdEurRate })
+        .onConflictDoUpdate({ target: workspaceSetting.workspaceId, set: { usdEurRate, updatedAt: new Date() } });
       return this.get();
     },
 

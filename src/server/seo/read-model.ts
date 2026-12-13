@@ -49,7 +49,7 @@ export async function cwvFreshness(data: WorkspaceData, siteId: string, puntos: 
 
 /** Frescura de las posiciones a partir del último día con filas de las palabras activas. */
 export async function ranksFreshness(data: WorkspaceData, siteId: string, ultimoDia: string | null, ahora: Date): Promise<Freshness> {
-  return sourceFreshness(data, siteId, { source: RANKS_SOURCE, ultimoDia, referencia: hoyMadrid(ahora), toleranciaDias: TOLERANCIA.posiciones });
+  return sourceFreshness(data, siteId, { source: RANKS_SOURCE, ultimoDia, referencia: hoyMadrid(ahora), toleranciaDias: TOLERANCIA.posiciones, funcion: "posiciones" });
 }
 
 export const serializeKeyword = (k: SeoKeywordSummary) => ({

@@ -98,11 +98,11 @@ describe("errores de escrituras con confirmación", () => {
   });
 });
 
-describe("auditoría sin cuenta de DataForSEO", () => {
+describe("auditoría sin cuenta de datos SEO", () => {
   it("dice que hay que conectarla antes de pedirla, no «error interno»", () => {
     const { error } = mapUiError(new DataforseoAccountRequiredError());
-    expect(error.code).toBe("dataforseo_sin_cuenta");
-    expect(error.message).toContain("DataForSEO");
+    expect(error.code).toBe("datos_seo_sin_cuenta");
+    expect(error.message).toContain("Datos SEO avanzados");
   });
 
   it("la cuenta solo está lista si está conectada, activa y sin error", () => {

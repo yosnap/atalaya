@@ -1,6 +1,7 @@
 import type { TaskPayload } from "../../../shared/tag-check";
 import { registrarFallo, withSourceLock } from "../../sync/engine";
 import { BudgetExceededError, DuplicateReservationError, createSeoBudget } from "../../seo/budget";
+import { FeatureDisabledError } from "../../seo/feature-disabled";
 import { lunesDeMadrid, primerDiaDeMesMadrid } from "../../seo/madrid-week";
 import type { JobContext } from "../../worker/jobs";
 import { backlinksParcial, createCompetitorsClient } from "./competitors";
@@ -12,6 +13,8 @@ export interface CompetitorsSummary {
   read: number;
   skipped: number;
   budgetExhausted: boolean;
+  /** La función de competidores está apagada para la web: no se lee nada más. */
+  funcionApagada?: boolean;
 }
 
 /**
@@ -35,6 +38,10 @@ export async function readCompetitorsForSite(contexto: JobContext, ids: { worksp
       await data.seoCompetitors.replaceWeek(ids.siteId, competidor.id, semana, lectura.filas, ahora);
       resumen.read += 1;
     } catch (error) {
+      if (error instanceof FeatureDisabledError) {
+        resumen.funcionApagada = true;
+        break;
+      }
       if (error instanceof BudgetExceededError) {
         resumen.budgetExhausted = true;
         break;
@@ -55,7 +62,7 @@ export async function readCompetitorsForSite(contexto: JobContext, ids: { worksp
 }
 
 /** Lectura mensual de backlinks de una web (resumen y dominios de más autoridad). */
-export async function readBacklinksForSite(contexto: JobContext, ids: { workspaceId: string; siteId: string }, ahora: Date = new Date()): Promise<"leido" | "ya_leido" | "presupuesto_agotado" | "gasto_previo"> {
+export async function readBacklinksForSite(contexto: JobContext, ids: { workspaceId: string; siteId: string }, ahora: Date = new Date()): Promise<"leido" | "ya_leido" | "presupuesto_agotado" | "gasto_previo" | "funcion_apagada"> {
   const data = contexto.getData(ids.workspaceId);
   const web = await data.sites.get(ids.siteId);
   if (!web) return "ya_leido";
@@ -75,6 +82,7 @@ export async function readBacklinksForSite(contexto: JobContext, ids: { workspac
       await data.seoBacklinks.replaceMonth(ids.siteId, mes, web.domain, parcial.resumen, [], ahora, false);
       contexto.logger.error({ evento: "seo.backlinks.dominios_no_obtenidos", ...ids, mes, causa: error instanceof Error ? error.name : "desconocida" }, "Resumen de backlinks guardado sin la lista de dominios");
     }
+    if (error instanceof FeatureDisabledError) return "funcion_apagada";
     if (error instanceof BudgetExceededError) return "presupuesto_agotado";
     if (error instanceof DuplicateReservationError) {
       contexto.logger.error({ evento: "seo.backlinks.lectura_sin_guardar", ...ids, mes }, "El mes ya tiene gasto registrado pero ninguna lectura guardada: el dato pagado no se recupera solo");
@@ -84,7 +92,7 @@ export async function readBacklinksForSite(contexto: JobContext, ids: { workspac
   }
 }
 
-async function ejecutar(fuente: string, carga: TaskPayload, contexto: JobContext, cuerpo: () => Promise<{ fallo?: string; leidas: number }>): Promise<void> {
+async function ejecutar(fuente: string, carga: TaskPayload, contexto: JobContext, cuerpo: () => Promise<{ fallo?: string; apagada?: boolean; leidas: number }>): Promise<void> {
   const { getData, logger } = contexto;
   const data = getData(carga.workspaceId);
   const base = { evento: fuente, espacio: carga.workspaceId, siteId: carga.siteId, fuente, syncJobId: carga.syncJobId };
@@ -97,6 +105,10 @@ async function ejecutar(fuente: string, carga: TaskPayload, contexto: JobContext
     await withSourceLock(contexto.db, `sync:${carga.workspaceId}:${carga.siteId}:${fuente}`, async () => {
       if (!(await data.syncJobs.markStarted(carga.syncJobId))) return;
       const r = await cuerpo();
+      if (r.apagada) {
+        await data.syncJobs.markFailed(carga.syncJobId, "descartado_funcion_apagada", "La función está apagada para esta web: no se ha leído nada más.");
+        return;
+      }
       if (r.fallo) {
         await data.syncJobs.markFailed(carga.syncJobId, "presupuesto_agotado", r.fallo);
         return;
@@ -111,6 +123,7 @@ async function ejecutar(fuente: string, carga: TaskPayload, contexto: JobContext
 export function runCompetitorsTask(carga: TaskPayload, contexto: JobContext): Promise<void> {
   return ejecutar(COMPETITORS_SOURCE, carga, contexto, async () => {
     const r = await readCompetitorsForSite(contexto, { workspaceId: carga.workspaceId, siteId: carga.siteId });
+    if (r.funcionApagada) return { leidas: r.read, apagada: true };
     return r.budgetExhausted ? { leidas: r.read, fallo: `Presupuesto mensual agotado: ${r.read} competidores leídos y el resto sin leer.` } : { leidas: r.read };
   });
 }
@@ -118,6 +131,7 @@ export function runCompetitorsTask(carga: TaskPayload, contexto: JobContext): Pr
 export function runBacklinksTask(carga: TaskPayload, contexto: JobContext): Promise<void> {
   return ejecutar(BACKLINKS_SOURCE, carga, contexto, async () => {
     const r = await readBacklinksForSite(contexto, { workspaceId: carga.workspaceId, siteId: carga.siteId });
+    if (r === "funcion_apagada") return { leidas: 0, apagada: true };
     return r === "presupuesto_agotado" ? { leidas: 0, fallo: "Presupuesto mensual agotado: backlinks sin leer este mes." } : { leidas: r === "leido" ? 1 : 0 };
   });
 }

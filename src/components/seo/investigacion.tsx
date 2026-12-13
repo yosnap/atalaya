@@ -1,3 +1,4 @@
+import { useCoste } from "@/lib/use-coste";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
@@ -9,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { investigarPalabrasClave, promoverPalabraInvestigada, type InvestigacionSeoUi } from "@/server/ui/seo-functions";
 import type { BusquedaInvestigacion } from "@/shared/seo-ui";
 import { EstadoVacio } from "./dato";
-import { formatearDecimal, formatearEntero, formatearUsd } from "./formato";
+import { ConsumoEnlace } from "./frescura";
+import { formatearDecimal, formatearEntero } from "./formato";
 
 const ETIQUETAS_FUENTE: Record<string, string> = {
   "labs.keyword_suggestions": "Sugerencias",
@@ -26,10 +28,11 @@ const formatearCompetencia = (n: number | null): string => (n === null ? "Sin da
 /** Lanza una investigación; al terminar selecciona el resultado nuevo en la URL. */
 function useInvestigar(siteId: string, alTerminar: (runId: string) => void) {
   const cliente = useQueryClient();
+  const coste = useCoste();
   return useMutation({
     mutationFn: async (semilla: string) => unwrap(await investigarPalabrasClave({ data: { siteId, semilla } })),
     onSuccess: (r) => {
-      toast.success(`Investigación lista: ${formatearEntero(r.filas)} palabras${r.costeUsd > 0 ? ` · coste ${formatearUsd(r.costeUsd)}` : ""}.`);
+      toast.success(`Investigación lista: ${formatearEntero(r.filas)} palabras${r.costeUsd > 0 ? ` · coste ${coste(r.costeUsd).texto}` : ""}.`);
       alTerminar(r.runId);
       void cliente.invalidateQueries({ queryKey: ["seo", siteId] });
     },
@@ -178,6 +181,7 @@ function HistorialInvestigaciones({ datos, onBuscar }: { datos: InvestigacionSeo
 /** Pantalla de investigación: formulario de semilla, resultado de la investigación abierta e histórico. */
 export function InvestigacionSeo({ siteId, datos, onBuscar }: { siteId: string; datos: InvestigacionSeoUi; onBuscar: (cambio: Partial<BusquedaInvestigacion>) => void }) {
   const puedeGestionar = datos.puedeGestionar && datos.moduloActivo;
+  const puedeInvestigar = puedeGestionar && !datos.funcionApagada;
   const { mutate, isPending } = useInvestigar(siteId, (runId) => onBuscar({ run: runId, pagina: 1 }));
   const runAbierta = datos.run !== null ? datos.filas : [];
   return (
@@ -185,14 +189,21 @@ export function InvestigacionSeo({ siteId, datos, onBuscar }: { siteId: string; 
       <section aria-labelledby="titulo-investigacion" className="flex flex-col gap-3">
         <h2 id="titulo-investigacion" className="text-base font-semibold">Investigación de palabras clave</h2>
         <p className="text-tenue">
-          Escribe una palabra semilla y DataForSEO devuelve sugerencias y palabras relacionadas con su volumen de búsqueda, competencia y CPC.
+          Escribe una palabra semilla y Datos SEO avanzados devuelve sugerencias y palabras relacionadas con su volumen de búsqueda, competencia y CPC.
           Cada investigación se guarda en el histórico de esta web; gastar consume del presupuesto mensual de SEO.
         </p>
+        {datos.funcionApagada ? (
+          <InlineNotice nivel="aviso" title="La investigación de palabras clave está apagada en esta web">
+            <p>
+              No se hará ninguna petición ni se gastará nada mientras esté apagada. Enciéndela en <ConsumoEnlace />.
+            </p>
+          </InlineNotice>
+        ) : null}
         {datos.cuentaDataforseo ? null : (
-          <InlineNotice nivel="aviso" title="Falta la cuenta de DataForSEO">
+          <InlineNotice nivel="aviso" title="Falta la cuenta de Datos SEO avanzados">
             <p>
               Conecta la cuenta en{" "}
-              <Link to="/integraciones/dataforseo" className="underline underline-offset-4 hover:text-texto">Integraciones</Link>{" "}
+              <Link to="/integraciones/datos-seo" className="underline underline-offset-4 hover:text-texto">Integraciones</Link>{" "}
               antes de investigar: sin ella no se hace ninguna petición.
             </p>
           </InlineNotice>
@@ -221,12 +232,12 @@ export function InvestigacionSeo({ siteId, datos, onBuscar }: { siteId: string; 
               autoComplete="off"
               autoCapitalize="off"
               autoCorrect="off"
-              disabled={!puedeGestionar || !datos.cuentaDataforseo}
+              disabled={!puedeInvestigar || !datos.cuentaDataforseo}
               placeholder="p. ej. fontanero zaragoza"
               className="min-h-11 rounded-md border border-campo bg-panel px-3.5 py-2.5 text-texto placeholder:text-tenue disabled:cursor-not-allowed disabled:opacity-60"
             />
           </div>
-          <Button type="submit" disabled={!puedeGestionar || !datos.cuentaDataforseo || isPending}>
+          <Button type="submit" disabled={!puedeInvestigar || !datos.cuentaDataforseo || isPending}>
             <Search className="size-4" aria-hidden="true" />
             {isPending ? "Investigando…" : "Investigar"}
           </Button>

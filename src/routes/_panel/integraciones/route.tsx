@@ -11,7 +11,7 @@ function IntegracionesLayout() {
     <div className="flex flex-col gap-4">
       <nav aria-label="Integraciones" className="flex gap-1 overflow-x-auto">
         <Link to="/integraciones/crmdev" className={SUBPESTANA}>CRMDev</Link>
-        <Link to="/integraciones/dataforseo" className={SUBPESTANA}>DataForSEO</Link>
+        <Link to="/integraciones/datos-seo" className={SUBPESTANA}>Datos SEO avanzados</Link>
         <Link to="/integraciones/google" className={SUBPESTANA}>Google Cloud</Link>
       </nav>
       <Outlet />

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, foreignKey, index, integer, jsonb, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import {
   SEO_AUDIT_ACTIVE_STATUSES,
   SEO_AUDIT_DEFAULT_MAX_PAGES,
@@ -9,6 +9,7 @@ import {
   SEO_COST_KINDS,
   SEO_COST_STATUSES,
   SEO_DEVICES,
+  SEO_FEATURES,
   SEO_ISSUE_SEVERITIES,
   SEO_ISSUE_STATUSES,
   SEO_LLM_ANSWER_MAX_LENGTH,
@@ -77,6 +78,26 @@ export const seoSiteSetting = pgTable(
           and jsonb_array_length(${tabla.llmProviders}) <= ${sql.raw(String(SEO_MAX_LLM_PROVIDERS))}
           and ${tabla.llmProviders} <@ ${sql.raw(`'${JSON.stringify(SEO_LLM_PROVIDERS)}'::jsonb`)}`,
     ),
+  ],
+);
+
+/** Interruptor de cada función de pago por web. Sin fila, la función está apagada. */
+export const seoSiteFeature = pgTable(
+  "seo_site_feature",
+  {
+    siteId: uuid("site_id").notNull(),
+    feature: text("feature").notNull(),
+    workspaceId: workspaceId(),
+    enabled: boolean("enabled").notNull().default(false),
+    updatedAt: fecha("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (tabla) => [
+    primaryKey({ name: "seo_site_feature_pk", columns: [tabla.siteId, tabla.feature] }),
+    fkWeb("seo_site_feature_site_fk", tabla as never),
+    check("seo_site_feature_feature_ck", enLista(tabla.feature, SEO_FEATURES)),
   ],
 );
 

@@ -8,6 +8,7 @@ import {
   type SourceReader,
 } from "../connectors/source-reader";
 import { ModuleDisabledError } from "../connectors/connector";
+import { FeatureDisabledError } from "../seo/feature-disabled";
 import type { SyncJobSummary } from "../db";
 import { daysInRange, type SyncSourcePayload } from "../../shared/sync-schema";
 import type { JobContext } from "../worker/jobs";
@@ -127,6 +128,11 @@ export async function registrarFallo(error: unknown, carga: Pick<SyncSourcePaylo
   const data = contexto.getData(carga.workspaceId);
   const { logger } = contexto;
   const abortado = error instanceof SyncAbortedError ? error : error instanceof ModuleDisabledError ? new SyncAbortedError("modulo_apagado") : undefined;
+  if (error instanceof FeatureDisabledError) {
+    await data.syncJobs.markFailed(carga.syncJobId, "descartado_funcion_apagada", "La función está apagada para esta web: la lectura se descarta sin reintento.");
+    logger.warn({ ...base, causa: "funcion_apagada", feature: error.feature }, "Lectura descartada: función apagada");
+    return;
+  }
   if (abortado) {
     await data.syncJobs.markFailed(carga.syncJobId, abortado.code, "La lectura se cortó porque la fuente se desconectó o su módulo se apagó.");
     logger.warn({ ...base, causa: abortado.code }, "Lectura cortada antes de la siguiente petición");
