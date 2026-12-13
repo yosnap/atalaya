@@ -1,11 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { GananciasRapidas } from "@/components/seo/ganancias";
 import { gananciasRapidasQuery } from "@/lib/queries";
-import { busquedaGananciasSchema, vistaDesdeUrl } from "@/shared/ganancias";
+import { registrarTipoGananciasInvalido } from "@/server/ui/search-console-functions";
+import { busquedaGananciasSchema, tipoGananciasInvalido, vistaDesdeUrl } from "@/shared/ganancias";
 
 export const Route = createFileRoute("/_panel/webs/$webId/ganancias-rapidas")({
-  validateSearch: (entrada: Record<string, unknown>) => busquedaGananciasSchema.parse(entrada),
+  validateSearch: (entrada: Record<string, unknown>) => busquedaGananciasSchema.parse({ tipo: entrada.tipo === undefined ? undefined : String(entrada.tipo).slice(0, 100) }),
+  beforeLoad: async ({ search, params }) => {
+    const invalido = tipoGananciasInvalido(search.tipo);
+    if (invalido === undefined) return;
+    await registrarTipoGananciasInvalido({ data: { siteId: params.webId, tipo: invalido } }).catch(() => undefined);
+    throw redirect({ to: "/webs/$webId/ganancias-rapidas", params, search: {}, replace: true });
+  },
   head: () => ({ meta: [{ title: "Ganancias rápidas · SEO · Atalaya" }] }),
   component: Pantalla,
 });

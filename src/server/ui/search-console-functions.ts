@@ -12,7 +12,7 @@ import {
   type InformeSearchConsoleUi,
   type PaginasDeConsultaUi,
 } from "../../shared/search-console-ui";
-import { entradaGanancias, type GananciasUi } from "../../shared/ganancias";
+import { entradaGanancias, entradaTipoInvalido, type GananciasUi } from "../../shared/ganancias";
 import { GSC_INFORME_USUARIO_LIMITS, SEO_RESEARCH_USER_LIMITS } from "../http/rate-limiter";
 import { getLogger } from "../logger";
 import { getGoogleDeps, getGoogleTokens } from "../oauth/runtime";
@@ -102,6 +102,21 @@ export const getGananciasRapidas = createServerFn({ method: "GET" })
       const deps = depsInforme();
       if (!deps) return { ...s.comun, estado: "error", mensaje: SIN_OAUTH, ganancias: null };
       return { ...s.comun, ...(await gananciasRapidas({ ...deps, antesDeGoogle: limitarGoogle(s.userId) }, { workspaceId: s.workspaceId, siteId: q.siteId })) };
+    }),
+  );
+
+/** Registra un `?tipo=` inválido de Ganancias rápidas (la ruta lo normaliza); solo con sesión y web propias. */
+export const registrarTipoGananciasInvalido = createServerFn({ method: "POST" })
+  .validator((entrada: unknown) => entrada)
+  .handler(({ data: bruto }) =>
+    runUi<null>("seo.ganancias-rapidas.tipo-invalido", {}, async () => {
+      const q = entradaTipoInvalido.parse(bruto);
+      const s = await seccion(q.siteId);
+      getLogger().warn(
+        { evento: "seo.ganancias.parametros_invalidos", siteId: q.siteId, workspaceId: s.workspaceId, tipo: q.tipo },
+        "Ganancias rápidas recibió un tipo inválido y se usa la primera vista",
+      );
+      return null;
     }),
   );
 

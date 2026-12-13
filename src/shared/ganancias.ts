@@ -89,7 +89,7 @@ export const GANANCIAS_CATALOGO: readonly DefinicionGanancia[] = [
     nivel: "grave",
     dimension: "pagina",
     descripcion: "Páginas que reciben bastantes menos clics que en el periodo anterior.",
-    criterio: `Al menos ${U.caidas.clicsPrevios} clics en el periodo anterior y una caída de ${pct(U.caidas.caidaMinima)} o más, con ${U.impresionesMinimas} impresiones o más en ambos periodos.`,
+    criterio: `Al menos ${U.caidas.clicsPrevios} clics en el periodo anterior y una caída de ${pct(U.caidas.caidaMinima)} o más. Una página que ahora falta o tiene menos de ${U.impresionesMinimas} impresiones cuenta como 0 clics.`,
     columnas: ["clics", "clicsAnterior", "posicion", "posicionAnterior"],
   },
   {
@@ -164,12 +164,20 @@ export function vistaDesdeUrl(valor: unknown): GananciaVista {
   return (GANANCIAS_VISTAS as readonly string[]).includes(valor as string) ? (valor as GananciaVista) : GANANCIA_VISTA_DEFECTO;
 }
 
+/** `tipo` llega en bruto: la ruta lo normaliza y registra si es inválido (`tipoGananciasInvalido`). */
 export const busquedaGananciasSchema = z.object({
-  tipo: z.enum(GANANCIAS_VISTAS).optional().catch(undefined),
+  tipo: z.string().max(100).optional(),
 });
+
+/** El valor de `?tipo=` si no es una vista conocida; `undefined` si falta o es válido. */
+export function tipoGananciasInvalido(valor: unknown): string | undefined {
+  if (valor === undefined || (GANANCIAS_VISTAS as readonly string[]).includes(valor as string)) return undefined;
+  return String(valor).slice(0, 100);
+}
 export type BusquedaGanancias = z.infer<typeof busquedaGananciasSchema>;
 
 export const entradaGanancias = z.object({ siteId: z.uuid() });
+export const entradaTipoInvalido = z.object({ siteId: z.uuid(), tipo: z.string().max(100) });
 
 export interface FilaGanancia {
   /** Consulta o URL de la página. */
@@ -190,6 +198,8 @@ export interface ResultadoVista {
   filas: FilaGanancia[];
   /** `false` cuando la lectura de Google llegó truncada y la ausencia de filas no prueba nada: no se lista. */
   fiable: boolean;
+  /** La lectura de la que depende llegó truncada: el recuento es un mínimo («≥N»). */
+  incompleto: boolean;
 }
 
 export interface GananciasData {
@@ -201,3 +211,6 @@ export interface GananciasData {
 }
 
 export type GananciasUi = SeccionUi & { estado: EstadoInformeGsc; mensaje: string | null; ganancias: GananciasData | null };
+
+/** Dato externo: solo se enlaza si es http(s). */
+export const esUrlHttp = (valor: string): boolean => /^https?:\/\//i.test(valor);

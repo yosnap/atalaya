@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   COLUMNA_GANANCIA_ETIQUETA,
   definicionDeVista,
+  esUrlHttp,
   GANANCIAS_CATALOGO,
   type ColumnaGanancia,
   type FilaGanancia,
@@ -38,7 +39,7 @@ function valor(columna: ColumnaGanancia, f: FilaGanancia): string {
 }
 
 function Clave({ fila, pagina }: { fila: FilaGanancia; pagina: boolean }) {
-  if (!pagina) return <span className="break-all">{fila.clave}</span>;
+  if (!pagina || !esUrlHttp(fila.clave)) return <span className="break-all">{fila.clave}</span>;
   return (
     <a href={fila.clave} target="_blank" rel="noreferrer noopener" className="break-all underline decoration-dotted underline-offset-4 hover:no-underline">
       {fila.clave}
@@ -60,6 +61,9 @@ function Panel({ siteId, vista, datos }: { siteId: string; vista: GananciaVista;
         <p className="text-tenue">{def.descripcion}</p>
         <p className="text-xs text-tenue">Criterio: {def.criterio}</p>
       </div>
+      {resultado.fiable && resultado.incompleto ? (
+        <InlineNotice nivel="aviso">Google ha devuelto el máximo de filas en una de las lecturas de esta vista: las filas con menos clics no se han podido clasificar y el recuento puede quedarse corto.</InlineNotice>
+      ) : null}
       {!resultado.fiable ? (
         <InlineNotice nivel="aviso">Google ha devuelto el máximo de filas en una de las lecturas: no se puede afirmar qué ha desaparecido o qué es nuevo, así que esta lista no se muestra.</InlineNotice>
       ) : resultado.total === 0 ? (
@@ -67,7 +71,7 @@ function Panel({ siteId, vista, datos }: { siteId: string; vista: GananciaVista;
       ) : (
         <>
           <p className="text-tenue">
-            {formatearEntero(resultado.total)} {resultado.total === 1 ? "resultado" : "resultados"}
+            {resultado.incompleto ? "≥" : ""}{formatearEntero(resultado.total)} {resultado.total === 1 ? "resultado" : "resultados"}
             {resultado.total > resultado.filas.length ? `; se muestran los ${formatearEntero(resultado.filas.length)} primeros` : ""}.
           </p>
           <div className="tarjeta overflow-x-auto">
@@ -129,7 +133,7 @@ export function GananciasRapidas({ siteId, consulta, vista, onVista }: { siteId:
       titulo: "Ganancias rápidas",
       value: vista,
       onValueChange: (v: string) => onVista(v as GananciaVista),
-      opciones: GANANCIAS_CATALOGO.map((def) => ({ value: def.slug, etiqueta: `${def.etiqueta} (${NIVEL_TEXTO[def.nivel]})`, cuenta: g.vistas[def.slug].fiable ? g.vistas[def.slug].total : undefined, gravedad: NIVEL_GRAVEDAD[def.nivel] })),
+      opciones: GANANCIAS_CATALOGO.map((def) => ({ value: def.slug, etiqueta: `${def.etiqueta} (${NIVEL_TEXTO[def.nivel]})`, cuenta: g.vistas[def.slug].fiable ? g.vistas[def.slug].total : undefined, cuentaMinima: g.vistas[def.slug].incompleto, gravedad: NIVEL_GRAVEDAD[def.nivel] })),
     },
   ];
   return (
@@ -138,7 +142,6 @@ export function GananciasRapidas({ siteId, consulta, vista, onVista }: { siteId:
         Del {formatearDia(g.periodo.from)} al {formatearDia(g.periodo.to)} frente al {formatearDia(g.anterior.from)} – {formatearDia(g.anterior.to)}, solo búsquedas web. Para seguir una consulta en Palabras clave usa «Seguir»; el detalle de Search Console está en{" "}
         <Link to="/webs/$webId/seo/search-console" params={{ webId: siteId }} search={{}} className="underline underline-offset-4">Search Console</Link>.
       </p>
-      {g.truncado ? <InlineNotice nivel="aviso">Google ha devuelto el máximo de filas: las filas con menos clics no se han podido clasificar y los contadores pueden quedarse cortos.</InlineNotice> : null}
       <div className="flex flex-col gap-4 md:flex-row">
         <FiltroLateral grupos={grupos} titulo="Vistas" />
         <Panel siteId={siteId} vista={vista} datos={d} />

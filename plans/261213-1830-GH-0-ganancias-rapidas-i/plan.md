@@ -23,7 +23,7 @@ Comparan los últimos 28 días con los 28 anteriores (mismo periodo y mismas lec
 | consultas-crecientes | consulta | positivo |
 | paginas-en-ascenso | página | positivo |
 
-Umbrales y definiciones: un único módulo (`src/server/seo/ganancias/umbrales.ts`) que alimenta el catálogo mostrado en pantalla (`src/shared/ganancias.ts`).
+Umbrales y definiciones: un único módulo (`UMBRALES` en `src/shared/ganancias.ts`) que alimenta el catálogo mostrado en pantalla y las clasificaciones del servidor.
 
 ## Vistas excluidas
 
@@ -35,7 +35,7 @@ Umbrales y definiciones: un único módulo (`src/server/seo/ganancias/umbrales.t
 - Una sola server function (`getGananciasRapidas`) devuelve las 10 vistas con recuento y las 100 primeras filas de cada una; la lista y la tabla salen de la misma lectura, así que el recuento coincide con la tabla.
 - Lecturas: `["query"]` y `["page"]` de los dos periodos. Las de consulta ya las cachea «Cambios en búsquedas»; las de página son nuevas (máx. 2 peticiones a Google por 12 h y web), con el límite por usuario existente y sin gasto de pago: no pasa por la reserva de Consumo.
 - Fila común: clave, clics, clics anteriores, impresiones, impresiones anteriores, CTR, posición, posición anterior. Las columnas visibles las decide el catálogo.
-- «Añadir al seguimiento» solo en vistas de consulta y solo para gestor con módulo activo (acción `seguirConsulta` existente). Las páginas enlazan a su URL; las consultas, a Search Console filtrado por la consulta.
+- «Añadir al seguimiento» solo en vistas de consulta y solo para gestor con módulo activo (acción `seguirConsulta` existente). Las páginas enlazan a su URL; las consultas solo ofrecen «Seguir». El enlace a Search Console filtrado por consulta queda fuera de esta versión.
 - Sin Search Console conectado, módulo apagado o error: aviso explicado, sin tablas vacías, y sin lecturas.
 
 ## Red team propio
@@ -43,7 +43,7 @@ Umbrales y definiciones: un único módulo (`src/server/seo/ganancias/umbrales.t
 | # | Riesgo | Corrección |
 |---|---|---|
 | R1 | Lectura truncada (25.000 filas): una consulta que falta en la lectura actual no está perdida, es cola cortada; una que falta en la anterior no es nueva. | «Consultas perdidas» se marca no fiable y no lista nada si la lectura actual vino truncada; «Nuevas oportunidades» igual si la anterior; el resto, aviso de recuento posiblemente corto. Misma regla que `nuevasNoFiables`. |
-| R2 | Umbrales por ruido (consultas con 3 impresiones). | Impresiones mínimas por vista y mínimo absoluto de clics en las caídas/ascensos; todo en `umbrales.ts`, con casos límite probados (7,9/8,0; CTR bajo con pocas impresiones). |
+| R2 | Umbrales por ruido (consultas con 3 impresiones). | Impresiones mínimas por vista y mínimo absoluto de clics en las caídas/ascensos; todo en `UMBRALES` (`src/shared/ganancias.ts`), con casos límite probados (7,9/8,0; CTR bajo con pocas impresiones). |
 | R3 | Permisos: un colaborador sin permiso no debe leer. | Misma puerta que `getCambiosBusquedas` (`exigirWeb` + `seccion`); la prueba estructural de puertas ya cubre las server functions. Colaboradores sin gestión no ven la entrada de la barra. |
 | R4 | Aislamiento entre espacios. | La caché y la propiedad se resuelven con `{workspaceId, siteId}` igual que el resto; prueba de aislamiento con dos espacios. |
 | R5 | Rendimiento: 4 lecturas de hasta 25.000 filas en memoria y 10 clasificaciones. | Mapas por clave, una pasada por vista; filas devueltas acotadas a 100 por vista; caché de 12 h. |

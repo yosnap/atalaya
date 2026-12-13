@@ -6,6 +6,8 @@ import { fila, ordenar, type Elemento } from "./comun";
 export type Indice = Map<string, Elemento>;
 
 const MIN = U.impresionesMinimas;
+/** Porcentaje entero de un umbral fraccionario, para comparar sin errores de coma flotante. */
+const pc = (fraccion: number) => Math.round(fraccion * 100);
 const suficiente = (e: Elemento | undefined): e is Elemento => e !== undefined && e.impresiones >= MIN;
 
 /** Pares con datos suficientes en los dos periodos. */
@@ -33,7 +35,22 @@ export function caidas(actual: Indice, previo: Indice): FilaGanancia[] {
   const salida: FilaGanancia[] = [];
   for (const [clave, a, p] of enAmbos(actual, previo)) {
     if (p.clics < U.caidas.clicsPrevios) continue;
-    if (a.clics <= p.clics * (1 - U.caidas.caidaMinima)) salida.push(fila(a, p, clave));
+    if (a.clics * 100 <= p.clics * (100 - pc(U.caidas.caidaMinima))) salida.push(fila(a, p, clave));
+  }
+  return ordenar(salida, (f) => (f.clicsAnterior ?? 0) - f.clics);
+}
+
+/**
+ * Páginas: igual que `caidas`, pero una página con clics previos suficientes que ahora falta o tiene menos de
+ * `impresionesMinimas` impresiones cuenta como 0 clics y aparece (una página deindexada o redirigida es la caída más grave).
+ */
+export function paginasQueCaen(actual: Indice, previo: Indice): FilaGanancia[] {
+  const salida: FilaGanancia[] = [];
+  for (const [clave, p] of previo) {
+    if (!suficiente(p) || p.clics < U.caidas.clicsPrevios) continue;
+    const a = actual.get(clave);
+    if (suficiente(a) && a.clics * 100 > p.clics * (100 - pc(U.caidas.caidaMinima))) continue;
+    salida.push(fila(a, p, clave));
   }
   return ordenar(salida, (f) => (f.clicsAnterior ?? 0) - f.clics);
 }
@@ -43,7 +60,7 @@ export function ascensos(actual: Indice, previo: Indice): FilaGanancia[] {
   const salida: FilaGanancia[] = [];
   for (const [clave, a, p] of enAmbos(actual, previo)) {
     if (p.clics < U.ascensos.clicsPrevios) continue;
-    if (a.clics >= p.clics * (1 + U.ascensos.subidaMinima) && a.clics - p.clics >= U.ascensos.clicsMinimosGanados) salida.push(fila(a, p, clave));
+    if (a.clics * 100 >= p.clics * (100 + pc(U.ascensos.subidaMinima)) && a.clics - p.clics >= U.ascensos.clicsMinimosGanados) salida.push(fila(a, p, clave));
   }
   return ordenar(salida, (f) => f.clics - (f.clicsAnterior ?? 0));
 }
@@ -66,7 +83,7 @@ export function visibilidadSinClics(actual: Indice, previo: Indice): FilaGananci
   const salida: FilaGanancia[] = [];
   for (const [clave, a, p] of enAmbos(actual, previo)) {
     if (p.impresiones < U.visibilidad.impresionesPrevias) continue;
-    if (a.impresiones >= p.impresiones * (1 + U.visibilidad.subidaImpresiones) && a.clics <= p.clics * (1 + U.visibilidad.subidaMaximaClics)) salida.push(fila(a, p, clave));
+    if (a.impresiones * 100 >= p.impresiones * (100 + pc(U.visibilidad.subidaImpresiones)) && a.clics * 100 <= p.clics * (100 + pc(U.visibilidad.subidaMaximaClics))) salida.push(fila(a, p, clave));
   }
   return ordenar(salida, (f) => f.impresiones - (f.impresionesAnterior ?? 0));
 }
@@ -76,7 +93,7 @@ export function deterioro(actual: Indice, previo: Indice): FilaGanancia[] {
   const salida: FilaGanancia[] = [];
   for (const [clave, a, p] of enAmbos(actual, previo)) {
     if (p.impresiones < U.deterioro.impresionesPrevias || !(a.posicion > 0) || !(p.posicion > 0)) continue;
-    if (a.posicion - p.posicion >= U.deterioro.puestosPerdidos && a.impresiones <= p.impresiones * (1 - U.deterioro.caidaImpresiones)) salida.push(fila(a, p, clave));
+    if (a.posicion - p.posicion >= U.deterioro.puestosPerdidos && a.impresiones * 100 <= p.impresiones * (100 - pc(U.deterioro.caidaImpresiones))) salida.push(fila(a, p, clave));
   }
   return ordenar(salida, (f) => (f.impresionesAnterior ?? 0) - f.impresiones);
 }
