@@ -4,6 +4,7 @@ import { Confirmar } from "@/components/alertas/confirmar";
 import { ErrorPanel } from "@/components/error-panel";
 import { FormField } from "@/components/form-field";
 import { InlineNotice } from "@/components/inline-notice";
+import { useCoste } from "@/lib/use-coste";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,7 +12,6 @@ import { seoCuentaQuery } from "@/lib/queries";
 import { formatearFechaHora } from "@/lib/format";
 import { guardarCuentaDataforseo, guardarPresupuestoSeo, quitarCuentaDataforseo, type CuentaSeoUi } from "@/server/ui/seo-functions";
 import { Dato } from "./dato";
-import { formatearUsd } from "./formato";
 import { useEscrituraSeo } from "./use-escritura-seo";
 import { CampoContrasena } from "@/components/ui/campo-contrasena";
 
@@ -53,6 +53,8 @@ function FormularioPresupuesto({ cuenta }: { cuenta: CuentaSeoUi }) {
 
 /** Cuenta de DataForSEO del espacio, su saldo y el presupuesto mensual de SEO. */
 export function CuentaDataforseo() {
+  const coste = useCoste();
+  const formatearUsd = (v: number) => coste(v).texto;
   const consulta = useQuery(seoCuentaQuery());
   const quitar = useEscrituraSeo<void, unknown>(null, () => quitarCuentaDataforseo(), "Cuenta de DataForSEO quitada.", "No hemos podido quitar la cuenta. Inténtalo de nuevo.");
   if (consulta.isPending) {

@@ -1,9 +1,11 @@
+import { formatearCoste } from "@/shared/coste";
+
 const entero = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 });
 const decimal = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
 
 export const formatearEntero = (n: number): string => entero.format(n);
 export const formatearDecimal = (n: number): string => decimal.format(n);
-export const formatearUsd = (n: number): string => `${new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} USD`;
+export const formatearUsd = (n: number): string => formatearCoste(n).usd;
 /** Un día `AAAA-MM-DD` como `DD/MM/AAAA`. */
 export function formatearDia(dia: string): string {
   const [a, m, d] = dia.split("-");

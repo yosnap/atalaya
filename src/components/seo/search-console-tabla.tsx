@@ -1,3 +1,4 @@
+import { useCoste } from "@/lib/use-coste";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -71,6 +72,7 @@ function useSeguirConsulta(siteId: string) {
 
 function useEnriquecer(siteId: string, rango: GscRango) {
   const cliente = useQueryClient();
+  const coste = useCoste();
   return useMutation({
     mutationFn: async (consultas: string[]) => unwrap(await enriquecerConsultas({ data: { siteId, consultas, rango } })),
     onSuccess: async (r) => {
@@ -78,7 +80,7 @@ function useEnriquecer(siteId: string, rango: GscRango) {
       else {
         const partes = [`${r.enriquecidas} enriquecidas`];
         if (r.sinDatos > 0) partes.push(`${r.sinDatos} sin datos en DataForSEO (registradas para no volver a cobrarlas)`);
-        toast.success(`${partes.join(", ")}. Coste: ${formatearUsd(r.costeUsd)}.`);
+        toast.success(`${partes.join(", ")}. Coste: ${coste(r.costeUsd).texto}.`);
       }
       await cliente.invalidateQueries({ queryKey: ["seo", siteId] });
     },

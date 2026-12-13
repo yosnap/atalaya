@@ -1,3 +1,4 @@
+import { useCoste } from "@/lib/use-coste";
 import { Play } from "lucide-react";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -11,7 +12,7 @@ import { Select } from "@/components/ui/select";
 import { guardarAjustesAuditoria, solicitarAuditoria, type AuditoriaSeoUi } from "@/server/ui/seo-functions";
 import { descripcionErrorAuditoria } from "@/shared/seo";
 import { EstadoVacio } from "./dato";
-import { ETIQUETA_ESTADO_AUDITORIA, formatearDia, formatearEntero, formatearUsd } from "./formato";
+import { ETIQUETA_ESTADO_AUDITORIA, formatearDia, formatearEntero } from "./formato";
 import { useEscrituraSeo } from "./use-escritura-seo";
 
 const MODOS = [
@@ -54,6 +55,7 @@ function FormularioAjustes({ siteId, datos }: { siteId: string; datos: Auditoria
 
 /** Ajustes por web, botón de auditoría y listado de las últimas auditorías. */
 export function AuditoriaSeo({ siteId, datos }: { siteId: string; datos: AuditoriaSeoUi }) {
+  const coste = useCoste();
   const pedir = useEscrituraSeo<void, unknown>(siteId, () => solicitarAuditoria({ data: { siteId } }), "Auditoría solicitada. Tarda unos minutos.", "No hemos podido solicitar la auditoría. Inténtalo de nuevo.");
   const puedePedir = datos.puedeGestionar && datos.moduloActivo;
   return (
@@ -112,7 +114,7 @@ export function AuditoriaSeo({ siteId, datos }: { siteId: string; datos: Auditor
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">{formatearEntero(a.pagesCrawled)} de {formatearEntero(a.maxPages)}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{a.healthScore === null ? "Sin dato" : formatearEntero(a.healthScore)}</td>
-                      <td className="py-2 pl-3 text-right tabular-nums">{formatearUsd(Number(a.costUsd))}</td>
+                      <td className="py-2 pl-3 text-right tabular-nums">{coste(Number(a.costUsd)).texto}</td>
                     </tr>
                   );
                 })}

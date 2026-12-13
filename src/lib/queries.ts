@@ -2,6 +2,7 @@ import { infiniteQueryOptions, keepPreviousData, queryOptions } from "@tanstack/
 import { getMarca } from "@/server/ui/marca-functions";
 import { getAsesor, getPlanAsesor } from "@/server/ui/asesor-functions";
 import { getResumenesIa } from "@/server/ui/resumenes-ia-functions";
+import { getTipoCambio } from "@/server/ui/costes-functions";
 import { unwrap } from "@/lib/app-error";
 import { getAlertasWeb, getAnotacionesWeb, getEtiquetasWeb, getObjetivosWeb } from "@/server/ui/alertas-functions";
 import type { EstadoAlertas } from "@/shared/alertas-ui";
@@ -190,6 +191,7 @@ export const historialQuery = (siteId: string, filtros: { estado?: EstadoHistori
     queryFn: async () => unwrap(await getHistorialWeb({ data: { siteId, ...filtros } })),
   });
 export const marcaQuery = () => queryOptions({ queryKey: ["marca"], queryFn: async () => unwrap(await getMarca()) });
+export const tipoCambioQuery = () => queryOptions({ queryKey: ["tipo-cambio"], queryFn: async () => unwrap(await getTipoCambio()), staleTime: 5 * 60_000 });
 export const resumenesIaQuery = () => queryOptions({ queryKey: ["resumenes-ia"], queryFn: async () => unwrap(await getResumenesIa()) });
 export const seoCuentaQuery = () => queryOptions({ queryKey: ["seo-cuenta"], queryFn: async () => unwrap(await getSeoCuenta()) });
 

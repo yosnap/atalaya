@@ -119,6 +119,11 @@ export type SeoCostStatus = (typeof SEO_COST_STATUSES)[number];
  *  Los espacios existentes conservan el valor que tengan guardado; el defecto solo afecta a los nuevos. */
 export const SEO_DEFAULT_MONTHLY_BUDGET_USD = 40;
 /** Presupuesto mensual editable: de 0 (apaga todo gasto) a un tope razonable, con céntimos. */
+/** Tipo de cambio USD a EUR del espacio: acepta coma decimal, entre 0,1 y 10 y hasta 4 decimales. */
+export const tipoCambioSchema = z
+  .preprocess((v) => (typeof v === "string" ? Number(v.trim().replace(",", ".") || Number.NaN) : v), z.number({ error: "Escribe un tipo de cambio, por ejemplo 0,92" }).finite("Escribe un tipo de cambio, por ejemplo 0,92").min(0.1, "El tipo de cambio debe estar entre 0,1 y 10").max(10, "El tipo de cambio debe estar entre 0,1 y 10"))
+  .refine((v) => Math.abs(v * 10_000 - Math.round(v * 10_000)) < 1e-6, "Usa como máximo 4 decimales");
+
 export const seoBudgetSchema = z.number({ error: "Escribe un importe" }).finite("Escribe un importe").min(0, "El presupuesto no puede ser negativo").max(10_000, "El presupuesto es demasiado alto");
 
 /** Minúsculas, espacios colapsados y recortados; sin saltos de línea. Devuelve `null` si queda vacía o es demasiado larga. */

@@ -1,7 +1,8 @@
+import { useCoste } from "@/lib/use-coste";
 import { InlineNotice } from "@/components/inline-notice";
 import type { AuditoriaDetalleUi } from "@/server/ui/seo-functions";
 import { descripcionErrorAuditoria } from "@/shared/seo";
-import { ETIQUETA_ESTADO_AUDITORIA, formatearDia, formatearEntero, formatearUsd } from "./formato";
+import { ETIQUETA_ESTADO_AUDITORIA, formatearDia, formatearEntero } from "./formato";
 import { InsigniaGravedad } from "./problemas";
 
 /** Cuánto tardó una auditoría, de `requestedAt` a `finishedAt`; null si aún no termina. */
@@ -17,6 +18,7 @@ const ETIQUETA_ESTADO_PROBLEMA: Record<string, string> = { resuelto: "resuelto",
 
 /** El detalle de una auditoría: sus datos, el error en claro si falló y los problemas que encontró. */
 export function AuditoriaDetalle({ datos }: { datos: AuditoriaDetalleUi }) {
+  const coste = useCoste();
   if (datos.auditoria === null) {
     return datos.moduloActivo ? (
       <InlineNotice nivel="aviso" title="Auditoría no encontrada">
@@ -48,7 +50,7 @@ export function AuditoriaDetalle({ datos }: { datos: AuditoriaDetalleUi }) {
           </div>
           <div>
             <dt className="text-tenue">Coste</dt>
-            <dd className="font-medium">{formatearUsd(Number(a.costUsd))}</dd>
+            <dd className="font-medium">{coste(Number(a.costUsd)).texto}</dd>
           </div>
           <div>
             <dt className="text-tenue">Solicitada</dt>

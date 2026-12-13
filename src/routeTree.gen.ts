@@ -17,6 +17,7 @@ import { Route as PanelInicioRouteImport } from './routes/_panel/inicio'
 import { Route as PanelIntegracionesRouteRouteImport } from './routes/_panel/integraciones/route'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as InvitacionTokenRouteImport } from './routes/invitacion/$token'
+import { Route as PanelAjustesCostesRouteImport } from './routes/_panel/ajustes/costes'
 import { Route as PanelAjustesMarcaRouteImport } from './routes/_panel/ajustes/marca'
 import { Route as PanelAjustesResumenesIaRouteImport } from './routes/_panel/ajustes/resumenes-ia'
 import { Route as PanelClavesDeApiIndexRouteImport } from './routes/_panel/claves-de-api/index'
@@ -119,6 +120,11 @@ const InvitacionTokenRoute = InvitacionTokenRouteImport.update({
   id: '/invitacion/$token',
   path: '/invitacion/$token',
   getParentRoute: () => rootRouteImport,
+} as any)
+const PanelAjustesCostesRoute = PanelAjustesCostesRouteImport.update({
+  id: '/costes',
+  path: '/costes',
+  getParentRoute: () => PanelAjustesRouteRoute,
 } as any)
 const PanelAjustesMarcaRoute = PanelAjustesMarcaRouteImport.update({
   id: '/marca',
@@ -485,6 +491,7 @@ export interface FileRoutesByFullPath {
   '/api/mcp': typeof ApiMcpRoute
   '/invitacion/$token': typeof InvitacionTokenRoute
   '/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
+  '/ajustes/costes': typeof PanelAjustesCostesRoute
   '/ajustes/marca': typeof PanelAjustesMarcaRoute
   '/ajustes/resumenes-ia': typeof PanelAjustesResumenesIaRoute
   '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
@@ -555,6 +562,7 @@ export interface FileRoutesByTo {
   '/api/mcp': typeof ApiMcpRoute
   '/invitacion/$token': typeof InvitacionTokenRoute
   '/': typeof PanelIndexRoute
+  '/ajustes/costes': typeof PanelAjustesCostesRoute
   '/ajustes/marca': typeof PanelAjustesMarcaRoute
   '/ajustes/resumenes-ia': typeof PanelAjustesResumenesIaRoute
   '/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
@@ -625,6 +633,7 @@ export interface FileRoutesById {
   '/invitacion/$token': typeof InvitacionTokenRoute
   '/_panel/': typeof PanelIndexRoute
   '/_panel/webs/$webId': typeof PanelWebsWebIdRouteRouteWithChildren
+  '/_panel/ajustes/costes': typeof PanelAjustesCostesRoute
   '/_panel/ajustes/marca': typeof PanelAjustesMarcaRoute
   '/_panel/ajustes/resumenes-ia': typeof PanelAjustesResumenesIaRoute
   '/_panel/claves-de-api/nueva': typeof PanelClavesDeApiNuevaRoute
@@ -699,6 +708,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/invitacion/$token'
     | '/webs/$webId'
+    | '/ajustes/costes'
     | '/ajustes/marca'
     | '/ajustes/resumenes-ia'
     | '/claves-de-api/nueva'
@@ -769,6 +779,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/invitacion/$token'
     | '/'
+    | '/ajustes/costes'
     | '/ajustes/marca'
     | '/ajustes/resumenes-ia'
     | '/claves-de-api/nueva'
@@ -838,6 +849,7 @@ export interface FileRouteTypes {
     | '/invitacion/$token'
     | '/_panel/'
     | '/_panel/webs/$webId'
+    | '/_panel/ajustes/costes'
     | '/_panel/ajustes/marca'
     | '/_panel/ajustes/resumenes-ia'
     | '/_panel/claves-de-api/nueva'
@@ -979,6 +991,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/invitacion/$token'
       preLoaderRoute: typeof InvitacionTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_panel/ajustes/costes': {
+      id: '/_panel/ajustes/costes'
+      path: '/costes'
+      fullPath: '/ajustes/costes'
+      preLoaderRoute: typeof PanelAjustesCostesRouteImport
+      parentRoute: typeof PanelAjustesRouteRoute
     }
     '/_panel/ajustes/marca': {
       id: '/_panel/ajustes/marca'
@@ -1425,11 +1444,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface PanelAjustesRouteRouteChildren {
+  PanelAjustesCostesRoute: typeof PanelAjustesCostesRoute
   PanelAjustesMarcaRoute: typeof PanelAjustesMarcaRoute
   PanelAjustesResumenesIaRoute: typeof PanelAjustesResumenesIaRoute
 }
 
 const PanelAjustesRouteRouteChildren: PanelAjustesRouteRouteChildren = {
+  PanelAjustesCostesRoute: PanelAjustesCostesRoute,
   PanelAjustesMarcaRoute: PanelAjustesMarcaRoute,
   PanelAjustesResumenesIaRoute: PanelAjustesResumenesIaRoute,
 }

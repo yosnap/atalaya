@@ -1,6 +1,7 @@
 import { Smartphone } from "lucide-react";
 import { useState } from "react";
 import { InlineNotice } from "@/components/inline-notice";
+import { useCoste } from "@/lib/use-coste";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { activarDispositivoRango } from "@/server/ui/rangos-functions";
@@ -10,11 +11,11 @@ import { SEO_MAX_ACTIVE_KEYWORDS } from "@/shared/seo";
 import { ETIQUETA_DISPOSITIVO } from "./formato";
 import { useEscrituraSeo } from "./use-escritura-seo";
 
-const usd = (v: number) => `${v.toFixed(2).replace(".", ",")} USD`;
-
 /** Activa el seguimiento en el otro dispositivo tras enseñar cuánto compromete el mes; el servidor lo vuelve a comprobar. */
 export function RangosActivar({ siteId, keywordId, palabra, destino, compromiso }: { siteId: string; keywordId: string; palabra: string; destino: "escritorio" | "movil"; compromiso: CompromisoRangosUi }) {
   const [abierto, setAbierto] = useState(false);
+  const coste = useCoste();
+  const usd = (v: number) => coste(v).texto;
   const { mutacion, error } = useEscrituraSeo<string, { id: string }>(
     siteId,
     (id) => activarDispositivoRango({ data: { siteId, keywordId: id } }),

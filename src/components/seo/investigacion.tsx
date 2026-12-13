@@ -1,3 +1,4 @@
+import { useCoste } from "@/lib/use-coste";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
@@ -9,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { investigarPalabrasClave, promoverPalabraInvestigada, type InvestigacionSeoUi } from "@/server/ui/seo-functions";
 import type { BusquedaInvestigacion } from "@/shared/seo-ui";
 import { EstadoVacio } from "./dato";
-import { formatearDecimal, formatearEntero, formatearUsd } from "./formato";
+import { formatearDecimal, formatearEntero } from "./formato";
 
 const ETIQUETAS_FUENTE: Record<string, string> = {
   "labs.keyword_suggestions": "Sugerencias",
@@ -26,10 +27,11 @@ const formatearCompetencia = (n: number | null): string => (n === null ? "Sin da
 /** Lanza una investigación; al terminar selecciona el resultado nuevo en la URL. */
 function useInvestigar(siteId: string, alTerminar: (runId: string) => void) {
   const cliente = useQueryClient();
+  const coste = useCoste();
   return useMutation({
     mutationFn: async (semilla: string) => unwrap(await investigarPalabrasClave({ data: { siteId, semilla } })),
     onSuccess: (r) => {
-      toast.success(`Investigación lista: ${formatearEntero(r.filas)} palabras${r.costeUsd > 0 ? ` · coste ${formatearUsd(r.costeUsd)}` : ""}.`);
+      toast.success(`Investigación lista: ${formatearEntero(r.filas)} palabras${r.costeUsd > 0 ? ` · coste ${coste(r.costeUsd).texto}` : ""}.`);
       alTerminar(r.runId);
       void cliente.invalidateQueries({ queryKey: ["seo", siteId] });
     },
