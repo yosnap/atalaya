@@ -4,16 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [0.38.0] - 2026-12-13
 
-### Corregido tras la revisión de código
-
-- Enlaces internos: con un rastreo truncado (detalle, enlaces o apariciones) la vista no lista nada y avisa de cifra infracontada; el inventario solo se lee para esta vista y su fallo no tumba las demás; se cuentan y muestran las páginas con demanda que el rastreo no conoce; aviso si el rastreo tiene más de 30 días; se excluyen las páginas con canónica a otra URL; desempate de consultas con el orden del español y estado vacío propio. Sin migración: `inbound_links` es `NOT NULL DEFAULT 0` y no distingue «sin dato» de 0, así que la fiabilidad se decide por las marcas de truncado del rastreo. El rastreador no guarda `noindex`, por lo que esa exclusión queda pendiente de ese dato.
-
 Ganancias rápidas: oportunidades de enlaces internos, la vista de cruce que esperaba al rastreador.
 
 ### Añadido
 - Vista **Oportunidades de enlaces internos** (`/webs/{web}/ganancias-rapidas?tipo=oportunidades-enlaces-internos`): páginas con 50 impresiones o más en una consulta, posición media de 4 a 20 y 2 enlaces internos entrantes o menos en el último rastreo con detalle. Una fila por página, con su consulta de más impresiones y la columna de enlaces entrantes.
 - Sin rastreo con detalle la vista explica por qué no hay cifra y enlaza al rastreador; las páginas que el rastreo no encontró o que no respondieron 2xx no se listan. Sin Search Console conectado sigue el aviso de siempre.
 - Umbrales en `UMBRALES.enlacesInternos` (`src/shared/ganancias.ts`). Sin migración, sin gasto y sin peticiones nuevas a Google: usa la caché de 12 horas y el inventario ya guardado por el rastreador.
+
+### Corregido tras la revisión de código
+
+- Enlaces internos: con un rastreo truncado (detalle, enlaces o apariciones) la vista no lista nada y avisa de cifra infracontada; el inventario solo se lee para esta vista y su fallo no tumba las demás; se cuentan y muestran las páginas con demanda que el rastreo no conoce; aviso si el rastreo tiene más de 30 días; se excluyen las páginas con canónica a otra URL; desempate de consultas con el orden del español y estado vacío propio. Sin migración: `inbound_links` es `NOT NULL DEFAULT 0` y no distingue «sin dato» de 0, así que la fiabilidad se decide por las marcas de truncado del rastreo. El rastreador no guarda `noindex`, por lo que esa exclusión queda pendiente de ese dato.
 
 ## [0.37.0] - 2026-12-13
 
