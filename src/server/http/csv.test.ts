@@ -10,6 +10,13 @@ describe("csv", () => {
     expect(celdaTexto('=HYPERLINK("http://x","clic")')).toBe(`"'=HYPERLINK(""http://x"",""clic"")"`);
     for (const inicio of ["=1+1", "+1", "-1", "@SUMA(A1)", "\tx", "\rx"]) expect(celdaTexto(inicio).replace(/^"/, "").startsWith("'")).toBe(true);
   });
+  it("neutraliza también la fórmula tras espacios o saltos de línea iniciales", () => {
+    for (const inicio of [' =HYPERLINK("http://x","clic")', "\n=1+1", "  \n+SUMA(A1)", "\u00a0@cmd"]) {
+      const celda = celdaTexto(inicio);
+      expect(celda.replace(/^"/, "").startsWith("'")).toBe(true);
+    }
+    expect(celdaTexto("texto normal =1")).toBe("texto normal =1");
+  });
   it("escapa comillas, separador y saltos de línea", () => {
     expect(celdaTexto('di "hola"')).toBe('"di ""hola"""');
     expect(celdaTexto("a;b")).toBe('"a;b"');

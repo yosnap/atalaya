@@ -7,7 +7,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { quitarPalabrasSeleccion } from "@/server/ui/rangos-functions";
 import type { PalabrasSeoUi } from "@/server/ui/seo-functions";
-import { DISPOSITIVOS_RANGOS, filtrarYOrdenarRangos, type BusquedaRangos, type OrdenRangos } from "@/shared/rangos-ui";
+import { DISPOSITIVOS_RANGOS, dispositivoPorDefecto, filtrarYOrdenarRangos, type BusquedaRangos, type OrdenRangos } from "@/shared/rangos-ui";
 import { slugsDePalabras } from "@/shared/seo-ui";
 import { EstadoVacio } from "./dato";
 import { Frescura } from "./frescura";
@@ -29,7 +29,9 @@ export function PalabrasSeo({ siteId, datos, busqueda, onCambiar }: { siteId: st
     () => setSeleccion(new Set()),
   );
   const puedeEscribir = datos.puedeGestionar && datos.moduloActivo;
-  const filas = filtrarYOrdenarRangos(datos.filas, { dispositivo: busqueda.dispositivo, q: busqueda.q, orden: busqueda.orden, sentido: busqueda.sentido });
+  const dispositivo = busqueda.dispositivo ?? dispositivoPorDefecto(datos.filas);
+  const otroDispositivo = dispositivo === "movil" ? "escritorio" : "movil";
+  const filas = filtrarYOrdenarRangos(datos.filas, { dispositivo, q: busqueda.q, orden: busqueda.orden, sentido: busqueda.sentido });
   const total = (d: string) => datos.filas.filter((f) => f.device === d).length;
   const visibles = new Set(filas.map((f) => f.id));
   const seleccionVisible = [...seleccion].filter((id) => visibles.has(id));
@@ -49,7 +51,7 @@ export function PalabrasSeo({ siteId, datos, busqueda, onCambiar }: { siteId: st
       return nueva;
     });
   }
-  const csv = `/api/seo/palabras-clave/csv?${new URLSearchParams({ siteId, dispositivo: busqueda.dispositivo, ...(busqueda.q ? { q: busqueda.q } : {}) }).toString()}`;
+  const csv = `/api/seo/palabras-clave/csv?${new URLSearchParams({ siteId, dispositivo, ...(busqueda.q ? { q: busqueda.q } : {}) }).toString()}`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -61,19 +63,19 @@ export function PalabrasSeo({ siteId, datos, busqueda, onCambiar }: { siteId: st
       ) : (
         <>
           <p className="text-tenue">
-            {datos.palabras.length} de {datos.maximoActivas} palabras clave activas (una por palabra y dispositivo). Una posición menor es mejor; «Sin posición» significa fuera de los 20 primeros resultados. El móvil está apagado por defecto: actívalo palabra a palabra, con el coste a la vista.
+            {datos.palabras.length} de {datos.maximoActivas} palabras clave activas (una por palabra y dispositivo). Una posición menor es mejor; «Sin posición» significa fuera de los 20 primeros resultados. El otro dispositivo se activa palabra a palabra, con el coste a la vista.
           </p>
           <Tabs
             etiqueta="Dispositivo"
             idBase="pestana-dispositivo"
-            value={busqueda.dispositivo}
+            value={dispositivo}
             onValueChange={(v) => {
               setSeleccion(new Set());
               onCambiar({ dispositivo: v as BusquedaRangos["dispositivo"] });
             }}
             items={DISPOSITIVOS_RANGOS.map((d) => ({ value: d, panelId: "panel-dispositivo", etiqueta: `${ETIQUETA_DISPOSITIVO[d]} (${total(d)})` }))}
           />
-          <div id="panel-dispositivo" role="tabpanel" aria-labelledby={`pestana-dispositivo-${busqueda.dispositivo}`} className="flex flex-col gap-4">
+          <div id="panel-dispositivo" role="tabpanel" aria-labelledby={`pestana-dispositivo-${dispositivo}`} className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative w-full max-w-xs">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tenue" aria-hidden="true" />
@@ -97,8 +99,8 @@ export function PalabrasSeo({ siteId, datos, busqueda, onCambiar }: { siteId: st
               </a>
             </div>
             {filas.length === 0 ? (
-              <EstadoVacio titulo={busqueda.q ? "Ninguna palabra clave coincide" : `Ninguna palabra clave en ${ETIQUETA_DISPOSITIVO[busqueda.dispositivo]?.toLowerCase()}`}>
-                {busqueda.q ? "Prueba con otra búsqueda." : busqueda.dispositivo === "movil" ? "Activa el móvil desde la pestaña Escritorio, en la palabra que quieras seguir también en móvil." : "Añade palabras clave para empezar."}
+              <EstadoVacio titulo={busqueda.q ? "Ninguna palabra clave coincide" : `Ninguna palabra clave en ${ETIQUETA_DISPOSITIVO[dispositivo]?.toLowerCase()}`}>
+                {busqueda.q ? "Prueba con otra búsqueda." : total(otroDispositivo) > 0 ? `Activa el ${ETIQUETA_DISPOSITIVO[dispositivo]?.toLowerCase()} desde la pestaña ${ETIQUETA_DISPOSITIVO[otroDispositivo]}, en la palabra que quieras seguir también ahí.` : "Añade palabras clave para empezar."}
               </EstadoVacio>
             ) : (
               <PalabrasTabla

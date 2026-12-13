@@ -7,7 +7,8 @@ export const ORDENES_RANGOS = ["palabra", "posicion", "cambio", "analizado"] as 
 export type OrdenRangos = (typeof ORDENES_RANGOS)[number];
 
 export const busquedaRangosSchema = z.object({
-  dispositivo: z.enum(DISPOSITIVOS_RANGOS).catch("escritorio").default("escritorio"),
+  /** Sin valor en la URL se elige el dispositivo con más palabras activas (`dispositivoPorDefecto`). */
+  dispositivo: z.enum(DISPOSITIVOS_RANGOS).optional().catch(undefined),
   q: z.string().max(100).optional().catch(undefined),
   orden: z.enum(ORDENES_RANGOS).catch("palabra").default("palabra"),
   sentido: z.enum(["asc", "desc"]).catch("asc").default("asc"),
@@ -27,6 +28,13 @@ export interface CompromisoRangosUi {
   /** Lecturas diarias hoy (palabras activas, una por palabra y dispositivo). */
   palabrasActivas: number;
   diasRestantes: number;
+}
+
+/** Dispositivo de la pestaña inicial: el que tiene más palabras activas; con empate o sin palabras, escritorio. */
+export function dispositivoPorDefecto(filas: readonly { device: string }[]): (typeof DISPOSITIVOS_RANGOS)[number] {
+  const movil = filas.filter((f) => f.device === "movil").length;
+  const escritorio = filas.filter((f) => f.device === "escritorio").length;
+  return movil > escritorio ? "movil" : "escritorio";
 }
 
 /** Filtra y ordena las filas de un dispositivo. Las posiciones nulas (fuera del top 20) van siempre al final. */

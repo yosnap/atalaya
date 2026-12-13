@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { filtrarYOrdenarRangos, DISPOSITIVOS_RANGOS } from "../../shared/rangos-ui";
-import { CSV_CABECERAS, csvEnStreaming, numero, texto } from "../http/csv";
+import { CSV_CABECERAS, csvEnStreaming, numero, texto, type CeldaCsv } from "../http/csv";
 import { CSV_EXPORT_USER_LIMITS, type RateLimiter } from "../http/rate-limiter";
 import { getLogger } from "../logger";
 import { ranksView, seoRange } from "../seo/read-model";
@@ -18,10 +18,14 @@ const entrada = z.object({
 const responder = (status: number, code: string, message: string, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify({ error: { code, message } }), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
 
+/** Ventana de lectura para el cambio y la tendencia: corta para que la consulta no llegue al tope de filas. */
+export const CSV_VENTANA_DIAS = 14;
+const AVISO_RECORTE = "Aviso: la lectura se ha recortado y algunos cambios pueden estar incompletos.";
+
 const CABECERA = ["Palabra clave", "Dispositivo", "Mercado", "Posición", "Cambio (puestos)", "Tipo de cambio", "Rasgos de la SERP", "Vista general de IA", "URL que posiciona", "URL anterior", "Último análisis"];
 
 /**
- * Exportación CSV de las palabras clave de un dispositivo (`GET /api/seo/palabras-clave.csv`). Solo lee: nunca
+ * Exportación CSV de las palabras clave de un dispositivo (`GET /api/seo/palabras-clave/csv`). Solo lee: nunca
  * dispara gasto. Mismo origen, sesión de gestor, módulo SEO encendido y límite por persona.
  */
 export async function handleRangosCsv(request: Request, deps: { limiter?: RateLimiter } = {}): Promise<Response> {
@@ -63,16 +67,18 @@ export async function handleRangosCsv(request: Request, deps: { limiter?: RateLi
     if (!(await data.modules.isActive("seo", web.id))) return responder(403, "modulo_apagado", "El módulo SEO está apagado para esta web.");
 
     const ahora = new Date();
-    const vista = await ranksView(data, siteId, seoRange({}, ahora, 90), ahora);
+    const vista = await ranksView(data, siteId, seoRange({}, ahora, CSV_VENTANA_DIAS), ahora);
     const activas = (await data.seo.listKeywords(siteId)).filter((k) => k.active);
     const filas = filtrarYOrdenarRangos(
       construirFilasRangos(activas, vista.rows.map((r) => ({ keywordId: r.keywordId, date: r.date, position: r.position, url: r.datosExternos.url, serpFeatures: r.serpFeatures }))),
       { dispositivo, q, orden: "palabra", sentido: "asc" },
     );
+    if (vista.truncated) logger.warn({ evento: "rangos.csv.lectura_recortada", siteId, usuario: sesion.userId, dias: CSV_VENTANA_DIAS }, "La lectura de posiciones para el CSV llegó al tope de filas");
     logger.info({ evento: "rangos.csv.exportado", siteId, usuario: sesion.userId, filas: filas.length }, "Palabras clave exportadas a CSV");
+    const avisoRecorte: CeldaCsv[][] = vista.truncated ? [[texto(AVISO_RECORTE), ...CABECERA.slice(1).map(() => texto(""))]] : [];
     const cuerpo = csvEnStreaming(
       CABECERA,
-      filas.map((f) => [
+      [...filas.map((f) => [
         texto(f.keyword),
         texto(f.device === "movil" ? "Móvil" : "Escritorio"),
         texto(f.mercado),
@@ -84,7 +90,7 @@ export async function handleRangosCsv(request: Request, deps: { limiter?: RateLi
         texto(f.url),
         texto(f.urlAnterior),
         texto(f.ultimoAnalizado),
-      ]),
+      ]), ...avisoRecorte],
       { onRecortado: () => logger.warn({ evento: "rangos.csv.recortado", siteId }, "La exportación se ha recortado al tope de filas") },
     );
     return new Response(cuerpo, { status: 200, headers: { ...CSV_CABECERAS, "content-disposition": `attachment; filename="palabras-clave-${dispositivo}.csv"` } });

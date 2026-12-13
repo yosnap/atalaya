@@ -6,7 +6,8 @@
 export const CSV_SEPARADOR = ";";
 export const CSV_FILAS_MAX = 50_000;
 const BOM = "﻿";
-const PELIGROSOS = /^[=+\-@\t\r]/;
+/** Inicio de fórmula, también tras espacios o saltos de línea iniciales (algunas hojas los ignoran al interpretar la celda). */
+const PELIGROSOS = /^(?:[\t\r]|\s*[=+\-@])/;
 
 /** Una celda de texto: neutraliza el inicio de fórmula con una comilla simple y escapa comillas y saltos de línea. */
 export function celdaTexto(valor: string | null | undefined): string {

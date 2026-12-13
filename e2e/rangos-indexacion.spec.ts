@@ -7,6 +7,7 @@ import { sinErroresDeAccesibilidad, sufijo } from "./support";
 
 let webId = "";
 let dominio = "";
+let webMovilId = "";
 const dia = (atras: number) => new Date(Date.now() - atras * 86_400_000).toISOString().slice(0, 10);
 
 test.beforeAll(async () => {
@@ -31,6 +32,14 @@ test.beforeAll(async () => {
     await data.seoRanks.record(lectura(zapatos.id, dia(2), 8, "/a"));
     await data.seoRanks.record(lectura(zapatos.id, dia(1), 5, "/b"));
     await data.seoRanks.record(lectura(movil!.id, dia(1), 12, "/a"));
+    // Web que solo sigue en móvil: su pestaña por defecto debe ser Móvil.
+    const solo = await data.sites.create({ name: "Web móvil", domain: `web-movil-${sufijo()}.example.com` });
+    await data.modules.setForSite(solo.id, "seo", true);
+    webMovilId = solo.id;
+    await data.seoKeywords.addMany(solo.id, "mochilas\nbotas altas");
+    const originales = await data.seo.listKeywords(solo.id);
+    for (const k of originales) await data.seo.activateDevice(solo.id, k.id, "movil");
+    await data.seo.deactivateKeywords(solo.id, originales.map((k) => k.id));
   } finally {
     await closeDatabases();
   }
@@ -50,6 +59,14 @@ test("la palabra en dos dispositivos sale en su pestaña, con cambio y aviso de 
   await expect(page.getByRole("row", { name: /zapatos rojos/ })).toContainText("12");
   await expect(page.getByRole("row", { name: /botas de agua/ })).toHaveCount(0);
   await sinErroresDeAccesibilidad(page);
+});
+
+test("sin dispositivo en la URL se abre el que tiene más palabras activas", async ({ page }) => {
+  await page.goto(`/webs/${webMovilId}/seo/palabras-clave`, { waitUntil: "networkidle" });
+  await expect(page.getByRole("tab", { name: /Móvil \(2\)/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("row", { name: /mochilas/ })).toBeVisible();
+  await page.goto(`/webs/${webId}/seo/palabras-clave`, { waitUntil: "networkidle" });
+  await expect(page.getByRole("tab", { name: /Escritorio \(2\)/ })).toHaveAttribute("aria-selected", "true");
 });
 
 test("buscar, seleccionar en bloque y exportar CSV", async ({ page }) => {
