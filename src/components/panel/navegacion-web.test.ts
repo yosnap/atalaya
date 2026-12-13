@@ -71,7 +71,7 @@ describe("entradasWeb", () => {
   });
 
   it("la configuración solo es para el gestor", () => {
-    expect(entradasConfiguracion({ gestor: true }).map((e) => e.clave)).toEqual(["conexiones", "modulos", "colaboradores", "uptime", "consumo"]);
+    expect(entradasConfiguracion({ gestor: true }).map((e) => e.clave)).toEqual(["conexiones", "modulos", "colaboradores", "uptime", "rastreador", "consumo"]);
     expect(entradasConfiguracion({ gestor: false })).toEqual([]);
   });
 });
