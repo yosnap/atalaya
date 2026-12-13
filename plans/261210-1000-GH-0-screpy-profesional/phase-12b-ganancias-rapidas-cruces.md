@@ -1,4 +1,4 @@
-# Fase 12b · Ganancias rápidas II: cruces consulta x página (0.33.0)
+# Fase 12b · Ganancias rápidas II: cruces consulta x página (0.34.0)
 
 Índice del plan: [plan.md](plan.md)
 
@@ -6,9 +6,9 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Pendiente |
+| Estado | Hecha parcial: 3 de 4 vistas (la de enlaces internos espera al rastreador). Plan: `plans/261213-1900-GH-0-ganancias-rapidas-ii/plan.md` |
 | Commit | — |
-| Fecha | — |
+| Fecha | 13/12/2026 |
 | Verificación | — |
 
 ## Requisitos
