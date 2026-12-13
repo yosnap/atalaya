@@ -1,6 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import type { Database } from "../connection";
 import { CATALOGO_RASTREADOR, CLAVES_PAGINAS, TAMANO_PAGINA_RASTREADOR, type PantallaRastreador } from "../../../shared/rastreador-filtros";
+import { createComparativaReader } from "./seo-crawler-comparativa";
 import { createDestinosReader } from "./seo-crawler-destinos";
 import { CLAVES, ORDEN_SQL, PREDICADOS, entradaLecturaRastreador, escaparLike, filtroValido, origen, type EntradaLecturaRastreador } from "./seo-crawler-sql";
 
@@ -137,6 +138,7 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
     ultimaAuditoria,
     auditoriasConDetalle,
     destinos: createDestinosReader(db, workspaceId),
+    comparativa: createComparativaReader(db, workspaceId),
 
     /** Recuentos de todos los filtros de la pantalla en una sola consulta. */
     async resumen(siteId: string, rastreo?: string): Promise<ResumenRastreador> {

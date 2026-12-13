@@ -25,6 +25,7 @@ import { getHistorialWeb } from "@/server/ui/historial-functions";
 import type { EstadoHistorial } from "@/shared/historial-schema";
 import { listColaboradores } from "@/server/ui/colaboradores-functions";
 import { getRastreadorDetallePagina, getRastreadorEnlaces, getRastreadorImagenes, getRastreadorOrigenes, getRastreadorPaginas, getRastreadorResumen } from "@/server/ui/rastreador-functions";
+import { getDescripcionGeneral } from "@/server/ui/descripcion-general-functions";
 import { getIndexacion } from "@/server/ui/indexacion-functions";
 import { getCwvUrls, getUptime } from "@/server/ui/disponibilidad-functions";
 import type { RangoUptime } from "@/shared/disponibilidad";
@@ -166,6 +167,8 @@ export const seoPalabrasQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "palabras"], queryFn: async () => unwrap(await getSeoPalabras({ data: { siteId } })) });
 export const seoIndexacionQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "indexacion"], queryFn: async () => unwrap(await getIndexacion({ data: { siteId } })) });
+export const descripcionGeneralQuery = (siteId: string, rastreo?: string) =>
+  queryOptions({ queryKey: ["seo", siteId, "descripcion-general", rastreo ?? ""], queryFn: async () => unwrap(await getDescripcionGeneral({ data: { siteId, rastreo } })), placeholderData: keepPreviousData });
 export const rastreadorResumenQuery = (siteId: string, rastreo?: string) =>
   queryOptions({ queryKey: ["seo", siteId, "rastreador", "resumen", rastreo ?? ""], queryFn: async () => unwrap(await getRastreadorResumen({ data: { siteId, rastreo } })), placeholderData: keepPreviousData });
 export const rastreadorPaginasQuery = (siteId: string, p: { filtro?: string; q?: string; orden?: string; sentido?: string; pagina?: number; rastreo?: string }) =>
