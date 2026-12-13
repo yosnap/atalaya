@@ -53,7 +53,7 @@ function Contenido({ siteId, consumo }: { siteId: string; consumo: ConsumoUi }) 
       ) : null}
       <p className="rounded-md border border-linea p-3 text-sm text-tenue">
         Conecta Datos SEO avanzados en{" "}
-        <Link to="/integraciones/dataforseo" className="underline">
+        <Link to="/integraciones/datos-seo" className="underline">
           Integraciones
         </Link>{" "}
         para que las funciones encendidas lean datos. Sin una cuenta conectada se guarda tu elección, pero no se gasta nada.

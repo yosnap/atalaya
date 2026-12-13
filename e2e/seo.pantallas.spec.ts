@@ -3,7 +3,7 @@ import { like } from "drizzle-orm";
 import config from "../playwright.config";
 import { sinErroresDeAccesibilidad, sufijo } from "./support";
 
-/** Recorrido de las pantallas del módulo SEO sin cuenta de DataForSEO ni clave de Google. */
+/** Recorrido de las pantallas del módulo SEO sin cuenta de datos SEO ni clave de Google. */
 
 let webId = "";
 let webDominio = "";
@@ -44,7 +44,7 @@ const PANTALLAS = [
   { nombre: "auditoria", ruta: () => `/webs/${webId}/seo/auditoria` },
   { nombre: "problemas", ruta: () => `/webs/${webId}/seo/problemas` },
   { nombre: "asesor", ruta: () => `/webs/${webId}/asesor` },
-  { nombre: "dataforseo", ruta: () => "/integraciones/dataforseo" },
+  { nombre: "datos-seo", ruta: () => "/integraciones/datos-seo" },
   { nombre: "google", ruta: () => "/integraciones/google" },
 ];
 
@@ -305,7 +305,7 @@ test("la investigación de palabras clave muestra el histórico y permite seguir
   await page.goto(`/webs/${webId}/seo/investigacion`, { waitUntil: "networkidle" });
 
   // Sin cuenta de DataForSEO la pantalla lo avisa y el formulario queda deshabilitado.
-  await expect(page.getByText("Falta la cuenta de DataForSEO")).toBeVisible();
+  await expect(page.getByText("Falta la cuenta de Datos SEO avanzados")).toBeVisible();
   await expect(page.getByRole("button", { name: "Investigar" })).toBeDisabled();
 
   // El histórico sale con la semilla y su recuento; «Abrir» selecciona la investigación en la URL.

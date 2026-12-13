@@ -187,14 +187,14 @@ export function InvestigacionSeo({ siteId, datos, onBuscar }: { siteId: string; 
       <section aria-labelledby="titulo-investigacion" className="flex flex-col gap-3">
         <h2 id="titulo-investigacion" className="text-base font-semibold">Investigación de palabras clave</h2>
         <p className="text-tenue">
-          Escribe una palabra semilla y DataForSEO devuelve sugerencias y palabras relacionadas con su volumen de búsqueda, competencia y CPC.
+          Escribe una palabra semilla y Datos SEO avanzados devuelve sugerencias y palabras relacionadas con su volumen de búsqueda, competencia y CPC.
           Cada investigación se guarda en el histórico de esta web; gastar consume del presupuesto mensual de SEO.
         </p>
         {datos.cuentaDataforseo ? null : (
-          <InlineNotice nivel="aviso" title="Falta la cuenta de DataForSEO">
+          <InlineNotice nivel="aviso" title="Falta la cuenta de Datos SEO avanzados">
             <p>
               Conecta la cuenta en{" "}
-              <Link to="/integraciones/dataforseo" className="underline underline-offset-4 hover:text-texto">Integraciones</Link>{" "}
+              <Link to="/integraciones/datos-seo" className="underline underline-offset-4 hover:text-texto">Integraciones</Link>{" "}
               antes de investigar: sin ella no se hace ninguna petición.
             </p>
           </InlineNotice>

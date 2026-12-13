@@ -30,7 +30,7 @@ export function TotalConsumo({ consumo, coste }: { consumo: ConsumoUi; coste: (u
         </div>
         <p className="mt-3 text-sm text-tenue">
           El tope se edita en{" "}
-          <Link to="/integraciones/dataforseo" className="underline">
+          <Link to="/integraciones/datos-seo" className="underline">
             Integraciones, Datos SEO avanzados
           </Link>
           . El euro es aproximado: usa el tipo de cambio de los{" "}

@@ -20,7 +20,7 @@ export function ResumenSeo({ webId, datos }: { webId: string; datos: ResumenSeoU
         </InlineNotice>
       ) : null}
       <div className="flex flex-col gap-2">
-        <Frescura fuente="Posiciones" estado={r.freshness.positions} requisito="Conecta la cuenta de DataForSEO en Integraciones para seguir posiciones." />
+        <Frescura fuente="Posiciones" estado={r.freshness.positions} requisito="Conecta la cuenta de Datos SEO avanzados en Integraciones para seguir posiciones." />
         <Frescura fuente="Search Console" estado={r.freshness.searchConsole} />
         <Frescura fuente="Core Web Vitals" estado={r.freshness.cwv} requisito="Falta la clave de las APIs públicas de Google en el servidor; mientras no esté, no hay medidas de campo." />
       </div>
@@ -33,7 +33,7 @@ export function ResumenSeo({ webId, datos }: { webId: string; datos: ResumenSeoU
             ? `Terminada el ${formatearDia(r.lastAudit.finishedAt.slice(0, 10))}`
             : r.activeAudit
               ? r.freshness.positions.estado === "sin_configurar"
-                ? "Necesita la cuenta de DataForSEO"
+                ? "Necesita la cuenta de Datos SEO avanzados"
                 : ETIQUETA_ESTADO_AUDITORIA[r.activeAudit.status]
               : "Aún no se ha hecho ninguna"
         }>

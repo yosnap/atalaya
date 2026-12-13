@@ -31,7 +31,7 @@ export const SEO_AUDIT_HARD_MAX_PAGES = 1000;
 export const ERRORES_AUDITORIA: Record<string, { etiqueta: string; explicacion: string }> = {
   lanzamiento_sin_confirmar: {
     etiqueta: "El rastreo no arrancó",
-    explicacion: "DataForSEO no confirmó el lanzamiento de la tarea; puede que se cobre igualmente.",
+    explicacion: "Datos SEO avanzados no confirmó el lanzamiento de la tarea; puede que se cobre igualmente.",
   },
   modulo_apagado: {
     etiqueta: "El módulo de SEO estaba apagado",
@@ -50,8 +50,8 @@ export const ERRORES_AUDITORIA: Record<string, { etiqueta: string; explicacion: 
     explicacion: "La tarea de rastreo caducó antes de empezar; vuelve a solicitar la auditoría.",
   },
   sin_cuenta: {
-    etiqueta: "Sin cuenta de DataForSEO",
-    explicacion: "No hay cuenta de DataForSEO conectada en Integraciones.",
+    etiqueta: "Sin cuenta de Datos SEO avanzados",
+    explicacion: "No hay cuenta de Datos SEO avanzados conectada en Integraciones.",
   },
   sin_tarea: {
     etiqueta: "Sin tarea de rastreo",

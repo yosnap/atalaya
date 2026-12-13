@@ -56,3 +56,25 @@ test("una pestaña inexistente cae en la de uptime y las dos pestañas se altern
   await page.goBack();
   await expect(pestanas.getByRole("link", { name: "Uptime" })).toHaveAttribute("aria-current", "page");
 });
+
+test("ninguna pantalla nombra al proveedor de datos SEO y la ruta antigua redirige", async ({ page }) => {
+  // La pantalla de credenciales es la única que nombra al proveedor, porque dice dónde sacar el login.
+  const rutas = [
+    `/webs/${webId}/seo`,
+    `/webs/${webId}/seo/auditoria`,
+    `/webs/${webId}/seo/investigacion`,
+    `/webs/${webId}/seo/search-console`,
+    `/webs/${webId}/seo/posiciones`,
+    `/webs/${webId}/configuracion?pestana=consumo`,
+  ];
+  for (const ruta of rutas) {
+    await page.goto(ruta, { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.locator("body").innerText(), ruta).not.toMatch(/dataforseo/i);
+    await sinErroresDeAccesibilidad(page);
+  }
+  await page.goto("/integraciones/datos-seo", { waitUntil: "networkidle" });
+  await sinErroresDeAccesibilidad(page);
+  await page.goto("/integraciones/dataforseo");
+  await expect(page).toHaveURL(/\/integraciones\/datos-seo$/);
+});

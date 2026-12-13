@@ -79,7 +79,7 @@ function useEnriquecer(siteId: string, rango: GscRango) {
       if (r.costeUsd <= 0 && r.enriquecidas === 0 && r.sinDatos === 0) toast.info("Esas consultas ya estaban enriquecidas y vigentes: no se ha cobrado nada.");
       else {
         const partes = [`${r.enriquecidas} enriquecidas`];
-        if (r.sinDatos > 0) partes.push(`${r.sinDatos} sin datos en DataForSEO (registradas para no volver a cobrarlas)`);
+        if (r.sinDatos > 0) partes.push(`${r.sinDatos} sin datos en Datos SEO avanzados (registradas para no volver a cobrarlas)`);
         toast.success(`${partes.join(", ")}. Coste: ${coste(r.costeUsd).texto}.`);
       }
       await cliente.invalidateQueries({ queryKey: ["seo", siteId] });
@@ -182,7 +182,7 @@ export function TablaSearchConsole({ siteId, datos, busqueda, pestana, orden, ra
               etiqueta="Enriquecer"
               icono={<Sparkles className="size-4" aria-hidden="true" />}
               titulo="Enriquecer las consultas de esta página"
-              descripcion={`Se pedirán a DataForSEO el volumen, el CPC, la dificultad, la competencia y la intención de ${pendientes.length} consultas. Tiene un coste pequeño que se descuenta del presupuesto mensual de SEO; lo ya enriquecido y vigente (30 días) no se vuelve a cobrar.`}
+              descripcion={`Se pedirán a Datos SEO avanzados el volumen, el CPC, la dificultad, la competencia y la intención de ${pendientes.length} consultas. Tiene un coste pequeño que se descuenta del presupuesto mensual de SEO; lo ya enriquecido y vigente (30 días) no se vuelve a cobrar.`}
               accion="Enriquecer"
               pendiente={enriquecer.isPending}
               onConfirmar={() => enriquecer.mutate(pendientes)}
