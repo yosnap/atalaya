@@ -13,14 +13,14 @@ function Insignia({ children }: { children: React.ReactNode }) {
 }
 
 /** Destino con el dominio destacado y la ruta atenuada: la etiqueta de ámbito y, solo si es http o https, el enlace a pestaña nueva. Nunca se carga el contenido. */
-function Destino({ url, ambito, enlazar }: { url: string; ambito: string; enlazar: boolean }) {
+function Destino({ url, ambito }: { url: string; ambito: string }) {
   const { dominio, ruta } = partesUrl(url);
   return (
     <span className="flex flex-col gap-0.5">
       <span className="break-all"><span className="font-semibold">{dominio}</span><span className="text-tenue">{ruta}</span></span>
       <span className="flex flex-wrap items-center gap-2">
         <Insignia>{ambito === "externo" ? "Externo" : "Interno"}</Insignia>
-        {enlazar && esUrlHttp(url) ? (
+        {esUrlHttp(url) ? (
           <a href={url} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-6 items-center gap-1 text-tenue underline decoration-dotted underline-offset-4 hover:no-underline">
             <ExternalLink className="size-3.5" aria-hidden="true" />
             Abrir
@@ -93,7 +93,7 @@ export function EnlaceTabla({ filas, onOrigen }: { filas: FilaEnlaceUi[]; onOrig
         <tbody>
           {filas.map((f) => (
             <tr key={f.id}>
-              <th scope="row" className="max-w-md font-normal"><Destino url={f.url} ambito={f.ambito} enlazar={f.tipo !== "correo" && f.tipo !== "telefono"} /></th>
+              <th scope="row" className="max-w-md font-normal"><Destino url={f.url} ambito={f.ambito} /></th>
               <td><Estado codigo={f.statusCode} /></td>
               <td className="text-right tabular-nums">{formatearEntero(f.usos)}</td>
               <td><BotonOrigen url={f.url} usos={f.usos} onOrigen={() => onOrigen(f.id)} /></td>
@@ -127,7 +127,7 @@ export function ImagenTabla({ filas, onOrigen }: { filas: FilaImagenUi[]; onOrig
         <tbody>
           {filas.map((f) => (
             <tr key={f.id}>
-              <th scope="row" className="max-w-md font-normal"><Destino url={f.url} ambito={f.ambito} enlazar /></th>
+              <th scope="row" className="max-w-md font-normal"><Destino url={f.url} ambito={f.ambito} /></th>
               <td><Estado codigo={f.statusCode} /></td>
               <td className="text-right tabular-nums">{formatearEntero(f.usos)}</td>
               <td><BotonOrigen url={f.url} usos={f.usos} onOrigen={() => onOrigen(f.id)} /></td>

@@ -46,3 +46,5 @@ Revertir los commits de las dos pantallas; las tablas siguen con datos sin uso.
 ## Seguimiento
 
 Hecha en la 0.36.0. Lectura de 50.000 destinos y 300.000 apariciones: 29 ms (la siembra de la fixture tarda unos 16 s). Srcset omitido (no hay dato guardado). Imágenes sin carga alguna: ruta y enlace a pestaña nueva. Verificación con datos reales pendiente de saldo.
+
+Pendiente: índice `pg_trgm` sobre `seo_link.url` y `seo_image.url` para la búsqueda por texto (`ilike '%q%'`). No se añade migración porque con 50.000 destinos la lectura mide 29 ms; se reevalúa con auditorías reales de cientos de miles de destinos. Mientras tanto las lecturas de las listas y los orígenes llevan un límite de 120 por minuto y persona.

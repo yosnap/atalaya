@@ -32,6 +32,8 @@ export const GOOGLE_PUBLIC_SAVE_USER_LIMITS: readonly RateWindow[] = [{ seconds:
 /** Cada investigación de palabras clave gasta unos 0,15 USD del presupuesto SEO: se limita por usuario. */
 /** Exportaciones CSV del panel: por persona. */
 export const CSV_EXPORT_USER_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 6 }];
+/** Listas y paneles del rastreador (páginas, enlaces, imágenes y orígenes): lecturas pesadas con búsqueda, acotadas por persona. */
+export const RASTREADOR_LECTURA_USER_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 120 }];
 /** Botón «Inspeccionar» de una URL: solo marca la petición, pero se limita por persona. */
 export const INSPECCION_PEDIR_USER_LIMITS: readonly RateWindow[] = [{ seconds: 60, max: 20 }];
 export const SEO_RESEARCH_USER_LIMITS: readonly RateWindow[] = [{ seconds: 3600, max: 10 }];

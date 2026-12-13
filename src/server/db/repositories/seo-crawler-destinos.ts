@@ -47,20 +47,33 @@ export function createDestinosReader(db: Database, workspaceId: string) {
       return sql`${PREDICADOS[tipo][filtro]!} and ${q}`;
     };
     const orden = (entrada: EntradaDestinos<O>) => sql`${ordenes[entrada.orden]} ${entrada.sentido === "desc" ? sql`desc` : sql`asc`} nulls last, b.id`;
+    const contar = async (siteId: string, auditId: string, entrada: EntradaDestinos<O>): Promise<number> => {
+      const r = await db.execute(sql`select count(*) as total from ${origen(tipo, workspaceId, siteId, auditId)} where ${condiciones(entrada)}`);
+      return num((r.rows as Fila[])[0]?.total);
+    };
     return {
-      async lista(siteId: string, auditId: string, entrada: EntradaDestinos<O>): Promise<{ filas: F[]; total: number; apariciones: number }> {
-        const r = await db.execute(sql`select ${columnas}, count(*) over () as total, coalesce(sum(b.uses) over (), 0) as apariciones
-          from ${origen(tipo, workspaceId, siteId, auditId)}
-          where ${condiciones(entrada)}
-          order by ${orden(entrada)}
-          limit ${TAMANO_PAGINA_RASTREADOR} offset ${(entrada.pagina - 1) * TAMANO_PAGINA_RASTREADOR}`);
-        const filas = r.rows as Fila[];
-        return { total: num(filas[0]?.total), apariciones: num(filas[0]?.apariciones), filas: filas.map(mapa) };
+      async lista(siteId: string, auditId: string, entrada: EntradaDestinos<O>): Promise<{ filas: F[]; total: number; apariciones: number; pagina: number }> {
+        const leer = async (pagina: number) => {
+          const r = await db.execute(sql`select ${columnas}, count(*) over () as total, coalesce(sum(b.uses) over (), 0) as apariciones
+            from ${origen(tipo, workspaceId, siteId, auditId)}
+            where ${condiciones(entrada)}
+            order by ${orden(entrada)}
+            limit ${TAMANO_PAGINA_RASTREADOR} offset ${(pagina - 1) * TAMANO_PAGINA_RASTREADOR}`);
+          return r.rows as Fila[];
+        };
+        let pagina = entrada.pagina;
+        let filas = await leer(pagina);
+        // Una página fuera de rango no trae filas ni totales: se ajusta a la última con datos.
+        if (filas.length === 0 && pagina > 1) {
+          const total = await contar(siteId, auditId, entrada);
+          if (total > 0) {
+            pagina = Math.ceil(total / TAMANO_PAGINA_RASTREADOR);
+            filas = await leer(pagina);
+          }
+        }
+        return { total: num(filas[0]?.total), apariciones: num(filas[0]?.apariciones), filas: filas.map(mapa), pagina };
       },
-      async contar(siteId: string, auditId: string, entrada: EntradaDestinos<O>): Promise<number> {
-        const r = await db.execute(sql`select count(*) as total from ${origen(tipo, workspaceId, siteId, auditId)} where ${condiciones(entrada)}`);
-        return num((r.rows as Fila[])[0]?.total);
-      },
+      contar,
       /** Lote de la exportación con paginación por claves: mismas condiciones y orden que la lista, sobre una auditoría fija. */
       async lote(siteId: string, auditId: string, entrada: EntradaDestinos<O>, despues: CursorDestinos | null, limite: number): Promise<{ filas: F[]; siguiente: CursorDestinos | null }> {
         const col = ordenes[entrada.orden];
@@ -86,7 +99,7 @@ export function createDestinosReader(db: Database, workspaceId: string) {
   /** Apariciones de un destino (página de origen y texto ancla o alt) en una auditoría fija; nulo si el destino no es de esta web. */
   async function origenes(tipo: TipoDestino, siteId: string, auditId: string, destinoId: string): Promise<{ destino: { url: string; usos: number }; total: number; origenes: OrigenDestinoUi[] } | null> {
     const tabla = tipo === "enlaces" ? { destino: sql`seo_link`, fuente: sql`seo_link_source`, clave: sql`link_id`, texto: sql`s.anchor`, nofollow: sql`s.nofollow` } : { destino: sql`seo_image`, fuente: sql`seo_image_source`, clave: sql`image_id`, texto: sql`s.alt`, nofollow: sql`false` };
-    const d = await db.execute(sql`select url, uses from ${tabla.destino} where id = ${destinoId} and workspace_id = ${workspaceId} and site_id = ${siteId} and audit_id = ${auditId}`);
+    const d = await db.execute(sql`select b.url, b.uses from ${origen(tipo, workspaceId, siteId, auditId)} where b.id = ${destinoId}`);
     const destino = (d.rows as Fila[])[0];
     if (!destino) return null;
     const r = await db.execute(sql`select s.page_url, ${tabla.texto} as texto, ${tabla.nofollow} as nofollow, count(*) over () as total

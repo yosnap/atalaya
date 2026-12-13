@@ -24,7 +24,27 @@ beforeEach(() => {
   crawler.lotePaginas.mockReset();
 });
 
+const logger = { warn: vi.fn(), info: vi.fn(), error: vi.fn() };
+vi.mock("../logger", () => ({ getLogger: () => logger }));
+
 describe("exportación CSV del rastreador", () => {
+  it("una pantalla inválida responde 400 con aviso en el log y nunca entrega el CSV de páginas", async () => {
+    logger.warn.mockClear();
+    const r = await handleRastreadorCsv(new Request(`http://localhost:3070/api/exportar-rastreador?siteId=${SITE}&pantalla=xx`, { headers: { "sec-fetch-site": "same-origin" } }));
+    expect(r.status).toBe(400);
+    expect(crawler.lotePaginas).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(expect.objectContaining({ evento: "rastreador.csv.validacion", campos: ["pantalla"] }), expect.any(String));
+  });
+
+  it("un orden o un sentido desconocidos se avisan en el log y se exporta con el valor por defecto", async () => {
+    logger.warn.mockClear();
+    crawler.lotePaginas.mockResolvedValue({ filas: [fila(1), fila(2), fila(3)], siguiente: null });
+    const r = await handleRastreadorCsv(new Request(`http://localhost:3070/api/exportar-rastreador?siteId=${SITE}&orden=raro&sentido=sideways`, { headers: { "sec-fetch-site": "same-origin" } }));
+    expect(r.status).toBe(200);
+    await r.text();
+    expect(logger.warn).toHaveBeenCalledWith(expect.objectContaining({ evento: "rastreador.parametros_corregidos", corregidos: ["orden", "sentido"] }), expect.any(String));
+  });
+
   it("rechaza una petición que no procede de la propia aplicación", async () => {
     expect((await handleRastreadorCsv(peticion({}))).status).toBe(403);
     expect((await handleRastreadorCsv(peticion({ origin: "https://otra.com" }))).status).toBe(403);

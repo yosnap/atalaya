@@ -8,13 +8,14 @@ import { filtroValido, type CursorPaginas, type FilaPaginaRastreo } from "../db/
 import { getLogger } from "../logger";
 import { datosDelEspacio, getAsesorStreamRuntime } from "./asesor-stream-runtime";
 import { cargarAlcance, exigirWeb, resolveSesion } from "./session";
+import { registrarParametrosCorregidos } from "./rastreador-parametros";
 import { mapUiError } from "./ui-errors";
 
 const entrada = z.object({
   siteId: z.uuid(),
   filtro: z.string().max(60).catch("todas").default("todas"),
   q: z.string().trim().max(200).catch("").default(""),
-  pantalla: z.enum(["paginas", "enlaces", "imagenes"]).catch("paginas").default("paginas"),
+  pantalla: z.enum(["paginas", "enlaces", "imagenes"]).default("paginas"),
   orden: z.string().max(20).default(""),
   sentido: z.enum(SENTIDOS).catch("asc").default("asc"),
 });
@@ -45,6 +46,11 @@ export const filaCsvPagina = (f: FilaPaginaRastreo): CeldaCsv[] => [
   texto(f.url), texto(f.finalUrl), numero(f.statusCode), numero(f.responseMs), numero(f.words), numero(f.clickDepth), texto(f.title), texto(f.description),
   numero(f.h1Count), numero(f.inboundLinks), numero(f.internalLinksOut), numero(f.externalLinksOut), texto(f.canonicalState), texto(f.canonicalUrl), numero(f.sizeBytes),
 ];
+
+const ORDEN_DEFECTO = { paginas: "posicion", enlaces: "url", imagenes: "url" } as const;
+const ORDENES_CSV = { paginas: ORDENES_PAGINAS, enlaces: ORDENES_ENLACES, imagenes: ORDENES_IMAGENES } as const;
+/** El orden pedido si es de la lista cerrada de la pantalla; si no, el de por defecto. */
+const ordenCsv = (pantalla: "paginas" | "enlaces" | "imagenes", orden: string): string => ((ORDENES_CSV[pantalla] as readonly string[]).includes(orden) ? orden : ORDEN_DEFECTO[pantalla]);
 
 type Datos = ReturnType<typeof datosDelEspacio>;
 function origenCsv(data: Datos, pantalla: "paginas" | "enlaces" | "imagenes", c: { filtro: string; q: string; sentido: "asc" | "desc"; orden: string }): Origen {
@@ -114,11 +120,13 @@ export async function handleRastreadorCsv(request: Request, deps: { limiter?: Ra
   const p = url.searchParams;
   const valida = entrada.safeParse({ siteId: p.get("siteId"), filtro: p.get("filtro") ?? undefined, q: p.get("q") ?? undefined, pantalla: p.get("pantalla") ?? undefined, orden: p.get("orden") ?? undefined, sentido: p.get("sentido") ?? undefined });
   if (!valida.success) {
-    logger.warn({ evento: "rastreador.csv.validacion", usuario: sesion.userId }, "Exportación del rastreador con parámetros inválidos");
-    return responder(400, "validacion", "Falta la web o el identificador no es válido.");
+    const campos = [...new Set(valida.error.issues.map((i) => String(i.path[0] ?? "")))];
+    logger.warn({ evento: "rastreador.csv.validacion", usuario: sesion.userId, campos, pantalla: (p.get("pantalla") ?? "").slice(0, 40) }, "Exportación del rastreador con parámetros inválidos");
+    return responder(400, "validacion", campos.includes("pantalla") ? "La pantalla pedida no existe: usa páginas, enlaces o imágenes." : "Falta la web o el identificador no es válido.");
   }
   const { siteId, q, sentido, pantalla } = valida.data;
   const filtro = filtroValido(pantalla, valida.data.filtro);
+  registrarParametrosCorregidos("rastreador.csv", { filtro: p.get("filtro"), orden: p.get("orden"), sentido: p.get("sentido") }, { filtro, orden: ordenCsv(pantalla, valida.data.orden), sentido }, { siteId, usuario: sesion.userId, pantalla });
 
   const limiter = deps.limiter ?? getAsesorStreamRuntime().limiter;
   const decision = await limiter.consume(`rastreador-csv:usuario:${sesion.userId}`, CSV_EXPORT_USER_LIMITS);

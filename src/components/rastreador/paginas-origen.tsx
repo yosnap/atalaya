@@ -26,6 +26,7 @@ export function PaginasOrigen({ siteId, tipo, destinoId, onCerrar }: { siteId: s
             <>
               <p className="break-all"><span className="dato-rotulo block">Destino</span>{lectura.data.destino.url}</p>
               <h3 className="text-base font-semibold">{formatearEntero(lectura.data.total)} {lectura.data.total === 1 ? "aparición" : "apariciones"}{lectura.data.total > TOPE_ORIGENES ? ` (se muestran las primeras ${TOPE_ORIGENES})` : ""}</h3>
+              {lectura.data.total < lectura.data.destino.usos ? <p className="text-tenue">El rastreo se truncó: se guardaron {formatearEntero(lectura.data.total)} de las {formatearEntero(lectura.data.destino.usos)} apariciones contadas.</p> : null}
               <ul className="flex flex-col gap-2">
                 {lectura.data.origenes.map((o, i) => (
                   <li key={`${o.pageUrl}-${i}`} className="flex flex-col gap-0.5">

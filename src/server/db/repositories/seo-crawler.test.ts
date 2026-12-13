@@ -189,6 +189,31 @@ describe("destinos de enlaces e imágenes", () => {
     }
   });
 
+  it("una página fuera de rango se ajusta a la última con los totales correctos, en destinos y en páginas", async () => {
+    const { m, lector } = await montar();
+    const r = await lector.resumen(m.site.id);
+    const normal = await lector.destinos.enlaces.lista(m.site.id, r.auditId!, e("todos"));
+    const lejos = await lector.destinos.enlaces.lista(m.site.id, r.auditId!, e("todos", { pagina: 500 }));
+    expect(lejos.pagina).toBe(1);
+    expect(lejos.total).toBe(normal.total);
+    expect(lejos.apariciones).toBe(normal.apariciones);
+    expect(lejos.filas.length).toBe(normal.filas.length);
+    const vacia = await lector.destinos.enlaces.lista(m.site.id, r.auditId!, e("todos", { q: "no-existe-xyz", pagina: 7 }));
+    expect(vacia).toMatchObject({ total: 0, filas: [], pagina: 7 });
+    const paginas = await lector.listaPaginas(m.site.id, { ...entrada("todas"), pagina: 500 });
+    expect(paginas.pagina).toBe(1);
+    expect(paginas.total).toBe(r.recuentos.paginas.todas);
+    expect(paginas.filas.length).toBeGreaterThan(0);
+  });
+
+  it("los orígenes de enlaces no devuelven un destino de imagen guardado como enlace", async () => {
+    const { m, lector } = await montar();
+    const r = await lector.resumen(m.site.id);
+    const [fila] = (await ownerDb().execute(sql`insert into seo_link (workspace_id, site_id, audit_id, url, kind, scope, status_code, uses)
+      values (${m.workspaceId}, ${m.site.id}, ${r.auditId}, 'https://t.es/img.png', 'imagen', 'interno', 200, 1) returning id`)).rows as { id: string }[];
+    expect(await lector.destinos.origenes("enlaces", m.site.id, r.auditId!, fila!.id)).toBeNull();
+  });
+
   it("lista 50.000 destinos con 300.000 apariciones y mide el tiempo de lectura", async () => {
     const m = await montarSeo({ fixtures: {} });
     const [a] = await ownerDb().insert(seoAudit).values({ workspaceId: m.workspaceId, siteId: m.site.id, maxPages: 10, status: "terminada", finishedAt: new Date(), detalleGuardadoAt: new Date() }).returning({ id: seoAudit.id });

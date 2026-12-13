@@ -107,6 +107,10 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
     const filas = r.rows as Fila[];
     return { total: num(filas[0]?.total), filas: filas.map(filaPagina) };
   }
+  async function contarPaginas(siteId: string, auditId: string, entrada: EntradaLecturaRastreador): Promise<number> {
+    const r = await db.execute(sql`select count(*) as total from ${origen("paginas", workspaceId, siteId, auditId)} where ${condicionesPaginas(entrada)}`);
+    return num((r.rows as Fila[])[0]?.total);
+  }
   return {
     ultimaAuditoria,
     destinos: createDestinosReader(db, workspaceId),
@@ -139,15 +143,22 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
     async listaPaginas(siteId: string, entrada: EntradaLecturaRastreador): Promise<{ filas: FilaPaginaRastreo[]; total: number; pagina: number }> {
       const a = await ultimaAuditoria(siteId);
       if (!a) return { filas: [], total: 0, pagina: 1 };
-      const { filas, total } = await seleccionarPaginas(siteId, String(a.id), entrada, (entrada.pagina - 1) * TAMANO_PAGINA_RASTREADOR, TAMANO_PAGINA_RASTREADOR);
-      return { filas, total, pagina: entrada.pagina };
+      const auditId = String(a.id);
+      let pagina = entrada.pagina;
+      let { filas, total } = await seleccionarPaginas(siteId, auditId, entrada, (pagina - 1) * TAMANO_PAGINA_RASTREADOR, TAMANO_PAGINA_RASTREADOR);
+      // Una página fuera de rango no trae filas ni total: se ajusta a la última con datos.
+      if (filas.length === 0 && pagina > 1) {
+        const contados = await contarPaginas(siteId, auditId, entrada);
+        if (contados > 0) {
+          pagina = Math.ceil(contados / TAMANO_PAGINA_RASTREADOR);
+          ({ filas, total } = await seleccionarPaginas(siteId, auditId, entrada, (pagina - 1) * TAMANO_PAGINA_RASTREADOR, TAMANO_PAGINA_RASTREADOR));
+        }
+      }
+      return { filas, total, pagina };
     },
 
     /** Cuántas páginas cumplen filtro y búsqueda en una auditoría fija; la exportación lo usa para detectar un flujo cortado. */
-    async contarPaginas(siteId: string, auditId: string, entrada: EntradaLecturaRastreador): Promise<number> {
-      const r = await db.execute(sql`select count(*) as total from ${origen("paginas", workspaceId, siteId, auditId)} where ${condicionesPaginas(entrada)}`);
-      return num((r.rows as Fila[])[0]?.total);
-    },
+    contarPaginas,
 
     /**
      * Lote de la exportación con paginación por claves: mismas condiciones y orden que la lista, sobre una auditoría fija, y cada lote
