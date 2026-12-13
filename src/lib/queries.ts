@@ -13,6 +13,7 @@ import { getCampanaDetalle, getCampanasCruce, getCampanasCuentas, getCampanasRes
 import type { RangoCampanas } from "@/shared/campanas-ui";
 import type { AdPlatform } from "@/shared/campaigns";
 import { getAnaliticasWeb } from "@/server/ui/analiticas-functions";
+import { getTraficoBotsWeb } from "@/server/ui/trafico-bots-functions";
 import { getConexionesWeb, getFichaWeb } from "@/server/ui/ficha-functions";
 import type { Comparar, FuenteUrl, Periodo } from "@/shared/analiticas";
 import { getCrmdevEstado, getProyectosVinculadosCrmdev, getVinculoCrmdev, listarCrmdev } from "@/server/ui/crmdev-functions";
@@ -81,6 +82,13 @@ export const analiticasQuery = (siteId: string, periodo: Periodo, fuente: Fuente
   queryOptions({
     queryKey: ["analiticas", siteId, periodo, fuente, comparar],
     queryFn: async () => unwrap(await getAnaliticasWeb({ data: { siteId, periodo, fuente, comparar } })),
+  });
+
+export const traficoBotsQuery = (siteId: string, periodo: Periodo) =>
+  queryOptions({
+    queryKey: ["trafico-bots", siteId, periodo],
+    queryFn: async () => unwrap(await getTraficoBotsWeb({ data: { siteId, periodo } })),
+    placeholderData: keepPreviousData,
   });
 
 export const etiquetasQuery = (siteId: string) =>

@@ -60,6 +60,7 @@ import { Route as ApiConexionesGoogleIniciarRouteImport } from './routes/api/con
 import { Route as ApiConexionesTiktokCallbackRouteImport } from './routes/api/conexiones/tiktok/callback'
 import { Route as ApiConexionesTiktokIniciarRouteImport } from './routes/api/conexiones/tiktok/iniciar'
 import { Route as ApiSeoPalabrasClaveCsvRouteImport } from './routes/api/seo/palabras-clave.csv'
+import { Route as PanelWebsWebIdAnaliticasTraficoIaBotsRouteImport } from './routes/_panel/webs/$webId/analiticas_.trafico-ia-bots'
 import { Route as PanelWebsWebIdAsesorIndexRouteImport } from './routes/_panel/webs/$webId/asesor/index'
 import { Route as PanelWebsWebIdCampanasIndexRouteImport } from './routes/_panel/webs/$webId/campanas/index'
 import { Route as PanelWebsWebIdCampanasPlataformaRouteImport } from './routes/_panel/webs/$webId/campanas/$plataforma'
@@ -362,6 +363,12 @@ const ApiSeoPalabrasClaveCsvRoute = ApiSeoPalabrasClaveCsvRouteImport.update({
   path: '/api/seo/palabras-clave/csv',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PanelWebsWebIdAnaliticasTraficoIaBotsRoute =
+  PanelWebsWebIdAnaliticasTraficoIaBotsRouteImport.update({
+    id: '/analiticas_/trafico-ia-bots',
+    path: '/analiticas/trafico-ia-bots',
+    getParentRoute: () => PanelWebsWebIdRouteRoute,
+  } as any)
 const PanelWebsWebIdAsesorIndexRoute =
   PanelWebsWebIdAsesorIndexRouteImport.update({
     id: '/asesor/',
@@ -582,6 +589,7 @@ export interface FileRoutesByFullPath {
   '/api/seo/palabras-clave/csv': typeof ApiSeoPalabrasClaveCsvRoute
   '/webs/$webId/': typeof PanelWebsWebIdIndexRoute
   '/webs/$webId/seo/auditoria': typeof PanelWebsWebIdSeoAuditoriaRouteRouteWithChildren
+  '/webs/$webId/analiticas/trafico-ia-bots': typeof PanelWebsWebIdAnaliticasTraficoIaBotsRoute
   '/webs/$webId/campanas/$plataforma': typeof PanelWebsWebIdCampanasPlataformaRoute
   '/webs/$webId/campanas/alertas': typeof PanelWebsWebIdCampanasAlertasRoute
   '/webs/$webId/campanas/cruce-ga4': typeof PanelWebsWebIdCampanasCruceGa4Route
@@ -656,6 +664,7 @@ export interface FileRoutesByTo {
   '/api/conexiones/tiktok/iniciar': typeof ApiConexionesTiktokIniciarRoute
   '/api/seo/palabras-clave/csv': typeof ApiSeoPalabrasClaveCsvRoute
   '/webs/$webId': typeof PanelWebsWebIdIndexRoute
+  '/webs/$webId/analiticas/trafico-ia-bots': typeof PanelWebsWebIdAnaliticasTraficoIaBotsRoute
   '/webs/$webId/campanas/$plataforma': typeof PanelWebsWebIdCampanasPlataformaRoute
   '/webs/$webId/campanas/alertas': typeof PanelWebsWebIdCampanasAlertasRoute
   '/webs/$webId/campanas/cruce-ga4': typeof PanelWebsWebIdCampanasCruceGa4Route
@@ -738,6 +747,7 @@ export interface FileRoutesById {
   '/api/seo/palabras-clave/csv': typeof ApiSeoPalabrasClaveCsvRoute
   '/_panel/webs/$webId/': typeof PanelWebsWebIdIndexRoute
   '/_panel/webs/$webId/seo/auditoria': typeof PanelWebsWebIdSeoAuditoriaRouteRouteWithChildren
+  '/_panel/webs/$webId/analiticas_/trafico-ia-bots': typeof PanelWebsWebIdAnaliticasTraficoIaBotsRoute
   '/_panel/webs/$webId/campanas/$plataforma': typeof PanelWebsWebIdCampanasPlataformaRoute
   '/_panel/webs/$webId/campanas/alertas': typeof PanelWebsWebIdCampanasAlertasRoute
   '/_panel/webs/$webId/campanas/cruce-ga4': typeof PanelWebsWebIdCampanasCruceGa4Route
@@ -820,6 +830,7 @@ export interface FileRouteTypes {
     | '/api/seo/palabras-clave/csv'
     | '/webs/$webId/'
     | '/webs/$webId/seo/auditoria'
+    | '/webs/$webId/analiticas/trafico-ia-bots'
     | '/webs/$webId/campanas/$plataforma'
     | '/webs/$webId/campanas/alertas'
     | '/webs/$webId/campanas/cruce-ga4'
@@ -894,6 +905,7 @@ export interface FileRouteTypes {
     | '/api/conexiones/tiktok/iniciar'
     | '/api/seo/palabras-clave/csv'
     | '/webs/$webId'
+    | '/webs/$webId/analiticas/trafico-ia-bots'
     | '/webs/$webId/campanas/$plataforma'
     | '/webs/$webId/campanas/alertas'
     | '/webs/$webId/campanas/cruce-ga4'
@@ -975,6 +987,7 @@ export interface FileRouteTypes {
     | '/api/seo/palabras-clave/csv'
     | '/_panel/webs/$webId/'
     | '/_panel/webs/$webId/seo/auditoria'
+    | '/_panel/webs/$webId/analiticas_/trafico-ia-bots'
     | '/_panel/webs/$webId/campanas/$plataforma'
     | '/_panel/webs/$webId/campanas/alertas'
     | '/_panel/webs/$webId/campanas/cruce-ga4'
@@ -1384,6 +1397,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSeoPalabrasClaveCsvRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_panel/webs/$webId/analiticas_/trafico-ia-bots': {
+      id: '/_panel/webs/$webId/analiticas_/trafico-ia-bots'
+      path: '/analiticas/trafico-ia-bots'
+      fullPath: '/webs/$webId/analiticas/trafico-ia-bots'
+      preLoaderRoute: typeof PanelWebsWebIdAnaliticasTraficoIaBotsRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
     '/_panel/webs/$webId/asesor/': {
       id: '/_panel/webs/$webId/asesor/'
       path: '/asesor'
@@ -1731,6 +1751,7 @@ interface PanelWebsWebIdRouteRouteChildren {
   PanelWebsWebIdModulosRoute: typeof PanelWebsWebIdModulosRoute
   PanelWebsWebIdObjetivosRoute: typeof PanelWebsWebIdObjetivosRoute
   PanelWebsWebIdIndexRoute: typeof PanelWebsWebIdIndexRoute
+  PanelWebsWebIdAnaliticasTraficoIaBotsRoute: typeof PanelWebsWebIdAnaliticasTraficoIaBotsRoute
   PanelWebsWebIdDisponibilidadCoreWebVitalsRoute: typeof PanelWebsWebIdDisponibilidadCoreWebVitalsRoute
   PanelWebsWebIdDisponibilidadUptimeRoute: typeof PanelWebsWebIdDisponibilidadUptimeRoute
   PanelWebsWebIdRastreadorEnlacesRoute: typeof PanelWebsWebIdRastreadorEnlacesRoute
@@ -1759,6 +1780,8 @@ const PanelWebsWebIdRouteRouteChildren: PanelWebsWebIdRouteRouteChildren = {
   PanelWebsWebIdModulosRoute: PanelWebsWebIdModulosRoute,
   PanelWebsWebIdObjetivosRoute: PanelWebsWebIdObjetivosRoute,
   PanelWebsWebIdIndexRoute: PanelWebsWebIdIndexRoute,
+  PanelWebsWebIdAnaliticasTraficoIaBotsRoute:
+    PanelWebsWebIdAnaliticasTraficoIaBotsRoute,
   PanelWebsWebIdDisponibilidadCoreWebVitalsRoute:
     PanelWebsWebIdDisponibilidadCoreWebVitalsRoute,
   PanelWebsWebIdDisponibilidadUptimeRoute:
