@@ -2,6 +2,20 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.33.0] - 2026-12-13
+
+Ganancias rápidas I (las vistas que dependen del rastreador llegan con él).
+
+### Añadido
+- **Ganancias rápidas** (`/webs/{web}/ganancias-rapidas?tipo=<vista>`): diez vistas con URL propia calculadas con las lecturas de Search Console de los últimos 28 días frente a los 28 anteriores (solo búsqueda web, sin `(otros)`): consultas perdidas, consultas que caen, páginas que caen, CTR: oportunidades, más visibilidad con los mismos clics, deterioro del contenido, palabras clave de la segunda página, nuevas oportunidades, consultas crecientes y páginas en ascenso. La lista lleva punto de nivel (grave, medio, informativo, positivo), nombre y recuento; el panel enseña la definición, el criterio con los umbrales vigentes y la tabla (hasta 100 filas, con el total real). Un tipo inexistente cae a la primera vista.
+- Las vistas de consultas permiten «Seguir» la consulta en Palabras clave (solo gestores con el módulo activo); las de páginas enlazan a la URL.
+- Los umbrales viven en un único módulo compartido (`src/shared/ganancias.ts`) que usan el servidor y la pantalla.
+- Entrada «Ganancias rápidas» en el grupo Buscar de la barra de la web.
+
+### Cambiado
+- Sin gasto nuevo ni migraciones: usa la caché de 12 horas de Search Console (como mucho dos lecturas nuevas por web, las de páginas) y el límite por usuario sobre las lecturas reales. Si Google devuelve el máximo de filas, las vistas que dependen de lo que falta («perdidas» y «nuevas») no se listan en vez de dar un dato engañoso.
+- `PuntoGravedad` admite el nivel «positivo».
+
 ## [0.32.0] - 2026-12-13
 
 Consumo de datos SEO (el rastreador de páginas pasa a la 0.34.0).

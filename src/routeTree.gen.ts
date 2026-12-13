@@ -45,6 +45,7 @@ import { Route as PanelWebsWebIdColaboradoresRouteImport } from './routes/_panel
 import { Route as PanelWebsWebIdConexionesRouteImport } from './routes/_panel/webs/$webId/conexiones'
 import { Route as PanelWebsWebIdConfiguracionRouteImport } from './routes/_panel/webs/$webId/configuracion'
 import { Route as PanelWebsWebIdEtiquetasRouteImport } from './routes/_panel/webs/$webId/etiquetas'
+import { Route as PanelWebsWebIdGananciasRapidasRouteImport } from './routes/_panel/webs/$webId/ganancias-rapidas'
 import { Route as PanelWebsWebIdHistorialRouteImport } from './routes/_panel/webs/$webId/historial'
 import { Route as PanelWebsWebIdInformesRouteRouteImport } from './routes/_panel/webs/$webId/informes/route'
 import { Route as PanelWebsWebIdModulosRouteImport } from './routes/_panel/webs/$webId/modulos'
@@ -272,6 +273,12 @@ const PanelWebsWebIdEtiquetasRoute = PanelWebsWebIdEtiquetasRouteImport.update({
   path: '/etiquetas',
   getParentRoute: () => PanelWebsWebIdRouteRoute,
 } as any)
+const PanelWebsWebIdGananciasRapidasRoute =
+  PanelWebsWebIdGananciasRapidasRouteImport.update({
+    id: '/ganancias-rapidas',
+    path: '/ganancias-rapidas',
+    getParentRoute: () => PanelWebsWebIdRouteRoute,
+  } as any)
 const PanelWebsWebIdHistorialRoute = PanelWebsWebIdHistorialRouteImport.update({
   id: '/historial',
   path: '/historial',
@@ -526,6 +533,7 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/webs/$webId/configuracion': typeof PanelWebsWebIdConfiguracionRoute
   '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
+  '/webs/$webId/ganancias-rapidas': typeof PanelWebsWebIdGananciasRapidasRoute
   '/webs/$webId/historial': typeof PanelWebsWebIdHistorialRoute
   '/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
   '/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
@@ -595,6 +603,7 @@ export interface FileRoutesByTo {
   '/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/webs/$webId/configuracion': typeof PanelWebsWebIdConfiguracionRoute
   '/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
+  '/webs/$webId/ganancias-rapidas': typeof PanelWebsWebIdGananciasRapidasRoute
   '/webs/$webId/historial': typeof PanelWebsWebIdHistorialRoute
   '/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
   '/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
@@ -670,6 +679,7 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/conexiones': typeof PanelWebsWebIdConexionesRoute
   '/_panel/webs/$webId/configuracion': typeof PanelWebsWebIdConfiguracionRoute
   '/_panel/webs/$webId/etiquetas': typeof PanelWebsWebIdEtiquetasRoute
+  '/_panel/webs/$webId/ganancias-rapidas': typeof PanelWebsWebIdGananciasRapidasRoute
   '/_panel/webs/$webId/historial': typeof PanelWebsWebIdHistorialRoute
   '/_panel/webs/$webId/modulos': typeof PanelWebsWebIdModulosRoute
   '/_panel/webs/$webId/objetivos': typeof PanelWebsWebIdObjetivosRoute
@@ -746,6 +756,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/conexiones'
     | '/webs/$webId/configuracion'
     | '/webs/$webId/etiquetas'
+    | '/webs/$webId/ganancias-rapidas'
     | '/webs/$webId/historial'
     | '/webs/$webId/modulos'
     | '/webs/$webId/objetivos'
@@ -815,6 +826,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/conexiones'
     | '/webs/$webId/configuracion'
     | '/webs/$webId/etiquetas'
+    | '/webs/$webId/ganancias-rapidas'
     | '/webs/$webId/historial'
     | '/webs/$webId/modulos'
     | '/webs/$webId/objetivos'
@@ -889,6 +901,7 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/conexiones'
     | '/_panel/webs/$webId/configuracion'
     | '/_panel/webs/$webId/etiquetas'
+    | '/_panel/webs/$webId/ganancias-rapidas'
     | '/_panel/webs/$webId/historial'
     | '/_panel/webs/$webId/modulos'
     | '/_panel/webs/$webId/objetivos'
@@ -1199,6 +1212,13 @@ declare module '@tanstack/react-router' {
       path: '/etiquetas'
       fullPath: '/webs/$webId/etiquetas'
       preLoaderRoute: typeof PanelWebsWebIdEtiquetasRouteImport
+      parentRoute: typeof PanelWebsWebIdRouteRoute
+    }
+    '/_panel/webs/$webId/ganancias-rapidas': {
+      id: '/_panel/webs/$webId/ganancias-rapidas'
+      path: '/ganancias-rapidas'
+      fullPath: '/webs/$webId/ganancias-rapidas'
+      preLoaderRoute: typeof PanelWebsWebIdGananciasRapidasRouteImport
       parentRoute: typeof PanelWebsWebIdRouteRoute
     }
     '/_panel/webs/$webId/historial': {
@@ -1605,6 +1625,7 @@ interface PanelWebsWebIdRouteRouteChildren {
   PanelWebsWebIdConexionesRoute: typeof PanelWebsWebIdConexionesRoute
   PanelWebsWebIdConfiguracionRoute: typeof PanelWebsWebIdConfiguracionRoute
   PanelWebsWebIdEtiquetasRoute: typeof PanelWebsWebIdEtiquetasRoute
+  PanelWebsWebIdGananciasRapidasRoute: typeof PanelWebsWebIdGananciasRapidasRoute
   PanelWebsWebIdHistorialRoute: typeof PanelWebsWebIdHistorialRoute
   PanelWebsWebIdModulosRoute: typeof PanelWebsWebIdModulosRoute
   PanelWebsWebIdObjetivosRoute: typeof PanelWebsWebIdObjetivosRoute
@@ -1628,6 +1649,7 @@ const PanelWebsWebIdRouteRouteChildren: PanelWebsWebIdRouteRouteChildren = {
   PanelWebsWebIdConexionesRoute: PanelWebsWebIdConexionesRoute,
   PanelWebsWebIdConfiguracionRoute: PanelWebsWebIdConfiguracionRoute,
   PanelWebsWebIdEtiquetasRoute: PanelWebsWebIdEtiquetasRoute,
+  PanelWebsWebIdGananciasRapidasRoute: PanelWebsWebIdGananciasRapidasRoute,
   PanelWebsWebIdHistorialRoute: PanelWebsWebIdHistorialRoute,
   PanelWebsWebIdModulosRoute: PanelWebsWebIdModulosRoute,
   PanelWebsWebIdObjetivosRoute: PanelWebsWebIdObjetivosRoute,

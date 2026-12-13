@@ -168,7 +168,7 @@ Cada una con `drizzle-kit generate`, **copia previa** (`pg_dump` a `/tmp/atalaya
 | 9 · Rastreador: Páginas y cierre de la 0.29.0 | [phase-09-rastreador-paginas.md](phase-09-rastreador-paginas.md) | 0.34.0 | Pendiente |
 | 10 · Rastreador: Enlaces e Imágenes | [phase-10-rastreador-enlaces-imagenes.md](phase-10-rastreador-enlaces-imagenes.md) | 0.35.0 | Pendiente |
 | 11 · Comparativa entre rastreos y Descripción general | [phase-11-comparativa-y-descripcion-general.md](phase-11-comparativa-y-descripcion-general.md) | 0.36.0 | Pendiente |
-| 12 · Ganancias rápidas I | [phase-12-ganancias-rapidas.md](phase-12-ganancias-rapidas.md) | 0.33.0 (parte de Search Console; lo que cruza con el rastreador llega con él) | Pendiente |
+| 12 · Ganancias rápidas I | [phase-12-ganancias-rapidas.md](phase-12-ganancias-rapidas.md) | 0.33.0 (parte de Search Console; lo que cruza con el rastreador llega con él) | Hecha (parte de Search Console) |
 | 12b · Ganancias rápidas II (cruces) | [phase-12b-ganancias-rapidas-cruces.md](phase-12b-ganancias-rapidas-cruces.md) | 0.37.0 | Pendiente |
 | 13 · Disponibilidad: Uptime y CWV por varias URLs | [phase-13-disponibilidad.md](phase-13-disponibilidad.md) | 0.29.0 | Publicada |
 | 14 · Rastreador de rangos y estado de indexación | [phase-14-rangos-e-indexacion.md](phase-14-rangos-e-indexacion.md) | 0.30.0 | Publicada |

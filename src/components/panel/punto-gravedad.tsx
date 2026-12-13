@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export type NivelGravedad = "critica" | "alta" | "media" | "baja" | "informativa";
+export type NivelGravedad = "critica" | "alta" | "media" | "baja" | "informativa" | "positivo";
 
 export const ETIQUETA_NIVEL: Record<NivelGravedad, string> = {
   critica: "Crítico",
@@ -8,6 +8,7 @@ export const ETIQUETA_NIVEL: Record<NivelGravedad, string> = {
   media: "Medio",
   baja: "Bajo",
   informativa: "Informativo",
+  positivo: "Positivo",
 };
 
 const COLOR: Record<NivelGravedad, string> = {
@@ -16,6 +17,7 @@ const COLOR: Record<NivelGravedad, string> = {
   media: "bg-gravedad-media",
   baja: "bg-gravedad-baja",
   informativa: "bg-gravedad-informativa",
+  positivo: "bg-positivo",
 };
 
 /** Punto de color con su texto accesible: el color nunca es la única señal. */

@@ -44,7 +44,7 @@ export type CuerpoInforme = Omit<InformeSearchConsoleUi, "web" | "moduloActivo" 
 
 const DIMENSION_DE_PESTANA: Partial<Record<GscPestana, string>> = { consultas: "query", paginas: "page", paises: "country", dispositivos: "device", apariencia: "searchAppearance" };
 
-const MENSAJES: Record<Exclude<EstadoInformeGsc, "ok">, string> = {
+export const MENSAJES: Record<Exclude<EstadoInformeGsc, "ok">, string> = {
   "sin-conexion": "Esta web no tiene Search Console conectada. Conéctala en Conexiones para ver aquí las búsquedas.",
   "modulo-apagado": "El módulo de SEO está apagado en esta web.",
   error: "No se ha podido leer Search Console.",
@@ -78,7 +78,7 @@ async function pedirGoogle(deps: InformeDeps, ids: Ids, propiedad: GscProperty, 
   return { filas, truncado: filas.length >= GSC_FILAS_MAXIMAS };
 }
 
-function lector(deps: InformeDeps, ids: Ids, propiedad: GscProperty, ahora: () => Date, tipoBusqueda: GscTipoBusqueda = "web") {
+export function lector(deps: InformeDeps, ids: Ids, propiedad: GscProperty, ahora: () => Date, tipoBusqueda: GscTipoBusqueda = "web") {
   const tipo = GSC_TIPO_BUSQUEDA_API[tipoBusqueda];
   let truncado = false;
   return {
@@ -118,7 +118,7 @@ function vacio(estado: EstadoInformeGsc, mensaje: string | null, periodos: Perio
 }
 
 /** Mensaje claro para cada fallo de Google; el detalle técnico va al registro. */
-function mensajeDeError(error: unknown): string {
+export function mensajeDeError(error: unknown): string {
   if (error instanceof AuthExpiredError) return "El acceso a Search Console ha caducado o se ha revocado. Vuelve a conectarla en Conexiones.";
   if (error instanceof ErrorCacheGsc) return "No se ha podido guardar ni leer la copia de Search Console en la base de datos. Prueba de nuevo en unos minutos.";
   if (error instanceof QuotaExceededError) return "Google ha limitado las peticiones a Search Console. Prueba de nuevo en unos minutos.";
@@ -126,12 +126,12 @@ function mensajeDeError(error: unknown): string {
 }
 
 /** El límite de peticiones lo lanza el gancho `antesDeGoogle` desde la capa del panel y debe llegar al usuario tal cual, no como «error de lectura». */
-function esErrorDeLimite(error: unknown): boolean {
+export function esErrorDeLimite(error: unknown): boolean {
   return error instanceof Error && error.name === "LimitePeticionesError";
 }
 
 /** Propiedad conectada o `null` si no hay (distinto de un fallo de lectura). */
-async function propiedadDe(deps: InformeDeps, ids: Ids): Promise<GscProperty | null> {
+export async function propiedadDe(deps: InformeDeps, ids: Ids): Promise<GscProperty | null> {
   try {
     return await findGscProperty(deps, ids);
   } catch (error) {
