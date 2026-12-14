@@ -2,6 +2,7 @@ import { GANANCIAS_VISTAS, UMBRALES, type FilaGanancia, type GananciaVista, type
 import type { FilaCruda } from "../gsc-agregacion";
 import { indexar } from "./comun";
 import { agruparCruce, canibalizacion, distanciaSorprendente, oportunidadesDeContenido, oportunidadesEnlacesInternos, type Cruce } from "./cruces";
+import { fallosDeRastreo, indexarPaginas, redireccionesDesperdiciadas, trampasDeRastreo, type PaginaRastreo } from "./rastreo";
 import { ascensos, caidas, ctrOportunidades, deterioro, nuevas, paginasQueCaen, perdidas, segundaPagina, visibilidadSinClics, type Indice } from "./vistas";
 
 export interface LecturasGanancias {
@@ -11,10 +12,13 @@ export interface LecturasGanancias {
   cruce: { actual: readonly FilaCruda[]; truncado: boolean } | null;
   /** Enlaces internos entrantes por URL (clave de `claveUrl`) del último rastreo con detalle; `null`/ausente si la web no tiene ninguno. */
   enlaces?: { entrantes: ReadonlyMap<string, number>; incompleto?: boolean } | null;
+  /** Páginas del último rastreo con detalle. `undefined`: no se ha pedido; `null`: la web no tiene rastreo con detalle. */
+  rastreo?: { paginas: readonly PaginaRastreo[]; incompleto: boolean } | null;
 }
 
-type VistaSimple = Exclude<GananciaVista, VistaCruce>;
+type VistaSimple = Exclude<GananciaVista, VistaCruce | VistaRastreo>;
 type VistaCruce = "riesgos-de-canibalizacion" | "paginas-distancia-sorprendente" | "oportunidades-de-contenido" | "oportunidades-enlaces-internos";
+type VistaRastreo = "fallos-de-rastreo" | "trampas-de-rastreo" | "redirecciones-desperdiciadas";
 
 const CLASIFICADORES: Record<VistaSimple, { dimension: "consultas" | "paginas"; clasificar: (a: Indice, p: Indice) => FilaGanancia[] }> = {
   "consultas-perdidas": { dimension: "consultas", clasificar: perdidas },
@@ -71,6 +75,19 @@ export function calcularGanancias(l: LecturasGanancias): Record<GananciaVista, R
     : lecturaCruce
       ? { total: 0, filas: [], fiable: false, incompleto: false, sinRastreo: true }
       : sinCalcular;
+  // Con un rastreo truncado faltan páginas y enlaces: no se afirma nada y la vista queda como no fiable.
+  const dePagina = (clasificar: (r: readonly PaginaRastreo[]) => FilaGanancia[]): ResultadoVista => {
+    const r = l.rastreo;
+    if (r === undefined) return sinCalcular;
+    if (r === null) return { total: 0, filas: [], fiable: false, incompleto: false, sinRastreo: true };
+    if (r.incompleto) return { total: 0, filas: [], fiable: false, incompleto: true };
+    const todas = clasificar(r.paginas);
+    return { total: todas.length, filas: todas.slice(0, UMBRALES.filasPorVista), fiable: true, incompleto: l.paginas.actualTruncado };
+  };
+  const impresionesPorPagina = indexarPaginas(l.paginas.actual);
+  resultado["fallos-de-rastreo"] = dePagina((r) => fallosDeRastreo(r, impresionesPorPagina));
+  resultado["trampas-de-rastreo"] = dePagina((r) => trampasDeRastreo(r, impresionesPorPagina));
+  resultado["redirecciones-desperdiciadas"] = dePagina((r) => redireccionesDesperdiciadas(r, impresionesPorPagina));
   for (const vista of GANANCIAS_VISTAS) {
     if (vista in resultado) continue;
     const { dimension, clasificar } = CLASIFICADORES[vista as VistaSimple];

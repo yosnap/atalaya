@@ -25,6 +25,12 @@ export const UMBRALES = {
   contenido: { impresiones: 50, posicionMinima: 20 },
   /** Enlaces internos: pares con demanda y posición mejorable cuya página recibe pocos enlaces internos según el último rastreo. */
   enlacesInternos: { impresiones: 50, posicionDesde: 4, posicionHasta: 20, entrantesMaximos: 2, rastreoDiasMax: 30 },
+  /** Fallos de rastreo: páginas con error (4xx, 5xx o sin respuesta) que todavía reciben impresiones. */
+  fallos: { impresiones: 10 },
+  /** Trampas de rastreo: rutas con muchas URLs que solo cambian por parámetros (facetas, filtros, seguimiento) o por número de página. */
+  trampas: { variantesConParametros: 10, variantesPaginadas: 30 },
+  /** Redirecciones desperdiciadas: URLs internas que redirigen y siguen recibiendo enlaces internos o impresiones. */
+  redirecciones: { impresiones: 10, enlaces: 1 },
 } as const;
 
 export const GANANCIAS_VISTAS = [
@@ -42,12 +48,15 @@ export const GANANCIAS_VISTAS = [
   "paginas-distancia-sorprendente",
   "oportunidades-de-contenido",
   "oportunidades-enlaces-internos",
+  "fallos-de-rastreo",
+  "trampas-de-rastreo",
+  "redirecciones-desperdiciadas",
 ] as const;
 export type GananciaVista = (typeof GANANCIAS_VISTAS)[number];
 export const GANANCIA_VISTA_DEFECTO: GananciaVista = GANANCIAS_VISTAS[0];
 
 export type NivelGanancia = "grave" | "medio" | "informativo" | "positivo";
-export type ColumnaGanancia = "clics" | "clicsAnterior" | "impresiones" | "impresionesAnterior" | "ctr" | "posicion" | "posicionAnterior" | "potencial" | "enlacesEntrantes";
+export type ColumnaGanancia = "clics" | "clicsAnterior" | "impresiones" | "impresionesAnterior" | "ctr" | "posicion" | "posicionAnterior" | "potencial" | "enlacesEntrantes" | "codigo" | "destino" | "variantes";
 
 export const COLUMNA_GANANCIA_ETIQUETA: Record<ColumnaGanancia, string> = {
   clics: "Clics",
@@ -59,6 +68,9 @@ export const COLUMNA_GANANCIA_ETIQUETA: Record<ColumnaGanancia, string> = {
   posicionAnterior: "Posición anterior",
   potencial: "Clics que faltan",
   enlacesEntrantes: "Enlaces internos entrantes",
+  codigo: "Código",
+  destino: "Redirige a",
+  variantes: "URLs rastreadas",
 };
 
 export interface DefinicionGanancia {
@@ -203,7 +215,38 @@ export const GANANCIAS_CATALOGO: readonly DefinicionGanancia[] = [
     criterio: `Pares consulta y página con ${U.enlacesInternos.impresiones} impresiones o más, posición media de ${U.enlacesInternos.posicionDesde} a ${U.enlacesInternos.posicionHasta} y ${U.enlacesInternos.entrantesMaximos} enlaces internos entrantes o menos en el último rastreo. Una fila por página, con su consulta de más impresiones. Las páginas que el último rastreo no encontró o que no respondieron con 2xx no se listan.`,
     columnas: ["impresiones", "posicion", "enlacesEntrantes"],
   },
+  {
+    slug: "fallos-de-rastreo",
+    etiqueta: "Fallos de rastreo",
+    nivel: "grave",
+    dimension: "pagina",
+    descripcion: "Páginas que fallan al rastrearlas y a las que Google sigue enviando búsquedas: cada visita que llega se pierde.",
+    criterio: `Páginas del último rastreo con error (código 4xx, 5xx o sin respuesta) y ${U.fallos.impresiones} impresiones o más en Search Console en el periodo. Las URLs se casan sin esquema, sin www. y con la normalización del rastreador.`,
+    columnas: ["codigo", "clics", "impresiones", "posicion", "enlacesEntrantes"],
+  },
+  {
+    slug: "trampas-de-rastreo",
+    etiqueta: "Trampas de rastreo",
+    nivel: "medio",
+    dimension: "pagina",
+    descripcion: "Rutas que generan muchísimas URLs casi iguales y diluyen el rastreo de Google.",
+    criterio: `Rutas con ${U.trampas.variantesConParametros} URLs rastreadas o más que solo cambian por parámetros de la dirección (filtros, orden, seguimiento), o ${U.trampas.variantesPaginadas} o más que solo cambian por el número de página (/page/N). Las impresiones son las que Search Console atribuye a esas URLs.`,
+    columnas: ["variantes", "impresiones", "clics"],
+  },
+  {
+    slug: "redirecciones-desperdiciadas",
+    etiqueta: "Redirecciones desperdiciadas",
+    nivel: "medio",
+    dimension: "pagina",
+    descripcion: "URLs internas que redirigen y siguen recibiendo enlaces de la web o búsquedas: enlazar o posicionar el destino final ahorra un salto.",
+    criterio: `URLs internas del último rastreo que responden con redirección (3xx) y reciben ${U.redirecciones.enlaces} enlace interno o más, o ${U.redirecciones.impresiones} impresiones o más en Search Console en el periodo. Las URLs se casan sin esquema, sin www. y con la normalización del rastreador.`,
+    columnas: ["codigo", "destino", "enlacesEntrantes", "impresiones", "clics"],
+  },
 ];
+
+/** Vistas que se calculan con el último rastreo con detalle de la web (el servidor lee su inventario solo si hace falta). */
+const VISTAS_DE_RASTREO: readonly GananciaVista[] = ["oportunidades-enlaces-internos", "fallos-de-rastreo", "trampas-de-rastreo", "redirecciones-desperdiciadas"];
+export const usaRastreo = (vista: GananciaVista): boolean => VISTAS_DE_RASTREO.includes(vista);
 
 export const definicionDeVista = (slug: GananciaVista): DefinicionGanancia => GANANCIAS_CATALOGO.find((d) => d.slug === slug)!;
 
@@ -256,6 +299,12 @@ export interface FilaGanancia {
   potencial: number | null;
   /** Solo «Oportunidades de enlaces internos»: enlaces internos entrantes de la página en el último rastreo. */
   enlacesEntrantes: number | null;
+  /** Solo en las vistas de rastreo: código de respuesta de la página (`null`: sin respuesta o no aplica). */
+  codigo: number | null;
+  /** Solo «Redirecciones desperdiciadas»: destino final de la redirección si el rastreo lo guardó. */
+  destino: string | null;
+  /** Solo «Trampas de rastreo»: URLs rastreadas de la ruta que solo cambian por parámetros o paginación. */
+  variantes: number | null;
 }
 
 export interface ResultadoVista {
@@ -278,13 +327,13 @@ export interface GananciasData {
   anterior: { from: string; to: string };
   /** Alguna lectura llegó con el máximo de filas: los recuentos pueden quedarse cortos. */
   truncado: boolean;
-  /** Fecha (ISO) del rastreo cuyo inventario de enlaces usa la vista de enlaces internos; `null` sin rastreo o sin leerlo. */
+  /** Fecha (ISO) del rastreo con el que se cruzan las vistas de rastreo; `null` sin rastreo o sin leerlo. */
   rastreoFecha: string | null;
-  /** El rastreo con el que se cruza tiene el detalle, los enlaces o las apariciones truncados: los entrantes son un mínimo y no se lista nada. */
+  /** El rastreo con el que se cruza tiene el detalle, los enlaces o las apariciones truncados: sus cifras son un mínimo y no se lista nada. */
   rastreoIncompleto: boolean;
   /** El rastreo es anterior a {@link UMBRALES.enlacesInternos.rastreoDiasMax} días. */
   rastreoAntiguo: boolean;
-  /** Falló la lectura del inventario de enlaces (el resto de vistas no se ve afectado). */
+  /** Falló la lectura del inventario del rastreo (el resto de vistas no se ve afectado). */
   rastreoError: boolean;
   vistas: Record<GananciaVista, ResultadoVista>;
 }

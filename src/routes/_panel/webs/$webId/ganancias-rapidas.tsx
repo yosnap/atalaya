@@ -3,7 +3,7 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { GananciasRapidas } from "@/components/seo/ganancias";
 import { gananciasRapidasQuery } from "@/lib/queries";
 import { registrarTipoGananciasInvalido } from "@/server/ui/search-console-functions";
-import { busquedaGananciasSchema, esVistaDeCruce, tipoGananciasInvalido, vistaDesdeUrl } from "@/shared/ganancias";
+import { busquedaGananciasSchema, esVistaDeCruce, tipoGananciasInvalido, usaRastreo, vistaDesdeUrl } from "@/shared/ganancias";
 
 export const Route = createFileRoute("/_panel/webs/$webId/ganancias-rapidas")({
   validateSearch: (entrada: Record<string, unknown>) => busquedaGananciasSchema.parse({ tipo: entrada.tipo === undefined ? undefined : String(entrada.tipo).slice(0, 100) }),
@@ -22,7 +22,7 @@ function Pantalla() {
   const { tipo } = Route.useSearch();
   const navegar = useNavigate({ from: Route.fullPath });
   const vista = vistaDesdeUrl(tipo);
-  const consulta = useQuery({ ...gananciasRapidasQuery(webId, esVistaDeCruce(vista), vista === "oportunidades-enlaces-internos"), placeholderData: keepPreviousData });
+  const consulta = useQuery({ ...gananciasRapidasQuery(webId, esVistaDeCruce(vista), usaRastreo(vista)), placeholderData: keepPreviousData });
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold">Ganancias rápidas</h2>
