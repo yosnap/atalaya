@@ -4,6 +4,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+## [0.43.0] - 2026-12-14
+
+Aviso de trabajador parado y tres vistas de Ganancias rápidas que cruzan con el rastreador.
+
+### Añadido
+- Aviso «El trabajador no está en marcha» bajo la cabecera (solo gestores): sale cuando el espacio tiene fuentes conectadas y no hay ninguna ejecución, de ninguna fuente, en las últimas 26 horas (umbral estricto). Un trabajo solo encolado y nunca tomado no cuenta como ejecución. Si nunca ha corrido y hay fuentes conectadas, también avisa; sin fuentes conectadas no avisa. Un único cálculo en servidor (`getEstadoTrabajador`), de solo lectura y filtrado por espacio, sin migración.
+- Ganancias rápidas, tres vistas nuevas que cruzan Search Console con el último rastreo con detalle: «Fallos de rastreo» (4xx, 5xx o sin respuesta con 10 impresiones o más), «Trampas de rastreo» (rutas con 10 URLs con parámetros o 30 paginadas) y «Redirecciones desperdiciadas» (3xx con un enlace interno o 10 impresiones). Umbrales en `UMBRALES`. Igual que la de enlaces internos: sin rastreo con detalle se explica, un rastreo truncado no se lista y un rastreo de más de 30 días avisa. Sin gasto ni migración.
+
 ## [0.42.0] - 2026-12-14
 
 Indexabilidad por página y exclusiones por web.
