@@ -479,7 +479,10 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   if (error instanceof FeatureDisabledError) {
     return { nivel: "warn", error: { code: "validacion", message: `${SEO_FEATURE_LABELS[error.feature]} está apagada para esta web. Enciéndela en Configuración, pestaña Consumo, para usarla.` } };
   }
-  if (error instanceof SeoKeywordLimitError || error instanceof CompetidoresLimiteError || error instanceof GeoPreguntasLimiteError || error instanceof GeoModelosLimiteError || error instanceof GeoPreguntaInvalidaError || error instanceof SeoKeywordInvalidError || error instanceof SeoAuditInProgressError || error instanceof BudgetExceededError) {
+  if (error instanceof GeoPreguntaInvalidaError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message, fields: { question: [error.message] } } };
+  }
+  if (error instanceof SeoKeywordLimitError || error instanceof CompetidoresLimiteError || error instanceof GeoPreguntasLimiteError || error instanceof GeoModelosLimiteError || error instanceof SeoKeywordInvalidError || error instanceof SeoAuditInProgressError || error instanceof BudgetExceededError) {
     return { nivel: "warn", error: { code: "validacion", message: error instanceof BudgetExceededError ? "Este mes ya no queda presupuesto de Datos SEO avanzados para esa operación. Sube el presupuesto en Integraciones o espera al mes que viene." : error.message } };
   }
   if (error instanceof DataforseoRejectedError) {

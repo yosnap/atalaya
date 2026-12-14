@@ -65,6 +65,8 @@ export interface FilaVisibilidad {
   mentioned: boolean | null;
   cited: boolean | null;
   position: number | null;
+  /** La pregunta se reescribió después de pedir esta respuesta: responde a otra redacción. */
+  textoCambiado: boolean;
 }
 
 const columnasPregunta = {
@@ -171,9 +173,11 @@ export function createSeoGeoRepository(db: Database, workspaceId: string) {
 
     /**
      * Edita el texto: al cambiar la pregunta vuelve a pedir confirmación. Toma el mismo cerrojo que el alta y rechaza un
-     * texto que ya existe en la web (sin distinguir mayúsculas) con `GeoPreguntaInvalidaError`.
+     * texto que ya existe en la web (sin distinguir mayúsculas) con `GeoPreguntaInvalidaError`. Anota cuándo se cambió el
+     * texto: las respuestas pedidas antes se siguen guardando, pero se marcan como de otra redacción. Con `confirmar` la
+     * pregunta queda confirmada en la misma transacción (si no, vuelve a estar por confirmar).
      */
-    async edit(siteId: string, id: string, texto: string): Promise<PreguntaGeo | null> {
+    async edit(siteId: string, id: string, texto: string, opciones: { confirmar?: boolean } = {}): Promise<PreguntaGeo | null> {
       const question = normalizarPregunta(texto);
       const repetida = new GeoPreguntaInvalidaError("Ya tienes esa pregunta en esta web. Escribe una distinta.");
       try {
@@ -181,7 +185,11 @@ export function createSeoGeoRepository(db: Database, workspaceId: string) {
           await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${claveCerrojo(workspaceId, siteId)}))`);
           const [otra] = await tx.select({ id: seoLlmQuestion.id }).from(seoLlmQuestion).where(and(dePregunta(siteId), sql`lower(${seoLlmQuestion.question}) = ${question.toLowerCase()}`, sql`${seoLlmQuestion.id} <> ${id}`)).limit(1);
           if (otra) throw repetida;
-          const [fila] = await tx.update(seoLlmQuestion).set({ question, confirmada: false, confirmedAt: null }).where(and(dePregunta(siteId), eq(seoLlmQuestion.id, id))).returning(columnasPregunta);
+          const [actual] = await tx.select(columnasPregunta).from(seoLlmQuestion).where(and(dePregunta(siteId), eq(seoLlmQuestion.id, id))).limit(1);
+          if (!actual) return null;
+          // Guardar el mismo texto no es una edición: no pide confirmar de nuevo ni marca el histórico.
+          if (actual.question === question) return actual as PreguntaGeo;
+          const [fila] = await tx.update(seoLlmQuestion).set({ question, confirmada: opciones.confirmar === true, confirmedAt: opciones.confirmar === true ? new Date() : null, questionEditedAt: new Date() }).where(and(dePregunta(siteId), eq(seoLlmQuestion.id, id))).returning(columnasPregunta);
           return (fila as PreguntaGeo | undefined) ?? null;
         });
       } catch (error) {
@@ -284,10 +292,15 @@ export function createSeoGeoRepository(db: Database, workspaceId: string) {
       return m > 0;
     },
 
-    /** Visibilidad de una semana: una fila por pregunta y modelo con su mención (si la hay). */
+    /**
+     * Visibilidad de una semana: una fila por pregunta y modelo con su mención (si la hay). `textoCambiado` compara la
+     * edición con el envío (`sent_at`; `requested_at` en filas sin envío): una tarea creada antes de editar y enviada
+     * después se preguntó con el texto nuevo y no se marca. Falso positivo residual: `sent_at` es el inicio de la ronda,
+     * no el instante en que se leyó el texto, así que una edición entre ambos marca una respuesta que sí era del texto nuevo.
+     */
     async weekView(siteId: string, weekStart: string): Promise<FilaVisibilidad[]> {
       const filas = await db
-        .select({ questionId: seoLlmTask.questionId, question: seoLlmQuestion.question, provider: seoLlmTask.provider, status: seoLlmTask.status, errorCode: seoLlmTask.errorCode, mentioned: seoLlmMention.mentioned, cited: seoLlmMention.cited, position: seoLlmMention.position })
+        .select({ questionId: seoLlmTask.questionId, question: seoLlmQuestion.question, provider: seoLlmTask.provider, status: seoLlmTask.status, errorCode: seoLlmTask.errorCode, mentioned: seoLlmMention.mentioned, cited: seoLlmMention.cited, position: seoLlmMention.position, textoCambiado: sql<boolean>`coalesce(${seoLlmQuestion.questionEditedAt} > coalesce(${seoLlmTask.sentAt}, ${seoLlmTask.requestedAt}), false)` })
         .from(seoLlmTask)
         .innerJoin(seoLlmQuestion, and(eq(seoLlmQuestion.id, seoLlmTask.questionId), eq(seoLlmQuestion.workspaceId, seoLlmTask.workspaceId)))
         .leftJoin(seoLlmMention, eq(seoLlmMention.taskId, seoLlmTask.id))

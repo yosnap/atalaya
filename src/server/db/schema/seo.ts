@@ -579,6 +579,8 @@ export const seoLlmQuestion = pgTable(
     /** Las sembradas nacen sin confirmar: el usuario las revisa antes del primer envío. */
     confirmada: boolean("confirmada").notNull().default(false),
     confirmedAt: fecha("confirmed_at"),
+    /** Última vez que se cambió el texto; las respuestas pedidas antes son de otra redacción. Nulo = nunca editada. */
+    questionEditedAt: fecha("question_edited_at"),
     active: boolean("active").notNull().default(true),
     createdAt: fecha("created_at").defaultNow().notNull(),
     updatedAt: fecha("updated_at")

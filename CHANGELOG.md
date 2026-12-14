@@ -4,6 +4,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+## [0.44.0] - 2026-12-14
+
+Editar el texto de las preguntas de visibilidad en IA.
+
+### Añadido
+- Botón «Editar» en cada pregunta de la pestaña Preguntas: abre un diálogo con el texto, valida junto al campo (mismos límites que al crear; un duplicado dentro de la web, sin distinguir mayúsculas, se rechaza sin perder lo escrito) y guarda con el permiso de escritura y el cerrojo por web de siempre. Una pregunta ya confirmada sigue confirmada tras reescribirla a mano (como al añadirla); una por confirmar sigue por confirmar. Guardar el mismo texto no cuenta como edición.
+- Histórico: la pregunta guarda cuándo se editó su texto (`question_edited_at`, migración 0046 tras copia previa `/tmp/atalaya-antes-0046.dump`). Las respuestas pedidas antes se conservan y se marcan como de una redacción anterior en la tabla; no cuentan en las cifras de la semana. REST y MCP añaden `textoCambiado` a cada resultado (aditivo, solo lectura).
+
 ## [0.43.0] - 2026-12-14
 
 Aviso de trabajador parado y tres vistas de Ganancias rápidas que cruzan con el rastreador.

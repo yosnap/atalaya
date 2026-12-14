@@ -9,6 +9,7 @@ import { AuthExpiredError } from "../connectors/source-reader";
 import { GoogleResourceError } from "../sources/google/resources";
 import { SesionCaducadaError, mapUiError } from "./ui-errors";
 import { AccountChangedError, PendingActionNotFoundError, SnapshotChangedError } from "../db/repositories/writes";
+import { GeoPreguntaInvalidaError } from "../db/repositories/seo-geo";
 import { TooManyPreviewsError, WriteDefinitivelyFailedError } from "../writes/service";
 
 describe("mapeo de errores de la interfaz", () => {
@@ -112,5 +113,11 @@ describe("auditoría sin cuenta de datos SEO", () => {
     expect(cuentaDataforseoLista({ ...base, enabled: false })).toBe(false);
     expect(cuentaDataforseoLista({ ...base, status: "error" })).toBe(false);
     expect(cuentaDataforseoLista({ ...base, status: "revocada" })).toBe(false);
+  });
+
+  it("pregunta de visibilidad en IA inválida (alta o edición): el mensaje va junto al campo de la pregunta", () => {
+    const { error } = mapUiError(new GeoPreguntaInvalidaError("Escribe una pregunta."));
+    expect(error.code).toBe("validacion");
+    expect(error.fields?.question).toEqual(["Escribe una pregunta."]);
   });
 });
