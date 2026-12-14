@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { forWorkspace } from "../workspace-data";
-import { closeDatabasesAfterAll, createWorkspace, testKeyring, workerDb } from "../test/helpers";
+import { seoLlmQuestion } from "../schema/seo";
+import { closeDatabasesAfterAll, createWorkspace, testKeyring, webDb, workerDb } from "../test/helpers";
 import { GeoModelosLimiteError, GeoPreguntaInvalidaError, GeoPreguntasLimiteError, normalizarPregunta, preguntaDesdePalabra } from "./seo-geo";
 
 closeDatabasesAfterAll();
@@ -80,5 +82,43 @@ describe("preguntas de visibilidad en IA", () => {
   it("normaliza y propone preguntas desde palabras", () => {
     expect(normalizarPregunta("  Hola   Mundo ")).toBe("Hola Mundo");
     expect(preguntaDesdePalabra("fontanero zaragoza").length).toBeGreaterThan("fontanero zaragoza".length);
+  });
+
+  it("editar con el mismo texto no cambia nada ni marca el histórico, y con confirmar deja la pregunta confirmada", async () => {
+    const { data, site } = await web();
+    const { pregunta } = await data.seoGeo.addQuestion(site.id, "¿Mejor reforma en Valencia?");
+    const igual = await data.seoGeo.edit(site.id, pregunta.id, "  ¿Mejor reforma   en Valencia? ", { confirmar: true });
+    expect(igual?.confirmada).toBe(true);
+    const [fila] = await webDb().select({ editada: seoLlmQuestion.questionEditedAt }).from(seoLlmQuestion).where(eq(seoLlmQuestion.id, pregunta.id));
+    expect(fila?.editada).toBeNull();
+    expect((await data.seoGeo.edit(site.id, pregunta.id, "¿Otra reforma en Valencia?"))?.confirmada).toBe(false);
+    expect((await data.seoGeo.edit(site.id, pregunta.id, "¿Tercera reforma en Valencia?", { confirmar: true }))?.confirmada).toBe(true);
+  });
+
+  it("weekView marca como redacción anterior solo lo enviado antes de editar, y las terminadas viejas no cuentan", async () => {
+    const { data, site, trabajador } = await web();
+    const a = (await data.seoGeo.addQuestion(site.id, "¿Pregunta enviada antes de editar?")).pregunta;
+    const b = (await data.seoGeo.addQuestion(site.id, "¿Pregunta creada antes y enviada después?")).pregunta;
+    await data.seoGeo.setProviders(site.id, ["chat_gpt"]);
+    await trabajador.ensureTasks(site.id, "2026-12-14");
+    const tareas = await trabajador.listTasks(site.id, ["pendiente"], "2026-12-14");
+    const deA = tareas.find((t) => t.questionId === a.id);
+    const deB = tareas.find((t) => t.questionId === b.id);
+    if (!deA || !deB) throw new Error("faltan tareas");
+    // A se envía y responde con la redacción original; después se edita.
+    await trabajador.markSent(site.id, deA.id, "prov-a", new Date(Date.now() - 60_000));
+    await trabajador.markDone(site.id, deA.id, { answer: "x", costUsd: 0, model: null }, { mentioned: true, cited: true, position: 1 });
+    await data.seoGeo.edit(site.id, a.id, "¿Pregunta A reescrita?", { confirmar: true });
+    // B se edita antes de enviarse: la respuesta es del texto nuevo.
+    await data.seoGeo.edit(site.id, b.id, "¿Pregunta B reescrita?", { confirmar: true });
+    await trabajador.markSent(site.id, deB.id, "prov-b", new Date(Date.now() + 1000));
+    await trabajador.markDone(site.id, deB.id, { answer: "y", costUsd: 0, model: null }, { mentioned: true, cited: false, position: 2 });
+    const filas = await data.seoGeo.weekView(site.id, "2026-12-14");
+    expect(filas.find((f) => f.questionId === a.id)?.textoCambiado).toBe(true);
+    expect(filas.find((f) => f.questionId === b.id)?.textoCambiado).toBe(false);
+    const { geoView } = await import("../../seo/geo-view");
+    const vista = await geoView(data, site.id, "2026-12-14");
+    expect(vista.resumen.respondidas).toBe(1);
+    expect(vista.resumen.conMencion).toBe(1);
   });
 });

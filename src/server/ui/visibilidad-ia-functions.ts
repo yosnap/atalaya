@@ -81,9 +81,9 @@ export const cambiarPreguntaIa = createServerFn({ method: "POST" })
     runUi<{ ok: true }>("seo.ia-pregunta-cambiar", {}, async () => {
       const q = entradaPreguntaIaCambio.parse(bruto);
       const { data } = await escritura(q.siteId);
-      if (q.question !== undefined && (await data.seoGeo.edit(q.siteId, q.questionId, q.question)) === null) throw new PreguntaIaNoEncontradaError();
+      if (q.question !== undefined && (await data.seoGeo.edit(q.siteId, q.questionId, q.question, { confirmar: q.confirmar === true })) === null) throw new PreguntaIaNoEncontradaError();
       if (q.active !== undefined && (await data.seoGeo.setActive(q.siteId, q.questionId, q.active)) === null) throw new PreguntaIaNoEncontradaError();
-      if (q.confirmar) await data.seoGeo.confirm(q.siteId, [q.questionId]);
+      if (q.confirmar && q.question === undefined) await data.seoGeo.confirm(q.siteId, [q.questionId]);
       return { ok: true as const };
     }),
   );

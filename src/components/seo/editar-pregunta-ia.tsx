@@ -32,6 +32,7 @@ export function EditarPreguntaIa({ siteId, pregunta, deshabilitado }: { siteId: 
     "No hemos podido guardar la pregunta. Inténtalo de nuevo.",
     () => setAbierto(false),
   );
+  const sinCambios = texto.replace(/\s+/g, " ").trim() === pregunta.question;
   const alCambiarApertura = (valor: boolean) => {
     if (valor) {
       setTexto(pregunta.question);
@@ -51,7 +52,7 @@ export function EditarPreguntaIa({ siteId, pregunta, deshabilitado }: { siteId: 
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (texto.trim() !== "") mutacion.mutate(texto);
+            if (texto.trim() !== "" && !sinCambios) mutacion.mutate(texto);
           }}
         >
           <DialogTitle>Editar pregunta</DialogTitle>
@@ -62,7 +63,7 @@ export function EditarPreguntaIa({ siteId, pregunta, deshabilitado }: { siteId: 
           </FormField>
           <DialogFooter>
             <Button type="button" variant="secondary" className="min-h-11" onClick={() => setAbierto(false)}>Cancelar</Button>
-            <Button type="submit" className="min-h-11" disabled={mutacion.isPending || texto.trim() === ""}>Guardar pregunta</Button>
+            <Button type="submit" className="min-h-11" disabled={mutacion.isPending || texto.trim() === "" || sinCambios}>Guardar pregunta</Button>
           </DialogFooter>
         </form>
       </DialogContent>

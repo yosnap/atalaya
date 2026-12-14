@@ -57,3 +57,15 @@ test("Escape cierra el diálogo y devuelve el foco al botón que lo abrió", asy
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(boton).toBeFocused();
 });
+
+test("Guardar queda deshabilitado mientras el texto no cambia", async ({ page }) => {
+  await page.goto(`/webs/${webId}/seo/visibilidad-ia?vista=preguntas`);
+  await page.getByRole("button", { name: /^Editar: ¿Quién hace/ }).click();
+  const dialogo = page.getByRole("dialog", { name: "Editar pregunta" });
+  const guardar = dialogo.getByRole("button", { name: "Guardar pregunta" });
+  await expect(guardar).toBeDisabled();
+  await dialogo.getByLabel("Pregunta para los modelos").fill("¿Quién hace la mejor reforma de cocinas?  ");
+  await expect(guardar).toBeDisabled();
+  await dialogo.getByLabel("Pregunta para los modelos").fill("¿Quién hace la mejor reforma de cocinas en Madrid?");
+  await expect(guardar).toBeEnabled();
+});
