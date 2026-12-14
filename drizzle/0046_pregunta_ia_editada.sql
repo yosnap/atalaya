@@ -1,0 +1,1 @@
+ALTER TABLE "seo_llm_question" ADD COLUMN "question_edited_at" timestamp with time zone;

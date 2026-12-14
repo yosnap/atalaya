@@ -8,6 +8,7 @@ import { anadirPreguntaIa, cambiarPreguntaIa, guardarModelosIa, lanzarVisibilida
 import type { SeoLlmProvider } from "@/shared/seo";
 import type { VISTAS_VISIBILIDAD_IA } from "@/shared/seo-ui";
 import { EstadoVacio } from "./dato";
+import { EditarPreguntaIa } from "./editar-pregunta-ia";
 import { formatearEntero } from "./formato";
 import { useEscrituraSeo } from "./use-escritura-seo";
 
@@ -77,7 +78,10 @@ function TablaVisibilidad({ datos, onSemana }: { datos: VisibilidadIaUi; onSeman
           <tbody>
             {datos.resultados.map((f) => (
               <tr key={`${f.questionId}-${f.provider}`}>
-                <th scope="row" className="text-left font-medium">{f.question}</th>
+                <th scope="row" className="text-left font-medium">
+                  {f.question}
+                  {f.textoCambiado ? <span className="mt-0.5 block text-xs font-normal text-tenue">Respuesta a una redacción anterior de la pregunta: no cuenta en las cifras de arriba.</span> : null}
+                </th>
                 <td>{nombreModelo(f.provider)}</td>
                 <td>{ESTADOS[f.status] ?? f.status}</td>
                 <td>{f.status !== "terminada" ? "—" : f.cited ? "Citada como fuente" : f.mentioned ? "Mencionada" : "No aparece"}</td>
@@ -147,6 +151,7 @@ function Preguntas({ siteId, datos, deshabilitado }: { siteId: string; datos: Vi
                         Confirmar
                       </Button>
                     ) : null}
+                    <EditarPreguntaIa siteId={siteId} pregunta={p} deshabilitado={deshabilitado || cambio.mutacion.isPending} />
                     <Button variant="secondary" size="sm" aria-label={`${p.active ? "Desactivar" : "Reactivar"}: ${p.question}`} disabled={deshabilitado || cambio.mutacion.isPending} onClick={() => cambio.mutacion.mutate({ questionId: p.id, active: !p.active })}>
                       {p.active ? "Desactivar" : "Reactivar"}
                     </Button>
