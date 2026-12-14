@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { organization } from "./auth";
 import { site } from "./core";
 import { seoAudit } from "./seo";
@@ -61,6 +61,9 @@ export const seoPage = pgTable(
     dupCanonical: integer("dup_canonical").notNull().default(0),
     /** Alguna imagen de la página aparece sin texto alternativo. */
     sinAlt: boolean("sin_alt").notNull().default(false),
+    /** `null` = desconocido (rastreos anteriores a que se guardara); `false` con `nonIndexableReason` cuando no se puede indexar. */
+    indexable: boolean("indexable"),
+    nonIndexableReason: text("non_indexable_reason"),
   },
   (t) => [
     fkWeb("seo_page_site_fk", t as never),
@@ -68,6 +71,7 @@ export const seoPage = pgTable(
     index("seo_page_audit_idx").on(t.workspaceId, t.siteId, t.auditId, t.position),
     uniqueIndex("seo_page_audit_url_uq").on(t.workspaceId, t.siteId, t.auditId, t.url),
     index("seo_page_audit_status_idx").on(t.workspaceId, t.siteId, t.auditId, t.statusCode),
+    check("seo_page_indexable_ck", sql`(${t.indexable} is distinct from false and ${t.nonIndexableReason} is null) or (${t.indexable} = false and ${t.nonIndexableReason} in ('estado-no-2xx','bloqueada-robots','noindex','canonica-otra'))`),
     check("seo_page_values_ck", sql`char_length(${t.url}) <= 2048 and (${t.title} is null or char_length(${t.title}) <= 500) and (${t.description} is null or char_length(${t.description}) <= 1000)`),
   ],
 );
@@ -190,5 +194,26 @@ export const seoAuditCheckCount = pgTable(
     fkWeb("seo_audit_check_count_site_fk", t as never),
     fkAuditoria("seo_audit_check_count_audit_fk", t as never),
     check("seo_audit_check_count_ck", sql`${t.count} >= 0`),
+  ],
+);
+
+/**
+ * Regla de exclusión de una web: un patrón de ruta (exacto o con `*` final). Los problemas de contenido de las URL que
+ * cumplen una regla activa pasan a `excluido` y no entran en el plan de acción. Se desactiva (`active = false`), nunca se borra.
+ */
+export const seoSiteExclusion = pgTable(
+  "seo_site_exclusion",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    siteId: uuid("site_id").notNull(),
+    pattern: text("pattern").notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    fkWeb("seo_site_exclusion_site_fk", t as never),
+    uniqueIndex("seo_site_exclusion_pattern_uq").on(t.siteId, t.pattern),
+    check("seo_site_exclusion_pattern_ck", sql`${t.pattern} like '/%' and char_length(${t.pattern}) <= 200`),
   ],
 );

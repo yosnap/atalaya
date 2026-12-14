@@ -10,6 +10,8 @@ const paginaRastreoSchema = z.looseObject({
   status_code: num,
   resource_type: txt,
   location: txt,
+  /** Cabecera X-Robots-Tag, si el rastreo la entrega (campo sin verificar contra datos reales). */
+  x_robots_tag: txt,
   size: num,
   click_depth: num,
   page_timing: z.looseObject({ duration_time: num }).nullish().catch(undefined),
@@ -19,6 +21,8 @@ const paginaRastreoSchema = z.looseObject({
       title: txt,
       description: txt,
       canonical: txt,
+      /** Contenido de la etiqueta meta robots, si el rastreo lo entrega (campo sin verificar contra datos reales). */
+      robots: txt,
       title_length: num,
       description_length: num,
       internal_links_count: num,

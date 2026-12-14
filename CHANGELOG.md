@@ -4,6 +4,30 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+## [0.42.0] - 2026-12-14
+
+Indexabilidad por página y exclusiones por web.
+
+### Añadido
+- El rastreo guarda si cada página es indexable y, si no, el motivo (respuesta que no es 2xx, bloqueo por robots.txt, noindex o canonical a otra URL). Las páginas rastreadas antes quedan como «desconocido» y no se rompe nada.
+- Las comprobaciones de contenido y el plan de acción cuentan solo páginas indexables; las no indexables se listan aparte, con su motivo, en un grupo de filtros «Indexabilidad» de Páginas (también en el detalle y en el CSV).
+- Pestaña «Exclusiones» en la configuración de la web (`?pestana=exclusiones`): rutas exactas o con `*` final, validadas igual en cliente y servidor, hasta 100 por web, y sugerencia de páginas legales con un clic (solo las que existen en el último rastreo). Guardar o quitar una regla se aplica a los problemas ya guardados sin borrar filas (estado `excluido`, solo en base de datos).
+- El plan de acción ordena las páginas de cada problema por impresiones de Search Console (caché de 12 h); sin datos, orden estable.
+- Migración 0045: `seo_site_exclusion`, estado `excluido` en problemas y columnas `indexable` y `non_indexable_reason` en `seo_page`.
+
+### Corregido (revisión de código)
+- Las reglas de exclusión se leen dentro de la transacción que ya tiene el cerrojo de la web, tanto en la auditoría como al añadir o quitar reglas: una auditoría concurrente ya no reabre problemas recién excluidos ni excluye con una lista caduca. El tope de 100 reglas se comprueba bajo el mismo cerrojo, así que dos altas simultáneas no lo superan.
+- Deshacer un problema ignorado reaplica las reglas: si su URL cumple una, queda excluido en lugar de volver a abierto.
+- El plan de acción con datos de Search Console ordena por impresiones antes de recortar al tope de 400, de modo que las páginas con más tráfico no se quedan fuera.
+- Los contadores de una auditoría no cuentan dos veces un ignorado que reaparece; `byPublicIds` no devuelve problemas excluidos.
+- La auditoría y el detalle del rastreo usan un único criterio para «canonical a otra URL».
+- El patrón de exclusión `/*` se rechaza con un mensaje junto al campo y los patrones se guardan en minúsculas (una sola regla por ruta).
+- Quitar una regla que no existe o es de otra web devuelve un error claro en lugar de un éxito vacío.
+
+### Notas
+- REST y MCP no cambian de forma; el estado `excluido` no se expone y los problemas excluidos no aparecen.
+- Sin verificar con datos reales del proveedor: los nombres de las señales de noindex y robots.txt (`is_noindex`, `is_blocked_by_robots`, `x_robots_tag`, `meta.robots`). El lector es tolerante (acepta varias variantes) y el fallo posible es un falso «indexable», nunca un falso excluido; queda pendiente de saldo.
+
 ## [0.41.0] - 2026-12-14
 
 Color con significado, contadores en la barra e indicador de rastreo.

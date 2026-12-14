@@ -56,4 +56,29 @@ describe("plan por tipo", () => {
     expect(plan.tecnico).toContain("Plan de acción técnico");
     expect(plan.contenido).toContain("Plan de acción de contenido");
   });
+
+  it("con impresiones, ordena antes de recortar al tope y no deja fuera las URL con más tráfico", async () => {
+    // 450 URL del mismo problema en orden alfabético; la de más tráfico es la última y debe entrar en las 400.
+    const urls = Array.from({ length: 450 }, (_, i) => `https://web.example/p${String(i).padStart(3, "0")}`);
+    const topes: number[] = [];
+    const data = {
+      seoIssues: {
+        abiertosParaPlan: async (_s: string, tope: number, checkCodes?: string[]) => {
+          topes.push(tope);
+          if (!checkCodes?.includes("no_title")) return [];
+          return urls.slice(0, tope).map((url) => ({ checkCode: "no_title", severity: "alta", url }));
+        },
+        countAbiertos: async (_s: string, o: { checkCodes?: string[] }) => (o.checkCodes?.includes("no_title") ? 450 : 0),
+      },
+    } as unknown as WorkspaceData;
+    const impresiones = new Map<string, number>([["web.example/p449", 9000]]);
+
+    const plan = await planPorTipo(data, "sitio-1", "web.example", new Date("2026-12-06T10:00:00Z"), impresiones);
+
+    expect(Math.min(...topes)).toBeGreaterThan(450);
+    expect(plan.contenido).toContain("https://web.example/p449");
+    expect(plan.contenido).not.toContain("https://web.example/p399");
+    expect(plan.incluidos.contenido).toBe(400);
+    expect(plan.fuera.contenido).toBe(50);
+  });
 });

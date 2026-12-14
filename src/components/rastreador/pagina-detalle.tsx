@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { ETIQUETA_MOTIVO, esMotivoNoIndexable } from "../../shared/indexabilidad";
 import { X } from "lucide-react";
 import { InlineNotice } from "@/components/inline-notice";
 import { formatearEntero } from "@/components/seo/formato";
@@ -50,6 +51,7 @@ function Contenido({ d }: { d: NonNullable<DetallePaginaUi["detalle"]> }) {
           <Campo rotulo="Descripción">{p.description ? `${p.description} (${d.descriptionLength ?? p.description.length} caracteres)` : "Sin descripción"}</Campo>
           <Campo rotulo="H1">{p.h1Count === 0 ? "Sin H1" : `${p.h1Count}${d.h1Text ? `: ${d.h1Text}` : ""}`}</Campo>
           <Campo rotulo="H2">{d.h2Count}</Campo>
+          <Campo rotulo="Indexabilidad">{p.indexable === null ? "Desconocida (rastreo anterior)" : p.indexable ? "Indexable" : `No indexable${esMotivoNoIndexable(p.nonIndexableReason) ? `: ${ETIQUETA_MOTIVO[p.nonIndexableReason]}` : ""}`}</Campo>
           <Campo rotulo="Canonical">{p.canonicalState}{p.canonicalUrl ? <> · <Enlace url={p.canonicalUrl} /></> : null}</Campo>
           <Campo rotulo="Enlaces">{formatearEntero(p.inboundLinks)} entrantes, {formatearEntero(p.internalLinksOut)} internos y {formatearEntero(p.externalLinksOut)} externos salientes</Campo>
         </dl>

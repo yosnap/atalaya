@@ -47,6 +47,13 @@ export function normalizarDestino(entrada: string | null | undefined, base?: str
   return { url: `${url.protocol}//${url.host}${ruta}${consulta ? `?${consulta}` : ""}`.slice(0, URL_MAX), scheme: url.protocol === "https:" ? "https" : "http" };
 }
 
+/** ¿La canonical declarada apunta a una URL distinta de la propia? Criterio único de la auditoría y del detalle del rastreo. */
+export function canonicaApuntaAOtra(url: string, canonical: string | null | undefined): boolean {
+  const propia = normalizarDestino(url);
+  const declarada = normalizarDestino(canonical, url);
+  return !!propia && !!declarada && propia.url !== declarada.url;
+}
+
 /** `interno` si el destino está en el mismo host (sin `www.`) que la web; el resto es `externo`. */
 export function alcanceDe(destino: Destino, dominioWeb: string): "interno" | "externo" {
   if (destino.scheme !== "http" && destino.scheme !== "https") return "externo";

@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import type { Logger } from "pino";
 import { z } from "zod";
+import { evaluarIndexabilidad } from "../../shared/indexabilidad";
 import type { SeoIssueSeverity } from "../../shared/seo";
+import { canonicaApuntaAOtra } from "./crawler-normalize";
 import { IGNORED_CHECKS, OTHER_CHECK_CODE, SEO_CHECKS, checkDefinition } from "./checks";
 
 /** Normaliza una URL para identificar el mismo problema aunque llegue escrita distinto. */
@@ -51,7 +53,8 @@ const paginaSchema = z.looseObject({
   status_code: z.number().optional(),
   resource_type: z.string().optional(),
   checks: z.record(z.string(), z.unknown()).optional(),
-  meta: z.looseObject({ title: z.string().nullish() }).optional(),
+  x_robots_tag: z.string().nullish().catch(undefined),
+  meta: z.looseObject({ title: z.string().nullish(), canonical: z.string().nullish().catch(undefined), robots: z.string().nullish().catch(undefined) }).optional(),
 });
 
 /** Página de la auditoría tal como la devuelve `on_page/pages`: se valida y el texto de fuera es dato. */
@@ -68,6 +71,8 @@ export interface IssueCandidate {
   severity: SeoIssueSeverity;
   url: string;
   detail: Record<string, unknown>;
+  /** Problema de contenido en una página que no se puede indexar: no cuenta como abierto (se guarda `excluido`). */
+  paginaNoIndexable?: boolean;
 }
 
 export interface AuditAnalysis {
@@ -115,6 +120,8 @@ export function analyzeAudit(siteId: string, paginas: AuditPage[], logger?: Logg
         otros.push(clave);
       }
     }
+    const nombresChecks = Object.entries(pagina.checks ?? {}).filter(([, v]) => v === true).map(([k]) => k);
+    const indexabilidad = evaluarIndexabilidad({ statusCode: pagina.status_code, canonicalOtra: canonicaApuntaAOtra(pagina.url, pagina.meta?.canonical), robots: [pagina.meta?.robots, pagina.x_robots_tag].filter(Boolean).join(","), checks: nombresChecks });
     if (otros.length > 0) encontrados.push({ code: OTHER_CHECK_CODE, detail: { checks: otros.sort().slice(0, 30) } });
     let peor: SeoIssueSeverity | undefined;
     for (const e of encontrados) {
@@ -124,7 +131,15 @@ export function analyzeAudit(siteId: string, paginas: AuditPage[], logger?: Logg
       if (pagina.meta?.title) detail.title = pagina.meta.title.slice(0, 200);
       const url = pagina.url.slice(0, 2048);
       const fingerprint = issueFingerprint(siteId, def.code, url);
-      issues.set(fingerprint, { fingerprint, publicId: issuePublicId(fingerprint), checkCode: def.code, severity: def.severity, url, detail });
+      const candidato: IssueCandidate = { fingerprint, publicId: issuePublicId(fingerprint), checkCode: def.code, severity: def.severity, url, detail };
+      // Solo el contenido deja de contar en una página no indexable; los fallos técnicos (un 404, un noindex) siguen abiertos.
+      if (def.tipo === "contenido" && indexabilidad.indexable === false) {
+        candidato.paginaNoIndexable = true;
+        detail.exclusion = "no-indexable";
+        if (indexabilidad.motivo) detail.motivoNoIndexable = indexabilidad.motivo;
+      }
+      issues.set(fingerprint, candidato);
+      if (candidato.paginaNoIndexable) continue;
       if (def.severity === "critica") peor = "critica";
       else if (def.severity === "alta" && peor !== "critica") peor = "alta";
     }
