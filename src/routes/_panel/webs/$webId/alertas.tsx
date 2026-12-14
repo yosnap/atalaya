@@ -97,9 +97,9 @@ function Alertas() {
                     <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 p-3" data-sin-ver={!a.seen}>
                       <div className="flex flex-col gap-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <BellRing className={a.seen ? "size-4 text-tenue" : "size-4 text-ambar-texto"} aria-hidden="true" />
+                          <BellRing className={a.seen ? "size-4 text-tenue" : "size-4 text-aviso"} aria-hidden="true" />
                           <span className="font-medium">{ETIQUETA_ALERTA[a.code] ?? a.code}</span>
-                          {a.seen ? null : <span className="text-sm font-medium">Sin ver</span>}
+                          {a.seen ? null : <span className="rounded-sm border border-aviso bg-aviso-fondo px-1.5 text-sm font-medium text-aviso">Sin ver</span>}
                           {a.state === "resuelta" ? <span className="text-sm text-tenue">Resuelta</span> : null}
                         </div>
                         <p className="font-mono text-sm text-tenue">

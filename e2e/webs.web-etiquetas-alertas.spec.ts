@@ -108,7 +108,8 @@ test("etiquetas: sin GTM ni páginas clave avisa en línea", async ({ page }) =>
 test("las cuatro secciones están en la ficha y llevan a su ruta", async ({ page }) => {
   await page.goto(`/webs/${ids.completa}`);
   for (const [nombre, ruta] of [["Etiquetas", "etiquetas"], ["Alertas", "alertas"], ["Objetivos", "objetivos"], ["Anotaciones", "anotaciones"]] as const) {
-    await page.getByRole("link", { name: nombre, exact: true }).first().click();
+    // El nombre accesible del enlace puede llevar el contador («Alertas 2 alertas sin ver»).
+    await page.getByRole("link", { name: new RegExp(`^${nombre}( |$)`) }).first().click();
     await expect(page).toHaveURL(new RegExp(`/webs/${ids.completa}/${ruta}`));
   }
 });

@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import { useCoste } from "@/lib/use-coste";
 import { Play } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -26,7 +27,7 @@ export function AuditoriaSeo({ siteId, datos }: { siteId: string; datos: Auditor
           <h3 id="titulo-auditorias" className="text-base font-semibold">Auditorías</h3>
           {puedePedir ? (
             datos.enCurso ? (
-              <p className="text-tenue" role="status">Hay una auditoría en curso.</p>
+              <div role="status" className="flex items-center gap-3 text-tenue"><span>Hay una auditoría en curso.</span><Skeleton className="h-4 w-24" aria-hidden="true" /></div>
             ) : !datos.cuentaLista ? (
               <p className="text-tenue" role="status">Conecta la cuenta de Datos SEO avanzados en Integraciones para poder auditar.</p>
             ) : (
@@ -40,6 +41,7 @@ export function AuditoriaSeo({ siteId, datos }: { siteId: string; datos: Auditor
             <p>La auditoría la hace Datos SEO avanzados con la cuenta del espacio. Conéctala en Integraciones y podrás solicitarla; mientras tanto, esta web no puede auditarse.</p>
           </InlineNotice>
         ) : null}
+        {datos.enCurso ? <Skeleton aria-hidden="true" className="h-16 w-full" /> : null}
         {datos.auditorias.length === 0 ? (
           <EstadoVacio titulo="Todavía no hay auditorías">Solicita la primera cuando tengas la cuenta de Datos SEO avanzados conectada en Integraciones.</EstadoVacio>
         ) : (

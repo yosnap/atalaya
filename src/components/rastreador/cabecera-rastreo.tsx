@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import { Play } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Confirmar } from "@/components/alertas/confirmar";
@@ -31,7 +32,7 @@ export function CabeceraRastreo({ siteId, dominio, finishedAt, puedeGestionar, m
         {rastreos.length > 1 ? <SelectorRastreo rastreos={rastreos} activo={rastreoActivo} onElegir={onRastreo} /> : null}
         {puedeGestionar && moduloActivo && datos ? (
           datos.enCurso ? (
-            <p className="text-tenue" role="status">Hay un rastreo en curso.</p>
+            <div role="status" className="flex items-center gap-3 text-tenue"><span>Hay un rastreo en curso.</span><Skeleton className="h-4 w-24" aria-hidden="true" /></div>
           ) : !datos.cuentaLista ? (
             <p className="text-tenue" role="status">Conecta la cuenta de Datos SEO avanzados en Integraciones para poder rastrear.</p>
           ) : (

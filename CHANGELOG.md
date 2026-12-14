@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+## [0.41.0] - 2026-12-14
+
+Color con significado, contadores en la barra e indicador de rastreo.
+
+### Añadido
+- Tokens semánticos de estado (`--aviso`, `--info`, `--positivo` y sus fondos) en claro y oscuro, con contraste AA medido. Gravedad media en amarillo oscuro y baja en cian; el ámbar sigue reservado a «ha cambiado».
+- Insignias con color en problemas, alertas, incidentes de disponibilidad, hallazgos de etiquetas y avisos; los filtros de gravedad llevan su punto de color.
+- Contadores en la barra lateral (problemas abiertos, alertas sin ver, incidentes y avisos de etiquetas), con una sola consulta agregada por web, color por la gravedad máxima y texto accesible.
+- Indicador de rastreo en curso bajo la cabecera (barra fina, indeterminada sin porcentaje), con aviso al terminar y esqueletos en la auditoría.
+
 ### Documentación
 - Cierre del plan Screpy profesional: estado real de cada fase y versión, migraciones 0023 a 0042 descritas en el README y roadmap de `PRODUCT.md` al día. Sin cambios de código.
 

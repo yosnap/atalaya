@@ -21,7 +21,7 @@ export function UptimeWeb({ siteId, datos, onRango }: { siteId: string; datos: U
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border border-linea-fuerte px-2.5 text-sm font-semibold ${datos.estado === "caida" ? "text-error" : datos.estado === "operativa" ? "text-positivo" : datos.estado === "operativa_con_fallos" ? "text-ambar-texto" : "text-tenue"}`}>
+          <span className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm font-semibold ${datos.estado === "caida" ? "border-error bg-error-fondo text-error" : datos.estado === "operativa" ? "border-positivo bg-positivo-fondo text-positivo" : datos.estado === "operativa_con_fallos" ? "border-aviso bg-aviso-fondo text-aviso" : "border-linea-fuerte text-tenue"}`}>
             <estado.Icono className="size-4" aria-hidden="true" />
             {estado.texto}
           </span>
@@ -94,7 +94,7 @@ export function UptimeWeb({ siteId, datos, onRango }: { siteId: string; datos: U
                 {datos.incidentes.map((i) => (
                   <tr key={i.id}>
                     <th scope="row" className="font-mono font-normal">{formatearInstante(i.openedAt)}</th>
-                    <td className={i.closedAt ? undefined : "text-error"}>{i.closedAt ? formatearDuracion(i.openedAt, i.closedAt) : `${formatearDuracion(i.openedAt, null)} (abierto)`}</td>
+                    <td className={i.closedAt ? undefined : "font-medium text-error"}>{i.closedAt ? formatearDuracion(i.openedAt, i.closedAt) : `${formatearDuracion(i.openedAt, null)} (abierto)`}</td>
                     <td>{i.reason}</td>
                   </tr>
                 ))}
