@@ -25,6 +25,9 @@ export interface FilaPaginaRastreo {
   canonicalState: string;
   canonicalUrl: string | null;
   sizeBytes: number | null;
+  /** `null` cuando el rastreo no trajo el dato (rastreos anteriores). */
+  indexable: boolean | null;
+  nonIndexableReason: string | null;
 }
 
 export interface AuditoriaElegible {
@@ -68,6 +71,8 @@ function filaPagina(x: Fila): FilaPaginaRastreo {
     canonicalState: String(x.canonical_state),
     canonicalUrl: (x.canonical_url as string | null) ?? null,
     sizeBytes: x.size_bytes === null ? null : num(x.size_bytes),
+    indexable: x.indexable === null || x.indexable === undefined ? null : x.indexable === true || x.indexable === "t",
+    nonIndexableReason: (x.non_indexable_reason as string | null) ?? null,
   };
 }
 
@@ -120,7 +125,7 @@ export function createSeoCrawlerRepository(db: Database, workspaceId: string) {
     return sql`${PREDICADOS.paginas[filtro]!} and ${q}`;
   }
   const COLUMNAS_PAGINA = sql`b.id, b.url, b.final_url, b.status_code, b.response_ms, b.words, b.click_depth, b.title, b.description, b.h1_count,
-        b.inbound_links, b.internal_links_out, b.external_links_out, b.canonical_state, b.canonical_url, b.size_bytes`;
+        b.inbound_links, b.internal_links_out, b.external_links_out, b.canonical_state, b.canonical_url, b.size_bytes, b.indexable, b.non_indexable_reason`;
   const ordenPaginas = (entrada: EntradaLecturaRastreador) => sql`${ORDEN_SQL[entrada.orden]} ${entrada.sentido === "desc" ? sql`desc` : sql`asc`} nulls last, b.position`;
   async function seleccionarPaginas(siteId: string, auditId: string, entrada: EntradaLecturaRastreador, desde: number, limite: number): Promise<{ filas: FilaPaginaRastreo[]; total: number }> {
     const r = await db.execute(sql`select ${COLUMNAS_PAGINA}, count(*) over () as total

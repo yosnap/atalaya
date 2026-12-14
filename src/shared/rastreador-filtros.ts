@@ -65,6 +65,11 @@ export const FILTROS_PAGINAS = [
   f("og-incompletas", "Etiquetas OG incompletas", "Etiquetas sociales", "medio", "Falta alguna de og:title, og:description u og:image."),
   f("twitter-incompleta", "Tarjeta de Twitter incompleta", "Etiquetas sociales", "informativo", "Falta twitter:card o twitter:title.", false),
   f("imagenes-sin-alt", "Faltan imágenes alternativas", "Imágenes", "medio", "Contiene imágenes sin texto alternativo."),
+  f("no-indexables", "No indexables", "Indexabilidad", "informativo", "No se pueden indexar; las comprobaciones de contenido no las cuentan.", false),
+  f("no-indexable-estado", "No indexable: código distinto de 2xx", "Indexabilidad", "informativo", "Responden con un código que no es 2xx.", false),
+  f("no-indexable-robots", "No indexable: bloqueada por robots.txt", "Indexabilidad", "informativo", "El robots.txt impide rastrearla.", false),
+  f("no-indexable-noindex", "No indexable: noindex", "Indexabilidad", "informativo", "Lleva noindex en la meta robots o en X-Robots-Tag.", false),
+  f("no-indexable-canonica", "No indexable: canónica a otra URL", "Indexabilidad", "informativo", "Su canónica apunta a otra URL.", false),
 ] as const satisfies readonly FiltroRastreador[];
 
 export const FILTROS_ENLACES = [

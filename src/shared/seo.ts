@@ -78,6 +78,11 @@ export type SeoIssueTipo = (typeof SEO_ISSUE_TIPOS)[number];
 
 export const SEO_ISSUE_STATUSES = ["abierto", "resuelto", "ignorado"] as const;
 export type SeoIssueStatus = (typeof SEO_ISSUE_STATUSES)[number];
+/**
+ * Estados que admite la base. `excluido` lo ponen las reglas de exclusión de la web y no se ofrece en la interfaz, REST ni MCP:
+ * una exclusión saca el problema de todas las lecturas, igual que si no existiera, sin borrarlo.
+ */
+export const SEO_ISSUE_STATUSES_DB = [...SEO_ISSUE_STATUSES, "excluido"] as const;
 
 export const SEO_COST_KINDS = ["posiciones", "auditoria", "investigacion", "competidores", "backlinks", "llm"] as const;
 export type SeoCostKind = (typeof SEO_COST_KINDS)[number];

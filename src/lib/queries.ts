@@ -4,6 +4,7 @@ import { getAsesor, getPlanAsesor } from "@/server/ui/asesor-functions";
 import { getResumenesIa } from "@/server/ui/resumenes-ia-functions";
 import { getTipoCambio } from "@/server/ui/costes-functions";
 import { leerConsumo } from "@/server/ui/consumo-functions";
+import { leerExclusiones } from "@/server/ui/exclusiones-functions";
 import { unwrap } from "@/lib/app-error";
 import { getAlertasWeb, getAnotacionesWeb, getEtiquetasWeb, getObjetivosWeb } from "@/server/ui/alertas-functions";
 import type { EstadoAlertas } from "@/shared/alertas-ui";
@@ -321,3 +322,6 @@ export const contadoresBarraQuery = (siteId: string) =>
     staleTime: 30_000,
     refetchInterval: (q) => intervaloSondeoRastreo(q.state.data?.rastreo),
   });
+
+/** Reglas de exclusión de la web; cuelga de `["seo", siteId]` para que cualquier escritura de SEO lo refresque. */
+export const exclusionesQuery = (siteId: string) => queryOptions({ queryKey: ["seo", siteId, "exclusiones"], queryFn: async () => unwrap(await leerExclusiones({ data: { siteId } })) });

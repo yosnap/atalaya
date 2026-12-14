@@ -138,6 +138,7 @@ export function entradasConfiguracion({ gestor }: Pick<ReglasWeb, "gestor">): En
     { clave: "colaboradores", etiqueta: "Colaboradores", to: "/webs/$webId/colaboradores" },
     { clave: "uptime", etiqueta: "Uptime", to: "/webs/$webId/configuracion", search: { pestana: "uptime" } },
     { clave: "rastreador", etiqueta: "Rastreador", to: "/webs/$webId/configuracion", search: { pestana: "rastreador" } },
+    { clave: "exclusiones", etiqueta: "Exclusiones", to: "/webs/$webId/configuracion", search: { pestana: "exclusiones" } },
     { clave: "consumo", etiqueta: "Consumo", to: "/webs/$webId/configuracion", search: { pestana: "consumo" } },
   ];
 }

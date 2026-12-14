@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { evaluarIndexabilidad } from "../../shared/indexabilidad";
 import { acotarTexto, alcanceDe, normalizarDestino } from "./crawler-normalize";
 import { parseEnlaceRastreo, parsePaginaRastreo, parseRecursoRastreo, type PaginaRastreo } from "./crawler-parse";
 
@@ -44,6 +45,9 @@ export interface FilaPagina extends Ids {
   dupH1: number;
   dupCanonical: number;
   sinAlt: boolean;
+  /** `null` = desconocido. Con `false`, el motivo por el que no se puede indexar. */
+  indexable: boolean | null;
+  nonIndexableReason: string | null;
 }
 export interface FilaEnlace extends Ids {
   id: string;
@@ -131,6 +135,8 @@ function filaPagina(ids: Ids, pagina: PaginaRastreo, position: number): FilaPagi
     .map(([k]) => k)
     .sort();
   const location = normalizarDestino(pagina.location, pagina.url);
+  const estado = enteroONulo(pagina.status_code);
+  const indexabilidad = evaluarIndexabilidad({ statusCode: estado, canonicalOtra: !!canonica && canonica.url !== propia.url, robots: [meta?.robots, pagina.x_robots_tag].filter(Boolean).join(","), checks });
   return {
     ...ids,
     id: randomUUID(),
@@ -164,6 +170,8 @@ function filaPagina(ids: Ids, pagina: PaginaRastreo, position: number): FilaPagi
     dupH1: 0,
     dupCanonical: 0,
     sinAlt: false,
+    indexable: indexabilidad.indexable,
+    nonIndexableReason: indexabilidad.motivo,
   };
 }
 

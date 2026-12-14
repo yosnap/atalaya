@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { PuntoGravedad } from "@/components/panel/punto-gravedad";
 import { Button } from "@/components/ui/button";
 import { formatearEntero } from "@/components/seo/formato";
+import { ETIQUETA_MOTIVO, esMotivoNoIndexable } from "@/shared/indexabilidad";
 import type { FilaPaginaUi } from "@/shared/rastreador-ui";
 import { kilobytes, nivelEstado, partesUrl } from "./formato-pagina";
 
@@ -58,6 +59,7 @@ export function PaginaTabla({ filas, filtro, total, pagina, tamano, puedeVerCons
                     <button type="button" onClick={() => onDetalle(f.id)} className="min-h-11 w-full cursor-pointer text-left hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
                       <span className="break-all"><span className="font-semibold">{dominio}</span><span className="text-tenue">{ruta}</span></span>
                       {f.title ? <span className="block break-words text-tenue">{f.title}</span> : null}
+                      {f.indexable === false ? <span className="block text-tenue">No indexable{esMotivoNoIndexable(f.nonIndexableReason) ? `: ${ETIQUETA_MOTIVO[f.nonIndexableReason]}` : ""}</span> : null}
                     </button>
                   </th>
                   <td>

@@ -14,6 +14,7 @@ import { resolveBranding } from "../reports/branding";
 import { servedSummary } from "../reports/ai-summary";
 import { composeReport, periodRange } from "../reports/compose";
 import { planPorTipo } from "../reports/plan";
+import { impresionesDelPlan } from "../seo/gsc-impresiones";
 import type { ReportPeriod } from "../../shared/report-schema";
 import { pdfRangeKey, readPdfBytes, requestPdf } from "../reports/pdf/store";
 import { createReport, updateReport } from "../reports/service";
@@ -142,7 +143,7 @@ export const informeInterno = createServerFn({ method: "GET" })
         .filter((s) => s.seccion === "analiticas")
         .flatMap((s) => (s.seccion === "analiticas" ? s.fuentes.flatMap((f) => f.metricas.map((m) => ({ nombre: `${m.nombre} (${f.fuente})`, valor: m.valor, anterior: m.anterior ?? null, unidad: m.unidad }))) : []));
       const seoActivo = await sesion.data.modules.isActive("seo", siteId);
-      const plan = seoActivo ? await planPorTipo(sesion.data, siteId, w.domain) : { tecnico: "", contenido: "", incluidos: { tecnico: 0, contenido: 0 }, fuera: { tecnico: 0, contenido: 0 } };
+      const plan = seoActivo ? await planPorTipo(sesion.data, siteId, w.domain, new Date(), await impresionesDelPlan({ workspaceId: sesion.workspaceId, siteId })) : { tecnico: "", contenido: "", incluidos: { tecnico: 0, contenido: 0 }, fuera: { tecnico: 0, contenido: 0 } };
       return {
         web: w,
         puedeGestionar: true,

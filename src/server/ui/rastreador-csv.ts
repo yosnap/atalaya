@@ -24,7 +24,7 @@ const entrada = z.object({
 const responder = (status: number, code: string, message: string, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify({ error: { code, message } }), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
 
-const CABECERA = ["URL", "URL final", "Código", "Respuesta (ms)", "Palabras", "Profundidad", "Título", "Descripción", "H1", "Enlaces entrantes", "Enlaces internos salientes", "Enlaces externos salientes", "Canonical", "URL canonical", "Tamaño (bytes)"];
+const CABECERA = ["URL", "URL final", "Código", "Respuesta (ms)", "Palabras", "Profundidad", "Título", "Descripción", "H1", "Enlaces entrantes", "Enlaces internos salientes", "Enlaces externos salientes", "Canonical", "URL canonical", "Tamaño (bytes)", "Indexable", "Motivo no indexable"];
 const CABECERA_ENLACES = ["Destino", "Tipo", "Ámbito", "Esquema", "Código", "Roto", "Usos", "Usos nofollow", "Usos con ancla vacía"];
 const CABECERA_IMAGENES = ["Imagen", "Ámbito", "Formato", "Código", "Rota", "Usos", "Usos sin alt", "Tamaño (bytes)", "Ancho", "Alto"];
 const LOTE = 500;
@@ -46,6 +46,7 @@ interface Origen {
 export const filaCsvPagina = (f: FilaPaginaRastreo): CeldaCsv[] => [
   texto(f.url), texto(f.finalUrl), numero(f.statusCode), numero(f.responseMs), numero(f.words), numero(f.clickDepth), texto(f.title), texto(f.description),
   numero(f.h1Count), numero(f.inboundLinks), numero(f.internalLinksOut), numero(f.externalLinksOut), texto(f.canonicalState), texto(f.canonicalUrl), numero(f.sizeBytes),
+  texto(f.indexable === null ? "Desconocido" : f.indexable ? "Sí" : "No"), texto(f.nonIndexableReason),
 ];
 
 const ORDEN_DEFECTO = { paginas: "posicion", enlaces: "url", imagenes: "url" } as const;

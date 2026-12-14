@@ -12,7 +12,7 @@ import { createSeoCrawlerRepository, entradaLecturaRastreador, filtroValido } fr
 const D = "https://tienda.es";
 const paginas = [
   { url: `${D}/`, resource_type: "html", status_code: 200, checks: {}, meta: { title: "Inicio de la tienda online con envio rapido", description: "x".repeat(100), htags: { h1: ["Tienda"], h2: ["a"] }, canonical: `${D}/` }, total_dom_size: 1000, page_timing: { duration_time: 500 }, click_depth: 0, content: { plain_text_word_count: 800 } },
-  { url: `${D}/a`, resource_type: "html", status_code: 200, checks: { no_title: true }, meta: { title: "", description: "x".repeat(100), htags: { h1: ["Tienda"] }, canonical: `${D}/` }, page_timing: { duration_time: 4000 }, click_depth: 5, content: { plain_text_word_count: 100 } },
+  { url: `${D}/a`, resource_type: "html", status_code: 200, checks: { no_title: true }, meta: { title: "", description: "x".repeat(100), htags: { h1: ["Tienda"] }, canonical: `${D}/a` }, page_timing: { duration_time: 4000 }, click_depth: 5, content: { plain_text_word_count: 100 } },
   { url: `${D}/b`, resource_type: "html", status_code: 404, checks: {}, meta: { title: "Inicio de la tienda online con envio rapido", htags: {} }, page_timing: { duration_time: 100 }, click_depth: 1 },
 ];
 const enlaces = [

@@ -18,6 +18,8 @@ import {
 
 /** Predicados SQL de cada filtro; el tipo exige una entrada por cada clave del catálogo. */
 const ok = sql`(b.status_code between 200 and 299)`;
+/** Página que cuenta para las comprobaciones de contenido: indexable o con indexabilidad desconocida (rastreos anteriores). */
+const okIndexable = sql`(b.status_code between 200 and 299 and b.indexable is distinct from false)`;
 const PAGINAS: Record<ClaveFiltroPagina, SQL> = {
   todas: sql`true`,
   "todos-problemas": sql`false`, // se sustituye por la unión de los filtros de problema
@@ -26,19 +28,19 @@ const PAGINAS: Record<ClaveFiltroPagina, SQL> = {
   "errores-cliente-4xx": sql`b.status_code between 400 and 499`,
   "errores-servidor-5xx": sql`b.status_code between 500 and 599`,
   lentas: sql`b.response_ms > ${U.lentaMs}`,
-  "contenido-ligero": sql`${ok} and b.words < ${U.ligeraPalabras}`,
+  "contenido-ligero": sql`${okIndexable} and b.words < ${U.ligeraPalabras}`,
   profundas: sql`b.click_depth > ${U.profundaClics}`,
-  "titulo-faltante": sql`${ok} and coalesce(b.title_length, 0) = 0`,
-  "titulo-corto": sql`${ok} and b.title_length between 1 and ${U.tituloMin - 1}`,
-  "titulo-largo": sql`${ok} and b.title_length > ${U.tituloMax}`,
-  "titulo-duplicado": sql`${ok} and b.dup_title > 1`,
-  "descripcion-faltante": sql`${ok} and coalesce(b.description_length, 0) = 0`,
-  "descripcion-breve": sql`${ok} and b.description_length between 1 and ${U.descripcionMin - 1}`,
-  "descripcion-larga": sql`${ok} and b.description_length > ${U.descripcionMax}`,
-  "descripcion-duplicada": sql`${ok} and b.dup_description > 1`,
-  "h1-faltante": sql`${ok} and b.h1_count = 0`,
-  "h1-multiple": sql`${ok} and b.h1_count > 1`,
-  "h1-duplicado": sql`${ok} and b.dup_h1 > 1`,
+  "titulo-faltante": sql`${okIndexable} and coalesce(b.title_length, 0) = 0`,
+  "titulo-corto": sql`${okIndexable} and b.title_length between 1 and ${U.tituloMin - 1}`,
+  "titulo-largo": sql`${okIndexable} and b.title_length > ${U.tituloMax}`,
+  "titulo-duplicado": sql`${okIndexable} and b.dup_title > 1`,
+  "descripcion-faltante": sql`${okIndexable} and coalesce(b.description_length, 0) = 0`,
+  "descripcion-breve": sql`${okIndexable} and b.description_length between 1 and ${U.descripcionMin - 1}`,
+  "descripcion-larga": sql`${okIndexable} and b.description_length > ${U.descripcionMax}`,
+  "descripcion-duplicada": sql`${okIndexable} and b.dup_description > 1`,
+  "h1-faltante": sql`${okIndexable} and b.h1_count = 0`,
+  "h1-multiple": sql`${okIndexable} and b.h1_count > 1`,
+  "h1-duplicado": sql`${okIndexable} and b.dup_h1 > 1`,
   "h2-faltante": sql`${ok} and b.h2_count = 0`,
   "canonical-faltante": sql`${ok} and b.canonical_state = 'ninguna'`,
   "canonical-distinta": sql`${ok} and b.canonical_state = 'otra'`,
@@ -47,7 +49,12 @@ const PAGINAS: Record<ClaveFiltroPagina, SQL> = {
   "sin-esquema": sql`${ok} and not b.has_schema`,
   "og-incompletas": sql`${ok} and not b.og_complete`,
   "twitter-incompleta": sql`${ok} and not b.twitter_complete`,
-  "imagenes-sin-alt": sql`b.sin_alt`,
+  "imagenes-sin-alt": sql`b.sin_alt and b.indexable is distinct from false`,
+  "no-indexables": sql`b.indexable = false`,
+  "no-indexable-estado": sql`b.non_indexable_reason = 'estado-no-2xx'`,
+  "no-indexable-robots": sql`b.non_indexable_reason = 'bloqueada-robots'`,
+  "no-indexable-noindex": sql`b.non_indexable_reason = 'noindex'`,
+  "no-indexable-canonica": sql`b.non_indexable_reason = 'canonica-otra'`,
 };
 
 const ENLACES: Record<ClaveFiltroEnlace, SQL> = {

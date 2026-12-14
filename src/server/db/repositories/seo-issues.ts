@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { decodeCursor, encodeCursor, type Page } from "../../../shared/pagination";
 import { SEO_ISSUE_SEVERITIES, type SeoIssueSeverity, type SeoIssueStatus } from "../../../shared/seo";
@@ -54,7 +54,7 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
           and(
             eq(seoIssue.workspaceId, workspaceId),
             eq(seoIssue.siteId, siteId),
-            opciones.status ? eq(seoIssue.status, opciones.status) : undefined,
+            opciones.status ? eq(seoIssue.status, opciones.status) : ne(seoIssue.status, "excluido"),
             opciones.severity ? eq(seoIssue.severity, opciones.severity) : undefined,
             opciones.checkCode ? eq(seoIssue.checkCode, opciones.checkCode) : undefined,
             opciones.auditId ? or(eq(seoIssue.firstSeenAuditId, opciones.auditId), eq(seoIssue.lastSeenAuditId, opciones.auditId)) : undefined,
@@ -123,6 +123,8 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
         .groupBy(seoIssue.checkCode, seoIssue.severity, seoIssue.status);
       const grupos = new Map<string, { checkCode: string; severity: string; abierto: number; resuelto: number; ignorado: number; total: number }>();
       for (const f of filas) {
+        // Un problema excluido por una regla o por una página no indexable no existe para las lecturas.
+        if (f.status === "excluido") continue;
         let g = grupos.get(f.checkCode);
         if (!g) {
           g = { checkCode: f.checkCode, severity: f.severity, abierto: 0, resuelto: 0, ignorado: 0, total: 0 };

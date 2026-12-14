@@ -38,6 +38,7 @@ import { compromisoDelMes } from "../seo/rangos-compromiso";
 import { construirFilasRangos, type FilaRango } from "../seo/ranks-view";
 import type { CompromisoRangosUi } from "../../shared/rangos-ui";
 import { checkDefinition } from "../seo/checks";
+import { impresionesDelPlan } from "../seo/gsc-impresiones";
 import { codesPorTipo, planPorTipo } from "../reports/plan";
 import { construirContextoProblemas, type ProblemaContexto } from "../seo/plan-accion";
 import { cwvFreshness, consultasView, gscRange, indexingView, latestCwv, latestPageSpeed, ranksView, searchConsoleView, seoRange, seoSummary, serializeAudit, serializeIssue, serializeKeyword, CONSULTAS_POR_PAGINA, type SeoSummary } from "../seo/read-model";
@@ -534,7 +535,7 @@ export const generarPlanAccion = createServerFn({ method: "GET" })
     runUi<PlanAccionUi>("seo.plan-accion", {}, async () => {
       const q = entradaPlanAccion.parse(bruto);
       const vacio = { tecnico: "", contenido: "", incluidos: { tecnico: 0, contenido: 0 }, fuera: { tecnico: 0, contenido: 0 } };
-      return lectura<Omit<PlanAccionUi, keyof SeccionUi>>(q.siteId, vacio, async (s) => planPorTipo(s.data, q.siteId, s.comun.web.domain));
+      return lectura<Omit<PlanAccionUi, keyof SeccionUi>>(q.siteId, vacio, async (s) => planPorTipo(s.data, q.siteId, s.comun.web.domain, new Date(), await impresionesDelPlan({ workspaceId: s.workspaceId, siteId: q.siteId })));
     }),
   );
 

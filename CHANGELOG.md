@@ -4,6 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+## [0.42.0] - 2026-12-14
+
+Indexabilidad por página y exclusiones por web.
+
+### Añadido
+- El rastreo guarda si cada página es indexable y, si no, el motivo (respuesta que no es 2xx, bloqueo por robots.txt, noindex o canonical a otra URL). Las páginas rastreadas antes quedan como «desconocido» y no se rompe nada.
+- Las comprobaciones de contenido y el plan de acción cuentan solo páginas indexables; las no indexables se listan aparte, con su motivo, en un grupo de filtros «Indexabilidad» de Páginas (también en el detalle y en el CSV).
+- Pestaña «Exclusiones» en la configuración de la web (`?pestana=exclusiones`): rutas exactas o con `*` final, validadas igual en cliente y servidor, hasta 100 por web, y sugerencia de páginas legales con un clic (solo las que existen en el último rastreo). Guardar o quitar una regla se aplica a los problemas ya guardados sin borrar filas (estado `excluido`, solo en base de datos).
+- El plan de acción ordena las páginas de cada problema por impresiones de Search Console (caché de 12 h); sin datos, orden estable.
+- Migración 0045: `seo_site_exclusion`, estado `excluido` en problemas y columnas `indexable` y `non_indexable_reason` en `seo_page`.
+
+### Notas
+- REST y MCP no cambian de forma; el estado `excluido` no se expone y los problemas excluidos no aparecen.
+- Sin verificar con datos reales del proveedor: los nombres de las señales de noindex y robots.txt (se aceptan varias variantes).
+
 ## [0.41.0] - 2026-12-14
 
 Color con significado, contadores en la barra e indicador de rastreo.
