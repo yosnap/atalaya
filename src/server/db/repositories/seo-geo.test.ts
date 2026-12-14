@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { forWorkspace } from "../workspace-data";
 import { closeDatabasesAfterAll, createWorkspace, testKeyring, workerDb } from "../test/helpers";
-import { GeoModelosLimiteError, GeoPreguntasLimiteError, normalizarPregunta, preguntaDesdePalabra } from "./seo-geo";
+import { GeoModelosLimiteError, GeoPreguntaInvalidaError, GeoPreguntasLimiteError, normalizarPregunta, preguntaDesdePalabra } from "./seo-geo";
 
 closeDatabasesAfterAll();
 
@@ -20,6 +20,15 @@ describe("preguntas de visibilidad en IA", () => {
     expect((await data.seoGeo.addQuestion(site.id, "  ¿MEJOR reforma   en valencia?")).estado).toBe("duplicada");
     await data.seoGeo.setActive(site.id, a.pregunta.id, false);
     expect((await data.seoGeo.addQuestion(site.id, "¿mejor reforma en valencia?")).estado).toBe("reactivada");
+  });
+
+  it("editar a un texto que ya existe da un error de validación y no cambia nada", async () => {
+    const { data, site } = await web();
+    const a = await data.seoGeo.addQuestion(site.id, "¿Mejor reforma en Valencia?");
+    const b = await data.seoGeo.addQuestion(site.id, "¿Precio de una reforma?");
+    await expect(data.seoGeo.edit(site.id, b.pregunta.id, "¿MEJOR reforma en valencia?")).rejects.toBeInstanceOf(GeoPreguntaInvalidaError);
+    expect(a.pregunta.id).not.toBe(b.pregunta.id);
+    expect((await data.seoGeo.edit(site.id, b.pregunta.id, "¿Cuánto cuesta reformar un piso?"))?.question).toBe("¿Cuánto cuesta reformar un piso?");
   });
 
   it("topa a 20 preguntas activas por web", async () => {

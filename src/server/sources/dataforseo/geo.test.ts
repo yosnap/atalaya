@@ -148,6 +148,44 @@ describe("ronda de visibilidad en IA", () => {
     expect((await libro(s))[0]).toMatchObject({ status: "confirmado" });
   });
 
+  it("un cobro ambiguo sin identificador se cierra como fallido y no deja trabajo pendiente", async () => {
+    const { s } = await preparar({ fixtures: { [POST]: { status: 503, body: "{}" } } });
+    await runGeoForSite(deps(s), ids(s), AHORA);
+    expect((await libro(s))[0]).toMatchObject({ status: "reservado" });
+    const r = await runGeoForSite(deps(s), ids(s), AHORA);
+    expect(r.failed).toBe(1);
+    expect((await libro(s))[0]).toMatchObject({ status: "confirmado" });
+    expect((await s.data.seoGeo.weekView(s.site.id, SEMANA))[0]?.status).toBe("fallida");
+    expect(await s.data.seoGeo.hasWork(s.site.id, SEMANA)).toBe(false);
+  });
+
+  it("no envía preguntas desactivadas ni sin confirmar", async () => {
+    const { s, preguntaId } = await preparar({ fixtures: completas().fixtures });
+    await s.data.seoGeo.setActive(s.site.id, preguntaId, false);
+    const r = await runGeoForSite(deps(s), ids(s), AHORA);
+    expect(r.published).toBe(0);
+    expect(s.rec.calls.filter((c) => c.url.includes("task_post"))).toHaveLength(0);
+  });
+
+  it("el plazo de 72 horas cuenta desde el envío, no desde la creación de la tarea", async () => {
+    const { s } = await preparar({ fixtures: completas({ listas: "llm-tasks-ready-vacio.json" }).fixtures });
+    await runGeoForSite(deps(s), ids(s), AHORA);
+    const [t] = await s.data.seoGeo.listTasks(s.site.id, ["enviada"]);
+    expect(t?.sentAt?.getTime()).toBe(AHORA.getTime());
+    const r = await runGeoForSite(deps(s), ids(s), new Date(AHORA.getTime() + GEO_PLAZO_MAXIMO_MS - 60_000));
+    expect(r.failed).toBe(0);
+    expect((await libro(s))[0]).toMatchObject({ status: "reservado" });
+  });
+
+  it("una respuesta con coste cero se guarda con coste cero", async () => {
+    const { s } = await preparar({ fixtures: completas({ get: "llm-task-get-gratis.json" }).fixtures });
+    const r = await runGeoForSite(deps(s), ids(s), AHORA);
+    expect(r).toMatchObject({ collected: 1, failed: 0 });
+    const gasto = await libro(s);
+    expect(gasto[0]).toMatchObject({ status: "confirmado" });
+    expect(Number(gasto[0]!.actualUsd)).toBe(0);
+  });
+
   it("solo consulta los modelos elegidos, como mucho tres", async () => {
     const { s } = await preparar({ fixtures: completas().fixtures });
     await expect(s.data.seoGeo.setProviders(s.site.id, ["chat_gpt", "claude", "gemini", "perplexity"])).rejects.toThrow();

@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Database } from "../connection";
+import { findPgError } from "../errors";
 import { SEO_LLM_ANSWER_MAX_LENGTH, SEO_LLM_PROVIDERS, SEO_LLM_QUESTION_MAX_LENGTH, SEO_MAX_LLM_PROVIDERS, SEO_MAX_LLM_QUESTIONS, type SeoLlmProvider, type SeoLlmTaskStatus } from "../../../shared/seo";
 import { seoKeyword, seoLlmMention, seoLlmQuestion, seoLlmTask, seoSiteSetting } from "../schema/seo";
 
@@ -45,6 +46,8 @@ export interface TareaGeo {
   providerTaskId: string | null;
   status: SeoLlmTaskStatus;
   requestedAt: Date;
+  /** Cuándo la aceptó el proveedor; nulo mientras no se ha enviado. */
+  sentAt: Date | null;
 }
 
 export interface MencionInput {
@@ -166,11 +169,25 @@ export function createSeoGeoRepository(db: Database, workspaceId: string) {
       return filas.length;
     },
 
-    /** Edita el texto: al cambiar la pregunta vuelve a pedir confirmación. */
+    /**
+     * Edita el texto: al cambiar la pregunta vuelve a pedir confirmación. Toma el mismo cerrojo que el alta y rechaza un
+     * texto que ya existe en la web (sin distinguir mayúsculas) con `GeoPreguntaInvalidaError`.
+     */
     async edit(siteId: string, id: string, texto: string): Promise<PreguntaGeo | null> {
       const question = normalizarPregunta(texto);
-      const [fila] = await db.update(seoLlmQuestion).set({ question, confirmada: false, confirmedAt: null }).where(and(dePregunta(siteId), eq(seoLlmQuestion.id, id))).returning(columnasPregunta);
-      return (fila as PreguntaGeo | undefined) ?? null;
+      const repetida = new GeoPreguntaInvalidaError("Ya tienes esa pregunta en esta web. Escribe una distinta.");
+      try {
+        return await db.transaction(async (tx) => {
+          await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${claveCerrojo(workspaceId, siteId)}))`);
+          const [otra] = await tx.select({ id: seoLlmQuestion.id }).from(seoLlmQuestion).where(and(dePregunta(siteId), sql`lower(${seoLlmQuestion.question}) = ${question.toLowerCase()}`, sql`${seoLlmQuestion.id} <> ${id}`)).limit(1);
+          if (otra) throw repetida;
+          const [fila] = await tx.update(seoLlmQuestion).set({ question, confirmada: false, confirmedAt: null }).where(and(dePregunta(siteId), eq(seoLlmQuestion.id, id))).returning(columnasPregunta);
+          return (fila as PreguntaGeo | undefined) ?? null;
+        });
+      } catch (error) {
+        if (findPgError(error)?.code === "23505") throw repetida;
+        throw error;
+      }
     },
 
     /** Activa o desactiva (con el tope). Nunca borra: el histórico se conserva. */
@@ -211,18 +228,30 @@ export function createSeoGeoRepository(db: Database, workspaceId: string) {
       return filas.length;
     },
 
-    async listTasks(siteId: string, estados: readonly SeoLlmTaskStatus[], weekStart?: string): Promise<TareaGeo[]> {
+    /**
+     * Tareas por estado. Con `soloEnviables` solo salen las de preguntas activas y confirmadas: lo único que se puede
+     * pagar (una pregunta editada o desactivada después de crear la tarea no se envía).
+     */
+    async listTasks(siteId: string, estados: readonly SeoLlmTaskStatus[], weekStart?: string, opciones: { soloEnviables?: boolean } = {}): Promise<TareaGeo[]> {
       const filas = await db
-        .select({ id: seoLlmTask.id, siteId: seoLlmTask.siteId, questionId: seoLlmTask.questionId, question: seoLlmQuestion.question, provider: seoLlmTask.provider, weekStart: seoLlmTask.weekStart, providerTaskId: seoLlmTask.providerTaskId, status: seoLlmTask.status, requestedAt: seoLlmTask.requestedAt })
+        .select({ id: seoLlmTask.id, siteId: seoLlmTask.siteId, questionId: seoLlmTask.questionId, question: seoLlmQuestion.question, provider: seoLlmTask.provider, weekStart: seoLlmTask.weekStart, providerTaskId: seoLlmTask.providerTaskId, status: seoLlmTask.status, requestedAt: seoLlmTask.requestedAt, sentAt: seoLlmTask.sentAt })
         .from(seoLlmTask)
         .innerJoin(seoLlmQuestion, and(eq(seoLlmQuestion.id, seoLlmTask.questionId), eq(seoLlmQuestion.workspaceId, seoLlmTask.workspaceId)))
-        .where(and(eq(seoLlmTask.workspaceId, workspaceId), eq(seoLlmTask.siteId, siteId), inArray(seoLlmTask.status, [...estados]), ...(weekStart ? [eq(seoLlmTask.weekStart, weekStart)] : [])))
+        .where(
+          and(
+            eq(seoLlmTask.workspaceId, workspaceId),
+            eq(seoLlmTask.siteId, siteId),
+            inArray(seoLlmTask.status, [...estados]),
+            ...(weekStart ? [eq(seoLlmTask.weekStart, weekStart)] : []),
+            ...(opciones.soloEnviables ? [eq(seoLlmQuestion.active, true), eq(seoLlmQuestion.confirmada, true)] : []),
+          ),
+        )
         .orderBy(asc(seoLlmTask.requestedAt));
       return filas as TareaGeo[];
     },
 
-    async markSent(siteId: string, taskId: string, providerTaskId: string): Promise<void> {
-      await db.update(seoLlmTask).set({ status: "enviada", providerTaskId }).where(and(eq(seoLlmTask.workspaceId, workspaceId), eq(seoLlmTask.siteId, siteId), eq(seoLlmTask.id, taskId)));
+    async markSent(siteId: string, taskId: string, providerTaskId: string, enviadaEn: Date = new Date()): Promise<void> {
+      await db.update(seoLlmTask).set({ status: "enviada", providerTaskId, sentAt: enviadaEn }).where(and(eq(seoLlmTask.workspaceId, workspaceId), eq(seoLlmTask.siteId, siteId), eq(seoLlmTask.id, taskId)));
     },
 
     /** Cierra la tarea con su respuesta y la mención detectada, en una transacción. */

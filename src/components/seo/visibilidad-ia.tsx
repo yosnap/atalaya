@@ -28,10 +28,10 @@ function Cifra({ rotulo, valor }: { rotulo: string; valor: string }) {
 }
 
 function Lanzar({ siteId, deshabilitado }: { siteId: string; deshabilitado: boolean }) {
-  const { mutacion, error } = useEscrituraSeo<void, { published: number; collected: number; budgetExhausted: boolean }>(
+  const { mutacion, error } = useEscrituraSeo<void, { estado: "en_cola" | "ya_en_cola" }>(
     siteId,
     () => lanzarVisibilidadIa({ data: { siteId } }),
-    (r) => (r.budgetExhausted ? "Presupuesto mensual agotado: se han enviado las preguntas que cabían." : `${r.published} preguntas enviadas y ${r.collected} respuestas recogidas.`),
+    (r) => (r.estado === "ya_en_cola" ? "Ya hay una ronda en cola o en marcha. Recarga en unos minutos para ver las respuestas." : "Ronda en cola: se preguntará a los modelos en unos minutos. Recarga después para ver las respuestas."),
     "No hemos podido preguntar a los modelos. Inténtalo de nuevo.",
   );
   return (

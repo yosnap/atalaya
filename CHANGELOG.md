@@ -17,9 +17,17 @@ Visibilidad de la web en respuestas de IA (fase 7, tramo D).
 - Lectura de solo consulta por REST (`/sites/:id/seo/visibilidad-ia`) y MCP (`seo_visibilidad_ia`); ninguna clave de API puede lanzar consultas ni gastar.
 - Fuente `seo_geo` en la lectura diaria del trabajador.
 - Migración 0043: añade `geo` a las funciones permitidas.
+- Migración 0044: columna `sent_at` en `seo_llm_task` (momento en que el proveedor acepta la tarea).
 
 ### Cambiado
 - La detección de duplicados de preguntas no distingue mayúsculas.
+- «Preguntar ahora» ya no habla con el proveedor desde el panel: deja una solicitud en cola y la ronda la hace el trabajador, con su cerrojo por web; si ya hay una pendiente o en marcha no se encola otra.
+
+### Corregido (revisión de código)
+- Un cobro ambiguo o un fallo al guardar el identificador del proveedor ya no deja la tarea colgada: se cierra como fallida con el gasto confirmado por la estimación y deja de contar como trabajo pendiente.
+- Solo se envían preguntas activas y confirmadas; el plazo de 72 horas cuenta desde el envío; un error en una tarea se registra y no aborta la ronda; una respuesta guardada se confirma antes de liquidar el gasto; una lectura vacía se reintenta una vez antes de darla por ilegible.
+- Editar una pregunta a un texto repetido da un error de validación claro (y la edición toma el mismo cerrojo que el alta); volver a escribir una pregunta sembrada sin confirmar la confirma.
+- La mención por dominio exige límite de palabra: `minotienda.es` ya no cuenta como `tienda.es`.
 
 ## [0.39.1] - 2026-12-14
 
@@ -733,7 +741,7 @@ GTM), como detalla su propia entrada.
 
 - El texto de las anotaciones en el informe se sanea (sin caracteres de control, acotado a 300 caracteres) y la vista pública sigue rechazando campos que no son suyos.
 
-## [0.7.0] - 2026-12-03
+## [0.7.0] - 2026-12-03 (integrada, sin publicar: sin tag)
 
 Las escrituras con confirmación están construidas y probadas con dobles, y el envío de informes quedó verificado de
 punta a punta con Resend real (remitente `Atalaya <atalaya@habiteka.app>`, contacto leído de CRMDev, resumen por IA

@@ -14,7 +14,10 @@ import { parseDataforseoResponse } from "./envelope";
 
 const BASE = "https://api.dataforseo.com/v3/ai_optimization";
 
-/** Modelo concreto por familia. Se resuelve por la lista gratuita de modelos del proveedor; esto es el valor de partida. */
+/**
+ * Modelo concreto por familia. Son nombres fijos en código, todavía sin contrastar con la lista de modelos de la cuenta
+ * real: si el proveedor retira uno, las tareas de esa familia fallan hasta que se actualice aquí.
+ */
 const MODELO_POR_FAMILIA: Record<SeoLlmProvider, string> = {
   chat_gpt: "gpt-4o-mini",
   claude: "claude-3-5-haiku-latest",

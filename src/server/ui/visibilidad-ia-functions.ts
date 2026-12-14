@@ -6,7 +6,6 @@ import { SEO_RESEARCH_USER_LIMITS } from "../http/rate-limiter";
 import { FeatureDisabledError } from "../seo/feature-disabled";
 import { geoView, type VisibilidadIaVista } from "../seo/geo-view";
 import { cuentaDataforseoLista, DataforseoAccountRequiredError, getDataforseoState } from "../sources/dataforseo/account";
-import { runGeoForSite, type GeoSummary } from "../sources/dataforseo/geo-job";
 import { compartidos } from "./seo-functions";
 import { exigirWeb, requireSesionConAlcance } from "./session";
 import { runUi } from "./run-ui";
@@ -55,7 +54,11 @@ export const anadirPreguntaIa = createServerFn({ method: "POST" })
       const q = entradaPreguntaIa.parse(bruto);
       const { data } = await escritura(q.siteId);
       const r = await data.seoGeo.addQuestion(q.siteId, q.question);
-      if (r.estado === "añadida") await data.seoGeo.confirm(q.siteId, [r.pregunta.id]);
+      // Una pregunta sembrada y sin confirmar que la persona vuelve a escribir queda confirmada: es lo que pretendía.
+      if (!r.pregunta.confirmada) {
+        await data.seoGeo.confirm(q.siteId, [r.pregunta.id]);
+        return { estado: "añadida" as const };
+      }
       return { estado: r.estado };
     }),
   );
@@ -96,21 +99,29 @@ export const guardarModelosIa = createServerFn({ method: "POST" })
     }),
   );
 
+/** Una ronda pedida hace menos de esto se da por viva: no se encola otra. */
+const VENTANA_RONDA_VIVA_MS = 30 * 60_000;
+
 /**
- * Pregunta ahora a los modelos elegidos. Solo el panel con permiso de escritura: ninguna clave de API llega aquí. Con
- * la función apagada o sin presupuesto no sale ninguna petición; repetir la ronda no paga dos veces la misma pregunta.
+ * Pide al trabajador una ronda de visibilidad en IA. El panel no habla con el proveedor ni tiene permiso para escribir
+ * tareas: deja una solicitud y el trabajador (con su cerrojo por web) hace la ronda. Si ya hay una pendiente o en curso
+ * no se encola otra. Con la función apagada o sin cuenta no se pide nada; repetir la ronda no paga dos veces.
  */
 export const lanzarVisibilidadIa = createServerFn({ method: "POST" })
   .validator((entrada: unknown) => entrada)
   .handler(({ data: bruto }) =>
-    runUi<GeoSummary>("seo.ia-lanzar", {}, async () => {
+    runUi<{ estado: "en_cola" | "ya_en_cola" }>("seo.ia-lanzar", {}, async () => {
       const q = entradaWebIa.parse(bruto);
       const { data, workspaceId, userId } = await escritura(q.siteId);
       if (!(await data.seoFeatures.isEnabled(q.siteId, "geo"))) throw new FeatureDisabledError("geo", q.siteId);
       const decision = await compartidos().limiterDeCuentasGoogle().consume(`seo-geo:usuario:${userId}`, SEO_RESEARCH_USER_LIMITS);
       if (!decision.ok) throw new LimitePeticionesError(decision.retryAfterSeconds);
-      const deps = compartidos().dataforseoDeps();
-      if (!cuentaDataforseoLista(await getDataforseoState(deps, workspaceId))) throw new DataforseoAccountRequiredError();
-      return runGeoForSite(deps, { workspaceId, siteId: q.siteId });
+      if (!cuentaDataforseoLista(await getDataforseoState(compartidos().dataforseoDeps(), workspaceId))) throw new DataforseoAccountRequiredError();
+      const solicitudes = await data.syncRequests.listPending();
+      const [ultimo] = await data.syncJobs.list({ siteId: q.siteId, source: "seo_geo", limit: 1 });
+      const viva = ultimo && (ultimo.status === "pendiente" || ultimo.status === "en_curso") && Date.now() - ultimo.createdAt.getTime() < VENTANA_RONDA_VIVA_MS;
+      if (viva || solicitudes.some((s) => s.siteId === q.siteId && s.source === "seo_geo")) return { estado: "ya_en_cola" as const };
+      await data.syncRequests.create({ siteId: q.siteId, source: "seo_geo", kind: "demanda" });
+      return { estado: "en_cola" as const };
     }),
   );

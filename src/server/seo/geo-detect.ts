@@ -48,7 +48,8 @@ export function detectarMencion(entrada: EntradaGeo): DeteccionGeo {
   const dominio = entrada.dominio.toLowerCase().replace(/^www\./, "");
   const texto = entrada.texto.toLowerCase();
   const etiqueta = dominio.split(".")[0] ?? "";
-  const porDominio = texto.includes(dominio);
+  // El dominio completo o un subdominio suyo, sin letras, cifras ni guiones pegados delante o detrás ("notmidominio.com" no cuenta).
+  const porDominio = new RegExp(`(?<![\\p{L}\\p{N}-])${escapar(dominio)}(?![\\p{L}\\p{N}-])`, "u").test(texto);
   const nombres = [entrada.nombre?.trim().toLowerCase(), etiqueta.length >= 4 ? etiqueta : undefined].filter((n): n is string => !!n && n.length >= 4);
   const porNombre = nombres.some((n) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapar(n)}($|[^\\p{L}\\p{N}])`, "u").test(texto));
 

@@ -18,6 +18,12 @@ describe("detección de la web en una respuesta de IA", () => {
     expect(detectarMencion({ texto: "Sin rastro", dominio: "tienda.es", fuentes: [] })).toEqual({ mentioned: false, cited: false, position: null });
   });
 
+  it("el dominio en el texto no cuenta si va pegado a otro nombre", () => {
+    expect(detectarMencion({ texto: "Mira minotienda.es o mitienda.es-falsa", dominio: "tienda.es", fuentes: [] }).mentioned).toBe(false);
+    expect(detectarMencion({ texto: "Visita blog.tienda.es hoy", dominio: "tienda.es", fuentes: [] }).mentioned).toBe(true);
+    expect(detectarMencion({ texto: "Visita (tienda.es).", dominio: "tienda.es", fuentes: [] }).mentioned).toBe(true);
+  });
+
   it("hostDe ignora lo que no es una URL", () => {
     expect(hostDe("no es url")).toBeNull();
     expect(hostDe("https://WWW.Ejemplo.com/a")).toBe("ejemplo.com");
