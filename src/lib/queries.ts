@@ -30,6 +30,7 @@ import { getDescripcionGeneral } from "@/server/ui/descripcion-general-functions
 import { getIndexacion } from "@/server/ui/indexacion-functions";
 import { getCwvUrls, getUptime } from "@/server/ui/disponibilidad-functions";
 import type { RangoUptime } from "@/shared/disponibilidad";
+import { getVisibilidadIa } from "@/server/ui/visibilidad-ia-functions";
 import { getSeoBacklinks, getSeoCompetidores } from "@/server/ui/competidores-functions";
 import { getAuditoriaDetalle, getEstadoCuentaGoogle, getProblemasGrupo, getSeoAuditoria, getSeoCuenta, getSeoCwv, getSeoInvestigacion, getSeoPalabras, getSeoProblemas, getSeoResumen, getSeoSearchConsole } from "@/server/ui/seo-functions";
 
@@ -165,6 +166,8 @@ export const seoInvestigacionQuery = (siteId: string, busqueda: { run?: string; 
     queryFn: async () => unwrap(await getSeoInvestigacion({ data: { siteId, run: busqueda.run, pagina: busqueda.pagina } })),
     placeholderData: keepPreviousData,
   });
+export const visibilidadIaQuery = (siteId: string, semana?: string) =>
+  queryOptions({ queryKey: ["seo", siteId, "visibilidad-ia", semana ?? ""], queryFn: async () => unwrap(await getVisibilidadIa({ data: { siteId, semana } })) });
 export const seoCompetidoresQuery = (siteId: string) =>
   queryOptions({ queryKey: ["seo", siteId, "competidores"], queryFn: async () => unwrap(await getSeoCompetidores({ data: { siteId } })) });
 export const seoBacklinksQuery = (siteId: string, mes?: string) =>

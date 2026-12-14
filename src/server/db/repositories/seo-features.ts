@@ -5,6 +5,9 @@ import { seoSiteFeature } from "../schema/seo";
 
 export type SeoFeatureStates = Record<SeoFeature, boolean>;
 
+/** Funciones que no se encienden solas al dar de alta el módulo SEO en una web. */
+const FUNCIONES_APAGADAS_AL_NACER: readonly SeoFeature[] = ["geo"];
+
 const todasApagadas = (): SeoFeatureStates => Object.fromEntries(SEO_FEATURES.map((f) => [f, false])) as SeoFeatureStates;
 
 /** Interruptores de las funciones de pago por web. Sin fila, apagada. Toda consulta filtra por espacio. */
@@ -48,11 +51,11 @@ export function createSeoFeaturesRepository(db: Database, workspaceId: string) {
       });
     },
 
-    /** Enciende las funciones que falten sin tocar las que ya existen (alta del módulo SEO en la web). */
+    /** Enciende las funciones que falten sin tocar las que ya existen (alta del módulo SEO en la web). `geo` nace apagada: es la única que cuesta sin que nadie lo pida. */
     async enableMissing(siteId: string): Promise<void> {
       await db
         .insert(seoSiteFeature)
-        .values(SEO_FEATURES.map((feature) => ({ workspaceId, siteId, feature, enabled: true })))
+        .values(SEO_FEATURES.filter((feature) => !FUNCIONES_APAGADAS_AL_NACER.includes(feature)).map((feature) => ({ workspaceId, siteId, feature, enabled: true })))
         .onConflictDoNothing({ target: [seoSiteFeature.siteId, seoSiteFeature.feature] });
     },
   };

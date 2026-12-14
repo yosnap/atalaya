@@ -7,6 +7,28 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ### Documentación
 - Cierre del plan Screpy profesional: estado real de cada fase y versión, migraciones 0023 a 0042 descritas en el README y roadmap de `PRODUCT.md` al día. Sin cambios de código.
 
+## [0.40.0] - 2026-12-14
+
+Visibilidad de la web en respuestas de IA (fase 7, tramo D).
+
+### Añadido
+- Pantalla `/webs/{web}/seo/visibilidad-ia`: hasta 20 preguntas por web (escritas o sembradas desde las palabras seguidas, con confirmación) consultadas cada semana a un máximo de 3 modelos de IA con búsqueda web; muestra si la web se menciona, se cita como fuente y en qué puesto. Vistas en la URL (`?vista=`) y semana seleccionable.
+- Nueva función de pago «Visibilidad en IA» en Consumo, nacida apagada. Todo el gasto pasa por el libro y por `reserveSpend`; la reserva queda abierta hasta recoger el resultado y se liquida con el coste real (o con la estimación a las 72 horas sin respuesta o con respuesta ilegible).
+- Lectura de solo consulta por REST (`/sites/:id/seo/visibilidad-ia`) y MCP (`seo_visibilidad_ia`); ninguna clave de API puede lanzar consultas ni gastar.
+- Fuente `seo_geo` en la lectura diaria del trabajador.
+- Migración 0043: añade `geo` a las funciones permitidas.
+- Migración 0044: columna `sent_at` en `seo_llm_task` (momento en que el proveedor acepta la tarea).
+
+### Cambiado
+- La detección de duplicados de preguntas no distingue mayúsculas.
+- «Preguntar ahora» ya no habla con el proveedor desde el panel: deja una solicitud en cola y la ronda la hace el trabajador, con su cerrojo por web; si ya hay una pendiente o en marcha no se encola otra.
+
+### Corregido (revisión de código)
+- Un cobro ambiguo o un fallo al guardar el identificador del proveedor ya no deja la tarea colgada: se cierra como fallida con el gasto confirmado por la estimación y deja de contar como trabajo pendiente.
+- Solo se envían preguntas activas y confirmadas; el plazo de 72 horas cuenta desde el envío; un error en una tarea se registra y no aborta la ronda; una respuesta guardada se confirma antes de liquidar el gasto; una lectura vacía se reintenta una vez antes de darla por ilegible.
+- Editar una pregunta a un texto repetido da un error de validación claro (y la edición toma el mismo cerrojo que el alta); volver a escribir una pregunta sembrada sin confirmar la confirma.
+- La mención por dominio exige límite de palabra: `minotienda.es` ya no cuenta como `tienda.es`.
+
 ## [0.39.1] - 2026-12-14
 
 Limpieza (PATCH).
@@ -719,7 +741,7 @@ GTM), como detalla su propia entrada.
 
 - El texto de las anotaciones en el informe se sanea (sin caracteres de control, acotado a 300 caracteres) y la vista pública sigue rechazando campos que no son suyos.
 
-## [0.7.0] - 2026-12-03
+## [0.7.0] - 2026-12-03 (integrada, sin publicar: sin tag)
 
 Las escrituras con confirmación están construidas y probadas con dobles, y el envío de informes quedó verificado de
 punta a punta con Resend real (remitente `Atalaya <atalaya@habiteka.app>`, contacto leído de CRMDev, resumen por IA

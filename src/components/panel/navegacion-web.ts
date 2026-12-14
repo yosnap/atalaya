@@ -78,6 +78,7 @@ export function entradasWeb({ gestor, permisos, activos }: ReglasWeb): GrupoWeb[
             e("seo-indexacion", "Indexación", `${SEO}/indexacion`),
             e("seo-competidores", "Competidores", `${SEO}/competidores`),
             e("seo-backlinks", "Backlinks", `${SEO}/backlinks`),
+            e("seo-visibilidad-ia", "Visibilidad en IA", `${SEO}/visibilidad-ia`),
           ]
         : [],
     },
@@ -196,6 +197,7 @@ export const EQUIVALENCIAS: Readonly<Record<string, Equivalencia>> = {
   [`${RAIZ}/seo/indexacion`]: mismo(`${SEO}/indexacion`),
   [`${RAIZ}/seo/competidores`]: mismo(`${SEO}/competidores`),
   [`${RAIZ}/seo/backlinks`]: mismo(`${SEO}/backlinks`),
+  [`${RAIZ}/seo/visibilidad-ia`]: mismo(`${SEO}/visibilidad-ia`),
   [`${RAIZ}/seo/palabras-clave`]: mismo(`${SEO}/palabras-clave`),
   [`${RAIZ}/seo/problemas`]: mismo(`${SEO}/problemas`),
   [`${RAIZ}/seo/search-console`]: mismo(`${SEO}/search-console`),

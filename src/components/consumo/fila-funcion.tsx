@@ -8,6 +8,7 @@ const DESCRIPCION: Record<FilaConsumoUi["feature"], string> = {
   auditoria: "Rastrea la web y detecta problemas técnicos y de contenido.",
   competidores: "Lee cada semana en qué palabras compiten tus rivales.",
   backlinks: "Lee cada mes los dominios que enlazan a tu web.",
+  geo: "Pregunta cada semana a modelos de IA y comprueba si tu web aparece en la respuesta.",
   investigacion: "Busca palabras nuevas a partir de una semilla, solo cuando lo pides.",
   enriquecimiento: "Añade volumen, coste y dificultad a las consultas de Search Console, solo cuando lo pides.",
 };

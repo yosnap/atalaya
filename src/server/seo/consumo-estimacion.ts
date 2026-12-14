@@ -1,5 +1,5 @@
 import { SEO_BACKLINKS_TOP_LIMIT, SEO_COMPETITOR_RANK_LIMIT, SEO_RESEARCH_ITEMS_LIMIT, type SeoAuditMode, type SeoFeature } from "../../shared/seo";
-import { DATAFORSEO_PRICES, estimateAuditUsd, estimateBacklinksUsd, estimateCompetitorUsd, estimateLabsCallUsd, estimateRanksUsd, estimateResearchUsd, redondearUsd } from "./prices";
+import { DATAFORSEO_PRICES, estimateAuditUsd, estimateBacklinksUsd, estimateCompetitorUsd, estimateLabsCallUsd, estimateLlmTaskUsd, estimateRanksUsd, estimateResearchUsd, redondearUsd } from "./prices";
 
 /** Tamaño del lote de enriquecimiento (el mismo que `ENRIQUECER_LOTE_MAX`; se repite para no importar el cliente del proveedor). */
 export const ENRIQUECIMIENTO_LOTE = 100;
@@ -10,6 +10,10 @@ export const SEMANAS_POR_MES = 52 / 12;
 export interface ConfiguracionDeWeb {
   palabrasActivas: number;
   competidoresActivos: number;
+  /** Preguntas de visibilidad en IA que se lanzarían cada semana: activas y confirmadas. */
+  preguntasIaActivas: number;
+  /** Familias de modelo elegidas para esas preguntas (como mucho 3). */
+  modelosIa: number;
   auditMode: SeoAuditMode;
   auditMaxPages: number;
   auditJavascript: boolean;
@@ -71,6 +75,17 @@ export function estimarFuncion(feature: SeoFeature, c: ConfiguracionDeWeb): Esti
         detalle: `Resumen más los ${SEO_BACKLINKS_TOP_LIMIT} dominios que más enlazan. Precio: ${usd(DATAFORSEO_PRICES.backlinksTaskUsd)} por tarea y ${usd(DATAFORSEO_PRICES.backlinksRowUsd)} por fila.`,
       };
     }
+    case "geo": {
+      const porConsulta = estimateLlmTaskUsd();
+      const consultas = c.preguntasIaActivas * c.modelosIa;
+      return {
+        feature,
+        mensualUsd: redondearUsd(consultas * porConsulta * SEMANAS_POR_MES),
+        porOperacionUsd: null,
+        formula: `${plural(c.preguntasIaActivas, "pregunta", "preguntas")} x ${plural(c.modelosIa, "modelo", "modelos")} x ${usd(porConsulta)} x ${numero(Math.round(SEMANAS_POR_MES * 100) / 100)} semanas`,
+        detalle: "Una consulta semanal por pregunta confirmada y modelo. El importe incluye el margen sobre el cobro por tarea; lo no consumido se devuelve.",
+      };
+    }
     case "investigacion": {
       const porBusqueda = estimateResearchUsd(SEO_RESEARCH_ITEMS_LIMIT);
       return { feature, mensualUsd: 0, porOperacionUsd: porBusqueda, formula: `A demanda: ${usd(porBusqueda)} por búsqueda`, detalle: "Solo se paga al investigar una palabra semilla desde el panel." };
@@ -82,7 +97,7 @@ export function estimarFuncion(feature: SeoFeature, c: ConfiguracionDeWeb): Esti
   }
 }
 
-/** Estimación de las seis funciones, en el orden del catálogo. */
+/** Estimación de las funciones, en el orden del catálogo. */
 export function estimarTodas(c: ConfiguracionDeWeb, funciones: readonly SeoFeature[]): EstimacionFuncion[] {
   return funciones.map((f) => estimarFuncion(f, c));
 }
@@ -99,6 +114,8 @@ export function pendienteDelMes(feature: SeoFeature, c: ConfiguracionDeWeb, ento
       return redondearUsd(c.palabrasActivas * estimateRanksUsd(1) * entorno.diasRestantes);
     case "competidores":
       return redondearUsd(c.competidoresActivos * estimateCompetitorUsd(SEO_COMPETITOR_RANK_LIMIT) * entorno.lunesRestantes);
+    case "geo":
+      return redondearUsd(c.preguntasIaActivas * c.modelosIa * estimateLlmTaskUsd() * entorno.lunesRestantes);
     case "backlinks":
       return entorno.yaGastadoEsteMes ? 0 : e.mensualUsd;
     case "auditoria":

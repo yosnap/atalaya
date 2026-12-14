@@ -1,0 +1,1 @@
+ALTER TABLE "seo_llm_task" ADD COLUMN "sent_at" timestamp with time zone;

@@ -55,9 +55,9 @@ describe("migración de los interruptores de funciones de pago con datos previos
       await migrate(withSchema(owner), { migrationsFolder: MIGRATIONS_FOLDER });
 
       const filas = await owner.query<{ site_id: string; feature: string; enabled: boolean; workspace_id: string }>(`select site_id, feature, enabled, workspace_id from seo_site_feature order by feature`);
-      expect(filas.rows.map((f) => f.site_id)).toEqual(Array(SEO_FEATURES.length).fill(conSeo));
+      expect(filas.rows.map((f) => f.site_id)).toEqual(Array(SEO_FEATURES.length - 1).fill(conSeo));
       expect(filas.rows.every((f) => f.enabled && f.workspace_id === "e1")).toBe(true);
-      expect(filas.rows.map((f) => f.feature).sort()).toEqual([...SEO_FEATURES].sort());
+      expect(filas.rows.map((f) => f.feature).sort()).toEqual(SEO_FEATURES.filter((f) => f !== "geo").sort());
       expect([sinModuloWeb, apagadaWeb, otroEspacio].some((id) => filas.rows.some((f) => f.site_id === id))).toBe(false);
       const ajuste = await owner.query<{ usd_eur_rate: string }>(`select usd_eur_rate from workspace_setting where workspace_id = 'e1'`);
       expect(Number(ajuste.rows[0]!.usd_eur_rate)).toBeCloseTo(0.92, 4);

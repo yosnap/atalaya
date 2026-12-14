@@ -85,6 +85,7 @@ import { Route as PanelWebsWebIdSeoInvestigacionRouteImport } from './routes/_pa
 import { Route as PanelWebsWebIdSeoPalabrasClaveRouteImport } from './routes/_panel/webs/$webId/seo/palabras-clave'
 import { Route as PanelWebsWebIdSeoProblemasRouteImport } from './routes/_panel/webs/$webId/seo/problemas'
 import { Route as PanelWebsWebIdSeoSearchConsoleRouteImport } from './routes/_panel/webs/$webId/seo/search-console'
+import { Route as PanelWebsWebIdSeoVisibilidadIaRouteImport } from './routes/_panel/webs/$webId/seo/visibilidad-ia'
 import { Route as PanelWebsWebIdAsesorPlanesPlanIdRouteImport } from './routes/_panel/webs/$webId/asesor/planes/$planId'
 import { Route as PanelWebsWebIdSeoAuditoriaIndexRouteImport } from './routes/_panel/webs/$webId/seo/auditoria/index'
 import { Route as PanelWebsWebIdSeoAuditoriaAuditIdRouteImport } from './routes/_panel/webs/$webId/seo/auditoria/$auditId'
@@ -512,6 +513,12 @@ const PanelWebsWebIdSeoSearchConsoleRoute =
     path: '/search-console',
     getParentRoute: () => PanelWebsWebIdSeoRouteRoute,
   } as any)
+const PanelWebsWebIdSeoVisibilidadIaRoute =
+  PanelWebsWebIdSeoVisibilidadIaRouteImport.update({
+    id: '/visibilidad-ia',
+    path: '/visibilidad-ia',
+    getParentRoute: () => PanelWebsWebIdSeoRouteRoute,
+  } as any)
 const PanelWebsWebIdAsesorPlanesPlanIdRoute =
   PanelWebsWebIdAsesorPlanesPlanIdRouteImport.update({
     id: '/asesor/planes/$planId',
@@ -609,6 +616,7 @@ export interface FileRoutesByFullPath {
   '/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
   '/webs/$webId/seo/search-console': typeof PanelWebsWebIdSeoSearchConsoleRoute
+  '/webs/$webId/seo/visibilidad-ia': typeof PanelWebsWebIdSeoVisibilidadIaRoute
   '/webs/$webId/asesor/': typeof PanelWebsWebIdAsesorIndexRoute
   '/webs/$webId/campanas/': typeof PanelWebsWebIdCampanasIndexRoute
   '/webs/$webId/informes/': typeof PanelWebsWebIdInformesIndexRoute
@@ -684,6 +692,7 @@ export interface FileRoutesByTo {
   '/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
   '/webs/$webId/seo/search-console': typeof PanelWebsWebIdSeoSearchConsoleRoute
+  '/webs/$webId/seo/visibilidad-ia': typeof PanelWebsWebIdSeoVisibilidadIaRoute
   '/webs/$webId/asesor': typeof PanelWebsWebIdAsesorIndexRoute
   '/webs/$webId/campanas': typeof PanelWebsWebIdCampanasIndexRoute
   '/webs/$webId/informes': typeof PanelWebsWebIdInformesIndexRoute
@@ -767,6 +776,7 @@ export interface FileRoutesById {
   '/_panel/webs/$webId/seo/palabras-clave': typeof PanelWebsWebIdSeoPalabrasClaveRoute
   '/_panel/webs/$webId/seo/problemas': typeof PanelWebsWebIdSeoProblemasRoute
   '/_panel/webs/$webId/seo/search-console': typeof PanelWebsWebIdSeoSearchConsoleRoute
+  '/_panel/webs/$webId/seo/visibilidad-ia': typeof PanelWebsWebIdSeoVisibilidadIaRoute
   '/_panel/webs/$webId/asesor/': typeof PanelWebsWebIdAsesorIndexRoute
   '/_panel/webs/$webId/campanas/': typeof PanelWebsWebIdCampanasIndexRoute
   '/_panel/webs/$webId/informes/': typeof PanelWebsWebIdInformesIndexRoute
@@ -850,6 +860,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/seo/palabras-clave'
     | '/webs/$webId/seo/problemas'
     | '/webs/$webId/seo/search-console'
+    | '/webs/$webId/seo/visibilidad-ia'
     | '/webs/$webId/asesor/'
     | '/webs/$webId/campanas/'
     | '/webs/$webId/informes/'
@@ -925,6 +936,7 @@ export interface FileRouteTypes {
     | '/webs/$webId/seo/palabras-clave'
     | '/webs/$webId/seo/problemas'
     | '/webs/$webId/seo/search-console'
+    | '/webs/$webId/seo/visibilidad-ia'
     | '/webs/$webId/asesor'
     | '/webs/$webId/campanas'
     | '/webs/$webId/informes'
@@ -1007,6 +1019,7 @@ export interface FileRouteTypes {
     | '/_panel/webs/$webId/seo/palabras-clave'
     | '/_panel/webs/$webId/seo/problemas'
     | '/_panel/webs/$webId/seo/search-console'
+    | '/_panel/webs/$webId/seo/visibilidad-ia'
     | '/_panel/webs/$webId/asesor/'
     | '/_panel/webs/$webId/campanas/'
     | '/_panel/webs/$webId/informes/'
@@ -1572,6 +1585,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelWebsWebIdSeoSearchConsoleRouteImport
       parentRoute: typeof PanelWebsWebIdSeoRouteRoute
     }
+    '/_panel/webs/$webId/seo/visibilidad-ia': {
+      id: '/_panel/webs/$webId/seo/visibilidad-ia'
+      path: '/visibilidad-ia'
+      fullPath: '/webs/$webId/seo/visibilidad-ia'
+      preLoaderRoute: typeof PanelWebsWebIdSeoVisibilidadIaRouteImport
+      parentRoute: typeof PanelWebsWebIdSeoRouteRoute
+    }
     '/_panel/webs/$webId/asesor/planes/$planId': {
       id: '/_panel/webs/$webId/asesor/planes/$planId'
       path: '/asesor/planes/$planId'
@@ -1711,6 +1731,7 @@ interface PanelWebsWebIdSeoRouteRouteChildren {
   PanelWebsWebIdSeoPalabrasClaveRoute: typeof PanelWebsWebIdSeoPalabrasClaveRoute
   PanelWebsWebIdSeoProblemasRoute: typeof PanelWebsWebIdSeoProblemasRoute
   PanelWebsWebIdSeoSearchConsoleRoute: typeof PanelWebsWebIdSeoSearchConsoleRoute
+  PanelWebsWebIdSeoVisibilidadIaRoute: typeof PanelWebsWebIdSeoVisibilidadIaRoute
   PanelWebsWebIdSeoIndexRoute: typeof PanelWebsWebIdSeoIndexRoute
 }
 
@@ -1726,6 +1747,7 @@ const PanelWebsWebIdSeoRouteRouteChildren: PanelWebsWebIdSeoRouteRouteChildren =
     PanelWebsWebIdSeoPalabrasClaveRoute: PanelWebsWebIdSeoPalabrasClaveRoute,
     PanelWebsWebIdSeoProblemasRoute: PanelWebsWebIdSeoProblemasRoute,
     PanelWebsWebIdSeoSearchConsoleRoute: PanelWebsWebIdSeoSearchConsoleRoute,
+    PanelWebsWebIdSeoVisibilidadIaRoute: PanelWebsWebIdSeoVisibilidadIaRoute,
     PanelWebsWebIdSeoIndexRoute: PanelWebsWebIdSeoIndexRoute,
   }
 

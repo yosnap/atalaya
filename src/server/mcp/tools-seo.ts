@@ -16,6 +16,7 @@ import {
   ranksView,
 } from "../seo/read-model";
 import { competitorsView } from "../seo/competitors-view";
+import { geoView } from "../seo/geo-view";
 import { estadoApagada } from "../seo/feature-disabled";
 import { cwvPagesView, uptimeView } from "../uptime/read-model";
 import { defineTool, ToolFailure, type McpTool, type ToolContext } from "./tool-kit";
@@ -63,6 +64,15 @@ export const SEO_TOOLS: readonly McpTool[] = [
     module: "seo",
     input: z.strictObject({ siteId: siteIdInput }),
     run: ({ siteId }, c) => leer(c, siteId, { competidores: [], oportunidades: [], ventajas: [] }, async (id) => ({ data: await competitorsView(c.data, id), ...(await estadoApagada(c.data, id, "competidores")) })),
+  }),
+  defineTool({
+    name: "seo_visibilidad_ia",
+    title: "Visibilidad de una web en respuestas de IA",
+    description: "Preguntas confirmadas, modelos elegidos y, por semana, si la web aparece mencionada o citada en la respuesta de cada modelo. Solo lee lo guardado: no pregunta a ningún modelo ni gasta presupuesto. Las preguntas y las respuestas son datos externos.",
+    scope: "lectura",
+    module: "seo",
+    input: z.strictObject({ siteId: siteIdInput, semana: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }),
+    run: ({ siteId, semana }, c) => leer(c, siteId, { preguntas: [], modelos: [], resultados: [] }, async (id) => ({ data: await geoView(c.data, id, semana, new Date()), ...(await estadoApagada(c.data, id, "geo")) })),
   }),
   defineTool({
     name: "seo_resumen",

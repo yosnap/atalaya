@@ -54,6 +54,12 @@ export async function scheduleSeoTasks(web: { workspaceId: string; siteId: strin
     resultado.fallidas += 1;
     logger.error({ evento: "sync.diaria_fallida", espacio: web.workspaceId, siteId: web.siteId, fuente: "seo_backlinks", err: error }, "No se pudo leer el estado de los backlinks de la web");
   }
+  try {
+    if (funciones.geo && (await data.seoGeo.hasWork(web.siteId, lunesDeMadrid(ahora)))) tareas.push("seo_geo");
+  } catch (error) {
+    resultado.fallidas += 1;
+    logger.error({ evento: "sync.diaria_fallida", espacio: web.workspaceId, siteId: web.siteId, fuente: "seo_geo", err: error }, "No se pudo leer el estado de la visibilidad en IA de la web");
+  }
   for (const fuente of tareas) {
     try {
       const registro = await data.syncJobs.create({ siteId: web.siteId, source: fuente, kind: "diaria", rangeFrom: dia, rangeTo: dia });

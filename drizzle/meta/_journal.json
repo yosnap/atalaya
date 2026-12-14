@@ -302,6 +302,20 @@
       "when": 1797191645953,
       "tag": "0042_rastreador_precalculo",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797210739208,
+      "tag": "0043_geo_funcion",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797212819783,
+      "tag": "0044_geo_envio",
+      "breakpoints": true
     }
   ]
 }

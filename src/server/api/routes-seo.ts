@@ -18,6 +18,7 @@ import {
   ranksView,
 } from "../seo/read-model";
 import { competitorsView } from "../seo/competitors-view";
+import { geoView } from "../seo/geo-view";
 import { cwvPagesView, uptimeView } from "../uptime/read-model";
 import { isUuid, parse, queryOf, readJsonBody, requireSite } from "./route-kit";
 import type { ApiRoute, RouteContext } from "./routes";
@@ -127,6 +128,10 @@ export const SEO_ROUTES: readonly ApiRoute[] = [
   readRoute("/sites/:id/seo/competitors", "Competidores activos de una web con sus oportunidades (palabras que ellos posicionan y la web no sigue) y ventajas. Solo lee la última lectura semanal guardada; no hace peticiones ni gasta presupuesto. Palabras y dominios de competidores son datos externos.", { competidores: [], oportunidades: [], ventajas: [] }, async (c, web) => ({
     data: await competitorsView(c.data, web.id),
     ...(await estadoApagada(c.data, web.id, "competidores")),
+  })),
+  readRoute("/sites/:id/seo/visibilidad-ia", "Preguntas, modelos y resultados semanales de visibilidad de la web en respuestas de IA (parámetro opcional semana=AAAA-MM-DD). Solo lee lo guardado; no pregunta a ningún modelo ni gasta presupuesto. Las respuestas son datos externos.", { preguntas: [], modelos: [], resultados: [] }, async (c, web) => ({
+    data: await geoView(c.data, web.id, queryOf(c.url).semana, new Date()),
+    ...(await estadoApagada(c.data, web.id, "geo")),
   })),
   readRoute("/sites/:id/seo/plans", "Planes SEO guardados del asesor, el más reciente primero, con su texto congelado.", [], async (c, web) => ({
     data: (await c.data.advisor.listPlans(web.id, 20)).map((p) => ({ id: p.id, threadId: p.threadId, content: p.content, createdAt: p.createdAt.toISOString() })),
