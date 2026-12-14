@@ -3,12 +3,14 @@ import { Link } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { ErrorPanelBarra } from "@/components/panel/error-panel-barra";
 import { ENLACE, ENLACE_HIJO } from "@/components/panel/estilos-barra";
-import { entradasWeb, type EntradaWeb, type GrupoWeb } from "@/components/panel/navegacion-web";
+import { InsigniaContador } from "@/components/panel/insignia-contador";
+import { contadorDeEntrada, entradasWeb, type EntradaWeb, type GrupoWeb } from "@/components/panel/navegacion-web";
 import { Skeleton } from "@/components/ui/skeleton";
-import { barraGruposQuery, fichaQuery, modulosWebQuery } from "@/lib/queries";
+import { barraGruposQuery, contadoresBarraQuery, fichaQuery, modulosWebQuery } from "@/lib/queries";
 import { unwrap } from "@/lib/app-error";
 import { cn } from "@/lib/utils";
 import { setBarraGrupos } from "@/server/ui/preferencias-functions";
+import type { ContadorBarra } from "@/shared/contadores-barra";
 import type { BarraGrupos } from "@/shared/preferencias-barra";
 
 interface PropiedadesEntrada {
@@ -19,10 +21,12 @@ interface PropiedadesEntrada {
   clase: string;
   hijo?: boolean;
   Icono?: GrupoWeb["icono"];
+  contadores?: Record<string, ContadorBarra>;
 }
 
-function EnlaceEntrada({ entrada, webId, onNavegar, clase, hijo, Icono }: PropiedadesEntrada) {
+function EnlaceEntrada({ entrada, webId, onNavegar, clase, hijo, Icono, contadores }: PropiedadesEntrada) {
   const IconoFinal = entrada.icono ?? Icono;
+  const contador = contadorDeEntrada(entrada.clave, contadores);
   return (
     // `to` viene del módulo de navegación (rutas tipadas del árbol); los search son opcionales en ejecución.
     <Link
@@ -35,6 +39,7 @@ function EnlaceEntrada({ entrada, webId, onNavegar, clase, hijo, Icono }: Propie
     >
       {hijo ? <span aria-hidden="true" className="punto-hijo" /> : IconoFinal ? <IconoFinal className="size-4 shrink-0" aria-hidden="true" /> : null}
       {entrada.etiqueta}
+      {contador ? <InsigniaContador total={contador.total} nivel={contador.nivel} texto={contador.texto} /> : null}
     </Link>
   );
 }
@@ -45,14 +50,15 @@ interface PropiedadesGrupo {
   plegado: boolean;
   alAlternar: (clave: string) => void;
   onNavegar?: () => void;
+  contadores?: Record<string, ContadorBarra>;
 }
 
 /** Grupo de la barra: icono, texto en negrita y chevron; sus entradas cuelgan con una guía fina y un punto gris. */
-function GrupoBarra({ grupo, webId, plegado, alAlternar, onNavegar }: PropiedadesGrupo) {
+function GrupoBarra({ grupo, webId, plegado, alAlternar, onNavegar, contadores }: PropiedadesGrupo) {
   const Icono = grupo.icono;
   const unica = grupo.entradas.length === 1 ? grupo.entradas[0] : undefined;
   // Un grupo con una sola entrada visible no necesita desplegable: se pinta como entrada simple.
-  if (unica) return <EnlaceEntrada entrada={unica} webId={webId} onNavegar={onNavegar} clase={ENLACE} Icono={Icono} />;
+  if (unica) return <EnlaceEntrada entrada={unica} webId={webId} onNavegar={onNavegar} clase={ENLACE} Icono={Icono} contadores={contadores} />;
   const idLista = `barra-grupo-${grupo.clave}`;
   return (
     <div className="flex flex-col gap-0.5">
@@ -68,7 +74,7 @@ function GrupoBarra({ grupo, webId, plegado, alAlternar, onNavegar }: Propiedade
       >
         {grupo.entradas.map((entrada) => (
           <li key={entrada.clave}>
-            <EnlaceEntrada entrada={entrada} webId={webId} onNavegar={onNavegar} clase={ENLACE_HIJO} hijo />
+            <EnlaceEntrada entrada={entrada} webId={webId} onNavegar={onNavegar} clase={ENLACE_HIJO} hijo contadores={contadores} />
           </li>
         ))}
       </ul>
@@ -85,6 +91,9 @@ export function BarraWeb({ webId, onNavegar }: { webId: string; onNavegar?: () =
   const ficha = useQuery(fichaQuery(webId));
   const modulos = useQuery(modulosWebQuery(webId));
   const preferencia = useQuery(barraGruposQuery());
+  // Solo los gestores ven las secciones que se cuentan; un colaborador no lanza la consulta.
+  const contadoresConsulta = useQuery({ ...contadoresBarraQuery(webId), enabled: ficha.data?.puedeGestionar === true });
+  const contadores = contadoresConsulta.data?.contadores;
   const cliente = useQueryClient();
   const guardar = useMutation({
     mutationFn: async (plegados: string[]) => unwrap(await setBarraGrupos({ data: { plegados } })),
@@ -111,9 +120,9 @@ export function BarraWeb({ webId, onNavegar }: { webId: string; onNavegar?: () =
     <nav aria-label="Secciones de la web" className="flex flex-col gap-0.5">
       {grupos.map((grupo) =>
         grupo.titulo === null ? (
-          grupo.entradas.map((entrada) => <EnlaceEntrada key={entrada.clave} entrada={entrada} webId={webId} onNavegar={onNavegar} clase={ENLACE} />)
+          grupo.entradas.map((entrada) => <EnlaceEntrada key={entrada.clave} entrada={entrada} webId={webId} onNavegar={onNavegar} clase={ENLACE} contadores={contadores} />)
         ) : (
-          <GrupoBarra key={grupo.clave} grupo={grupo} webId={webId} plegado={plegados.includes(grupo.clave)} alAlternar={alternar} onNavegar={onNavegar} />
+          <GrupoBarra key={grupo.clave} grupo={grupo} webId={webId} plegado={plegados.includes(grupo.clave)} alAlternar={alternar} onNavegar={onNavegar} contadores={contadores} />
         ),
       )}
     </nav>

@@ -35,15 +35,21 @@
   --ambar-texto: #7a4500;
   --ambar-tinte: #fff4e0;
   --error: #b3261e;
-  --positivo: #1d7a54;
+  --error-fondo: #fbeae8;
+  --positivo: #1a6e4a;
+  --positivo-fondo: #e4f4ec;
+  --aviso: #a8400a;
+  --aviso-fondo: #fdeee3;
+  --info: #2f5e9e;
+  --info-fondo: #eaf1fb;
   --gravedad-critica: #b3261e;
   --gravedad-critica-fondo: #fbeae8;
-  --gravedad-alta: #b3420c;
+  --gravedad-alta: #a8400a;
   --gravedad-alta-fondo: #fdeee3;
-  --gravedad-media: #46566e;
-  --gravedad-media-fondo: #edf0f4;
-  --gravedad-baja: #5a6880;
-  --gravedad-baja-fondo: #f2f4f7;
+  --gravedad-media: #7a5b00;
+  --gravedad-media-fondo: #fbf3d4;
+  --gravedad-baja: #0b6670;
+  --gravedad-baja-fondo: #e3f4f6;
   --serie-clics: #1f6feb;
   --serie-impresiones: #7b4fd0;
   --serie-ctr: #1f7a58;
@@ -82,15 +88,21 @@ html.tema-oscuro {
   --ambar-texto: #f0c274;
   --ambar-tinte: #221a09;
   --error: #ff9d92;
+  --error-fondo: #3d1a16;
   --positivo: #4cc38a;
+  --positivo-fondo: #10291d;
+  --aviso: #ffab73;
+  --aviso-fondo: #3a2110;
+  --info: #8fb4f0;
+  --info-fondo: #15223a;
   --gravedad-critica: #ff9d92;
   --gravedad-critica-fondo: #3d1a16;
   --gravedad-alta: #ffab73;
   --gravedad-alta-fondo: #3a2110;
-  --gravedad-media: #aeb9cd;
-  --gravedad-media-fondo: #1e1e22;
-  --gravedad-baja: #8b929e;
-  --gravedad-baja-fondo: #191a1d;
+  --gravedad-media: #e8c75a;
+  --gravedad-media-fondo: #2b2507;
+  --gravedad-baja: #6fd0dc;
+  --gravedad-baja-fondo: #0f2a2e;
   --serie-clics: #4c8df5;
   --serie-impresiones: #a483e4;
   --serie-ctr: #3bb98a;
@@ -125,7 +137,13 @@ html.tema-oscuro {
   --color-ambar-texto: var(--ambar-texto);
   --color-ambar-tinte: var(--ambar-tinte);
   --color-error: var(--error);
+  --color-error-fondo: var(--error-fondo);
   --color-positivo: var(--positivo);
+  --color-positivo-fondo: var(--positivo-fondo);
+  --color-aviso: var(--aviso);
+  --color-aviso-fondo: var(--aviso-fondo);
+  --color-info: var(--info);
+  --color-info-fondo: var(--info-fondo);
   --color-gravedad-critica: var(--gravedad-critica);
   --color-gravedad-critica-fondo: var(--gravedad-critica-fondo);
   --color-gravedad-alta: var(--gravedad-alta);
@@ -355,5 +373,24 @@ html.tema-oscuro {
     background: var(--panel);
     border-radius: 8px;
     transition: background-color 200ms ease-out, border-color 200ms ease-out;
+  }
+}
+
+/* Barra de progreso indeterminada del rastreo: solo se mueve si el usuario admite animaciones. */
+.progreso-indeterminado > span {
+  display: block;
+  height: 100%;
+  width: 40%;
+  margin-left: 30%;
+  background: var(--info);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .progreso-indeterminado > span {
+    margin-left: 0;
+    animation: progreso-indeterminado 1.6s ease-in-out infinite;
+  }
+  @keyframes progreso-indeterminado {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(250%); }
   }
 }

@@ -27,6 +27,9 @@ import type { EstadoHistorial } from "@/shared/historial-schema";
 import { listColaboradores } from "@/server/ui/colaboradores-functions";
 import { getRastreadorDetallePagina, getRastreadorEnlaces, getRastreadorImagenes, getRastreadorOrigenes, getRastreadorPaginas, getRastreadorResumen } from "@/server/ui/rastreador-functions";
 import { getDescripcionGeneral } from "@/server/ui/descripcion-general-functions";
+import { getContadoresBarra } from "@/server/ui/contadores-barra-functions";
+import { toast } from "sonner";
+import { intervaloSondeoRastreo, transicionRastreo, type ContadoresBarraUi } from "@/shared/contadores-barra";
 import { getIndexacion } from "@/server/ui/indexacion-functions";
 import { getCwvUrls, getUptime } from "@/server/ui/disponibilidad-functions";
 import type { RangoUptime } from "@/shared/disponibilidad";
@@ -289,3 +292,32 @@ export const uptimeQuery = (siteId: string, rango: RangoUptime) =>
   });
 export const cwvUrlsQuery = (siteId: string) =>
   queryOptions({ queryKey: ["disponibilidad", siteId, "cwv"], queryFn: async () => unwrap(await getCwvUrls({ data: { siteId } })) });
+
+const AVISO_FIN_RASTREO = {
+  terminada: () => toast.success("El rastreo ha terminado."),
+  fallida: () => toast.error("El rastreo ha fallado. Revisa la auditoría para ver el motivo."),
+  cancelada_por_presupuesto: () => toast.warning("El rastreo se ha cancelado por presupuesto."),
+} as const;
+
+/**
+ * Contadores de la barra y rastreo de la web. Mientras haya un rastreo vivo se vuelve a leer con retroceso (5, 15 y
+ * 30 s) y nunca pasado el tope de edad. El aviso de fin solo sale ante una transición observada en esta sesión: el
+ * dato previo de la caché era el mismo rastreo en curso y el nuevo ya está terminado, fallido o cancelado. Sin dato
+ * previo (carga inicial, vuelta tardía) no hay aviso.
+ */
+export const contadoresBarraQuery = (siteId: string) =>
+  queryOptions({
+    queryKey: ["barra", siteId, "contadores"],
+    queryFn: async (ctx) => {
+      const previo = ctx.client.getQueryData<ContadoresBarraUi>(["barra", siteId, "contadores"]);
+      const datos = unwrap(await getContadoresBarra({ data: { siteId } }));
+      const fin = transicionRastreo(previo?.rastreo, datos.rastreo);
+      if (fin) {
+        AVISO_FIN_RASTREO[fin]();
+        void ctx.client.invalidateQueries({ queryKey: ["seo", siteId] });
+      }
+      return datos;
+    },
+    staleTime: 30_000,
+    refetchInterval: (q) => intervaloSondeoRastreo(q.state.data?.rastreo),
+  });

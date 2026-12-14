@@ -4,6 +4,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+## [0.41.0] - 2026-12-14
+
+Color con significado, contadores en la barra e indicador de rastreo.
+
+### Añadido
+- Tokens semánticos de estado (`--aviso`, `--info`, `--positivo` y sus fondos) en claro y oscuro, con contraste AA medido. Gravedad media en amarillo oscuro y baja en cian; el ámbar sigue reservado a «ha cambiado».
+- Insignias con color en problemas, alertas, incidentes de disponibilidad, hallazgos de etiquetas y avisos; los filtros de gravedad llevan su punto de color.
+- Contadores en la barra lateral (problemas abiertos, alertas sin ver, incidentes y avisos de etiquetas), con una sola consulta agregada por web, color por la gravedad máxima y texto accesible.
+- Indicador de rastreo en curso bajo la cabecera (barra fina, indeterminada sin porcentaje), con aviso al terminar y esqueletos en la auditoría.
+
+### Corregido
+- Los contadores de la barra se vuelven a leer tras cualquier mutación (un único punto en la caché de mutaciones), así que ya no contradicen la pantalla al resolver problemas, ver alertas o recomprobar etiquetas.
+- El aviso de fin de rastreo ya no vive en estado de módulo: el servidor devuelve el estado del último rastreo y el aviso sale solo ante una transición observada desde «en curso», con éxito, fallo o cancelación distinguidos; nunca al cargar ni al volver tarde.
+- El sondeo del rastreo retrocede (5, 15 y 30 s) y se detiene pasadas 6 horas (rastreo atascado); los hallazgos de etiquetas se cuentan con una consulta agregada en lugar de traer filas.
+- Los contadores de Disponibilidad siguen el mismo interruptor que su pantalla (el módulo SEO); documentado el mapa de gravedad de los hallazgos de etiquetas.
+- Accesibilidad: el indicador de rastreo anuncia solo su texto fijo (no cada avance) y la insignia usa texto solo para lectores en lugar de `role="img"`.
+- Pruebas de contadores con colaborador y con web de otro espacio; el e2e del selector por teclado espera a que el selector esté listo antes de teclear.
+
 ### Documentación
 - Cierre del plan Screpy profesional: estado real de cada fase y versión, migraciones 0023 a 0042 descritas en el README y roadmap de `PRODUCT.md` al día. Sin cambios de código.
 

@@ -24,9 +24,9 @@ const OPCIONES_ESTADO: { value: EstadoHistorial; label: string }[] = [
 ];
 
 const ICONO = {
-  abierta: <BellRing className="size-4 text-ambar-texto" aria-hidden="true" />,
-  resuelta: <CircleCheck className="size-4 text-exito" aria-hidden="true" />,
-  correcta: <CircleCheck className="size-4 text-exito" aria-hidden="true" />,
+  abierta: <BellRing className="size-4 text-aviso" aria-hidden="true" />,
+  resuelta: <CircleCheck className="size-4 text-positivo" aria-hidden="true" />,
+  correcta: <CircleCheck className="size-4 text-positivo" aria-hidden="true" />,
   error: <CircleX className="size-4 text-error" aria-hidden="true" />,
 } as const;
 

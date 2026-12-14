@@ -1,4 +1,5 @@
 import { Activity, Bell, ChartNoAxesCombined, FileText, LayoutDashboard, Megaphone, Radar, Search, Sparkles, type LucideIcon } from "lucide-react";
+import { textoContador, type ContadorBarra } from "@/shared/contadores-barra";
 import type { ModuleName } from "@/shared/modules";
 
 /** Una entrada de la barra de la web. `to` es la ruta tipada de TanStack Router (sin parámetros resueltos). */
@@ -216,4 +217,11 @@ export function seccionEquivalente(routeId: string, visibles: readonly string[])
   const equivalencia = EQUIVALENCIAS[routeId];
   if (equivalencia && visibles.includes(equivalencia.seccion)) return equivalencia.to;
   return visibles[0] ?? RESUMEN;
+}
+
+/** Entradas de la barra que muestran un recuento y su texto accesible: el único sitio donde se decide cuáles. */
+export function contadorDeEntrada(clave: string, contadores: Record<string, ContadorBarra> | undefined): { total: number; nivel: ContadorBarra["nivel"]; texto: string } | null {
+  const c = contadores?.[clave];
+  if (!c || c.total <= 0) return null;
+  return { total: c.total, nivel: c.nivel, texto: textoContador(clave, c.total) };
 }

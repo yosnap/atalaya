@@ -134,7 +134,11 @@ Un solo tema, oscuro. Todos los valores están en `src/styles/app.css` (`:root`)
 
 ### Gravedad
 
-Escala de los problemas de SEO (auditoría on-page), en `--gravedad-critica`, `--gravedad-alta`, `--gravedad-media` y `--gravedad-baja`, cada una con su tinte de fondo `--gravedad-critica-fondo`, `--gravedad-alta-fondo`, `--gravedad-media-fondo` y `--gravedad-baja-fondo`. El ámbar queda reservado a «ha cambiado» (One Voice Rule), así que la escala no usa ámbar ni el violeta de selección: va del rojo (crítica) a los neutros fríos (baja), con énfasis decreciente.
+Escala de los problemas de SEO (auditoría on-page), en `--gravedad-critica`, `--gravedad-alta`, `--gravedad-media` y `--gravedad-baja`, cada una con su tinte de fondo `--gravedad-critica-fondo`, `--gravedad-alta-fondo`, `--gravedad-media-fondo` y `--gravedad-baja-fondo`. El ámbar queda reservado a «ha cambiado» (One Voice Rule), así que la escala no usa ámbar ni el violeta de selección: va del rojo (crítica) al naranja (alta), el amarillo oscuro (media) y el cian (baja), con énfasis decreciente. Los valores exactos de cada tema viven en `app.css` (medidos: todos superan 4,5:1; mínimo 5,44:1 en claro y 6,99:1 en oscuro).
+
+Tokens semánticos de estado, definidos una vez para claro y oscuro: `--error`, `--aviso` (naranja), `--info` (azul) y `--positivo` (verde), cada uno con su `-fondo` tenue. Las insignias y avisos combinan fondo tenue, texto o icono de color y borde completo uniforme.
+
+**Contadores de la barra**: insignia numérica junto a la entrada (`99+` desde 100) con `aria-label` («12 problemas abiertos») y color por la gravedad máxima. **Rastreo en curso**: barra fina bajo la cabecera (indeterminada sin porcentaje) con texto «Rastreando…» y enlace a la auditoría; respeta `prefers-reduced-motion`.
 
 - **Crítica** (#FF9D92 sobre #3D1A16): página caída o rota (error 4xx/5xx).
 - **Alta** (#FFAB73 sobre #3A2110): pérdida clara de posicionamiento o enlaces rotos.
