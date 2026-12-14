@@ -240,6 +240,9 @@ test("axe limpio en una sección de SEO", async ({ page }) => {
 
 test("escribir parte del nombre de otra web y pulsar Intro la elige, sin flechas", async ({ page }) => {
   await page.goto(`/webs/${ids.a}/seo/problemas`);
+  // El selector muestra la web actual solo cuando la lista ya cargó y la página se hidrató: teclear antes pierde texto.
+  await expect(selector(page)).toBeEnabled();
+  await expect(selector(page)).toHaveValue(new RegExp(nombres.a));
   await selector(page).focus();
   await selector(page).press("ControlOrMeta+a");
   // Teclado real, sin `fill`: es lo que hace quien llega con Tab.

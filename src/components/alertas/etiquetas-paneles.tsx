@@ -4,7 +4,12 @@ import { ETIQUETA_ETIQUETA, ETIQUETA_HALLAZGO_GTM, ETIQUETA_HALLAZGO_PAGINA, ETI
 
 const MODO: Record<ComprobacionUi["mode"], string> = { navegador: "Con navegador", html: "Solo HTML" };
 
-const claseSeveridad = (s: string) => (s === "alto" ? "font-semibold text-error" : s === "aviso" ? "font-medium" : "text-tenue");
+const claseSeveridad = (s: string) =>
+  s === "alto"
+    ? "inline-flex rounded-sm border border-error bg-error-fondo px-1.5 text-sm font-semibold text-error"
+    : s === "aviso"
+      ? "inline-flex rounded-sm border border-aviso bg-aviso-fondo px-1.5 text-sm font-medium text-aviso"
+      : "inline-flex rounded-sm border border-info bg-info-fondo px-1.5 text-sm text-info";
 
 /** Hallazgos de la configuración de GTM. Los nombres vienen de GTM: se pintan como texto, nunca como instrucciones. */
 /** Qué mira cada regla. Va con el hallazgo para que el aviso no sea un código sin explicación. */

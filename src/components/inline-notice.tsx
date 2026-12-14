@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const NIVELES = {
-  error: { icono: AlertTriangle, clases: "border-error text-error", cuerpo: "text-texto", rol: "alert" as const },
-  aviso: { icono: AlertTriangle, clases: "border-ambar bg-ambar-fondo text-ambar-texto", cuerpo: "text-ambar-texto", rol: "status" as const },
-  info: { icono: Info, clases: "border-linea-fuerte text-texto", cuerpo: "text-texto", rol: "status" as const },
-  ok: { icono: CircleCheck, clases: "border-linea-fuerte text-texto", cuerpo: "text-texto", rol: "status" as const },
+  error: { icono: AlertTriangle, clases: "border-error bg-error-fondo text-error", cuerpo: "text-texto", rol: "alert" as const },
+  aviso: { icono: AlertTriangle, clases: "border-aviso bg-aviso-fondo text-aviso", cuerpo: "text-texto", rol: "status" as const },
+  info: { icono: Info, clases: "border-info bg-info-fondo text-info", cuerpo: "text-texto", rol: "status" as const },
+  ok: { icono: CircleCheck, clases: "border-positivo bg-positivo-fondo text-positivo", cuerpo: "text-texto", rol: "status" as const },
 };
 
 interface Propiedades {

@@ -18,7 +18,8 @@ export function getRouter() {
   // Único punto donde se detecta una sesión caducada: cualquier consulta o mutación que falle así.
   const queryClient = new QueryClient({
     queryCache: new QueryCache({ onError: alFallar }),
-    mutationCache: new MutationCache({ onError: alFallar }),
+    // Cualquier mutación puede cambiar lo que cuenta la barra: se vuelve a leer en este único punto.
+    mutationCache: new MutationCache({ onError: alFallar, onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["barra"] }) }),
     defaultOptions: {
       queries: {
         staleTime: 15_000,

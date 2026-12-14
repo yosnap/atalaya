@@ -34,6 +34,9 @@ const ESTILO_GRAVEDAD: Record<string, { clase: string; Icono: LucideIcon }> = {
   baja: { clase: "border-gravedad-baja bg-gravedad-baja-fondo text-gravedad-baja", Icono: Info },
 };
 
+/** Fondo del punto de color de cada gravedad (también en el filtro y el medidor). */
+const INDICADOR_GRAVEDAD: Record<string, string> = { critica: "bg-gravedad-critica", alta: "bg-gravedad-alta", media: "bg-gravedad-media", baja: "bg-gravedad-baja" };
+
 export function InsigniaGravedad({ severity }: { severity: string }) {
   const estilo = ESTILO_GRAVEDAD[severity] ?? ESTILO_DESCONOCIDO;
   const Icono = estilo.Icono;
@@ -97,7 +100,7 @@ export function ProblemasSeo({ webId, datos, estado, gravedad, tipo, onFiltro }:
   };
   // Contadores de cada filtro: se ven antes de elegir, como en la referencia.
   const conCuenta = (opciones: { value: string; label: string }[], cuenta: (valor: string) => number) =>
-    opciones.map((o) => ({ value: o.value, etiqueta: `${o.label} (${cuenta(o.value)})` }));
+    opciones.map((o) => ({ value: o.value, etiqueta: `${o.label} (${cuenta(o.value)})`, indicador: INDICADOR_GRAVEDAD[o.value] }));
   const cuentaEstado = (valor: string) =>
     datos.grupos.reduce((n, g) => n + (valor === TODOS ? g.total : valor === "resuelto" ? g.resuelto : valor === "ignorado" ? g.ignorado : g.abierto), 0);
   const cuentaGravedad = (valor: string) =>
@@ -289,7 +292,7 @@ function MedidorGravedades({ abiertos }: { abiertos: Record<string, number> }) {
               <span
                 key={g}
                 style={{ flexGrow: ((abiertos[g] ?? 0) / total) * 100 }}
-                className={g === "critica" ? "bg-gravedad-critica" : g === "alta" ? "bg-gravedad-alta" : g === "media" ? "bg-gravedad-media" : "bg-gravedad-baja"}
+                className={INDICADOR_GRAVEDAD[g]}
               />
             ))}
           </div>

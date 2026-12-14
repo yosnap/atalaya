@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 export interface OpcionSegmentada<T extends string> {
   value: T;
   etiqueta: string;
+  /** Clase de fondo de un punto de color que acompaña al texto (el color nunca es la única señal). */
+  indicador?: string;
 }
 
 interface Propiedades<T extends string> {
@@ -59,6 +61,7 @@ export function Segmentado<T extends string>({ etiqueta, value, onValueChange, o
               activa ? "bg-hover text-texto shadow-[inset_0_0_0_1px_var(--linea-fuerte)]" : "text-tenue hover:bg-hover hover:text-texto",
             )}
           >
+            {opcion.indicador ? <span aria-hidden="true" className={cn("mr-2 inline-block size-2 shrink-0 rounded-full", opcion.indicador)} /> : null}
             {opcion.etiqueta}
           </button>
         );

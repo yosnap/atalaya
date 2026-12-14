@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, inArray } from "drizzle-orm";
 import type { FindingSeverity } from "../../../shared/connection-sources";
 import type { Database } from "../connection";
 import { gtmFinding } from "../schema/analytics";
@@ -60,6 +60,16 @@ export function createGtmFindingsRepository(db: Database, workspaceId: string) {
         }
         return { written: unicos.length, resolved: aResolver.length };
       });
+    },
+
+    /** Hallazgos abiertos de una web contados por gravedad, en una sola consulta agregada (sin traer filas). */
+    async openCountsBySeverity(siteId: string): Promise<Partial<Record<FindingSeverity, number>>> {
+      const filas = await db
+        .select({ severity: gtmFinding.severity, total: count() })
+        .from(gtmFinding)
+        .where(and(eq(gtmFinding.workspaceId, workspaceId), eq(gtmFinding.siteId, siteId), eq(gtmFinding.resolved, false)))
+        .groupBy(gtmFinding.severity);
+      return Object.fromEntries(filas.map((f) => [f.severity, Number(f.total)]));
     },
 
     /** Hallazgos de una web; por defecto solo los abiertos. */
