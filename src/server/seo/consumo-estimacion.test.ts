@@ -4,7 +4,7 @@ import { ENRIQUECIMIENTO_LOTE, estimarFuncion, lunesRestantesDelMes, pendienteDe
 import { estimateAuditUsd, estimateBacklinksUsd, estimateCompetitorUsd, estimateLabsCallUsd, estimateRanksUsd, estimateResearchUsd } from "./prices";
 import { ENRIQUECER_LOTE_MAX } from "../sources/dataforseo/enriquecer";
 
-const base: ConfiguracionDeWeb = { palabrasActivas: 0, competidoresActivos: 0, auditMode: "demanda", auditMaxPages: 100, auditJavascript: false };
+const base: ConfiguracionDeWeb = { palabrasActivas: 0, competidoresActivos: 0, preguntasIaActivas: 0, modelosIa: 0, auditMode: "demanda", auditMaxPages: 100, auditJavascript: false };
 
 describe("estimación mensual por función", () => {
   it("posiciones: 0 palabras es 0 y 10 palabras son 10 x 30 x 0,0048", () => {

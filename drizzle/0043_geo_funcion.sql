@@ -1,0 +1,2 @@
+ALTER TABLE "seo_site_feature" DROP CONSTRAINT "seo_site_feature_feature_ck";--> statement-breakpoint
+ALTER TABLE "seo_site_feature" ADD CONSTRAINT "seo_site_feature_feature_ck" CHECK ("seo_site_feature"."feature" in ('auditoria', 'posiciones', 'competidores', 'backlinks', 'investigacion', 'enriquecimiento', 'geo'));

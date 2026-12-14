@@ -13,7 +13,7 @@ const SEO = MCP_TOOLS.filter((t) => t.name.startsWith("seo_") && t.name !== "seo
 
 describe("herramientas MCP de SEO", () => {
   it("todas son de solo lectura y ninguna escribe", () => {
-    expect(SEO.length).toBe(12);
+    expect(SEO.length).toBe(13);
     for (const t of MCP_TOOLS.filter((x) => SEO.includes(x.name))) expect(t.scope).toBe("lectura");
   });
 

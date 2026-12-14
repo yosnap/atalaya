@@ -82,13 +82,13 @@ export type SeoIssueStatus = (typeof SEO_ISSUE_STATUSES)[number];
 export const SEO_COST_KINDS = ["posiciones", "auditoria", "investigacion", "competidores", "backlinks", "llm"] as const;
 export type SeoCostKind = (typeof SEO_COST_KINDS)[number];
 /** Funciones de pago que se encienden y apagan por web. Lista cerrada; el rastreador de páginas entrará con su propia migración. */
-export const SEO_FEATURES = ["auditoria", "posiciones", "competidores", "backlinks", "investigacion", "enriquecimiento"] as const;
+export const SEO_FEATURES = ["auditoria", "posiciones", "competidores", "backlinks", "investigacion", "enriquecimiento", "geo"] as const;
 export type SeoFeature = (typeof SEO_FEATURES)[number];
 export const featureSchema = z.enum(SEO_FEATURES);
 /** Prefijo de la referencia de gasto que distingue la investigación del enriquecimiento (ambos son `kind = "investigacion"`). */
 export const SEO_REFERENCE_PREFIX = { investigacion: "inv:", enriquecimiento: "enr:" } as const;
 
-/** Función que gobierna cada tipo de gasto; `investigacion` se reparte entre dos funciones por el prefijo de la referencia. `llm` no tiene interruptor propio. */
+/** Función que gobierna cada tipo de gasto; `investigacion` se reparte entre dos funciones por el prefijo de la referencia. `llm` lo gobierna `geo`. */
 export function funcionesDeGasto(kind: SeoCostKind): readonly SeoFeature[] {
   switch (kind) {
     case "posiciones": return ["posiciones"];
@@ -96,7 +96,7 @@ export function funcionesDeGasto(kind: SeoCostKind): readonly SeoFeature[] {
     case "competidores": return ["competidores"];
     case "backlinks": return ["backlinks"];
     case "investigacion": return ["investigacion", "enriquecimiento"];
-    case "llm": return [];
+    case "llm": return ["geo"];
   }
 }
 
@@ -108,6 +108,7 @@ export const SEO_FEATURE_LABELS: Record<SeoFeature, string> = {
   backlinks: "Backlinks",
   investigacion: "Investigación de palabras clave",
   enriquecimiento: "Enriquecimiento de consultas",
+  geo: "Visibilidad en IA",
 };
 
 export const SEO_COST_STATUSES = ["reservado", "confirmado", "liberado"] as const;

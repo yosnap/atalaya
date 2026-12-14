@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SEO_AUDIT_MODES, SEO_KEYWORD_MAX_LENGTH, SEO_COMPETITOR_DOMAIN_MAX, normalizeDomain, seoBudgetSchema, SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES, SEO_ISSUE_TIPOS } from "./seo";
+import { SEO_AUDIT_MODES, SEO_KEYWORD_MAX_LENGTH, SEO_LLM_PROVIDERS, SEO_LLM_QUESTION_MAX_LENGTH, SEO_MAX_LLM_PROVIDERS, SEO_COMPETITOR_DOMAIN_MAX, normalizeDomain, seoBudgetSchema, SEO_ISSUE_SEVERITIES, SEO_ISSUE_STATUSES, SEO_ISSUE_TIPOS } from "./seo";
 import type { SeccionUi } from "./alertas-ui";
 
 /** Estado de vista de las pantallas SEO: va en la URL con textos en español. */
@@ -180,6 +180,19 @@ export const busquedaCompetidoresSchema = z.object({
   vista: z.enum(VISTAS_COMPETIDORES).optional().catch(undefined),
 });
 export type BusquedaCompetidores = z.infer<typeof busquedaCompetidoresSchema>;
+
+/** Visibilidad en IA: pestañas con URL propia y semana elegida por la URL (lunes, `AAAA-MM-DD`). */
+export const VISTAS_VISIBILIDAD_IA = ["visibilidad", "preguntas", "modelos"] as const;
+export const busquedaVisibilidadIaSchema = z.object({
+  vista: z.enum(VISTAS_VISIBILIDAD_IA).optional().catch(undefined),
+  semana: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
+});
+export type BusquedaVisibilidadIa = z.infer<typeof busquedaVisibilidadIaSchema>;
+export const entradaVisibilidadIa = z.object({ siteId: z.uuid(), semana: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() });
+export const entradaPreguntaIa = z.object({ siteId: z.uuid(), question: z.string().trim().min(1, "Escribe una pregunta").max(SEO_LLM_QUESTION_MAX_LENGTH, `Como máximo ${SEO_LLM_QUESTION_MAX_LENGTH} caracteres`) });
+export const entradaPreguntaIaCambio = z.object({ siteId: z.uuid(), questionId: z.uuid(), active: z.boolean().optional(), confirmar: z.boolean().optional(), question: z.string().trim().min(1).max(SEO_LLM_QUESTION_MAX_LENGTH).optional() });
+export const entradaModelosIa = z.object({ siteId: z.uuid(), modelos: z.array(z.enum(SEO_LLM_PROVIDERS)).max(SEO_MAX_LLM_PROVIDERS, `Como máximo ${SEO_MAX_LLM_PROVIDERS} modelos por web`) });
+export const entradaWebIa = z.object({ siteId: z.uuid() });
 
 /** Backlinks: lectura mensual elegida por la URL (`AAAA-MM`); sin valor, la más reciente. */
 export const busquedaBacklinksSchema = z.object({

@@ -620,6 +620,8 @@ export const seoLlmTask = pgTable(
     answer: text("answer"),
     errorCode: text("error_code"),
     requestedAt: fecha("requested_at").defaultNow().notNull(),
+    /** Momento en que el proveedor aceptó la tarea: el plazo máximo de espera se cuenta desde aquí. */
+    sentAt: fecha("sent_at"),
     finishedAt: fecha("finished_at"),
   },
   (tabla) => [

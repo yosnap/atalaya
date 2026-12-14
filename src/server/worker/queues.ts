@@ -11,6 +11,7 @@ export const QUEUE_NAMES = {
   seoPosiciones: "seo-posiciones",
   seoCompetidores: "seo-competidores",
   seoBacklinks: "seo-backlinks",
+  seoGeo: "seo-geo",
   crux: "crux",
   tiposCambio: "tipos-cambio",
   seoSearchConsole: "seo-search-console",

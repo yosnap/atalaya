@@ -19,6 +19,7 @@ import { CloudflareError } from "../sources/cloudflare/zones";
 import { GoogleResourceError } from "../sources/google/resources";
 import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "../db";
 import { CompetidoresLimiteError } from "../db/repositories/seo-competitors";
+import { GeoModelosLimiteError, GeoPreguntaInvalidaError, GeoPreguntasLimiteError } from "../db/repositories/seo-geo";
 import { WatchedUrlLimitError } from "../db/repositories/uptime";
 import { ConnectionNotFoundError, ProviderAccountNotFoundError, ReportNotFoundError } from "../db/errors";
 import { AlertItemNotFoundError, ArchivedGoalRuleError, BuiltinRuleError, CampaignRuleError } from "../db/repositories/alerts";
@@ -173,6 +174,13 @@ export class InvestigacionFilaNoEncontradaError extends Error {
 }
 
 /** El competidor no existe en esta web (o es de otra). */
+export class PreguntaIaNoEncontradaError extends Error {
+  constructor() {
+    super("Esa pregunta ya no existe en esta web.");
+    this.name = "PreguntaIaNoEncontradaError";
+  }
+}
+
 export class CompetidorNoEncontradoError extends Error {
   constructor() {
     super("Ese competidor ya no existe en esta web.");
@@ -428,6 +436,9 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   if (error instanceof InvestigacionFilaNoEncontradaError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Esa palabra ya no está en el histórico de investigaciones. Recarga la lista para ver el estado actual." } };
   }
+  if (error instanceof PreguntaIaNoEncontradaError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: "Esa pregunta ya no existe en esta web. Recarga la lista para ver el estado actual." } };
+  }
   if (error instanceof CompetidorNoEncontradoError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Ese competidor ya no existe en esta web. Recarga la lista para ver el estado actual." } };
   }
@@ -461,7 +472,7 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   if (error instanceof FeatureDisabledError) {
     return { nivel: "warn", error: { code: "validacion", message: `${SEO_FEATURE_LABELS[error.feature]} está apagada para esta web. Enciéndela en Configuración, pestaña Consumo, para usarla.` } };
   }
-  if (error instanceof SeoKeywordLimitError || error instanceof CompetidoresLimiteError || error instanceof SeoKeywordInvalidError || error instanceof SeoAuditInProgressError || error instanceof BudgetExceededError) {
+  if (error instanceof SeoKeywordLimitError || error instanceof CompetidoresLimiteError || error instanceof GeoPreguntasLimiteError || error instanceof GeoModelosLimiteError || error instanceof GeoPreguntaInvalidaError || error instanceof SeoKeywordInvalidError || error instanceof SeoAuditInProgressError || error instanceof BudgetExceededError) {
     return { nivel: "warn", error: { code: "validacion", message: error instanceof BudgetExceededError ? "Este mes ya no queda presupuesto de Datos SEO avanzados para esa operación. Sube el presupuesto en Integraciones o espera al mes que viene." : error.message } };
   }
   if (error instanceof DataforseoRejectedError) {

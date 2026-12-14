@@ -15,7 +15,7 @@ describe("entradasWeb", () => {
     expect(lista).toEqual([
       "resumen", "asesor",
       "seo-resumen", "seo-auditoria", "seo-problemas", "rastreador-paginas", "rastreador-enlaces", "rastreador-imagenes",
-      "seo-search-console", "seo-ganancias-rapidas", "seo-palabras-clave", "seo-investigacion", "seo-indexacion", "seo-competidores", "seo-backlinks",
+      "seo-search-console", "seo-ganancias-rapidas", "seo-palabras-clave", "seo-investigacion", "seo-indexacion", "seo-competidores", "seo-backlinks", "seo-visibilidad-ia",
       "analiticas", "trafico-ia-bots", "etiquetas",
       "uptime", "core-web-vitals", "informes", "campanas",
       "alertas", "objetivos", "anotaciones", "historial",
@@ -62,7 +62,7 @@ describe("entradasWeb", () => {
   });
 
   it("activos null deja todo visible", () => {
-    expect(claves({ ...gestor, activos: null })).toHaveLength(26);
+    expect(claves({ ...gestor, activos: null })).toHaveLength(27);
   });
 
   it("marca como exactas Resumen, Resumen SEO y Analítica web (que tiene una pantalla hija)", () => {

@@ -23,7 +23,7 @@ describe("función a la que pertenece una fila del libro", () => {
     expect(featureDeLibro("investigacion", "inv:web:hash:2026-12-10:a")).toBe("investigacion");
     expect(featureDeLibro("investigacion", referenciaEnriquecimiento("web", ["a", "b"], "2026-12-10"))).toBe("enriquecimiento");
     expect(featureDeLibro("investigacion", "otra-cosa")).toBe("otros");
-    expect(featureDeLibro("llm", "x")).toBe("otros");
+    expect(featureDeLibro("llm", "x")).toBe("geo");
   });
 });
 
@@ -48,7 +48,8 @@ describe("gasto real del mes", () => {
     expect(web.enriquecimiento.gastoRealUsd).toBe(0.08);
     expect(web.backlinks).toEqual({ gastoRealUsd: 0, reservadoUsd: 0 });
     expect(web.competidores.reservadoUsd).toBe(0);
-    expect(web.otros.reservadoUsd).toBe(0.05);
+    expect(web.geo.reservadoUsd).toBe(0.05);
+    expect(web.otros.reservadoUsd).toBe(0);
 
     const espacio = await gastoRealDelMes(s.contexto.db, s.workspaceId, null, ahora);
     expect(espacio.competidores.reservadoUsd).toBe(1);
@@ -57,12 +58,12 @@ describe("gasto real del mes", () => {
 });
 
 describe("lectura del consumo y valoración de encendido", () => {
-  it("devuelve las seis funciones con su estimación, el tope y el comprometido", async () => {
+  it("devuelve las siete funciones con su estimación, el tope y el comprometido", async () => {
     const s = await montarSeo({ presupuesto: 40 });
     await s.data.seoFeatures.set(s.site.id, "backlinks", false);
     await fila(s, { kind: "posiciones", referenceId: "p", estimatedUsd: 1, actualUsd: 0.8, status: "confirmado" });
     const c = await leerConsumoDeWeb({ db: s.contexto.db, data: s.data, workspaceId: s.workspaceId, siteId: s.site.id, moduloActivo: true, ahora, hoyMadrid });
-    expect(c.filas.map((f) => f.feature)).toEqual(["auditoria", "posiciones", "competidores", "backlinks", "investigacion", "enriquecimiento"]);
+    expect(c.filas.map((f) => f.feature)).toEqual(["auditoria", "posiciones", "competidores", "backlinks", "investigacion", "enriquecimiento", "geo"]);
     expect(c.filas.find((f) => f.feature === "backlinks")?.encendida).toBe(false);
     expect(c.filas.find((f) => f.feature === "posiciones")?.gastoRealUsd).toBe(0.8);
     expect(c.topeUsd).toBe(40);
