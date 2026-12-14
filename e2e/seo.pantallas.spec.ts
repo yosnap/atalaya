@@ -40,6 +40,8 @@ const PANTALLAS = [
   { nombre: "indexacion", ruta: () => `/webs/${webId}/seo/indexacion` },
   { nombre: "competidores", ruta: () => `/webs/${webId}/seo/competidores` },
   { nombre: "backlinks", ruta: () => `/webs/${webId}/seo/backlinks` },
+  { nombre: "visibilidad-en-ia", ruta: () => `/webs/${webId}/seo/visibilidad-ia` },
+  { nombre: "visibilidad-en-ia-preguntas", ruta: () => `/webs/${webId}/seo/visibilidad-ia?vista=preguntas` },
   { nombre: "investigacion", ruta: () => `/webs/${webId}/seo/investigacion` },
   { nombre: "auditoria", ruta: () => `/webs/${webId}/seo/auditoria` },
   { nombre: "problemas", ruta: () => `/webs/${webId}/seo/problemas` },

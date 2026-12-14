@@ -20,11 +20,12 @@ import { buildJobContext } from "../worker/test/helpers";
 
 closeDatabasesAfterAll();
 
-const KIND: Record<SeoFeature, "auditoria" | "posiciones" | "competidores" | "backlinks" | "investigacion"> = {
+const KIND: Record<SeoFeature, "auditoria" | "posiciones" | "competidores" | "backlinks" | "investigacion" | "llm"> = {
   auditoria: "auditoria",
   posiciones: "posiciones",
   competidores: "competidores",
   backlinks: "backlinks",
+  geo: "llm",
   investigacion: "investigacion",
   enriquecimiento: "investigacion",
 };
@@ -45,12 +46,14 @@ describe("interruptor de funciones de pago por web", () => {
   it("una web sin ninguna fila tiene todo apagado", async () => {
     const data = await createWorkspace();
     const site = await data.sites.create({ name: "Sin filas", domain: "sin-filas.es" });
-    expect(await data.seoFeatures.get(site.id)).toEqual({ auditoria: false, posiciones: false, competidores: false, backlinks: false, investigacion: false, enriquecimiento: false });
+    expect(await data.seoFeatures.get(site.id)).toEqual({ auditoria: false, posiciones: false, competidores: false, backlinks: false, investigacion: false, enriquecimiento: false, geo: false });
   });
 
   it("al activar el módulo SEO se encienden las funciones que faltan y no se pisan las apagadas", async () => {
     const s = await montarSeo();
-    expect(Object.values(await s.data.seoFeatures.get(s.site.id)).every(Boolean)).toBe(true);
+    const nacidas = await s.data.seoFeatures.get(s.site.id);
+    expect(nacidas.geo).toBe(false);
+    expect(Object.entries(nacidas).filter(([f]) => f !== "geo").every(([, v]) => v)).toBe(true);
     await s.data.seoFeatures.set(s.site.id, "backlinks", false);
     await s.data.modules.setForSite(s.site.id, "seo", true);
     expect((await s.data.seoFeatures.get(s.site.id)).backlinks).toBe(false);
@@ -97,14 +100,30 @@ describe("interruptor de funciones de pago por web", () => {
     expect(fuentes).not.toContain("seo_backlinks");
   });
 
+  it("la lectura diaria encola la visibilidad en IA solo con la función encendida y trabajo pendiente", async () => {
+    const s = await montarSeo();
+    const a = await s.data.seoGeo.addQuestion(s.site.id, "mejor empresa de reformas en Valencia");
+    await s.data.seoGeo.setProviders(s.site.id, ["chat_gpt"]);
+    expect(a.pregunta.id).toBeTruthy();
+    const base = buildJobContext();
+    const correr = async () => {
+      const encoladas: SyncEnqueuePayload[] = [];
+      await runDailyReads(s.workspaceId, base.contexto, async (c) => void encoladas.push(c), new Date("2026-12-10T10:00:00Z"));
+      return encoladas.map((e) => e.source);
+    };
+    expect(await correr()).not.toContain("seo_geo");
+    await s.data.seoFeatures.set(s.site.id, "geo", true);
+    expect(await correr()).toContain("seo_geo");
+  });
+
   it("el rol de la web no puede borrar filas del interruptor", async () => {
     const s = await montarSeo();
     await expect(webDb().execute(sql`delete from seo_site_feature where site_id = ${s.site.id}`)).rejects.toThrow();
   });
 
-  it("solo los cinco llamadores autorizados reservan gasto", () => {
+  it("solo los llamadores autorizados reservan gasto", () => {
     const raiz = join(__dirname, "..");
-    const permitidos = new Set(["seo/budget.ts", "sources/dataforseo/serp.ts", "sources/dataforseo/competitors.ts", "sources/dataforseo/labs.ts", "sources/dataforseo/enriquecer.ts", "seo/audit-job.ts"]);
+    const permitidos = new Set(["seo/budget.ts", "sources/dataforseo/serp.ts", "sources/dataforseo/competitors.ts", "sources/dataforseo/labs.ts", "sources/dataforseo/enriquecer.ts", "seo/audit-job.ts", "sources/dataforseo/geo.ts"]);
     const hallados: string[] = [];
     const recorrer = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {

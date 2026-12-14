@@ -21,6 +21,8 @@ export function featureDeLibro(kind: string, referenceId: string): FuncionDeLibr
     case "competidores":
     case "backlinks":
       return kind;
+    case "llm":
+      return "geo";
     case "investigacion":
       if (referenceId.startsWith(SEO_REFERENCE_PREFIX.investigacion)) return "investigacion";
       if (referenceId.startsWith(SEO_REFERENCE_PREFIX.enriquecimiento)) return "enriquecimiento";
@@ -78,8 +80,8 @@ export async function gastoRealDelMes(db: Database, workspaceId: string, siteId:
 
 /** Configuración de una web que alimenta las estimaciones. */
 export async function configuracionDeWeb(data: WorkspaceData, siteId: string): Promise<ConfiguracionDeWeb> {
-  const [palabras, competidores, ajustes] = await Promise.all([data.seo.listKeywords(siteId), data.seoCompetitors.listActive(siteId), data.seo.getSiteSetting(siteId)]);
-  return { palabrasActivas: palabras.filter((k) => k.active).length, competidoresActivos: competidores.length, auditMode: ajustes.auditMode, auditMaxPages: ajustes.auditMaxPages, auditJavascript: ajustes.auditJavascript };
+  const [palabras, competidores, ajustes, geo] = await Promise.all([data.seo.listKeywords(siteId), data.seoCompetitors.listActive(siteId), data.seo.getSiteSetting(siteId), data.seoGeo.resumenDeConsumo(siteId)]);
+  return { palabrasActivas: palabras.filter((k) => k.active).length, competidoresActivos: competidores.length, preguntasIaActivas: geo.preguntasConfirmadas, modelosIa: geo.modelos, auditMode: ajustes.auditMode, auditMaxPages: ajustes.auditMaxPages, auditJavascript: ajustes.auditJavascript };
 }
 
 const mesDe = (ahora: Date, hoy: string) => hoy.slice(0, 7) || ahora.toISOString().slice(0, 7);

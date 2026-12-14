@@ -17,6 +17,7 @@ import type { createGtmAuditor } from "../sources/gtm/reader";
 import type { BrowserRunner } from "../sources/tag-check/browser-runner";
 import { runTagCheckTask } from "../sources/tag-check/job";
 import { runRanksTask } from "../sources/dataforseo/ranks-job";
+import { runGeoTask } from "../sources/dataforseo/geo-job";
 import { runBacklinksTask, runCompetitorsTask } from "../sources/dataforseo/competitors-job";
 import { runFxRatesTask } from "../sources/fx/job";
 import { runAuditJob, runCruxTask, runSeoSearchConsole } from "../seo/seo-tasks";
@@ -201,6 +202,17 @@ export const seoBacklinksJob = defineJob({
   run: runBacklinksTask,
 });
 
+/** Visibilidad en IA: preguntas a modelos de lenguaje cada semana, con tope de presupuesto mensual. */
+export const seoGeoJob = defineJob({
+  queue: QUEUE_NAMES.seoGeo,
+  schema: taskPayloadSchema,
+  module: "seo",
+  dedupeKey: taskDedupeKey("seo_geo"),
+  options: () => ({ expireInSeconds: 1800 }),
+  onDiscard: descartarSeo,
+  run: runGeoTask,
+});
+
 /** Core Web Vitals diarios de una web: CrUX del origen y PageSpeed semanal. */
 export const cruxJob = defineJob({
   queue: QUEUE_NAMES.crux,
@@ -316,6 +328,7 @@ export const JOBS: readonly JobDefinition[] = [
   seoPosicionesJob,
   seoCompetidoresJob,
   seoBacklinksJob,
+  seoGeoJob,
   cruxJob,
   tiposCambioJob,
   seoSearchConsoleJob,

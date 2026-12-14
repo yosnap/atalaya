@@ -7,6 +7,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ### Documentación
 - Cierre del plan Screpy profesional: estado real de cada fase y versión, migraciones 0023 a 0042 descritas en el README y roadmap de `PRODUCT.md` al día. Sin cambios de código.
 
+## [0.40.0] - 2026-12-14
+
+Visibilidad de la web en respuestas de IA (fase 7, tramo D).
+
+### Añadido
+- Pantalla `/webs/{web}/seo/visibilidad-ia`: hasta 20 preguntas por web (escritas o sembradas desde las palabras seguidas, con confirmación) consultadas cada semana a un máximo de 3 modelos de IA con búsqueda web; muestra si la web se menciona, se cita como fuente y en qué puesto. Vistas en la URL (`?vista=`) y semana seleccionable.
+- Nueva función de pago «Visibilidad en IA» en Consumo, nacida apagada. Todo el gasto pasa por el libro y por `reserveSpend`; la reserva queda abierta hasta recoger el resultado y se liquida con el coste real (o con la estimación a las 72 horas sin respuesta o con respuesta ilegible).
+- Lectura de solo consulta por REST (`/sites/:id/seo/visibilidad-ia`) y MCP (`seo_visibilidad_ia`); ninguna clave de API puede lanzar consultas ni gastar.
+- Fuente `seo_geo` en la lectura diaria del trabajador.
+- Migración 0043: añade `geo` a las funciones permitidas.
+
+### Cambiado
+- La detección de duplicados de preguntas no distingue mayúsculas.
+
 ## [0.39.1] - 2026-12-14
 
 Limpieza (PATCH).

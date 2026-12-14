@@ -33,6 +33,8 @@ export interface ReadEndpoint {
 
 const KB = 1024;
 const MB = 1024 * KB;
+/** Familias de modelo de la API de respuestas de LLM. */
+const LLM_FAMILIES = "(?:chat_gpt|claude|gemini|perplexity)";
 const SEG = "[^/?#]+";
 const GOOGLE_ADS = `/${GOOGLE_ADS_API_VERSION}`;
 const META = `/${META_GRAPH_API_VERSION.replace(".", "\\.")}`;
@@ -95,6 +97,10 @@ export const READ_ENDPOINTS: readonly ReadEndpoint[] = [
   endpoint("dataforseo.rankedKeywords", "api.dataforseo.com", "POST", "/v3/dataforseo_labs/google/ranked_keywords/live", "/v3/dataforseo_labs/google/ranked_keywords/live", 30_000, 2 * MB, true),
   endpoint("dataforseo.backlinksSummary", "api.dataforseo.com", "POST", "/v3/backlinks/summary/live", "/v3/backlinks/summary/live", 30_000, 512 * KB, true),
   endpoint("dataforseo.backlinksReferringDomains", "api.dataforseo.com", "POST", "/v3/backlinks/referring_domains/live", "/v3/backlinks/referring_domains/live", 30_000, 4 * MB, true),
+  // Visibilidad en IA: respuestas de modelos de lenguaje. `task_post` es la única que cobra; recoger resultados es gratis.
+  endpoint("dataforseo.llmTaskPost", "api.dataforseo.com", "POST", `/v3/ai_optimization/${LLM_FAMILIES}/llm_responses/task_post`, "/v3/ai_optimization/chat_gpt/llm_responses/task_post", 20_000, 256 * KB, true),
+  endpoint("dataforseo.llmTasksReady", "api.dataforseo.com", "GET", `/v3/ai_optimization/${LLM_FAMILIES}/llm_responses/tasks_ready`, "/v3/ai_optimization/chat_gpt/llm_responses/tasks_ready", 20_000, 256 * KB),
+  endpoint("dataforseo.llmTaskGet", "api.dataforseo.com", "GET", `/v3/ai_optimization/${LLM_FAMILIES}/llm_responses/task_get/${SEG}`, "/v3/ai_optimization/chat_gpt/llm_responses/task_get/00000000-0000-0000-0000-000000000000", 30_000, 2 * MB),
   endpoint("clarity.liveInsights", "www.clarity.ms", "GET", "/export-data/api/v1/project-live-insights", "/export-data/api/v1/project-live-insights", 20_000, 4 * MB),
   // Campañas. Solo lectura: ninguna ruta de escritura (`:mutate`, crear o editar campañas) está en la lista.
   endpoint("googleAds.listAccessibleCustomers", GOOGLE_ADS_HOST, "GET", `${GOOGLE_ADS}/customers:listAccessibleCustomers`, `/${GOOGLE_ADS_API_VERSION}/customers:listAccessibleCustomers`, ADS_REST_TIMEOUT_MS, ADS_REST_MAX_BYTES),

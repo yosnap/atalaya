@@ -20,6 +20,7 @@ import {
   seoPosicionesJob,
   seoCompetidoresJob,
   seoBacklinksJob,
+  seoGeoJob,
   seoSearchConsoleJob,
   syncFuenteJob,
   type JobContext,
@@ -74,6 +75,7 @@ const TASK_JOBS = {
   seo_posiciones: seoPosicionesJob,
   seo_competidores: seoCompetidoresJob,
   seo_backlinks: seoBacklinksJob,
+  seo_geo: seoGeoJob,
   crux: cruxJob,
   tipos_cambio: tiposCambioJob,
 } as const;

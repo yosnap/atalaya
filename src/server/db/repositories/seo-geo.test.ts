@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { forWorkspace } from "../workspace-data";
+import { closeDatabasesAfterAll, createWorkspace, testKeyring, workerDb } from "../test/helpers";
+import { GeoModelosLimiteError, GeoPreguntasLimiteError, normalizarPregunta, preguntaDesdePalabra } from "./seo-geo";
+
+closeDatabasesAfterAll();
+
+async function web() {
+  const data = await createWorkspace();
+  const site = await data.sites.create({ name: "Tienda", domain: "tienda.es" });
+  const trabajador = forWorkspace(workerDb(), data.workspaceId, testKeyring).seoGeo;
+  return { data, site, trabajador };
+}
+
+describe("preguntas de visibilidad en IA", () => {
+  it("añade, detecta duplicados sin distinguir mayúsculas y reactiva las desactivadas", async () => {
+    const { data, site } = await web();
+    const a = await data.seoGeo.addQuestion(site.id, "¿Mejor reforma en Valencia?");
+    expect(a.estado).toBe("añadida");
+    expect((await data.seoGeo.addQuestion(site.id, "  ¿MEJOR reforma   en valencia?")).estado).toBe("duplicada");
+    await data.seoGeo.setActive(site.id, a.pregunta.id, false);
+    expect((await data.seoGeo.addQuestion(site.id, "¿mejor reforma en valencia?")).estado).toBe("reactivada");
+  });
+
+  it("topa a 20 preguntas activas por web", async () => {
+    const { data, site } = await web();
+    for (let i = 0; i < 20; i += 1) await data.seoGeo.addQuestion(site.id, `pregunta número ${i} sobre reformas`);
+    await expect(data.seoGeo.addQuestion(site.id, "una más sobre reformas")).rejects.toBeInstanceOf(GeoPreguntasLimiteError);
+  });
+
+  it("topa a 3 modelos y descarta los desconocidos", async () => {
+    const { data, site } = await web();
+    expect(await data.seoGeo.setProviders(site.id, ["chat_gpt", "chat_gpt", "otro"])).toEqual(["chat_gpt"]);
+    await expect(data.seoGeo.setProviders(site.id, ["chat_gpt", "claude", "gemini", "perplexity"])).rejects.toBeInstanceOf(GeoModelosLimiteError);
+  });
+
+  it("solo las preguntas activas y confirmadas cuentan para el consumo y para crear tareas", async () => {
+    const { data, site, trabajador } = await web();
+    const a = await data.seoGeo.addQuestion(site.id, "pregunta uno sobre reformas");
+    const b = await data.seoGeo.addQuestion(site.id, "pregunta dos sobre reformas");
+    await data.seoGeo.setActive(site.id, b.pregunta.id, false);
+    expect(await trabajador.ensureTasks(site.id, "2026-12-14")).toBe(0);
+    await data.seoGeo.setProviders(site.id, ["chat_gpt", "claude"]);
+    expect(a.pregunta.id).toBeTruthy();
+    expect(await data.seoGeo.resumenDeConsumo(site.id)).toEqual({ preguntasConfirmadas: 1, modelos: 2 });
+    expect(await trabajador.ensureTasks(site.id, "2026-12-14")).toBe(2);
+    expect(await trabajador.ensureTasks(site.id, "2026-12-14")).toBe(0);
+  });
+
+  it("hasWork es cierto con tareas por crear o en curso y falso cuando todo está hecho", async () => {
+    const { data, site, trabajador } = await web();
+    expect(await data.seoGeo.hasWork(site.id, "2026-12-14")).toBe(false);
+    const a = await data.seoGeo.addQuestion(site.id, "pregunta uno sobre reformas");
+    await data.seoGeo.confirm(site.id, [a.pregunta.id]);
+    await data.seoGeo.setProviders(site.id, ["chat_gpt"]);
+    expect(await data.seoGeo.hasWork(site.id, "2026-12-14")).toBe(true);
+    await trabajador.ensureTasks(site.id, "2026-12-14");
+    const [t] = await trabajador.listTasks(site.id, ["pendiente"], "2026-12-14");
+    await trabajador.markFailed(site.id, t!.id, "x");
+    expect(await data.seoGeo.hasWork(site.id, "2026-12-14")).toBe(false);
+  });
+
+  it("no cruza webs ni espacios", async () => {
+    const a = await web();
+    const b = await web();
+    const p = await a.data.seoGeo.addQuestion(a.site.id, "pregunta uno sobre reformas");
+    expect(await b.data.seoGeo.listQuestions(a.site.id)).toEqual([]);
+    expect(await b.data.seoGeo.confirm(a.site.id, [p.pregunta.id])).toBe(0);
+  });
+
+  it("normaliza y propone preguntas desde palabras", () => {
+    expect(normalizarPregunta("  Hola   Mundo ")).toBe("Hola Mundo");
+    expect(preguntaDesdePalabra("fontanero zaragoza").length).toBeGreaterThan("fontanero zaragoza".length);
+  });
+});
