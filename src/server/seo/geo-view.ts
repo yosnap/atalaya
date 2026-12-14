@@ -20,6 +20,8 @@ export interface ResultadoGeoVista {
   mentioned: boolean | null;
   cited: boolean | null;
   position: number | null;
+  /** Se pidió antes de que se reescribiera la pregunta: el texto que se ve no es el que se preguntó. */
+  textoCambiado: boolean;
 }
 
 export interface VisibilidadIaVista {
@@ -40,8 +42,9 @@ export async function geoView(data: WorkspaceData, siteId: string, semanaPedida?
   const [preguntas, modelos, semanas] = await Promise.all([data.seoGeo.listQuestions(siteId), data.seoGeo.getProviders(siteId), data.seoGeo.weeks(siteId, 12)]);
   const semana = semanaPedida && semanas.includes(semanaPedida) ? semanaPedida : (semanas[0] ?? lunesDeMadrid(ahora));
   const filas = await data.seoGeo.weekView(siteId, semana);
-  const resultados: ResultadoGeoVista[] = filas.map((f) => ({ questionId: f.questionId, question: f.question, provider: f.provider, status: f.status, errorCode: f.errorCode, mentioned: f.mentioned, cited: f.cited, position: f.position }));
-  const terminadas = resultados.filter((r) => r.status === "terminada");
+  const resultados: ResultadoGeoVista[] = filas.map((f) => ({ questionId: f.questionId, question: f.question, provider: f.provider, status: f.status, errorCode: f.errorCode, mentioned: f.mentioned, cited: f.cited, position: f.position, textoCambiado: f.textoCambiado }));
+  // Las respuestas de una redacción anterior se listan, pero no cuentan como visibilidad actual.
+  const terminadas = resultados.filter((r) => r.status === "terminada" && !r.textoCambiado);
   return {
     preguntas: preguntas.map((p) => ({ id: p.id, question: p.question, source: p.source, confirmada: p.confirmada, active: p.active })),
     modelos,
