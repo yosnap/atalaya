@@ -29,6 +29,7 @@ import { listColaboradores } from "@/server/ui/colaboradores-functions";
 import { getRastreadorDetallePagina, getRastreadorEnlaces, getRastreadorImagenes, getRastreadorOrigenes, getRastreadorPaginas, getRastreadorResumen } from "@/server/ui/rastreador-functions";
 import { getDescripcionGeneral } from "@/server/ui/descripcion-general-functions";
 import { getContadoresBarra } from "@/server/ui/contadores-barra-functions";
+import { getEstadoTrabajador } from "@/server/ui/estado-trabajador-functions";
 import { toast } from "sonner";
 import { intervaloSondeoRastreo, transicionRastreo, type ContadoresBarraUi } from "@/shared/contadores-barra";
 import { getIndexacion } from "@/server/ui/indexacion-functions";
@@ -321,6 +322,15 @@ export const contadoresBarraQuery = (siteId: string) =>
     },
     staleTime: 30_000,
     refetchInterval: (q) => intervaloSondeoRastreo(q.state.data?.rastreo),
+  });
+
+/** Estado del trabajador del espacio; se relee cada 5 minutos porque el aviso depende del paso del tiempo. */
+export const estadoTrabajadorQuery = () =>
+  queryOptions({
+    queryKey: ["trabajador", "estado"],
+    queryFn: async () => unwrap(await getEstadoTrabajador()),
+    staleTime: 60_000,
+    refetchInterval: 300_000,
   });
 
 /** Reglas de exclusión de la web; cuelga de `["seo", siteId]` para que cualquier escritura de SEO lo refresque. */

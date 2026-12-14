@@ -69,6 +69,18 @@ export function createSyncJobsRepository(db: Database, workspaceId: string) {
   const scope = (id: string) => and(eq(syncJob.workspaceId, workspaceId), eq(syncJob.id, id));
 
   return {
+    /**
+     * Última ejecución de cualquier fuente en el espacio: el trabajo que llegó a arrancar (fecha de fin o, si no,
+     * de inicio). Un trabajo solo encolado y nunca tomado no cuenta, porque es justo lo que ocurre sin trabajador.
+     */
+    async ultimaEjecucion(): Promise<Date | null> {
+      const [fila] = await db
+        .select({ ultima: sql<Date | null>`max(coalesce(${syncJob.finishedAt}, ${syncJob.startedAt}))` })
+        .from(syncJob)
+        .where(and(eq(syncJob.workspaceId, workspaceId), sql`${syncJob.startedAt} is not null`));
+      return fila?.ultima ? new Date(fila.ultima) : null;
+    },
+
     async create(input: z.input<typeof entrada>): Promise<SyncJobSummary> {
       const valido = entrada.parse(input);
       try {

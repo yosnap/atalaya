@@ -41,7 +41,7 @@ test.beforeAll(async () => {
     const lecturas = [
       [p.actual, ["query"], [f("consulta que cae", 5, 100, 6), f("consulta creciente", 30, 300, 4), f("segunda pagina", 1, 120, 14), f("ctr flojo", 1, 1000, 1)]],
       [p.anterior!, ["query"], [f("consulta perdida", 12, 200, 5), f("consulta que cae", 20, 100, 6), f("consulta creciente", 10, 300, 4)]],
-      [p.actual, ["page"], [f("https://ganancias.example.com/sube", 30, 300, 4)]],
+      [p.actual, ["page"], [f("https://ganancias.example.com/sube", 30, 300, 4), f("https://ganancias.example.com/rota", 2, 60, 5), f("https://ganancias.example.com/antigua", 1, 40, 6)]],
       [p.anterior!, ["page"], [f("https://ganancias.example.com/sube", 10, 300, 4)]],
       [p.actual, ["query", "page"], [
         { keys: ["consulta canibal", "https://ganancias.example.com/uno"], clicks: 4, impressions: 80, position: 5 },
@@ -57,6 +57,9 @@ test.beforeAll(async () => {
       { url: `${D}/`, resource_type: "html", status_code: 200, checks: {}, meta: { title: "Inicio", htags: { h1: ["Inicio"] } } },
       { url: `${D}/cerca`, resource_type: "html", status_code: 200, checks: {}, meta: { title: "Cerca", htags: { h1: ["Cerca"] } } },
       { url: `${D}/uno`, resource_type: "html", status_code: 200, checks: {}, meta: { title: "Uno", htags: { h1: ["Uno"] } } },
+      { url: `${D}/rota`, resource_type: "html", status_code: 404, checks: {}, meta: {} },
+      { url: `${D}/antigua`, resource_type: "html", status_code: 301, location: `${D}/uno`, checks: {}, meta: {} },
+      ...Array.from({ length: 10 }, (_, i) => ({ url: `${D}/tienda?color=${i}`, resource_type: "html", status_code: 200, checks: {}, meta: { title: `Tienda ${i}`, htags: { h1: ["Tienda"] } } })),
     ];
     const enlaces = [
       { type: "anchor", page_from: `${D}/`, page_to: `${D}/uno`, link_to: `${D}/uno`, text: "uno", dofollow: true },
@@ -90,6 +93,9 @@ test("cada vista tiene su URL, recuentos coherentes con la tabla y pasa axe", as
     ["Páginas de distancia sorprendente", "paginas-distancia-sorprendente", "cerca del top"],
     ["Nuevas oportunidades de contenido", "oportunidades-de-contenido", "tema nuevo"],
     ["Oportunidades de enlaces internos", "oportunidades-enlaces-internos", "cerca del top"],
+    ["Fallos de rastreo", "fallos-de-rastreo", "/rota"],
+    ["Trampas de rastreo", "trampas-de-rastreo", "/tienda"],
+    ["Redirecciones desperdiciadas", "redirecciones-desperdiciadas", "/antigua"],
   ];
   for (const [boton, slug, fila] of vistas) {
     await page.getByRole("button", { name: new RegExp(boton) }).click();
@@ -169,5 +175,22 @@ test("oportunidades de enlaces internos: con rastreo lista la página sin enlace
   await expect(page.getByText(/todavía no tiene un rastreo con el detalle guardado/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Rastreador", exact: true })).toBeVisible();
   await expect(page.getByRole("row", { name: /cerca del top/ })).toHaveCount(0);
+  await sinErroresDeAccesibilidad(page);
+});
+
+test("vistas del rastreo: criterio visible, destino de la redirección y estado sin rastreo explicado", async ({ page }) => {
+  await page.goto(`/webs/${webConectada}/ganancias-rapidas?tipo=fallos-de-rastreo`, { waitUntil: "networkidle" });
+  await expect(page.getByText(/Criterio: Páginas del último rastreo con error/)).toBeVisible();
+  await expect(page.getByRole("row", { name: /\/rota/ }).getByRole("cell").first()).toHaveText("404");
+  await expect(page.getByText("Datos del rastreo del")).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
+
+  await page.goto(`/webs/${webConectada}/ganancias-rapidas?tipo=redirecciones-desperdiciadas`, { waitUntil: "networkidle" });
+  await expect(page.getByRole("row", { name: /\/antigua.*\/uno/ })).toBeVisible();
+  await sinErroresDeAccesibilidad(page);
+
+  await page.goto(`/webs/${webSinRastreo}/ganancias-rapidas?tipo=trampas-de-rastreo`, { waitUntil: "networkidle" });
+  await expect(page.getByText(/todavía no tiene un rastreo con el detalle guardado/)).toBeVisible();
+  await expect(page.getByRole("row", { name: /tienda/ })).toHaveCount(0);
   await sinErroresDeAccesibilidad(page);
 });

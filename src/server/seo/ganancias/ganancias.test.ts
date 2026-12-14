@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { esUrlHttp, GANANCIAS_VISTAS, tipoGananciasInvalido, type GananciaVista } from "../../../shared/ganancias";
+import { esUrlHttp, GANANCIAS_VISTAS, tipoGananciasInvalido, usaRastreo, type GananciaVista } from "../../../shared/ganancias";
 import type { WorkspaceData } from "../../db";
 import { createSeoCrawlerRepository } from "../../db/repositories/seo-crawler";
 import { seoAudit } from "../../db/schema/seo";
@@ -132,6 +132,7 @@ describe("clasificación de ganancias rápidas", () => {
     const r = calcularGanancias(lecturas({ previo: [], actual: [] }));
     for (const v of GANANCIAS_VISTAS) {
       if (v === "oportunidades-enlaces-internos") expect(r[v]).toEqual({ total: 0, filas: [], fiable: false, incompleto: false, sinRastreo: true });
+      else if (usaRastreo(v)) expect(r[v]).toEqual({ total: 0, filas: [], fiable: false, incompleto: false, sinCalcular: true });
       else expect(r[v]).toEqual({ total: 0, filas: [], fiable: true, incompleto: false });
     }
   });
@@ -480,5 +481,96 @@ describe("oportunidades de enlaces internos", () => {
     expect(rr.estado).toBe("ok");
     expect(rr.ganancias).toMatchObject({ rastreoError: true });
     expect(rr.ganancias?.vistas["riesgos-de-canibalizacion"].sinCalcular).not.toBe(true);
+  });
+});
+
+describe("vistas que cruzan con el rastreo", () => {
+  const D = "https://ejemplo.com";
+  const pag = (ruta: string, estado: number | null, entrantes = 0, destino: string | null = null) => ({ url: `${D}${ruta}`, estado, destino, entrantes, canonica: "propia" });
+  const con = (paginas: ReturnType<typeof pag>[], gsc: FilaCruda[], incompleto = false) => {
+    const l = lecturas({ actual: [], previo: [] });
+    l.paginas = { actual: gsc, previo: [], actualTruncado: false, previoTruncado: false };
+    l.rastreo = { paginas, incompleto };
+    return calcularGanancias(l);
+  };
+
+  it("fallos de rastreo: 4xx y 5xx con 10 impresiones o más; sin respuesta no cuenta", () => {
+    const r = con(
+      [pag("/a", 404), pag("/b", 500), pag("/c", null), pag("/d", 404), pag("/ok", 200)],
+      [f(`${D}/a`, 1, 10, 5), f(`${D}/b`, 0, 50, 7), f(`${D}/c`, 0, 9, 7), f(`${D}/d`, 0, 3, 7), f(`${D}/ok`, 9, 900, 2)],
+    );
+    expect(r["fallos-de-rastreo"].filas.map((x) => [x.clave, x.codigo])).toEqual([[`${D}/b`, 500], [`${D}/a`, 404]]);
+    expect(r["fallos-de-rastreo"]).toMatchObject({ total: 2, fiable: true });
+  });
+
+  it("fallos de rastreo: 401, 403 y 429 responden (bloqueo o límite) y el estado nulo es desconocido", () => {
+    const r = con(
+      [pag("/p", 401), pag("/q", 403), pag("/r", 429), pag("/s", null), pag("/t", 410)],
+      [f(`${D}/p`, 0, 90, 5), f(`${D}/q`, 0, 90, 5), f(`${D}/r`, 0, 90, 5), f(`${D}/s`, 0, 90, 5), f(`${D}/t`, 0, 90, 5)],
+    );
+    expect(r["fallos-de-rastreo"].filas.map((x) => x.codigo)).toEqual([410]);
+  });
+
+  it("las tres vistas no repiten una URL que el rastreo trae en dos variantes", () => {
+    const gsc = [f(`${D}/a`, 0, 50, 5)];
+    const fallos = con([pag("/a", 404), { ...pag("/a", 404), url: "http://www.ejemplo.com/a/" }], gsc);
+    expect(fallos["fallos-de-rastreo"]).toMatchObject({ total: 1 });
+    expect(fallos["fallos-de-rastreo"].filas[0]?.impresiones).toBe(50);
+    const redir = con([pag("/b", 301, 5), { ...pag("/b", 301, 5), url: "http://www.ejemplo.com/b" }], []);
+    expect(redir["redirecciones-desperdiciadas"].total).toBe(1);
+    const variantes = Array.from({ length: 10 }, (_, i) => pag(`/tienda?c=${i}`, 200));
+    const dup = variantes.map((v) => ({ ...v, url: v.url.replace("https://", "http://www.") }));
+    const t = con([...variantes, ...dup], [f(`${D}/tienda?c=1`, 0, 40, 6)]);
+    expect(t["trampas-de-rastreo"].filas[0]).toMatchObject({ variantes: 10, impresiones: 40 });
+  });
+
+  it("trampas: un valor no numérico de p o page no es paginación y las mayúsculas de la ruta se conservan", () => {
+    const noNum = Array.from({ length: 30 }, (_, i) => pag(`/x?page=todo${i}`, 200));
+    expect(con(noNum, [])["trampas-de-rastreo"].filas.map((x) => x.variantes)).toEqual([30]);
+    const numericas = Array.from({ length: 29 }, (_, i) => pag(`/y?p=${i + 1}`, 200));
+    expect(con(numericas, [])["trampas-de-rastreo"].total).toBe(0);
+    const mixtas = [...Array.from({ length: 10 }, (_, i) => pag(`/Tienda?c=${i}`, 200)), ...Array.from({ length: 9 }, (_, i) => pag(`/tienda?c=${i}`, 200))];
+    expect(con(mixtas, [])["trampas-de-rastreo"].filas.map((x) => [x.clave, x.variantes])).toEqual([[`${D}/Tienda`, 10]]);
+  });
+
+  it("trampas: el recuento no queda marcado como incompleto por el truncado de Search Console", () => {
+    const l = lecturas({ actual: [], previo: [] });
+    l.paginas = { actual: [], previo: [], actualTruncado: true, previoTruncado: false };
+    l.rastreo = { paginas: Array.from({ length: 10 }, (_, i) => pag(`/t?c=${i}`, 200)), incompleto: false };
+    const r = calcularGanancias(l);
+    expect(r["trampas-de-rastreo"]).toMatchObject({ total: 1, incompleto: false });
+    expect(r["fallos-de-rastreo"].incompleto).toBe(true);
+  });
+
+  it("fallos de rastreo: casa la URL sin esquema, sin www y sin barra final", () => {
+    const r = con([pag("/a/", 404)], [f("http://www.ejemplo.com/a", 0, 20, 5)]);
+    expect(r["fallos-de-rastreo"].total).toBe(1);
+  });
+
+  it("redirecciones desperdiciadas: 3 enlaces internos o 10 impresiones bastan", () => {
+    const r = con(
+      [pag("/viejo", 301, 0, `${D}/nuevo`), pag("/enlazada", 302, 3, `${D}/x`), pag("/uno", 301, 2, `${D}/z`), pag("/muda", 301, 0, `${D}/y`), pag("/dos-hundred", 200, 9)],
+      [f(`${D}/viejo`, 0, 10, 4), f(`${D}/muda`, 0, 9, 4)],
+    );
+    expect(r["redirecciones-desperdiciadas"].filas.map((x) => [x.clave, x.destino])).toEqual([[`${D}/viejo`, `${D}/nuevo`], [`${D}/enlazada`, `${D}/x`]]);
+  });
+
+  it("trampas de rastreo: 10 variantes con parámetros o 30 paginadas por ruta", () => {
+    const filtros = Array.from({ length: 10 }, (_, i) => pag(`/tienda?color=${i}`, 200));
+    const pocas = Array.from({ length: 9 }, (_, i) => pag(`/blog?orden=${i}`, 200));
+    const paginadas = Array.from({ length: 30 }, (_, i) => pag(`/noticias/page/${i + 2}`, 200));
+    const casi = Array.from({ length: 29 }, (_, i) => pag(`/otra?page=${i + 2}`, 200));
+    const r = con([...filtros, ...pocas, ...paginadas, ...casi, pag("/tienda", 200)], [f(`${D}/tienda?color=1`, 2, 40, 6)]);
+    expect(r["trampas-de-rastreo"].filas.map((x) => [x.clave, x.variantes])).toEqual([[`${D}/noticias`, 30], [`${D}/tienda`, 10]]);
+    expect(r["trampas-de-rastreo"].filas.find((x) => x.clave === `${D}/tienda`)?.impresiones).toBe(40);
+  });
+
+  it("un rastreo truncado no lista nada, la ausencia de rastreo se explica y sin pedirlo no se calcula", () => {
+    const trunc = con([pag("/a", 404)], [f(`${D}/a`, 0, 50, 5)], true);
+    for (const v of ["fallos-de-rastreo", "trampas-de-rastreo", "redirecciones-desperdiciadas"] as const) expect(trunc[v]).toMatchObject({ total: 0, fiable: false, incompleto: true });
+    const l = lecturas({ actual: [], previo: [] });
+    const sin = calcularGanancias({ ...l, rastreo: null });
+    expect(sin["fallos-de-rastreo"].sinRastreo).toBe(true);
+    expect(calcularGanancias(l)["fallos-de-rastreo"].sinCalcular).toBe(true);
   });
 });
