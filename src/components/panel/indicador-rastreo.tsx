@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { contadoresBarraQuery } from "@/lib/queries";
+import { rastreoEnCurso } from "@/shared/contadores-barra";
 
 /**
  * Indicador vivo del rastreo en curso bajo la cabecera: barra fina y texto con enlace a la auditoría. Sin porcentaje
@@ -11,11 +12,11 @@ import { contadoresBarraQuery } from "@/lib/queries";
 export function IndicadorRastreo({ webId, esGestor }: { webId: string; esGestor: boolean }) {
   const consulta = useQuery({ ...contadoresBarraQuery(webId), enabled: esGestor });
   const rastreo = consulta.data?.rastreo;
-  if (!esGestor || !rastreo) return null;
+  if (!esGestor || !rastreoEnCurso(rastreo)) return null;
   const conAvance = rastreo.maximo > 0 && rastreo.paginas > 0;
   const porcentaje = conAvance ? Math.min(100, Math.round((rastreo.paginas / rastreo.maximo) * 100)) : null;
   return (
-    <div role="status" aria-live="polite" data-rastreo-en-curso>
+    <div data-rastreo-en-curso>
       <div
         role="progressbar"
         aria-label="Progreso del rastreo"
@@ -29,7 +30,9 @@ export function IndicadorRastreo({ webId, esGestor }: { webId: string; esGestor:
       </div>
       <p className="flex items-center gap-2 border-b border-linea bg-info-fondo px-4 py-1.5 text-sm text-info md:px-8">
         <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
-        <span>Rastreando…{porcentaje === null ? "" : ` ${rastreo.paginas} de ${rastreo.maximo} páginas`}</span>
+        {/* Solo este texto fijo es región viva: el avance cambia cada ciclo y no se anuncia. */}
+        <span role="status">Rastreando…</span>
+        {porcentaje === null ? null : <span>{`${rastreo.paginas} de ${rastreo.maximo} páginas`}</span>}
         <Link to="/webs/$webId/seo/auditoria" params={{ webId }} className="ml-auto inline-flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-2 md:min-h-8">
           Ver auditoría
         </Link>

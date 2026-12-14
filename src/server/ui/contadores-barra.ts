@@ -1,9 +1,13 @@
 import type { ContadoresBarraUi, ContadorBarra, NivelContador } from "../../shared/contadores-barra";
 import { SEO_ISSUE_SEVERITIES } from "../../shared/seo";
+import { esGestorDeEspacio } from "../../shared/roles";
 import type { WorkspaceData } from "../db/workspace-data";
 
-const ESTADOS_VIVOS = new Set(["solicitada", "rastreando", "procesando"]);
-
+/**
+ * Gravedad de un hallazgo de etiquetas (alto, aviso, info) a nivel de insignia. «Aviso» pinta como alta (naranja) y
+ * «alto» como crítica: la insignia sube un escalón respecto al color de la pantalla de etiquetas porque cuenta
+ * pendientes que requieren atención, no el detalle de cada hallazgo.
+ */
 const NIVEL_HALLAZGO: Record<string, NivelContador> = { alto: "critica", aviso: "alta", info: "informativa" };
 const ORDEN: NivelContador[] = ["critica", "alta", "media", "baja", "informativa"];
 
@@ -25,10 +29,11 @@ export async function leerContadoresBarra(
   let rastreo: ContadoresBarraUi["rastreo"] = null;
 
   if (modulos.seo) {
-    const [problemas, incidente, activa] = await Promise.all([
+    // Disponibilidad no tiene interruptor propio: cuelga del módulo SEO, el mismo que gobierna su pantalla.
+    const [problemas, incidente, ultimas] = await Promise.all([
       data.seoIssues.openCountsBySite([siteId]),
       data.uptime.openIncident(siteId),
-      data.seo.activeAudit(siteId),
+      data.seo.listAudits(siteId, 1),
     ]);
     const porGravedad = problemas.get(siteId);
     if (porGravedad) {
@@ -37,17 +42,38 @@ export async function leerContadoresBarra(
       if (total > 0) contadores["seo-problemas"] = { total, nivel: maximo(presentes) };
     }
     if (incidente && !incidente.closedAt) contadores.uptime = { total: 1, nivel: "critica" };
-    if (activa && ESTADOS_VIVOS.has(activa.status)) {
-      rastreo = { auditId: activa.id, estado: activa.status, paginas: activa.pagesCrawled, maximo: activa.maxPages };
+    const ultima = ultimas[0];
+    if (ultima) {
+      rastreo = {
+        auditId: ultima.id,
+        estado: ultima.status,
+        paginas: ultima.pagesCrawled,
+        maximo: ultima.maxPages,
+        edadSegundos: Math.max(0, Math.round((Date.now() - ultima.requestedAt.getTime()) / 1000)),
+      };
     }
   }
 
   if (modulos.analiticas) {
-    const [sinVer, hallazgos] = await Promise.all([data.alerts.events.countUnseenBySite(), data.gtmFindings.list(siteId)]);
+    const [sinVer, hallazgos] = await Promise.all([data.alerts.events.countUnseenBySite(), data.gtmFindings.openCountsBySeverity(siteId)]);
     const alertas = sinVer.get(siteId) ?? 0;
     if (alertas > 0) contadores.alertas = { total: alertas, nivel: "alta" };
-    if (hallazgos.length > 0) contadores.etiquetas = { total: hallazgos.length, nivel: maximo(hallazgos.map((h) => NIVEL_HALLAZGO[h.severity] ?? "informativa")) };
+    const totalHallazgos = Object.values(hallazgos).reduce((n, c) => n + (c ?? 0), 0);
+    if (totalHallazgos > 0) {
+      const niveles = Object.entries(hallazgos).filter(([, c]) => (c ?? 0) > 0).map(([g]) => NIVEL_HALLAZGO[g] ?? "informativa");
+      contadores.etiquetas = { total: totalHallazgos, nivel: maximo(niveles) };
+    }
   }
 
   return { contadores, rastreo };
+}
+
+/**
+ * Contadores de una web ya comprobada contra la sesión. Solo los gestores ven las secciones contadas: un colaborador
+ * recibe el resultado vacío sin consultar nada. Cada módulo apagado se salta sin leer.
+ */
+export async function contadoresDeWeb(data: WorkspaceData, rol: string | null | undefined, siteId: string): Promise<ContadoresBarraUi> {
+  if (!esGestorDeEspacio(rol)) return { contadores: {}, rastreo: null };
+  const [seo, analiticas] = await Promise.all([data.modules.isActive("seo", siteId), data.modules.isActive("analiticas", siteId)]);
+  return leerContadoresBarra(data, siteId, { seo, analiticas });
 }

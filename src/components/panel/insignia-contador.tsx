@@ -15,12 +15,11 @@ export function InsigniaContador({ total, nivel, texto }: { total: number; nivel
   const visible = total > 99 ? "99+" : String(total);
   return (
     <span
-      role="img"
-      aria-label={texto}
       data-contador
       className={cn("ml-auto inline-flex min-w-6 shrink-0 items-center justify-center rounded-full border px-1.5 text-xs font-semibold tabular-nums", CLASE_NIVEL[nivel])}
     >
       <span aria-hidden="true">{visible}</span>
+      <span className="sr-only">{texto}</span>
     </span>
   );
 }

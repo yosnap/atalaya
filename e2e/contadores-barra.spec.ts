@@ -51,7 +51,7 @@ const barra = (page: Page) => page.getByRole("navigation", { name: "Secciones de
 
 test("Problemas muestra su contador con texto accesible", async ({ page }) => {
   await page.goto(`/webs/${webId}/seo/problemas`);
-  const insignia = barra(page).getByRole("img", { name: "3 problemas abiertos" });
+  const insignia = barra(page).getByRole("link", { name: /3 problemas abiertos/ });
   await expect(insignia).toBeVisible();
   await sinErroresDeAccesibilidad(page);
 });
@@ -63,7 +63,7 @@ for (const tema of ["claro", "oscuro"] as const) {
     const html = page.locator("html");
     if (tema === "oscuro") await expect(html).toHaveClass(/tema-oscuro/);
     else await expect(html).not.toHaveClass(/tema-oscuro/);
-    await expect(barra(page).getByRole("img", { name: "3 problemas abiertos" })).toBeVisible();
+    await expect(barra(page).getByRole("link", { name: /3 problemas abiertos/ })).toBeVisible();
     await sinErroresDeAccesibilidad(page);
   });
 }

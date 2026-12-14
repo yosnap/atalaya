@@ -126,13 +126,15 @@ test("alertas: crear una regla, ver su alerta y marcarla como vista en el servid
 
   await abrirAlerta(ids.espacio, ids.completa);
   await page.reload();
-  const alerta = page.getByRole("listitem").filter({ hasText: "Sin ver" }).first();
+  // La barra también cuenta «alertas sin ver» (texto para lectores): se busca solo dentro del contenido.
+  const contenido = page.getByRole("main");
+  const alerta = contenido.getByRole("listitem").filter({ hasText: "Sin ver" }).first();
   await expect(alerta).toBeVisible();
   await alerta.getByRole("button", { name: /Marcar como vista/ }).click();
-  await expect(page.getByText("Sin ver")).toHaveCount(0);
+  await expect(contenido.getByText("Sin ver")).toHaveCount(0);
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.reload();
-  await expect(page.getByText("Sin ver")).toHaveCount(0);
+  await expect(contenido.getByText("Sin ver")).toHaveCount(0);
 });
 
 test("alertas: filtro por estado en la URL y valor inválido", async ({ page }) => {
@@ -219,11 +221,12 @@ test("teclado: regla, archivar con Escape y Enter con el foco devuelto, y marcar
 
   await abrirAlerta(ids.espacio, ids.vacia);
   await page.reload({ waitUntil: "networkidle" });
-  await expect(page.getByText("Sin ver").first()).toBeVisible();
+  const contenido = page.getByRole("main");
+  await expect(contenido.getByText("Sin ver").first()).toBeVisible();
   const visto = page.getByRole("button", { name: /Marcar como vista/ }).first();
   await visto.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Sin ver")).toHaveCount(0);
+  await expect(contenido.getByText("Sin ver")).toHaveCount(0);
 
   await page.getByRole("button", { name: /^Archivar la regla: Sesiones/ }).focus();
   await page.keyboard.press("Enter");

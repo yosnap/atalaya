@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { entradaContadoresBarra, type ContadoresBarraUi } from "../../shared/contadores-barra";
-import { esGestorDeEspacio } from "../../shared/roles";
-import { leerContadoresBarra } from "./contadores-barra";
+import { contadoresDeWeb } from "./contadores-barra";
 import { runUi } from "./run-ui";
 import { exigirWeb, requireSesionConAlcance } from "./session";
 
@@ -16,8 +15,6 @@ export const getContadoresBarra = createServerFn({ method: "GET" })
       const { siteId } = entradaContadoresBarra.parse(bruto);
       const sesion = await requireSesionConAlcance();
       const web = await exigirWeb(sesion, siteId);
-      if (!esGestorDeEspacio(sesion.role)) return { contadores: {}, rastreo: null };
-      const [seo, analiticas] = await Promise.all([sesion.data.modules.isActive("seo", web.id), sesion.data.modules.isActive("analiticas", web.id)]);
-      return leerContadoresBarra(sesion.data, web.id, { seo, analiticas });
+      return contadoresDeWeb(sesion.data, sesion.role, web.id);
     }),
   );
