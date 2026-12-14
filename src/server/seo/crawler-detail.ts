@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { evaluarIndexabilidad } from "../../shared/indexabilidad";
-import { acotarTexto, alcanceDe, normalizarDestino } from "./crawler-normalize";
+import { acotarTexto, alcanceDe, canonicaApuntaAOtra, normalizarDestino } from "./crawler-normalize";
 import { parseEnlaceRastreo, parsePaginaRastreo, parseRecursoRastreo, type PaginaRastreo } from "./crawler-parse";
 
 /** Topes por auditoría. Al pasarlos se trunca en un orden determinista (página de origen y posición) y se marca. */
@@ -136,7 +136,7 @@ function filaPagina(ids: Ids, pagina: PaginaRastreo, position: number): FilaPagi
     .sort();
   const location = normalizarDestino(pagina.location, pagina.url);
   const estado = enteroONulo(pagina.status_code);
-  const indexabilidad = evaluarIndexabilidad({ statusCode: estado, canonicalOtra: !!canonica && canonica.url !== propia.url, robots: [meta?.robots, pagina.x_robots_tag].filter(Boolean).join(","), checks });
+  const indexabilidad = evaluarIndexabilidad({ statusCode: estado, canonicalOtra: canonicaApuntaAOtra(pagina.url, meta?.canonical), robots: [meta?.robots, pagina.x_robots_tag].filter(Boolean).join(","), checks });
   return {
     ...ids,
     id: randomUUID(),

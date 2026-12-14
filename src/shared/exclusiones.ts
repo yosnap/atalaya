@@ -6,7 +6,7 @@ export const EXCLUSION_LARGO_MAX = 200;
 
 /**
  * Patrón de ruta: empieza por `/`, sin espacios ni `?` ni `#`, y solo admite un `*` y solo al final (prefijo).
- * Mismo esquema en cliente y servidor.
+ * Se rechaza `/*` (excluiría toda la web) y se normaliza a minúsculas. Mismo esquema en cliente y servidor.
  */
 export const patronExclusionSchema = z
   .string()
@@ -16,7 +16,9 @@ export const patronExclusionSchema = z
   .refine((v) => v.startsWith("/"), "La ruta debe empezar por /, por ejemplo /aviso-legal.")
   .refine((v) => !/[\s?#]/.test(v), "La ruta no puede llevar espacios, ? ni #: solo el camino de la URL.")
   .refine((v) => (v.match(/\*/g) ?? []).length === 0 || (v.endsWith("*") && (v.match(/\*/g) ?? []).length === 1), "Solo se admite un * y al final de la ruta, por ejemplo /recursos/r/*.")
-  .transform((v) => (v.length > 1 && !v.endsWith("*") ? v.replace(/\/+$/, "") || "/" : v));
+  .refine((v) => v !== "/*", "«/*» excluiría todo el contenido de la web. Escribe una ruta más concreta, por ejemplo /recursos/r/*.")
+  // La coincidencia no distingue mayúsculas, así que /Aviso y /aviso son la misma regla: se guarda siempre en minúsculas.
+  .transform((v) => (v.length > 1 && !v.endsWith("*") ? v.replace(/\/+$/, "") || "/" : v).toLowerCase());
 
 /** Ruta (sin esquema, dominio, consulta ni ancla) de una URL absoluta; para una ruta suelta devuelve ella misma. */
 export function rutaDeUrl(url: string): string {

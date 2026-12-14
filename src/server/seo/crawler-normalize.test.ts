@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acotarTexto, alcanceDe, normalizarDestino } from "./crawler-normalize";
+import { acotarTexto, alcanceDe, normalizarDestino, canonicaApuntaAOtra } from "./crawler-normalize";
 
 describe("normalizarDestino", () => {
   it("unifica fragmento, mayúsculas del host, barra final y orden de parámetros", () => {
@@ -32,5 +32,18 @@ describe("alcanceDe y acotarTexto", () => {
     expect(acotarTexto("  a \n\n b  ", 10)).toBe("a b");
     expect(acotarTexto("   ", 10)).toBeNull();
     expect(acotarTexto("x".repeat(20), 5)).toBe("xxxxx");
+  });
+});
+
+describe("canonicaApuntaAOtra", () => {
+  it("usa la misma normalización que los destinos: barra final, mayúsculas, ancla y parámetros no cuentan", () => {
+    expect(canonicaApuntaAOtra("https://tienda.es/a", "https://TIENDA.es/a/#x")).toBe(false);
+    expect(canonicaApuntaAOtra("https://tienda.es/a?b=2&a=1", "https://tienda.es/a?a=1&b=2")).toBe(false);
+    expect(canonicaApuntaAOtra("https://tienda.es/a", "/a")).toBe(false);
+    expect(canonicaApuntaAOtra("https://tienda.es/a", "https://tienda.es/b")).toBe(true);
+  });
+  it("sin canonical o ilegible no cuenta", () => {
+    expect(canonicaApuntaAOtra("https://tienda.es/a", undefined)).toBe(false);
+    expect(canonicaApuntaAOtra("https://tienda.es/a", "  ")).toBe(false);
   });
 });

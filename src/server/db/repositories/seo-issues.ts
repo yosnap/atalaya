@@ -5,6 +5,7 @@ import { SEO_ISSUE_SEVERITIES, type SeoIssueSeverity, type SeoIssueStatus } from
 import type { Database } from "../connection";
 import { InvalidCursorError } from "../errors";
 import { seoIssue } from "../schema/seo";
+import { aplicarExclusionesEnTx } from "../../seo/issue-store";
 
 export interface SeoIssueSummary {
   publicId: string;
@@ -87,7 +88,7 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
       return db
         .select(columnas)
         .from(seoIssue)
-        .where(and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), inArray(seoIssue.publicId, publicIds)));
+        .where(and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), ne(seoIssue.status, "excluido"), inArray(seoIssue.publicId, publicIds)));
     },
 
     /**
@@ -269,6 +270,8 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
         const base = and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), eq(seoIssue.status, esperado));
         if (!esLote) {
           const filas = await tx.update(seoIssue).set(set).where(and(base, eq(seoIssue.publicId, opts.publicId as string))).returning({ id: seoIssue.id });
+          // Un ignorado que vuelve a abierto no se salta las reglas: se reaplican con el cerrojo ya tomado.
+          if (accion === "deshacer" && filas.length > 0) await aplicarExclusionesEnTx(tx, { workspaceId, siteId });
           return { actualizados: filas.length, hayMas: false };
         }
         const candidatos = await tx
@@ -279,6 +282,7 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
           .limit(tope + 1);
         const ids = candidatos.slice(0, tope).map((c) => c.id);
         if (ids.length > 0) await tx.update(seoIssue).set(set).where(and(eq(seoIssue.workspaceId, workspaceId), inArray(seoIssue.id, ids)));
+        if (accion === "deshacer" && ids.length > 0) await aplicarExclusionesEnTx(tx, { workspaceId, siteId });
         return { actualizados: ids.length, hayMas: candidatos.length > tope };
       });
     },

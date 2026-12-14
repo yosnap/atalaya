@@ -6,6 +6,9 @@ import { construirPlanAccion, PLAN_TOPE_PROBLEMAS, type GrupoPlan } from "../seo
 
 export type TipoPlan = "tecnico" | "contenido";
 
+/** Con datos de impresiones se leen más abiertos que el tope del documento, para ordenar antes de recortar. */
+const TOPE_LECTURA_CON_IMPRESIONES = 20_000;
+
 const ORDEN_GRAVEDAD: Record<string, number> = { critica: 0, alta: 1, media: 2, baja: 3 };
 
 /** Códigos del catálogo que pertenecen a cada tipo. Un código desconocido se trata como técnico. */
@@ -37,7 +40,8 @@ export async function planPorTipo(data: WorkspaceData, siteId: string, dominio: 
   for (const tipo of ["tecnico", "contenido"] as const) {
     const codes = codesPorTipo(tipo);
     // Un tope por tipo: un lote enorme de técnicos no deja el documento de contenido vacío.
-    const abiertos = await data.seoIssues.abiertosParaPlan(siteId, PLAN_TOPE_PROBLEMAS, codes);
+    // Con impresiones, el recorte al tope se hace después de ordenar por tráfico: así no se quedan fuera las URL con más impresiones.
+    const abiertos = await data.seoIssues.abiertosParaPlan(siteId, impresiones ? TOPE_LECTURA_CON_IMPRESIONES : PLAN_TOPE_PROBLEMAS, codes);
     const porCheck = new Map<string, GrupoPlan>();
     for (const i of abiertos) {
       let grupo = porCheck.get(i.checkCode);
@@ -55,14 +59,25 @@ export async function planPorTipo(data: WorkspaceData, siteId: string, dominio: 
       }
       grupo.urls.push(i.url);
     }
-    if (impresiones) for (const g of porCheck.values()) g.urls = ordenarPorImpresiones(g.urls, impresiones);
+    let incluidos = abiertos.length;
+    if (impresiones) {
+      // Los grupos llegan por gravedad y comprobación; se recorta en ese orden y, dentro de cada grupo, por impresiones.
+      let restante = PLAN_TOPE_PROBLEMAS;
+      incluidos = 0;
+      for (const [code, g] of porCheck) {
+        g.urls = ordenarPorImpresiones(g.urls, impresiones).slice(0, restante);
+        restante -= g.urls.length;
+        incluidos += g.urls.length;
+        if (g.urls.length === 0) porCheck.delete(code);
+      }
+    }
     const grupos = [...porCheck.values()].sort(
       (a, b) => (ORDEN_GRAVEDAD[a.gravedad] ?? 9) - (ORDEN_GRAVEDAD[b.gravedad] ?? 9) || a.titulo.localeCompare(b.titulo),
     );
     const totalTipo = await data.seoIssues.countAbiertos(siteId, { checkCodes: codes });
-    const fuera = Math.max(0, totalTipo - abiertos.length);
+    const fuera = Math.max(0, totalTipo - incluidos);
     documentos[tipo] = construirPlanAccion(grupos, { dominio, fuera, generadoEn: ahora, tipo });
-    documentos.incluidos[tipo] = abiertos.length;
+    documentos.incluidos[tipo] = incluidos;
     documentos.fuera[tipo] = fuera;
   }
   return documentos;

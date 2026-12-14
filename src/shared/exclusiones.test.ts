@@ -6,6 +6,15 @@ describe("patronExclusionSchema", () => {
     expect(patronExclusionSchema.parse(" /aviso-legal/ ")).toBe("/aviso-legal");
     expect(patronExclusionSchema.parse("/recursos/r/*")).toBe("/recursos/r/*");
   });
+  it("normaliza a minúsculas para que /Aviso y /aviso sean una sola regla", () => {
+    expect(patronExclusionSchema.parse("/Aviso-Legal/")).toBe("/aviso-legal");
+    expect(patronExclusionSchema.parse("/Recursos/R/*")).toBe("/recursos/r/*");
+  });
+  it("rechaza /* con un mensaje que explica por qué", () => {
+    const r = patronExclusionSchema.safeParse("/*");
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toContain("todo el contenido");
+  });
   it.each(["", "aviso", "/a b", "/a?x=1", "/a#b", "/a*/b", "/*/b", "/a**"])("rechaza %j", (v) => {
     expect(patronExclusionSchema.safeParse(v).success).toBe(false);
   });

@@ -3,7 +3,6 @@ import { SEO_AUDIT_ACTIVE_STATUSES } from "../../shared/seo";
 import { ConnectorInactiveError } from "../connectors/connector";
 import { TransientError } from "../connectors/source-reader";
 import { isModuleActive } from "../db";
-import { seoSiteExclusion } from "../db/schema/crawler";
 import { seoAudit } from "../db/schema/seo";
 import { getDataforseoCredentials } from "../sources/dataforseo/account";
 import { createOnPageClient } from "../sources/dataforseo/on-page";
@@ -164,11 +163,7 @@ async function avanzarAuditoria(carga: { workspaceId: string; siteId: string; au
   const enlacesCrudos = detalleYaGuardado ? [] : await leerDetalle("links", TOPES_RASTREADOR.apariciones);
   const recursosCrudos = detalleYaGuardado ? [] : await leerDetalle("resources", TOPES_RASTREADOR.destinos);
   const coste = Number(auditoria.costUsd) + costUsd;
-  const reglas = await db
-    .select({ pattern: seoSiteExclusion.pattern })
-    .from(seoSiteExclusion)
-    .where(and(eq(seoSiteExclusion.workspaceId, workspaceId), eq(seoSiteExclusion.siteId, siteId), eq(seoSiteExclusion.active, true)));
-  const resultado = await applyAuditIssues(db, { workspaceId, siteId, auditId, exclusiones: reglas.map((r) => r.pattern) }, analisis, now());
+  const resultado = await applyAuditIssues(db, { workspaceId, siteId, auditId }, analisis, now());
   if (detalleYaGuardado) {
     logger.info({ ...base, taskId }, "Auditoría: el detalle del rastreo ya estaba guardado, no se vuelve a leer");
   } else {

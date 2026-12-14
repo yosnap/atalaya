@@ -3,13 +3,19 @@ import type { Database } from "../db";
 import { seoSiteExclusion } from "../db/schema/crawler";
 import { EXCLUSIONES_MAX_POR_WEB, rutaDeUrl, sugerirLegales } from "../../shared/exclusiones";
 import type { ExclusionesUi, ResultadoExclusionesUi } from "../../shared/exclusiones-ui";
-import { aplicarExclusiones } from "./issue-store";
+import { aplicarExclusionesEnTx } from "./issue-store";
 
 type Ids = { workspaceId: string; siteId: string };
 
 export class ExclusionesLimiteError extends Error {
   constructor() {
     super(`Solo se admiten ${EXCLUSIONES_MAX_POR_WEB} reglas de exclusión por web. Quita alguna antes de añadir otra.`);
+  }
+}
+
+export class ExclusionNoEncontradaError extends Error {
+  constructor() {
+    super("Esa regla ya no existe o es de otra web.");
   }
 }
 
@@ -49,34 +55,44 @@ export async function leerExclusionesDeWeb(db: Database, ids: Ids): Promise<Excl
   };
 }
 
-/** Reaplica las reglas activas a los problemas ya guardados; nunca borra filas. */
-async function reaplicar(db: Database, ids: Ids): Promise<{ excluidos: number; reabiertos: number }> {
-  return aplicarExclusiones(db, ids, (await reglasActivas(db, ids)).map((r) => r.pattern));
-}
+/** Cerrojo por web, el mismo que toman la auditoría y los cambios de estado de los problemas. */
+const cerrojo = (siteId: string) => sql`select pg_advisory_xact_lock(hashtext(${`seo_issue:${siteId}`}))`;
 
 /** Añade una regla escrita o, con `legales`, las páginas legales que existen en el último rastreo. */
 export async function anadirExclusiones(db: Database, ids: Ids, entrada: { patron?: string; legales: boolean }): Promise<ResultadoExclusionesUi> {
-  const activas = await reglasActivas(db, ids);
-  const existentes = new Set(activas.map((r) => r.pattern));
-  const nuevas = new Set<string>();
-  if (entrada.patron) nuevas.add(entrada.patron);
-  if (entrada.legales) for (const r of sugerirLegales(await rutasDelUltimoRastreo(db, ids))) nuevas.add(r);
-  const aAnadir = [...nuevas].filter((p) => !existentes.has(p));
-  if (activas.length + aAnadir.length > EXCLUSIONES_MAX_POR_WEB) throw new ExclusionesLimiteError();
-  if (aAnadir.length > 0) {
-    await db
-      .insert(seoSiteExclusion)
-      .values(aAnadir.map((pattern) => ({ workspaceId: ids.workspaceId, siteId: ids.siteId, pattern })))
-      .onConflictDoUpdate({ target: [seoSiteExclusion.siteId, seoSiteExclusion.pattern], set: { active: true } });
-  }
-  return { anadidas: aAnadir.length, ...(await reaplicar(db, ids)) };
+  const sugeridas = entrada.legales ? sugerirLegales(await rutasDelUltimoRastreo(db, ids)) : [];
+  return db.transaction(async (tx) => {
+    // Con el cerrojo tomado, el tope y la lista de reglas que se aplican no pueden quedarse caducos por una llamada concurrente.
+    await tx.execute(cerrojo(ids.siteId));
+    const activas = await tx
+      .select({ pattern: seoSiteExclusion.pattern })
+      .from(seoSiteExclusion)
+      .where(and(eq(seoSiteExclusion.workspaceId, ids.workspaceId), eq(seoSiteExclusion.siteId, ids.siteId), eq(seoSiteExclusion.active, true)));
+    const existentes = new Set(activas.map((r) => r.pattern));
+    const nuevas = new Set<string>(sugeridas);
+    if (entrada.patron) nuevas.add(entrada.patron);
+    const aAnadir = [...nuevas].filter((p) => !existentes.has(p));
+    if (activas.length + aAnadir.length > EXCLUSIONES_MAX_POR_WEB) throw new ExclusionesLimiteError();
+    if (aAnadir.length > 0) {
+      await tx
+        .insert(seoSiteExclusion)
+        .values(aAnadir.map((pattern) => ({ workspaceId: ids.workspaceId, siteId: ids.siteId, pattern })))
+        .onConflictDoUpdate({ target: [seoSiteExclusion.siteId, seoSiteExclusion.pattern], set: { active: true } });
+    }
+    return { anadidas: aAnadir.length, ...(await aplicarExclusionesEnTx(tx, ids)) };
+  });
 }
 
 /** Desactiva una regla (no se borra) y reabre los problemas que solo ella ocultaba. */
 export async function quitarExclusion(db: Database, ids: Ids, id: string): Promise<ResultadoExclusionesUi> {
-  await db
-    .update(seoSiteExclusion)
-    .set({ active: false })
-    .where(and(eq(seoSiteExclusion.id, id), eq(seoSiteExclusion.workspaceId, ids.workspaceId), eq(seoSiteExclusion.siteId, ids.siteId)));
-  return { anadidas: 0, ...(await reaplicar(db, ids)) };
+  return db.transaction(async (tx) => {
+    await tx.execute(cerrojo(ids.siteId));
+    const quitadas = await tx
+      .update(seoSiteExclusion)
+      .set({ active: false })
+      .where(and(eq(seoSiteExclusion.id, id), eq(seoSiteExclusion.workspaceId, ids.workspaceId), eq(seoSiteExclusion.siteId, ids.siteId), eq(seoSiteExclusion.active, true)))
+      .returning({ id: seoSiteExclusion.id });
+    if (quitadas.length === 0) throw new ExclusionNoEncontradaError();
+    return { anadidas: 0, ...(await aplicarExclusionesEnTx(tx, ids)) };
+  });
 }

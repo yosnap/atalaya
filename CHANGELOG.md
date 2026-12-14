@@ -15,9 +15,18 @@ Indexabilidad por página y exclusiones por web.
 - El plan de acción ordena las páginas de cada problema por impresiones de Search Console (caché de 12 h); sin datos, orden estable.
 - Migración 0045: `seo_site_exclusion`, estado `excluido` en problemas y columnas `indexable` y `non_indexable_reason` en `seo_page`.
 
+### Corregido (revisión de código)
+- Las reglas de exclusión se leen dentro de la transacción que ya tiene el cerrojo de la web, tanto en la auditoría como al añadir o quitar reglas: una auditoría concurrente ya no reabre problemas recién excluidos ni excluye con una lista caduca. El tope de 100 reglas se comprueba bajo el mismo cerrojo, así que dos altas simultáneas no lo superan.
+- Deshacer un problema ignorado reaplica las reglas: si su URL cumple una, queda excluido en lugar de volver a abierto.
+- El plan de acción con datos de Search Console ordena por impresiones antes de recortar al tope de 400, de modo que las páginas con más tráfico no se quedan fuera.
+- Los contadores de una auditoría no cuentan dos veces un ignorado que reaparece; `byPublicIds` no devuelve problemas excluidos.
+- La auditoría y el detalle del rastreo usan un único criterio para «canonical a otra URL».
+- El patrón de exclusión `/*` se rechaza con un mensaje junto al campo y los patrones se guardan en minúsculas (una sola regla por ruta).
+- Quitar una regla que no existe o es de otra web devuelve un error claro en lugar de un éxito vacío.
+
 ### Notas
 - REST y MCP no cambian de forma; el estado `excluido` no se expone y los problemas excluidos no aparecen.
-- Sin verificar con datos reales del proveedor: los nombres de las señales de noindex y robots.txt (se aceptan varias variantes).
+- Sin verificar con datos reales del proveedor: los nombres de las señales de noindex y robots.txt (`is_noindex`, `is_blocked_by_robots`, `x_robots_tag`, `meta.robots`). El lector es tolerante (acepta varias variantes) y el fallo posible es un falso «indexable», nunca un falso excluido; queda pendiente de saldo.
 
 ## [0.41.0] - 2026-12-14
 

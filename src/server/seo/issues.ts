@@ -3,6 +3,7 @@ import type { Logger } from "pino";
 import { z } from "zod";
 import { evaluarIndexabilidad } from "../../shared/indexabilidad";
 import type { SeoIssueSeverity } from "../../shared/seo";
+import { canonicaApuntaAOtra } from "./crawler-normalize";
 import { IGNORED_CHECKS, OTHER_CHECK_CODE, SEO_CHECKS, checkDefinition } from "./checks";
 
 /** Normaliza una URL para identificar el mismo problema aunque llegue escrita distinto. */
@@ -55,16 +56,6 @@ const paginaSchema = z.looseObject({
   x_robots_tag: z.string().nullish().catch(undefined),
   meta: z.looseObject({ title: z.string().nullish(), canonical: z.string().nullish().catch(undefined), robots: z.string().nullish().catch(undefined) }).optional(),
 });
-
-/** ¿La canonical de la página apunta a otra URL distinta de la suya? Una canonical ilegible no cuenta. */
-function canonicalApuntaAOtra(url: string, canonical: string | null | undefined): boolean {
-  if (!canonical || canonical.trim() === "") return false;
-  try {
-    return normalizeIssueUrl(new URL(canonical.trim(), url).toString()) !== normalizeIssueUrl(url);
-  } catch {
-    return false;
-  }
-}
 
 /** Página de la auditoría tal como la devuelve `on_page/pages`: se valida y el texto de fuera es dato. */
 export type AuditPage = z.infer<typeof paginaSchema>;
@@ -130,7 +121,7 @@ export function analyzeAudit(siteId: string, paginas: AuditPage[], logger?: Logg
       }
     }
     const nombresChecks = Object.entries(pagina.checks ?? {}).filter(([, v]) => v === true).map(([k]) => k);
-    const indexabilidad = evaluarIndexabilidad({ statusCode: pagina.status_code, canonicalOtra: canonicalApuntaAOtra(pagina.url, pagina.meta?.canonical), robots: [pagina.meta?.robots, pagina.x_robots_tag].filter(Boolean).join(","), checks: nombresChecks });
+    const indexabilidad = evaluarIndexabilidad({ statusCode: pagina.status_code, canonicalOtra: canonicaApuntaAOtra(pagina.url, pagina.meta?.canonical), robots: [pagina.meta?.robots, pagina.x_robots_tag].filter(Boolean).join(","), checks: nombresChecks });
     if (otros.length > 0) encontrados.push({ code: OTHER_CHECK_CODE, detail: { checks: otros.sort().slice(0, 30) } });
     let peor: SeoIssueSeverity | undefined;
     for (const e of encontrados) {
