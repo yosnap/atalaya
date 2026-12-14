@@ -494,7 +494,7 @@ describe("vistas que cruzan con el rastreo", () => {
     return calcularGanancias(l);
   };
 
-  it("fallos de rastreo: 4xx, 5xx o sin respuesta con 10 impresiones o más", () => {
+  it("fallos de rastreo: 4xx y 5xx con 10 impresiones o más; sin respuesta no cuenta", () => {
     const r = con(
       [pag("/a", 404), pag("/b", 500), pag("/c", null), pag("/d", 404), pag("/ok", 200)],
       [f(`${D}/a`, 1, 10, 5), f(`${D}/b`, 0, 50, 7), f(`${D}/c`, 0, 9, 7), f(`${D}/d`, 0, 3, 7), f(`${D}/ok`, 9, 900, 2)],
@@ -503,14 +503,53 @@ describe("vistas que cruzan con el rastreo", () => {
     expect(r["fallos-de-rastreo"]).toMatchObject({ total: 2, fiable: true });
   });
 
+  it("fallos de rastreo: 401, 403 y 429 responden (bloqueo o límite) y el estado nulo es desconocido", () => {
+    const r = con(
+      [pag("/p", 401), pag("/q", 403), pag("/r", 429), pag("/s", null), pag("/t", 410)],
+      [f(`${D}/p`, 0, 90, 5), f(`${D}/q`, 0, 90, 5), f(`${D}/r`, 0, 90, 5), f(`${D}/s`, 0, 90, 5), f(`${D}/t`, 0, 90, 5)],
+    );
+    expect(r["fallos-de-rastreo"].filas.map((x) => x.codigo)).toEqual([410]);
+  });
+
+  it("las tres vistas no repiten una URL que el rastreo trae en dos variantes", () => {
+    const gsc = [f(`${D}/a`, 0, 50, 5)];
+    const fallos = con([pag("/a", 404), { ...pag("/a", 404), url: "http://www.ejemplo.com/a/" }], gsc);
+    expect(fallos["fallos-de-rastreo"]).toMatchObject({ total: 1 });
+    expect(fallos["fallos-de-rastreo"].filas[0]?.impresiones).toBe(50);
+    const redir = con([pag("/b", 301, 5), { ...pag("/b", 301, 5), url: "http://www.ejemplo.com/b" }], []);
+    expect(redir["redirecciones-desperdiciadas"].total).toBe(1);
+    const variantes = Array.from({ length: 10 }, (_, i) => pag(`/tienda?c=${i}`, 200));
+    const dup = variantes.map((v) => ({ ...v, url: v.url.replace("https://", "http://www.") }));
+    const t = con([...variantes, ...dup], [f(`${D}/tienda?c=1`, 0, 40, 6)]);
+    expect(t["trampas-de-rastreo"].filas[0]).toMatchObject({ variantes: 10, impresiones: 40 });
+  });
+
+  it("trampas: un valor no numérico de p o page no es paginación y las mayúsculas de la ruta se conservan", () => {
+    const noNum = Array.from({ length: 30 }, (_, i) => pag(`/x?page=todo${i}`, 200));
+    expect(con(noNum, [])["trampas-de-rastreo"].filas.map((x) => x.variantes)).toEqual([30]);
+    const numericas = Array.from({ length: 29 }, (_, i) => pag(`/y?p=${i + 1}`, 200));
+    expect(con(numericas, [])["trampas-de-rastreo"].total).toBe(0);
+    const mixtas = [...Array.from({ length: 10 }, (_, i) => pag(`/Tienda?c=${i}`, 200)), ...Array.from({ length: 9 }, (_, i) => pag(`/tienda?c=${i}`, 200))];
+    expect(con(mixtas, [])["trampas-de-rastreo"].filas.map((x) => [x.clave, x.variantes])).toEqual([[`${D}/Tienda`, 10]]);
+  });
+
+  it("trampas: el recuento no queda marcado como incompleto por el truncado de Search Console", () => {
+    const l = lecturas({ actual: [], previo: [] });
+    l.paginas = { actual: [], previo: [], actualTruncado: true, previoTruncado: false };
+    l.rastreo = { paginas: Array.from({ length: 10 }, (_, i) => pag(`/t?c=${i}`, 200)), incompleto: false };
+    const r = calcularGanancias(l);
+    expect(r["trampas-de-rastreo"]).toMatchObject({ total: 1, incompleto: false });
+    expect(r["fallos-de-rastreo"].incompleto).toBe(true);
+  });
+
   it("fallos de rastreo: casa la URL sin esquema, sin www y sin barra final", () => {
     const r = con([pag("/a/", 404)], [f("http://www.ejemplo.com/a", 0, 20, 5)]);
     expect(r["fallos-de-rastreo"].total).toBe(1);
   });
 
-  it("redirecciones desperdiciadas: un enlace interno o 10 impresiones bastan", () => {
+  it("redirecciones desperdiciadas: 3 enlaces internos o 10 impresiones bastan", () => {
     const r = con(
-      [pag("/viejo", 301, 0, `${D}/nuevo`), pag("/enlazada", 302, 3, `${D}/x`), pag("/muda", 301, 0, `${D}/y`), pag("/dos-hundred", 200, 9)],
+      [pag("/viejo", 301, 0, `${D}/nuevo`), pag("/enlazada", 302, 3, `${D}/x`), pag("/uno", 301, 2, `${D}/z`), pag("/muda", 301, 0, `${D}/y`), pag("/dos-hundred", 200, 9)],
       [f(`${D}/viejo`, 0, 10, 4), f(`${D}/muda`, 0, 9, 4)],
     );
     expect(r["redirecciones-desperdiciadas"].filas.map((x) => [x.clave, x.destino])).toEqual([[`${D}/viejo`, `${D}/nuevo`], [`${D}/enlazada`, `${D}/x`]]);

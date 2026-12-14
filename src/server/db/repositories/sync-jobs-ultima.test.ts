@@ -24,3 +24,15 @@ describe("última ejecución del espacio", () => {
     expect(await repoB.ultimaEjecucion()).toBeNull();
   });
 });
+
+describe("fuentes que el trabajador debe leer", () => {
+  it("cuenta solo conexiones activas con el módulo encendido", async () => {
+    const a = await seedAdsSite("meta_ads", { externalId: "act_3333333333", currency: "EUR" });
+    expect(await a.data.connections.hayFuenteQueLeer()).toBe(true);
+    await a.data.modules.setForSite(a.site.id, "campanas", false);
+    expect(await a.data.connections.hayFuenteQueLeer()).toBe(false);
+    await a.data.modules.setForSite(a.site.id, "campanas", true);
+    await a.data.connections.setStatus(a.conexion.id, "revoked");
+    expect(await a.data.connections.hayFuenteQueLeer()).toBe(false);
+  });
+});

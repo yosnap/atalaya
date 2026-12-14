@@ -76,17 +76,17 @@ export function calcularGanancias(l: LecturasGanancias): Record<GananciaVista, R
       ? { total: 0, filas: [], fiable: false, incompleto: false, sinRastreo: true }
       : sinCalcular;
   // Con un rastreo truncado faltan páginas y enlaces: no se afirma nada y la vista queda como no fiable.
-  const dePagina = (clasificar: (r: readonly PaginaRastreo[]) => FilaGanancia[]): ResultadoVista => {
+  const dePagina = (clasificar: (r: readonly PaginaRastreo[]) => FilaGanancia[], usaGsc = true): ResultadoVista => {
     const r = l.rastreo;
     if (r === undefined) return sinCalcular;
     if (r === null) return { total: 0, filas: [], fiable: false, incompleto: false, sinRastreo: true };
     if (r.incompleto) return { total: 0, filas: [], fiable: false, incompleto: true };
     const todas = clasificar(r.paginas);
-    return { total: todas.length, filas: todas.slice(0, UMBRALES.filasPorVista), fiable: true, incompleto: l.paginas.actualTruncado };
+    return { total: todas.length, filas: todas.slice(0, UMBRALES.filasPorVista), fiable: true, incompleto: usaGsc && l.paginas.actualTruncado };
   };
   const impresionesPorPagina = indexarPaginas(l.paginas.actual);
   resultado["fallos-de-rastreo"] = dePagina((r) => fallosDeRastreo(r, impresionesPorPagina));
-  resultado["trampas-de-rastreo"] = dePagina((r) => trampasDeRastreo(r, impresionesPorPagina));
+  resultado["trampas-de-rastreo"] = dePagina((r) => trampasDeRastreo(r, impresionesPorPagina), false);
   resultado["redirecciones-desperdiciadas"] = dePagina((r) => redireccionesDesperdiciadas(r, impresionesPorPagina));
   for (const vista of GANANCIAS_VISTAS) {
     if (vista in resultado) continue;

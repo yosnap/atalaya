@@ -30,7 +30,7 @@ export const UMBRALES = {
   /** Trampas de rastreo: rutas con muchas URLs que solo cambian por parámetros (facetas, filtros, seguimiento) o por número de página. */
   trampas: { variantesConParametros: 10, variantesPaginadas: 30 },
   /** Redirecciones desperdiciadas: URLs internas que redirigen y siguen recibiendo enlaces internos o impresiones. */
-  redirecciones: { impresiones: 10, enlaces: 1 },
+  redirecciones: { impresiones: 10, enlaces: 3 },
 } as const;
 
 export const GANANCIAS_VISTAS = [
@@ -221,7 +221,7 @@ export const GANANCIAS_CATALOGO: readonly DefinicionGanancia[] = [
     nivel: "grave",
     dimension: "pagina",
     descripcion: "Páginas que fallan al rastrearlas y a las que Google sigue enviando búsquedas: cada visita que llega se pierde.",
-    criterio: `Páginas del último rastreo con error (código 4xx, 5xx o sin respuesta) y ${U.fallos.impresiones} impresiones o más en Search Console en el periodo. Las URLs se casan sin esquema, sin www. y con la normalización del rastreador.`,
+    criterio: `Páginas del último rastreo con error (código 4xx o 5xx; no cuentan 401, 403 ni 429, que indican bloqueo o límite, ni las páginas sin respuesta) y ${U.fallos.impresiones} impresiones o más en Search Console en el periodo. Las URLs se casan sin esquema, sin www. y con la normalización del rastreador.`,
     columnas: ["codigo", "clics", "impresiones", "posicion", "enlacesEntrantes"],
   },
   {
@@ -239,7 +239,7 @@ export const GANANCIAS_CATALOGO: readonly DefinicionGanancia[] = [
     nivel: "medio",
     dimension: "pagina",
     descripcion: "URLs internas que redirigen y siguen recibiendo enlaces de la web o búsquedas: enlazar o posicionar el destino final ahorra un salto.",
-    criterio: `URLs internas del último rastreo que responden con redirección (3xx) y reciben ${U.redirecciones.enlaces} enlace interno o más, o ${U.redirecciones.impresiones} impresiones o más en Search Console en el periodo. Las URLs se casan sin esquema, sin www. y con la normalización del rastreador.`,
+    criterio: `URLs internas del último rastreo que responden con redirección (3xx) y reciben ${U.redirecciones.enlaces} enlaces internos o más, o ${U.redirecciones.impresiones} impresiones o más en Search Console en el periodo. Las URLs se casan sin esquema, sin www. y con la normalización del rastreador.`,
     columnas: ["codigo", "destino", "enlacesEntrantes", "impresiones", "clics"],
   },
 ];

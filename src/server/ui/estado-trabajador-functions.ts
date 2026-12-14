@@ -12,7 +12,7 @@ export const getEstadoTrabajador = createServerFn({ method: "GET" }).handler(() 
   runUi<EstadoTrabajadorUi>("trabajador.estado", {}, async () => {
     const sesion = await requireSesionDePanel();
     if (!esGestorDeEspacio(sesion.role)) return { parado: false, ultimaEjecucion: null, horasDesdeUltima: null };
-    const [ultima, conexiones] = await Promise.all([sesion.data.syncJobs.ultimaEjecucion(), sesion.data.connections.list()]);
-    return evaluarTrabajador(ultima, conexiones.some((c) => c.status === "active"), new Date());
+    const [ultima, hayFuentes] = await Promise.all([sesion.data.syncJobs.ultimaEjecucion(), sesion.data.connections.hayFuenteQueLeer()]);
+    return evaluarTrabajador(ultima, hayFuentes, new Date());
   }),
 );
