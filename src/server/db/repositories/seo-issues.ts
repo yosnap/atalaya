@@ -1,10 +1,11 @@
-import { and, asc, count, eq, gt, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { decodeCursor, encodeCursor, type Page } from "../../../shared/pagination";
 import { SEO_ISSUE_SEVERITIES, type SeoIssueSeverity, type SeoIssueStatus } from "../../../shared/seo";
 import type { Database } from "../connection";
 import { InvalidCursorError } from "../errors";
 import { seoIssue } from "../schema/seo";
+import { aplicarExclusionesEnTx } from "../../seo/issue-store";
 
 export interface SeoIssueSummary {
   publicId: string;
@@ -54,7 +55,7 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
           and(
             eq(seoIssue.workspaceId, workspaceId),
             eq(seoIssue.siteId, siteId),
-            opciones.status ? eq(seoIssue.status, opciones.status) : undefined,
+            opciones.status ? eq(seoIssue.status, opciones.status) : ne(seoIssue.status, "excluido"),
             opciones.severity ? eq(seoIssue.severity, opciones.severity) : undefined,
             opciones.checkCode ? eq(seoIssue.checkCode, opciones.checkCode) : undefined,
             opciones.auditId ? or(eq(seoIssue.firstSeenAuditId, opciones.auditId), eq(seoIssue.lastSeenAuditId, opciones.auditId)) : undefined,
@@ -87,7 +88,7 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
       return db
         .select(columnas)
         .from(seoIssue)
-        .where(and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), inArray(seoIssue.publicId, publicIds)));
+        .where(and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), ne(seoIssue.status, "excluido"), inArray(seoIssue.publicId, publicIds)));
     },
 
     /**
@@ -123,6 +124,8 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
         .groupBy(seoIssue.checkCode, seoIssue.severity, seoIssue.status);
       const grupos = new Map<string, { checkCode: string; severity: string; abierto: number; resuelto: number; ignorado: number; total: number }>();
       for (const f of filas) {
+        // Un problema excluido por una regla o por una página no indexable no existe para las lecturas.
+        if (f.status === "excluido") continue;
         let g = grupos.get(f.checkCode);
         if (!g) {
           g = { checkCode: f.checkCode, severity: f.severity, abierto: 0, resuelto: 0, ignorado: 0, total: 0 };
@@ -267,6 +270,8 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
         const base = and(eq(seoIssue.workspaceId, workspaceId), eq(seoIssue.siteId, siteId), eq(seoIssue.status, esperado));
         if (!esLote) {
           const filas = await tx.update(seoIssue).set(set).where(and(base, eq(seoIssue.publicId, opts.publicId as string))).returning({ id: seoIssue.id });
+          // Un ignorado que vuelve a abierto no se salta las reglas: se reaplican con el cerrojo ya tomado.
+          if (accion === "deshacer" && filas.length > 0) await aplicarExclusionesEnTx(tx, { workspaceId, siteId });
           return { actualizados: filas.length, hayMas: false };
         }
         const candidatos = await tx
@@ -277,6 +282,7 @@ export function createSeoIssuesRepository(db: Database, workspaceId: string) {
           .limit(tope + 1);
         const ids = candidatos.slice(0, tope).map((c) => c.id);
         if (ids.length > 0) await tx.update(seoIssue).set(set).where(and(eq(seoIssue.workspaceId, workspaceId), inArray(seoIssue.id, ids)));
+        if (accion === "deshacer" && ids.length > 0) await aplicarExclusionesEnTx(tx, { workspaceId, siteId });
         return { actualizados: ids.length, hayMas: candidatos.length > tope };
       });
     },

@@ -20,6 +20,7 @@ import { GoogleResourceError } from "../sources/google/resources";
 import { ExternalRefTakenError, SiteDomainTakenError, SiteNotFoundError } from "../db";
 import { CompetidoresLimiteError } from "../db/repositories/seo-competitors";
 import { GeoModelosLimiteError, GeoPreguntaInvalidaError, GeoPreguntasLimiteError } from "../db/repositories/seo-geo";
+import { ExclusionesLimiteError, ExclusionNoEncontradaError } from "../seo/exclusiones";
 import { WatchedUrlLimitError } from "../db/repositories/uptime";
 import { ConnectionNotFoundError, ProviderAccountNotFoundError, ReportNotFoundError } from "../db/errors";
 import { AlertItemNotFoundError, ArchivedGoalRuleError, BuiltinRuleError, CampaignRuleError } from "../db/repositories/alerts";
@@ -447,6 +448,12 @@ export function mapUiError(error: unknown): ErrorUiMapeado {
   }
   if (error instanceof PlanNoEncontradoError) {
     return { nivel: "warn", error: { code: "no_encontrada", message: "Ese plan ya no existe o es de otra web." } };
+  }
+  if (error instanceof ExclusionNoEncontradaError) {
+    return { nivel: "warn", error: { code: "no_encontrada", message: error.message } };
+  }
+  if (error instanceof ExclusionesLimiteError) {
+    return { nivel: "warn", error: { code: "validacion", message: error.message, fields: { patron: [error.message] } } };
   }
   if (error instanceof WatchedUrlLimitError) {
     return { nivel: "warn", error: { code: "validacion", message: error.message, fields: { url: [error.message] } } };

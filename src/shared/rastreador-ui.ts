@@ -31,6 +31,9 @@ export interface FilaPaginaUi {
   canonicalState: string;
   canonicalUrl: string | null;
   sizeBytes: number | null;
+  /** `null` si el rastreo no trajo el dato. */
+  indexable: boolean | null;
+  nonIndexableReason: string | null;
 }
 
 /** Un rastreo terminado que conserva detalle: lo que ofrece el selector de la cabecera. */
