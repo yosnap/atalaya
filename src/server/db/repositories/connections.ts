@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, or, sql } from "drizzle-orm";
 import { decryptCredentials, encryptCredentials } from "../../crypto/credential-cipher";
 import type { Keyring } from "../../crypto/keyring";
 import type { Database } from "../connection";
@@ -11,7 +11,8 @@ import {
   SiteNotFoundError,
   findPgError,
 } from "../errors";
-import { connection, type ConnectionStatus } from "../schema/core";
+import { connection, siteModule, type ConnectionStatus } from "../schema/core";
+import { MODULE_SOURCES } from "../../../shared/modules";
 
 /** Columnas que se devuelven por defecto: nunca incluyen las credenciales, ni cifradas. */
 const publicColumns = {
@@ -218,6 +219,25 @@ export function createConnectionsRepository(db: Database, workspaceId: string, k
         )
         .orderBy(asc(connection.createdAt));
       return filas.map(toSummary);
+    },
+
+    /**
+     * Si hay al menos una conexión activa que el trabajador debe leer: su módulo está encendido en la web (GTM no
+     * pertenece a ningún módulo y cuenta siempre). Consulta acotada: una sola fila, sin cargar el listado.
+     */
+    async hayFuenteQueLeer(): Promise<boolean> {
+      const porModulo = Object.entries(MODULE_SOURCES).map(([fuente, modulo]) =>
+        and(
+          eq(connection.source, fuente as keyof typeof MODULE_SOURCES),
+          sql`exists (select 1 from ${siteModule} where ${siteModule.siteId} = ${connection.siteId} and ${siteModule.workspaceId} = ${connection.workspaceId} and ${siteModule.module} = ${modulo} and ${siteModule.enabled} = true)`,
+        ),
+      );
+      const [fila] = await db
+        .select({ id: connection.id })
+        .from(connection)
+        .where(and(eq(connection.workspaceId, workspaceId), eq(connection.status, "active"), or(eq(connection.source, "gtm"), ...porModulo)))
+        .limit(1);
+      return fila !== undefined;
     },
 
     /** Descifra las credenciales de una conexión de este espacio. Solo la llaman los conectores. */

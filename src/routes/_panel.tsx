@@ -8,6 +8,7 @@ import {
 import { Menu } from "lucide-react";
 import { useRef, useState } from "react";
 import { BarraLateral } from "@/components/panel/barra-lateral";
+import { AvisoTrabajador } from "@/components/panel/aviso-trabajador";
 import { IndicadorRastreo } from "@/components/panel/indicador-rastreo";
 import { SelectorWeb } from "@/components/panel/selector-web";
 import {
@@ -111,6 +112,7 @@ function Panel() {
           </div>
           {espacio ? <SelectorWeb webId={webId} workspaceId={espacio.workspaceId} esGestor={espacio.esGestor} /> : null}
         </header>
+        <AvisoTrabajador esGestor={espacio?.esGestor ?? false} />
         {webId ? <IndicadorRastreo webId={webId} esGestor={espacio?.esGestor ?? false} /> : null}
         <main
           id="contenido"
